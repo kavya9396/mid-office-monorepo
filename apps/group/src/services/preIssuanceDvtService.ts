@@ -75,10 +75,9 @@ export type PreIssuanceDvtDrsData = {
   quickLinks: QuickLinksSubSections;
 };
 
-/** Query params of the fetch API (`applicationNo`, `callId`). */
+/** Query param of the fetch API (`callId`). */
 export type PreIssuanceDvtDrsQueryArg = {
-  applicationNo: string;
-  callId?: string;
+  callId: string;
 };
 
 type JsonRecord = Record<string, unknown>;

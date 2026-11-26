@@ -55,7 +55,7 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   PRE_ISSUANCE_CVT_TASK: {
     roleType: "PRE_ISSUANCE_CVT_TASK",
     screenType: "PRE_ISSUANCE_CVT",
-    businessType: "RETAIL,
+    businessType: "RETAIL",
   },
   // Medical TPA tasks open the TPA screen, which loads its own record (no DRS task config needed).
   AMR_NON_MEDICAL: {

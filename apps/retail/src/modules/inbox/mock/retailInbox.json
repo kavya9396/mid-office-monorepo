@@ -194,6 +194,8 @@
         "businessType": "RETAIL",
         "role": "RETAIL_CVT_USER",
         "roleType": "PRE_ISSUANCE_CVT_TASK"
+      }
+    ],
     "PIVV_TASK": [
       {
         "id": 9,

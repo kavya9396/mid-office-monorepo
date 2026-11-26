@@ -68,21 +68,6 @@ function CuwEntry() {
   );
 }
 
-/** `/app/{applicationNo}/drs` — screen picked from inbox session `roleType`. */
-/** Keys match `roleType` on inbox cases (see `retailInbox.json` poolData). */
-const SCREEN_BY_ROLE: Record<string, () => JSX.Element | null> = {
-  CUW_TASK: CuwEntry,
-  HOD_TASK: CuwEntry,
-  HOD: CuwEntry,
-  SR_UW_TASK: CuwEntry,
-  SR_UW: CuwEntry,
-  MMT_TASK: MmtGrievanceDrsPage,
-  AMR_NON_MEDICAL: TpaDrsPage,
-  MEDICAL_TPA_ERROR: TpaDrsPage,
-  CVT_TASK: CvtUser,
-  CPT_DATA_ENTRY_NMR_TASK: CptNmrUser,
-  CPT_DATA_ENTRY_MR_TASK: CptMrUser,
-  PRE_ISSUANCE_CVT_TASK: PreIssuanceCvtUser,
 /**
  * `/app/{applicationNo}/drs` — the inbox session `roleType` (from the role-list response) is looked up in
  * `RETAIL_DRS_TASK_CONFIG`; its `screenType` picks the screen. A new task needs a config entry only.
@@ -95,6 +80,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   CPT_NMR: CptNmrUser,
   CPT_MR: CptMrUser,
   PIVV: PivvUser,
+  PRE_ISSUANCE_CVT: PreIssuanceCvtUser,
 };
 
 export function RetailDrsPage() {

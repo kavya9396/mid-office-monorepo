@@ -73,6 +73,7 @@ function GuwEntry() {
 const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   GUW_INFORMAL: GuwEntry,
   DVT_INFORMAL: DvtUser,
+  PRE_ISSUANCE_DVT: PreIssuanceDvtUser,
   MMT: MmtGrievanceDrsPage,
   CPT_NMR: DptNmrUser,
   CPT_MR: DptMrUser,
