@@ -27,6 +27,7 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   HOD: HOD_TASK_CONFIG,
   SR_UW_TASK: SR_UW_TASK_CONFIG,
   SR_UW: SR_UW_TASK_CONFIG,
+
   CVT_TASK: {
     roleType: "CVT_TASK",
     screenType: "CVT",
@@ -52,9 +53,10 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "MMT",
     businessType: "RETAIL",
   },
-  PRE_ISSUANCE_CVT_TASK: {
-    roleType: "PRE_ISSUANCE_CVT_TASK",
-    screenType: "PRE_ISSUANCE_CVT",
+  // Reinsurer tasks open the Reinsurer screen, which loads its own record (no DRS task config needed).
+  REINSURER_TASK: {
+    roleType: "REINSURER_TASK",
+    screenType: "REINSURER",
     businessType: "RETAIL",
   },
   // Medical TPA tasks open the TPA screen, which loads its own record (no DRS task config needed).
@@ -68,6 +70,11 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "TPA",
     businessType: "RETAIL",
   },
+  PRE_ISSUANCE_CVT_TASK: {
+    roleType: "PRE_ISSUANCE_CVT_TASK",
+    screenType: "PRE_ISSUANCE_CVT",
+    businessType: "RETAIL",
+  }
 };
 
 export const DEFAULT_RETAIL_DRS_TASK_CONFIG: RetailDrsTaskConfig = RETAIL_DRS_TASK_CONFIG.CVT_TASK;

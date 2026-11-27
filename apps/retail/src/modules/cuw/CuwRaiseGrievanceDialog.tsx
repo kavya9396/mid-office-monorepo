@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Box, Typography } from "@mui/material";
+import { Typography } from "@mui/material";
 import {
+  CustomBox,
   CustomButton,
   CustomCheckbox,
   CustomDialog,
@@ -9,6 +10,7 @@ import {
   type Column,
 } from "@insurance-poc/ui";
 import type { GrievanceHistoryRow } from "@insurance-poc/common/grievance-history";
+import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import { readApiErrorMessage } from "@insurance-poc/utils";
 import {
   useLazyGetRetailMmtGrievancesQuery,
@@ -24,10 +26,16 @@ export type CuwRaiseGrievanceDialogProps = {
   data?: RaiseGrievanceData;
   /** applicationNo / partyId / lifeNumber / transactionId sent with the save request. */
   context: MmtGrievanceMemberContext;
+  /** DRS `commonSection[requirementManagement]` rows; those with category "Medicals" are merged into the table. */
+  requirements?: readonly RequirementItem[];
   notify: (message: string) => void;
 };
 
 const REMARKS_REQUIRED_MESSAGE = "Remarks By User is mandatory for every selected requirement.";
+const MEDICALS_CATEGORY = "medicals";
+
+const rowKey = (fupCode: string, profile: string) =>
+  `${fupCode.trim().toLowerCase()}|${profile.trim().toLowerCase()}`;
 
 /**
  * Quick Links -> Raise Grievance (cuw-drs-screen-prototype.html `openRaiseGrievance`).
@@ -42,6 +50,7 @@ export function CuwRaiseGrievanceDialog({
   onClose,
   data,
   context,
+  requirements,
   notify,
 }: Readonly<CuwRaiseGrievanceDialogProps>) {
   const [saveGrievances, saveState] = useSaveRetailMmtGrievancesMutation();
@@ -51,7 +60,7 @@ export function CuwRaiseGrievanceDialog({
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchedRows: RaiseGrievanceRow[] = (fetchState.data?.openGrievances ?? []).map(
+  const apiRows: RaiseGrievanceRow[] = (fetchState.data?.openGrievances ?? []).map(
     (row, index) => ({
       id: `grievance-${index + 1}`,
       fupCode: row.fupCode,
@@ -59,6 +68,22 @@ export function CuwRaiseGrievanceDialog({
       remarks: row.grievanceRemarks,
     }),
   );
+  // Merge: Medicals requirements (fupCode + profile) not already returned by the fetch API.
+  const knownKeys = new Set(apiRows.map((row) => rowKey(row.fupCode, row.profile)));
+  const medicalRows: RaiseGrievanceRow[] = [];
+  (requirements ?? []).forEach((item) => {
+    if (item.category?.trim().toLowerCase() !== MEDICALS_CATEGORY || !item.fupCode?.trim()) return;
+    const key = rowKey(item.fupCode, item.profile ?? "");
+    if (knownKeys.has(key)) return;
+    knownKeys.add(key);
+    medicalRows.push({
+      id: `medical-${key}`,
+      fupCode: item.fupCode,
+      profile: item.profile ?? "",
+      remarks: "",
+    });
+  });
+  const fetchedRows: RaiseGrievanceRow[] = [...apiRows, ...medicalRows];
   const rows: RaiseGrievanceRow[] = fetchedRows.map((row) => ({
     ...row,
     remarks: remarks[row.id] ?? row.remarks,
@@ -181,41 +206,36 @@ export function CuwRaiseGrievanceDialog({
           {data?.title ?? "Raise Grievance"}
         </Typography>
       }
-      maxWidth="md"
+      maxWidth="lg"
       fullWidth
-      contentSx={{ p: 0 }}
-    >
-      <Box sx={{ width: "100%", minWidth: 0, p: "6px 4px" }}>
-        <Box sx={{ mt: "10px" }}>
-          <CustomTable<RaiseGrievanceRow>
-            title={data?.section ?? "Medical Requirements"}
-            columns={columns}
-            data={rows}
-            getRowId={(row) => row.id}
-          />
-        </Box>
-        <Typography
-          role="alert"
-          sx={{ minHeight: 18, mt: "8px", color: "#d32f2f", textAlign: "center", fontSize: "12px" }}
+      actions={
+        <CustomButton
+          type="button"
+          disabled={rows.length === 0 || isLoadingRows || saveState.isLoading}
+          onClick={() => void handleRaise()}
         >
-          {error || loadError}
-        </Typography>
+          Raise Grievance
+        </CustomButton>
+      }
+      actionsSx={{ justifyContent: "center" }}
+    >
+      <CustomBox sx={{ p: 1 }}>
+        <CustomTable<RaiseGrievanceRow>
+          columns={columns}
+          data={rows}
+          getRowId={(row) => row.id}
+        />
+        {error || loadError ? (
+          <Typography role="alert" sx={{ mt: 1, color: "#d32f2f", fontSize: "12px" }}>
+            {error || loadError}
+          </Typography>
+        ) : null}
         {isLoadingRows && !loadError ? (
-          <Typography sx={{ textAlign: "center", fontSize: "12px", color: "#7b716c" }}>
+          <Typography sx={{ mt: 1, fontSize: "12px", color: "#7b716c" }}>
             Loading grievances...
           </Typography>
         ) : null}
-        <Box sx={{ display: "flex", justifyContent: "center", mt: "10px" }}>
-          <CustomButton
-            type="button"
-            disabled={rows.length === 0 || isLoadingRows || saveState.isLoading}
-            onClick={() => void handleRaise()}
-            sx={{ minWidth: 180, borderRadius: "50px" }}
-          >
-            Raise Grievance
-          </CustomButton>
-        </Box>
-      </Box>
+      </CustomBox>
     </CustomDialog>
   );
 }
