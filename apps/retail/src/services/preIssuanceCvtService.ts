@@ -73,9 +73,10 @@ export type PreIssuanceCvtDrsData = {
   history: ServicingHistoryRow[];
 };
 
-/** Query param of the fetch API (`callId`). */
+/** Query params of the fetch API (`applicationNo`, `callId`). */
 export type PreIssuanceCvtDrsQueryArg = {
-  callId: string;
+  applicationNo: string;
+  callId?: string;
 };
 
 type JsonRecord = Record<string, unknown>;

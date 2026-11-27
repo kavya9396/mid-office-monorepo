@@ -26,7 +26,7 @@ function customError(error: string): FetchBaseQueryError {
   return { status: "CUSTOM_ERROR", error };
 }
 
-/** Pre Issuance CVT Task DRS: `GET` with query param `callId`; `data` is `null` when not found. */
+/** Pre Issuance CVT Task DRS: `GET` with query params `applicationNo` and `callId`; `data` is `null` when not found. */
 export const retailPreIssuanceCvtApi = createApi({
   reducerPath: "retailPreIssuanceCvtApi",
   baseQuery: createBusinessBaseQuery(absoluteApiBaseUrl),
@@ -44,7 +44,10 @@ export const retailPreIssuanceCvtApi = createApi({
         const result = await baseQuery({
           url: fetchUrl,
           method: "GET",
-          params: { callId: arg.callId },
+          params: {
+            applicationNo: arg.applicationNo,
+            ...(arg.callId ? { callId: arg.callId } : {}),
+          },
           headers: { accept: "application/json" },
         });
         if (result.error) return { error: result.error };

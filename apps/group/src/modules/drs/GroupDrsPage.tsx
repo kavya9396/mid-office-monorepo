@@ -97,7 +97,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   CPT_MR: DptMrUser,
   REINSURER: ReinsurerUser,
   VENDOR_CMO_TMT: VendorCmoTmt,
-  REF_CMO: RefCmoDrsPage,
+  RF_CMO: RefCmoDrsPage,
   VENDOR_CMO_ECG: VendorCmoEcg,
   HO_CMO_SPECIAL: HoCmoSpecial,
   HO_CMO_REFERRAL: HoCmoReferral,

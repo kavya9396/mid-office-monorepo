@@ -34,7 +34,7 @@ import type {
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
 
-const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.preIssuanceDvt;
+const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.preIssuanceDVT;
 
 type ServicingDecision = "Accept" | "Reject";
 
@@ -423,12 +423,11 @@ const PreIssuanceDvtUser = () => {
   const [params] = useSearchParams();
   const { applicationNo: applicationNoParam } = useParams();
   const requestedApplicationNo = applicationNoParam?.trim() ?? "";
-  // The inbox opens `/app/{value}/drs`; that value is sent to the fetch API as `callId`.
-  const callId = params.get("callId")?.trim() || requestedApplicationNo;
+  const callId = params.get("callId")?.trim() ?? "";
   const drs = useGetPreIssuanceDvtDrsQuery(
-    { callId },
+    { applicationNo: requestedApplicationNo, callId },
     // Always hit the DRS API on mount; RTK Query would otherwise serve the cached result.
-    { skip: callId.length === 0, refetchOnMountOrArgChange: true },
+    { skip: requestedApplicationNo.length === 0, refetchOnMountOrArgChange: true },
   );
 
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
