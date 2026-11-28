@@ -423,11 +423,11 @@ const PreIssuanceDvtUser = () => {
   const [params] = useSearchParams();
   const { applicationNo: applicationNoParam } = useParams();
   const requestedApplicationNo = applicationNoParam?.trim() ?? "";
-  const callId = params.get("callId")?.trim() ?? "";
+  const callId = params.get("callId")?.trim() || requestedApplicationNo;
   const drs = useGetPreIssuanceDvtDrsQuery(
-    { applicationNo: requestedApplicationNo, callId },
+    { callId },
     // Always hit the DRS API on mount; RTK Query would otherwise serve the cached result.
-    { skip: requestedApplicationNo.length === 0, refetchOnMountOrArgChange: true },
+    { skip: callId.length === 0, refetchOnMountOrArgChange: true },
   );
 
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
