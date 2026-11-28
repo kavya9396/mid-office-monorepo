@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { SxProps, Theme } from "@mui/material";
-import {
-  clearDrsTaskIds,
-  getDrsRoleLabel,
-  getSessionUser,
-  readApiErrorMessage,
-} from "@insurance-poc/utils";
+import { clearDrsTaskIds, getDrsRoleLabel, getSessionUser } from "@insurance-poc/utils";
 import { replaceUrl, retailPaths } from "@insurance-poc/routes";
 import {
   CustomBox,
@@ -359,18 +354,6 @@ const riderStateTableSx: SxProps<Theme> = {
 
 const decisionErrorSx: SxProps<Theme> = { color: "#b3262e", fontSize: "12px" };
 
-function readQueryError(error: unknown): string {
-  if (typeof error === "object" && error !== null) {
-    if ("error" in error && typeof error.error === "string" && error.error.length > 0) {
-      return error.error;
-    }
-    if ("message" in error && typeof error.message === "string" && error.message.length > 0) {
-      return error.message;
-    }
-  }
-  return "Unable to load the Pre Issuance CVT DRS.";
-}
-
 function RiderStateSection({
   title,
   riders,
@@ -436,6 +419,11 @@ const PreIssuanceCvtUser = () => {
   );
 
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">("success");
+  const notify = (message: string, severity: "success" | "error" = "success") => {
+    setSnackbarSeverity(severity);
+    setSnackbarMessage(message);
+  };
   const [historyOpen, setHistoryOpen] = useState(false);
   const [changeDetailsRow, setChangeDetailsRow] = useState<ServicingHistoryRow | null>(null);
   const [pendingDecision, setPendingDecision] = useState<ServicingDecision | null>(null);
@@ -487,13 +475,13 @@ const PreIssuanceCvtUser = () => {
       clearDrsTaskIds();
       setRedirecting(true);
       setPendingDecision(null);
-      setSnackbarMessage("Decision submitted successfully");
+      notify("Decision submitted successfully");
       window.setTimeout(() => {
         replaceUrl(retailPaths.inbox);
       }, 700);
     } catch (reason: unknown) {
-      const apiMessage = readApiErrorMessage(reason);
-      setDecisionError(apiMessage.length > 0 ? apiMessage : "Unable to submit the decision.");
+      console.error("Pre Issuance CVT decision failed", reason);
+      notify("Unable to submit the decision. Please try again.", "error");
     }
   };
 
@@ -512,7 +500,7 @@ const PreIssuanceCvtUser = () => {
   if (drs.isError) {
     return (
       <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-        <CustomTypography>{readQueryError(drs.error)}</CustomTypography>
+        <CustomTypography>Unable to load the Pre Issuance CVT DRS. Please try again.</CustomTypography>
       </CustomBox>
     );
   }
@@ -665,13 +653,14 @@ const PreIssuanceCvtUser = () => {
         onNavigate={(path) => {
           void navigate(path);
         }}
-        onNotify={(message) => setSnackbarMessage(message)}
+        onNotify={(message) => notify(message)}
         title="Quick Links"
       />
 
       <CustomSnackbar
         open={Boolean(snackbarMessage)}
         message={snackbarMessage ?? ""}
+        severity={snackbarSeverity}
         onClose={() => setSnackbarMessage(null)}
       />
 
