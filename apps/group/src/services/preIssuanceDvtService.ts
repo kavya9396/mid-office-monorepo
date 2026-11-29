@@ -166,6 +166,13 @@ function mapBannerRows(headerBanner: JsonRecord): BannerRow[] {
   return rows.filter((row) => row.fields.length > 0);
 }
 
+/** Rows whose `jsonFieldPath` mentions "document" are not shown. */
+const isDocumentChange = (change: JsonRecord): boolean =>
+  text(change.jsonFieldPath).toLowerCase().includes("document");
+
+const changeRecords = (value: unknown): JsonRecord[] =>
+  recordList(value).filter((change) => !isDocumentChange(change));
+
 const mapChange = (change: JsonRecord): ServicingChangeField & { changeType: string } => ({
   changeType: text(change.changeType),
   name: text(change.fieldName),
@@ -174,14 +181,14 @@ const mapChange = (change: JsonRecord): ServicingChangeField & { changeType: str
 });
 
 const mapChangeFields = (value: unknown): ServicingChangeField[] =>
-  recordList(value)
+  changeRecords(value)
     .map(mapChange)
     .map(({ name, oldValue, newValue }) => ({ name, oldValue, newValue }));
 
 /** The API returns one flat `changes[]`; rows sharing a `changeType` are grouped (first-appearance order). */
 function groupChanges(value: unknown): ServicingChangeGroup[] {
   const groups = new Map<string, ServicingChangeField[]>();
-  for (const { changeType, ...field } of recordList(value).map(mapChange)) {
+  for (const { changeType, ...field } of changeRecords(value).map(mapChange)) {
     const fields = groups.get(changeType) ?? [];
     fields.push(field);
     groups.set(changeType, fields);

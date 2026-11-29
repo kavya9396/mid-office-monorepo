@@ -105,6 +105,13 @@ export const breUrls = {
   },
 };
 
+/** Reinsurer / UDS document link fetch (Medical "View Medical Documents"). Empty when unset — mock mode skips it. */
+export const reinsurerDocUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_DOC_FETCH_API);
+  },
+};
+
 /** CMO decision fetch (HO CMO and Vendor CMO). Empty when unset — mock mode skips it. */
 export const cmoDecisionUrls = {
   get fetch(): string {
@@ -151,11 +158,23 @@ export const groupBusinessUrls = {
   get claimAuditList(): string {
     return configuredUrl(import.meta.env.VITE_GROUP_CLAIM_AUDIT_LIST_API);
   },
+  get reinsurerReferral(): string {
+    return configuredUrl(import.meta.env.VITE_GROUP_REINSURER_REFERRAL_API);
+  },
+  get referralSheetSave(): string {
+    return configuredUrl(import.meta.env.VITE_GROUP_REFERRAL_SHEET_SAVE_API);
+  },
   get financialFetch(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_FINANCIAL_FETCH_API);
+    return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
   },
   get financialSave(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_FINANCIAL_SAVE_API);
+    return configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
+  },
+  get medicalFetch(): string {
+    return configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
+  },
+  get medicalSave(): string {
+    return configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
   },
 };
 
@@ -165,10 +184,16 @@ export const retailBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
   },
   get financialFetch(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_FINANCIAL_FETCH_API);
+    return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
   },
   get financialSave(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_FINANCIAL_SAVE_API);
+    return configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
+  },
+  get medicalFetch(): string {
+    return configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
+  },
+  get medicalSave(): string {
+    return configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
   },
   get cvtValidation(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_CVT_VALIDATION_API);
@@ -184,6 +209,12 @@ export const retailBusinessUrls = {
   },
   get claimAuditList(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_CLAIM_AUDIT_LIST_API);
+  },
+  get reinsurerReferral(): string {
+    return configuredUrl(import.meta.env.VITE_RETAIL_REINSURER_REFERRAL_API);
+  },
+  get referralSheetSave(): string {
+    return configuredUrl(import.meta.env.VITE_RETAIL_REFERRAL_SHEET_SAVE_API);
   },
 };
 
