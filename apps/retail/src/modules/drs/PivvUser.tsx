@@ -4,14 +4,20 @@ import {
   CustomBox,
   CustomButton,
   CustomLoader,
-  CustomSelect,
+  CustomMultiSelect,
   CustomSnackbar,
   CustomTable,
   CustomTextField,
   CustomTypography,
   type Column,
 } from "@insurance-poc/ui";
-import { getDrsRoleLabel, getDrsRoleType, getMasterList } from "@insurance-poc/utils";
+import {
+  clearDrsTaskIds,
+  getDrsRoleLabel,
+  getDrsRoleType,
+  getMasterList,
+  readApiErrorMessage,
+} from "@insurance-poc/utils";
 import {
   ApplicantBanner,
   type RowDetailsOptions,
@@ -20,8 +26,15 @@ import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
 import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { withProposalFormLink } from "./cuwQuickLinks";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
-import { useGetRetailDrsQuery } from "../../services/drsApi";
+import {
+  buildCompleteTaskRequestBody,
+  resolveCompleteTaskContext,
+} from "@insurance-poc/common/complete-task";
+import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
+import { useGetRetailDrsQuery, useSavePivvUwDecisionMutation } from "../../services/drsApi";
+import { CUW_LOB, type PivvUwDecisionRequest } from "../../services/drsService";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders.
 const PIVV_BANNER_OPTIONS: RowDetailsOptions = {
@@ -33,7 +46,7 @@ const PIVV_BANNER_OPTIONS: RowDetailsOptions = {
 
 const PIVV_DEFAULT_ROLE_TYPE = "PIVV User";
 
-/** Quick links shown on the PIVV DRS. Applicant Profile opens a popup; the other only notifies (as on the CVT DRS). */
+/** Quick links shown on the PIVV DRS. Applicant Profile opens a popup; Proposal Form & Documents opens the DRS link in a new tab. */
 const PIVV_QUICK_LINKS: QuickLinkItem[] = [
   { id: "applicant-profile", label: "Applicant Profile" },
   { id: "proposal-documents", label: "Proposal Form & Documents" },
@@ -44,6 +57,9 @@ const PIVV_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "con
 
 /** `misc` master `type` holding the PIVV decisions. */
 const PIVV_DECISION_MISC_TYPE = "PIVV_TERM_DESC";
+
+/** Decision sent to the complete-task API on submit (fixed, not taken from the dropdown). */
+const PIVV_SUBMIT_DECISION = "CVT";
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -77,11 +93,14 @@ const PivvUser = () => {
     () =>
       getMasterList("misc", PIVV_DECISION_MISC_TYPE)
         .filter((entry) => entry.isActive === "Y")
-        .map((entry) => ({ label: entry.description, value: entry.value ?? entry.description })),
+        .map((entry) => ({ label: entry.description, value: entry.code })),
     [],
   );
-  const [decisionByRow, setDecisionByRow] = useState<Record<string, string>>({});
+  const [decisionByRow, setDecisionByRow] = useState<Record<string, string[]>>({});
   const [remarkByRow, setRemarkByRow] = useState<Record<string, string>>({});
+  const [showErrors, setShowErrors] = useState(false);
+  const [savePivvUwDecision, savePivvUwDecisionState] = useSavePivvUwDecisionMutation();
+  const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
 
   const drsTaskConfig = getRetailDrsTaskConfig(getDrsRoleType());
   const drs = useGetRetailDrsQuery(
@@ -105,6 +124,65 @@ const PivvUser = () => {
     );
   }
 
+  const isDecisionMissing = (row: PivvDetailRow) => (decisionByRow[String(row.id)] ?? []).length === 0;
+  const isRemarkMissing = (row: PivvDetailRow) =>
+    (remarkByRow[String(row.id)] ?? row.pivvRemark ?? "").trim().length === 0;
+
+  const handleSubmit = async () => {
+    if (applicationNo.length === 0) {
+      setSnackbarMessage("Application number is missing.");
+      return;
+    }
+    setShowErrors(true);
+    if (drs.data.pivvDetails.some((row) => isDecisionMissing(row) || isRemarkMissing(row))) {
+      return;
+    }
+    // PIVV has a single row (one FUP code) that can carry several decisions.
+    const [row] = drs.data.pivvDetails;
+    if (!row) {
+      setSnackbarMessage("No PIVV detail found for this application.");
+      return;
+    }
+    const remarks = (remarkByRow[String(row.id)] ?? row.pivvRemark ?? "").trim();
+    // uw-decision first; the complete-task API is called only when it succeeds.
+    const uwDecisionPayload: PivvUwDecisionRequest = {
+      applicationNo,
+      lob: CUW_LOB,
+      roleType: drsTaskConfig.roleType,
+      decision: decisionByRow[String(row.id)] ?? [],
+      fupCode: row.fupCode,
+      uwRemarks: remarks,
+    };
+    console.log("[PivvUser] Submit - uw-decision request:", uwDecisionPayload);
+    try {
+      const uwDecision = await savePivvUwDecision(uwDecisionPayload).unwrap();
+      console.log("[PivvUser] Submit - uw-decision response:", uwDecision);
+    } catch (reason: unknown) {
+      const apiMessage = readApiErrorMessage(reason);
+      setSnackbarMessage(apiMessage.length > 0 ? apiMessage : "Unable to save the PIVV decision.");
+      return;
+    }
+    const payload = {
+      appNo: applicationNo,
+      decision: PIVV_SUBMIT_DECISION,
+      remarks,
+    };
+    // Same context the API call builds: adds userId, taskId and instanceId from the session.
+    const resolved = resolveCompleteTaskContext(payload);
+    console.log(
+      "[PivvUser] Submit - complete-task request body:",
+      "error" in resolved ? resolved : buildCompleteTaskRequestBody(resolved),
+    );
+    try {
+      await completeRetailTask(payload).unwrap();
+      clearDrsTaskIds();
+      void navigate("/inbox", { replace: true });
+    } catch (reason: unknown) {
+      const apiMessage = readApiErrorMessage(reason);
+      setSnackbarMessage(apiMessage.length > 0 ? apiMessage : "Unable to submit the PIVV task.");
+    }
+  };
+
   const columns: Column<PivvDetailRow>[] = [
     { key: "fupCode", header: "FUP Code", width: "10%" },
     { key: "profile", header: "Profile", width: "12%" },
@@ -120,10 +198,13 @@ const PivvUser = () => {
       header: "PIVV Decision",
       width: "25%",
       render: (_value, row) => (
-        <CustomSelect
+        <CustomMultiSelect
+          showSelectAll
           placeholder="Select PIVV decision"
+          error={showErrors && isDecisionMissing(row)}
+          helperText={showErrors && isDecisionMissing(row) ? "PIVV decision is required." : undefined}
           options={decisionOptions}
-          value={decisionByRow[String(row.id)] ?? ""}
+          value={decisionByRow[String(row.id)] ?? []}
           onChange={(value) =>
             setDecisionByRow((previous) => ({ ...previous, [String(row.id)]: value }))
           }
@@ -139,6 +220,8 @@ const PivvUser = () => {
           fullWidth
           multiline
           placeholder="Enter PIVV remark"
+          error={showErrors && isRemarkMissing(row)}
+          helperText={showErrors && isRemarkMissing(row) ? "PIVV remark is required." : undefined}
           value={remarkByRow[String(row.id)] ?? row.pivvRemark}
           onChange={(event) =>
             setRemarkByRow((previous) => ({ ...previous, [String(row.id)]: event.target.value }))
@@ -162,14 +245,13 @@ const PivvUser = () => {
       {/* Banner with photo */}
       <ApplicantBanner
         name={drs.data.applicantName}
-        // photoUrl={PROFILE_IMAGE_URL ?? ""}
         applicationNo={drs.data.applicationNo}
         rowDetails={drs.data.rowDetails}
         rowDetailsOptions={PIVV_BANNER_OPTIONS}
       />
 
       <QuickLinksModule
-        items={PIVV_QUICK_LINKS}
+        items={withProposalFormLink(PIVV_QUICK_LINKS, drs.data.proposalFormLink)}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || PIVV_DEFAULT_ROLE_TYPE}
         onNavigate={(path) => {
@@ -198,7 +280,10 @@ const PivvUser = () => {
       />
 
       <CustomBox sx={{ display: "flex", justifyContent: "center", py: 1 }}>
-        <CustomButton>
+        <CustomButton
+          onClick={() => void handleSubmit()}
+          disabled={savePivvUwDecisionState.isLoading || completeRetailTaskState.isLoading}
+        >
           Submit
         </CustomButton>
       </CustomBox>
