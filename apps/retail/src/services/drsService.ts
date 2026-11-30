@@ -10,6 +10,7 @@ import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
 import type { RiskCardData, RiskCardField } from "@insurance-poc/common/risk-cards";
+import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
 import {
   applyBusinessApiAuthHeaders,
@@ -1100,6 +1101,69 @@ export function mapUsersByRole(payload: unknown): CuwAssigneeOption[] {
   });
 }
 
+/** One row of the Reinsurer referral response (`reinsurerDetails[]`), listed in Reinsurer Details. */
+export interface ReinsurerReferralRow {
+  partyId: string;
+  code: string;
+  systemName: string;
+  uwName: string;
+}
+
+/** What the UI uses of the Reinsurer referral response: `reinsurerDetails[]` and `documents[]`. */
+export interface ReinsurerReferralData {
+  reinsurers: ReinsurerReferralRow[];
+  documents: ReinsurerReferralDocument[];
+}
+
+/** One document of the Reinsurer referral response (`documents[]`), listed in Assign Documents. */
+export interface ReinsurerReferralDocument {
+  udsUrnNumber: string;
+  fileName: string;
+  url: string;
+  selected: boolean;
+}
+
+/** Maps `documents[]` of the reinsurer-referral response (the only part the UI uses); rows without a file name are dropped. */
+export function mapReinsurerReferralDocuments(payload: unknown): ReinsurerReferralDocument[] {
+  if (!isRecord(payload)) return [];
+  const root = isRecord(payload.data) ? payload.data : payload;
+  if (!Array.isArray(root.documents)) return [];
+  return root.documents.flatMap((doc) => {
+    if (!isRecord(doc)) return [];
+    const fileName = typeof doc.fileName === "string" ? doc.fileName.trim() : "";
+    if (!fileName) return [];
+    return [
+      {
+        udsUrnNumber: typeof doc.udsUrnNumber === "string" ? doc.udsUrnNumber : "",
+        fileName,
+        url: typeof doc.url === "string" ? doc.url : "",
+        selected: doc.selected === true,
+      },
+    ];
+  });
+}
+
+/** Maps `reinsurerDetails[]` (rows without a code are dropped) and `documents[]` of the reinsurer-referral response. */
+export function mapReinsurerReferral(payload: unknown): ReinsurerReferralData {
+  const root = isRecord(payload) && isRecord(payload.data) ? payload.data : payload;
+  const rawRows = isRecord(root) && Array.isArray(root.reinsurerDetails) ? root.reinsurerDetails : [];
+  const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+  const reinsurers = rawRows.flatMap((row): ReinsurerReferralRow[] => {
+    if (!isRecord(row)) return [];
+    const code = text(row.code);
+    if (!code) return [];
+    return [
+      {
+        partyId: text(row.partyId),
+        code,
+        systemName: text(row.reinsurerNameSystem),
+        uwName: text(row.reinsurerNameUw),
+      },
+    ];
+  });
+  return { reinsurers, documents: mapReinsurerReferralDocuments(payload) };
+}
+
 /* ------------------------------------------------------------------ */
 /* CUW: DRS record, members, submitted decision, validation, masters    */
 /* ------------------------------------------------------------------ */
@@ -1234,10 +1298,15 @@ export interface CuwJustificationOption {
   text: string;
 }
 
+/** `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only. */
+export type CuwValidationType = "J" | "V";
+
 /** One UW Guidelines table row, produced by the validation mapper. */
 export interface CuwValidationRow {
   validationId: string;
   category: CuwGuidelineCategory;
+  /** Only set for rows of `partyValidations`; absent rows keep the category behaviour. */
+  validationType?: CuwValidationType;
   reason: string;
   remark: string;
   /** Hard alert / justification action; empty when the API sends none. */
@@ -1365,6 +1434,8 @@ export interface CuwDrsRecord {
   quickLinks: QuickLinksSubSections;
   /** `subSections[applicantProfile].product_details.value.rows[]` of the member. */
   products: CuwProductDetail[];
+  /** Referral Sheet (Reinsurer) prefilled from this DRS member; the user edits it, no fetch API is called. */
+  referralSheet: ReferralSheetForm;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1909,6 +1980,7 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
 
   return {
     applicationNo,
+    referralSheet: buildReferralSheetFromDrs({ applicationNo, member: data, members: records }),
     partyId: str(applicantProfile.partyId),
     lifeNumber: str(applicantProfile.lifeNumber),
     transactionId: str(root.transactionId),
@@ -2203,26 +2275,40 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
   // Extract guidelines and mandatory referral from `partyValidations`
   const partyGuidelineRows: CuwValidationRow[] = [];
   const partyValidationsRaw = recordList(src.partyValidations);
-  let mandatoryReferTo: string | undefined = undefined;
+  // `REFER_TO` of the response limits the case to that referral (response level, or per party)
+  let mandatoryReferTo: string | undefined = str(src.REFER_TO) || undefined;
 
   for (const party of partyValidationsRaw) {
-    const refTo = str(party.referTo);
+    const refTo = str(party.REFER_TO) || str(party.referTo);
     if (refTo && !mandatoryReferTo) {
       mandatoryReferTo = refTo;
     }
     const partyValidationsList = recordList(party.validations);
     for (const item of partyValidationsList) {
       const action = str(item.action);
+      const validationType = str(item.validationType).toUpperCase();
+      const typed: CuwValidationType | undefined =
+        validationType === "J" || validationType === "V" ? validationType : undefined;
+      // J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons
+      let justificationOptions: CuwJustificationOption[];
+      if (typed === "J") {
+        justificationOptions = recordList(item.justificationReason).map((o) => ({
+          code: str(o.reasonCode),
+          text: str(o.reasonText),
+        }));
+      } else if (typed === "V") {
+        justificationOptions = [];
+      } else {
+        justificationOptions = DEFAULT_JUSTIFICATION_REASONS.map((text) => ({ code: text, text }));
+      }
       partyGuidelineRows.push({
         validationId: str(item.validationId),
         category: "justification",
+        validationType: typed,
         reason: str(item.reason),
         remark: str(item.remarks),
         systemAction: action,
-        justificationOptions: DEFAULT_JUSTIFICATION_REASONS.map((text) => ({
-          code: text,
-          text,
-        })),
+        justificationOptions,
       });
       if (action.startsWith("REF_") && !mandatoryReferTo) {
         mandatoryReferTo = action;

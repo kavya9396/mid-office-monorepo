@@ -1,0 +1,30 @@
+# Release Notes: Login and Landing (Inbox) - Version 3
+Branch: develop-latest
+Modules: apps/common/src/modules/login, apps/common/src/modules/inbox, apps/common/src/services
+Previous version: Login and Landing Release Notes (v2, 2026-11-19)
+Status: This note covers changes since v2. The Apigee login path is still not confirmed (see Known Gaps).
+## 1. New Features
+### Login
+- The roles returned by the login API are now kept in the session and are available to the apps through the session helpers.
+- A master data failure at login no longer blocks the user. The failure is logged as a warning and the user continues to the inbox.
+- If login fails, the user now sees the login error message ("Login failed." when the API gives no text). Before, a master data error text could appear in its place.
+### Master data
+- The masters API is now called with POST and a JSON body of the master types needed ({ "types": [...] }). Before, it was a GET with the types in the query string.
+### Landing (Inbox)
+- The landing requests (role list, pool columns) now send businessType at the top level of the request body. Before, it was nested inside a request object.
+### Shared services
+- BRE retrigger was reworked. It takes an event name (BRE-GROUP, BRE-RETAIL, FE or ME) and has a mock mode that returns the mock BRE result.
+- A shared document-link service fetches the UDS viewer link for medical and finance documents.
+- Calls to the users-by-role API (VITE_USERS_BY_ROLE_API) now send the X-Apigee-Authorization header together with the Bearer token.
+- Apigee responses: the encrypted response text is now cleaned of spaces and line breaks before it is decrypted.
+## 2. Improvements
+- Unit tests were added or extended for the login service, the login page, the inbox queries, the masters query builder, the document-link service and BRE retrigger.
+- The results are in unit-test-reports/Login-Unit-Test-Report.xlsx and unit-test-reports/Landing-Unit-Test-Report.xlsx.
+## 3. Configuration
+- New in .env.example: VITE_USERS_BY_ROLE_API, VITE_REINSURER_DOC_FETCH_API, VITE_MEDICAL_FETCH_API, VITE_MEDICAL_SAVE_API and VITE_CMO_DECISION_FETCH_API.
+- VITE_USE_MOCK=false and VITE_USE_APIGEE=false are the values in .env.example. Keep VITE_USE_APIGEE=false until the Apigee login is confirmed.
+- The masters API URL is VITE_MASTERS_API, and it must accept POST.
+## 4. Known Gaps
+- Still open: the Apigee login path (VITE_USE_APIGEE=true) has not been confirmed end to end. It needs VITE_APIGEE_AUTH_LOGIN_API, VITE_APIGEE_BASIC_USERNAME, VITE_APIGEE_BASIC_PASSWORD and VITE_CLIENT_ID (32 characters or more).
+- Still open: mock login, password and inbox services remain in the codebase for development.
+- The BRE retrigger service writes the request payload to the browser console. This should be removed before production.

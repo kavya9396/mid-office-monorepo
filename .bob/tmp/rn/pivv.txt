@@ -1,0 +1,27 @@
+# Release Notes: PIVV Screen (Retail PIVV DRS)
+Branch: develop-latest
+Module: apps/retail/src/modules/drs/PivvUser.tsx (route /app/:applicationNo/drs, role PIVV_TASK, screen type PIVV)
+Version: 1
+Status: The PIVV screen is a UI build. The Submit button is not connected to an API yet (see Known Gaps).
+## 1. New Features
+### Opening a case
+- A PIVV task is claimed from the Retail inbox and the DRS opens for that application, loaded from the Retail DRS API.
+### Case details
+- Applicant banner with name, application number and the product lines.
+- Quick Links: Applicant Profile (opens a dialog) and Proposal Form & Documents (shows a message only).
+- The Applicant Profile dialog has the tabs Image Details, Personal & KYC and Contact & Address, with a tab for each member.
+### PIVV Details table
+- Columns: FUP Code, Profile, Raised Date, Raised Remark, PIVV Decision and PIVV Remark.
+- Raised Remark is read-only. PIVV Decision is a dropdown with the placeholder "Select PIVV decision". Its options are the active entries of the PIVV_TERM_DESC master. PIVV Remark is a text box with the placeholder "Enter PIVV remark".
+- A snackbar reports the messages from Quick Links.
+## 2. Improvements
+- The PIVV UI was developed on 2026-11-25 (commit "developed ui for pivv").
+## 3. Configuration
+- URL: VITE_RETAIL_DRS_DATA_API. Set VITE_USE_MOCK=false to use the real API.
+- The PIVV_TERM_DESC master must be present in master data for the decision dropdown to have options.
+## 4. Known Gaps
+- The Submit button has no click handler. Nothing happens when it is pressed.
+- The chosen decisions and remarks are held on the screen only. They are not saved or sent to any API.
+- There are no validation messages for missing decisions or remarks.
+- There is no complete-task call, so the task does not leave the inbox.
+- There is no unit test report for the PIVV screen in unit-test-reports.

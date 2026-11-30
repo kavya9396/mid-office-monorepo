@@ -22,10 +22,8 @@ import {
 import { getGroupDrsTaskConfig } from "../config/drsTaskConfig";
 import groupDrsMock from "../modules/drs/mock/groupDrs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
-import hoCmoSpecialDrsMock from "../modules/drs/mock/ho-cmo-special-drs.json";
-import hoCmoReferralDrsMock from "../modules/drs/mock/ho-cmo-referral-drs.json";
-import vendorCmoEcgDrsMock from "../modules/drs/mock/vendor-cmo-ecg-drs.json";
-import vendorCmoTmtDrsMock from "../modules/drs/mock/vendor-cmo-tmt-drs.json";
+import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
+import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
 import guwDrsMock from "../../../../mock/drs/guw-informal-drs.json";
 import guwHodDrsMock from "../../../../mock/drs/guw-hod-drs.json";
 import guwSrUwDrsMock from "../../../../mock/drs/guw-sr-uw-drs.json";
@@ -33,6 +31,8 @@ import guwUwDecisionMock from "../../../../mock/drs/guw-uw-decision.json";
 import guwClaimAuditListMock from "../../../../mock/drs/guw-claim-audit-list.json";
 import guwUwDecisionHistoryMock from "../../../../mock/drs/guw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
+import type { ReferralSheetRequest } from "@insurance-poc/common/referral-sheet";
+import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
 import groupDrsApplicantSaveMock from "../modules/drs/mock/groupDrsApplicantSave.json";
 import {
   GUW_LOB,
@@ -40,6 +40,7 @@ import {
   mapGuwDrsPayload,
   mapGuwUwDecisions,
   mapRawRequirementRows,
+  mapReinsurerReferral,
   mapReferralDecisionHistory,
   mapUsersByRole,
   type GroupDrsData,
@@ -49,6 +50,7 @@ import {
   type GuwUwDecisionRequest,
   type GuwUwDecisionResult,
   type ReferralDecisionHistoryRow,
+  type ReinsurerReferralData,
 } from "./drsService";
 
 export type GroupDrsQueryArg =
@@ -124,10 +126,8 @@ export type CmoDrsQueryArg = {
 /** Mock CMO payloads, keyed by inbox `roleType`. */
 const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
   REF_CMO_TASK: refCmoDrsMock,
-  HO_CMO_SPECIAL_TASK: hoCmoSpecialDrsMock,
-  HO_CMO_REFERRAL_TASK: hoCmoReferralDrsMock,
-  VENDOR_CMO_ECG_TASK: vendorCmoEcgDrsMock,
-  VENDOR_CMO_TMT_TASK: vendorCmoTmtDrsMock,
+  HO_CMO_TASK: hoCmoDrsMock,
+  VENDOR_CMO_TASK: vendorCmoDrsMock,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -737,6 +737,44 @@ export const groupDrsApi = createApi({
         return { data: result.data };
       },
     }),
+    /** Raise Referral > Reinsurer: request is `{ applicationNumber }` only; the UI uses `reinsurerDetails[]` and `documents[]` of the response. */
+    getReinsurerReferral: build.query<ReinsurerReferralData, string>({
+      async queryFn(applicationNumber, _api, _extra, baseQuery) {
+        if (useMock) return { data: mapReinsurerReferral(reinsurerReferralMock) };
+        const referralUrl = groupBusinessUrls.reinsurerReferral;
+        if (referralUrl.length === 0) {
+          return { error: customError("Reinsurer referral API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: referralUrl,
+          method: "POST",
+          body: { applicationNumber },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: mapReinsurerReferral(result.data) };
+      },
+    }),
+    /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
+    saveReferralSheet: build.mutation<unknown, ReferralSheetRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = groupBusinessUrls.referralSheetSave;
+        if (saveUrl.length === 0) {
+          return { error: customError("Referral sheet save API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
     /**
      * Member-level UW decision (decision code + remarks) for the GUW screen.
      * Raise Referral sends an array (one item per referral) and gets one saved decision per item back.
@@ -994,7 +1032,10 @@ export const groupDrsApi = createApi({
         };
         try {
           if (useMock) {
-            const mock = CMO_DRS_MOCK_BY_ROLE[roleType.toUpperCase()] ?? refCmoDrsMock;
+            const mock = CMO_DRS_MOCK_BY_ROLE[roleType.toUpperCase()];
+            if (mock === undefined) {
+              return { error: customError(`CMO DRS mock is not configured for ${roleType}.`) };
+            }
             return { data: mapGuwDrsPayload(mock, memberId) };
           }
           const drsDataUrl = groupBusinessUrls.drsData;
@@ -1023,6 +1064,8 @@ export const {
   useGetGuwDrsPayloadQuery,
   useGetGuwUwDecisionHistoryQuery,
   useLazyGetGuwClaimAuditListQuery,
+  useGetReinsurerReferralQuery,
+  useSaveReferralSheetMutation,
   useGetGuwUwDecisionMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,

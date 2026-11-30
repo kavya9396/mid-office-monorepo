@@ -1,0 +1,31 @@
+# Release Notes: Reinsurer Screen (Retail and Group)
+Branch: develop-latest
+Modules: apps/common/src/components/ReinsurerDrsScreen.tsx, ReinsurerPanel.tsx, and ReinsurerUser.tsx in apps/retail and apps/group (route /app/:applicationNo/drs, role REINSURER_TASK, screen type REINSURER)
+Version: 1
+Status: The Reinsurer screen is a UI build that runs on mock data. The live reinsurer APIs are not configured yet (see Known Gaps).
+## 1. New Features
+### Opening a case
+- A Reinsurer task is claimed from the inbox and the Reinsurer screen opens. A loader reads "Loading reinsurer details" while the record loads.
+- Messages: "Application number is missing." if the number is absent, "No reinsurer record was found for application <number>." if no record exists, or "Unable to load reinsurer details." if the load fails.
+### Reinsurer Details table
+- One row per product. Columns: Product Code, Reinsurer Name - System, Reinsurer Name - UW, Reinsurer Remarks (text), Reinsurer Decision (dropdown), Reinsurer Decision ID (text) and Reinsurer-UW Decision Match (dropdown).
+- Reinsurer Decision options: Standard, Non Standard, Decline and Postpone. Decision Match options: Yes and No.
+### Assign Documents table
+- Shows the documents and, for each reinsurer, a read-only tick that shows which reinsurer the document was assigned to.
+- A read-only Remarks box shows the stored remarks.
+### Actions
+- Referral Sheet: shown when the page provides a handler.
+- Back TO CUW (Retail) or Back TO GUW (Group): opens a dialog with Reason (Additional review required, Clarification required, Additional documents required or Other) and a Remark. Messages: "Please select a reason." and "Please enter a remark." On success the dialog closes and a snackbar confirms. On failure the snackbar shows "Unable to submit Back TO CUW details." (or GUW) or the API message.
+- Save & close: sends the product code, remarks, decision, decision ID and decision match of every row, then returns to the inbox. On failure the snackbar shows "Unable to save reinsurer details." or the API message.
+## 2. Improvements
+- The Reinsurer screen was added on 2026-11-26 (commit "reinsurer screen") and extended on 2026-11-28 and 2026-11-30 with the reinsurer referral and the referral sheet.
+- The Reinsurer Details table uses the same reinsurer data that the CUW and GUW referral panel reads from the reinsurer-referral API.
+## 3. Configuration
+- The screen reads mock files mock/drs/retail-reinsurer-drs.json and mock/drs/group-reinsurer-drs.json. Set VITE_USE_MOCK=true to use them.
+- The CUW and GUW reinsurer referral panel uses VITE_RETAIL_REINSURER_REFERRAL_API and VITE_GROUP_REINSURER_REFERRAL_API.
+## 4. Known Gaps
+- With VITE_USE_MOCK=false the screen fails with "Reinsurer API is not configured. Use mock mode (VITE_USE_MOCK)." The fetch, Back TO and Save & close APIs are not connected in Retail or Group.
+- The decision, match and back-reason lists are fixed lists in the code, not master data.
+- Save & close does not check that the decision fields are filled.
+- The Referral Sheet button only works when the page passes a handler, and neither the Retail nor the Group page does.
+- Unit test report: none is listed for the Reinsurer screen in unit-test-reports.

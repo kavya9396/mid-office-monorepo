@@ -63,6 +63,7 @@ import {
   useSaveRetailFinancialMutation,
 } from "../../services/financialApi";
 import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
+import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 
 // Placeholder profile image (inline SVG).
@@ -279,10 +280,14 @@ const CuwUser = () => {
                     label: memberId || page.record.applicantName,
                   },
                 ]}
+                actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cuw}
                 onBack={closeMedical}
                 onSubmit={(payload) => console.log("Submit medical", payload)}
               />
             ) : isFinancialRoute ? (
+              financialQuery.isLoading || financialQuery.isFetching ? (
+                <CustomLoader message="Loading financial details" />
+              ) : (
               <Financial
                 applicationNumber={applicationNo}
                 partyId={page.record.partyId || undefined}
@@ -299,6 +304,7 @@ const CuwUser = () => {
                 onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
                 onSubmit={closeFinancial}
               />
+              )
             ) : (
             <>
             {/* Summary wrap: risk cards + BRE card */}
@@ -398,6 +404,7 @@ const CuwUser = () => {
                   ? (loadCuwSubmittedDecision(memberStorageKey) ?? undefined)
                   : page.record.uwData?.submittedDecision
               }
+              referralSheet={page.record.referralSheet}
               onDecisionSubmit={(_decision: string, _remarks: string) => {
                 // Submit API handler to be wired
               }}
