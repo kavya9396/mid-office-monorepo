@@ -1308,6 +1308,8 @@ export interface CuwSubmittedDecision {
     remarks: string;
     assignedTo: string;
   }[];
+  /** Raise Referral -> MMT Grievance: number of grievances raised from the Raise Grievance screen. */
+  grievancesRaised?: number;
 }
 
 export interface CuwUwData {
@@ -1391,6 +1393,7 @@ function mapRowDetails(rowDetails: unknown): BannerRowDetail[] {
   if (!Array.isArray(rowDetails)) return [];
   return rowDetails.filter(isRecord).map((row, index) => ({
     id: typeof row.id === "number" || typeof row.id === "string" ? row.id : index,
+    label: typeof row.label === "string" ? row.label : undefined,
     fields: Array.isArray(row.fields)
       ? row.fields.filter(isRecord).map((f) => ({ name: str(f.name), value: str(f.value) }))
       : [],

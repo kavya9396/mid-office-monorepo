@@ -64,13 +64,26 @@ import {
   type CuwValidationRow,
 } from "../../services/drsService";
 import { useValidateCuwDecisionMutation } from "../../services/cvtValidationApi";
+import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
+import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
+import type { RaiseGrievanceData } from "../drs/quickLinksData";
+import { CuwRaiseGrievanceDialog } from "./CuwRaiseGrievanceDialog";
 
 export interface CuwUwSummaryField {
   label: string;
   value?: string;
 }
 
+/** Raise Grievance screen inputs; the MMT Grievance referral row is shown only when this is passed. */
+export interface CuwUwGrievanceConfig {
+  context: MmtGrievanceMemberContext;
+  data?: RaiseGrievanceData;
+  requirements?: readonly RequirementItem[];
+}
+
 export interface CuwUwPanelProps {
+  /** Enables the MMT Grievance referral row (Edit opens the Raise Grievance screen). */
+  grievance?: CuwUwGrievanceConfig;
   /** Member's `product_details` rows; the Decision Details table and the `productCode` sent to the APIs come from here. */
   products?: CuwProductDetail[];
   /** Used to hold the submitted decision (and UW guidelines) in the browser session. */
@@ -160,6 +173,7 @@ interface SubmittedDecision {
     remarks: string;
     assignedTo: string;
   }[];
+  grievancesRaised?: number;
 }
 
 /** "XXE - Counter Offer with Exclusion" -> "XXE" (the code is the part before the first " - "). */
@@ -325,18 +339,21 @@ const REFERRAL_TARGET_BY_MASTER_VALUE: Record<string, string | undefined> = {
   "cuw claim": "REF_CUW_CLM",
   "tele mer": "REF_TELE_MER",
   "video mer": "REF_VIDEO_MER",
+  "mmt grievance": "REF_MMT",
 };
 
 /**
  * Raise Referral "Refer To" rows from master `misc` type CUW_REF_TO (label = master value, in master order).
  * Read at render time because the master data is only in session after login.
  */
-const readReferralTypeOptions = () => {
+const readReferralTypeOptions = (includeMmtGrievance: boolean) => {
   const seen = new Set<string>();
   return readFirstAvailableMiscOptions(["CUW_REF_TO"]).flatMap((option) => {
     if (assigneeRoleForReferTo(option.value) !== "") return [];
     const key = option.value.trim().toLowerCase();
     const target = key === SR_UW_OPINION_MASTER_VALUE ? cuwSrUwReferralCode() : REFERRAL_TARGET_BY_MASTER_VALUE[key];
+    // MMT Grievance needs the Raise Grievance screen inputs; without them the row is not offered
+    if (target === MMT_GRIEVANCE_REFERRAL && !includeMmtGrievance) return [];
     if (!target) {
       console.warn(`[CuwUwPanel] CUW_REF_TO value "${option.value}" has no referral row; skipped.`);
       return [];
@@ -356,7 +373,11 @@ const isExclusiveReferral = (target: string) =>
 const isAssignableReferral = (target: string) => target === "REF_HOD" || isCuwSrUwReferral(target);
 
 // Referrals whose Reason dropdown is disabled
-const DISABLED_REASON_REFERRALS = ["REF_ACU", "REF_CUW_CLM"];
+const DISABLED_REASON_REFERRALS = ["REF_ACU", "REF_CUW_CLM", "REF_MMT"];
+
+// MMT Grievance row: Edit opens the Raise Grievance screen; at least one grievance must be raised before Save
+const MMT_GRIEVANCE_REFERRAL = "REF_MMT";
+const MMT_GRIEVANCE_REQUIRED_MESSAGE = "Please raise at least one grievance for the MMT Grievance referral";
 
 // Referral reason options per referral row come from these master `misc` types.
 // REF_VIDEO_MER has no master type yet, so it keeps its static list.
@@ -506,7 +527,8 @@ function referralTargetsOf(rows: CuwValidationRow[]): string[] {
  * Among CMO / other rows the response order decides.
  */
 function pickReferralRow(targets: string[]): string | null {
-  const referralOptions = readReferralTypeOptions();
+  // Guideline-driven pre-selection never targets MMT Grievance (it needs the Raise Grievance screen)
+  const referralOptions = readReferralTypeOptions(false);
   let best: { priority: number; row: string } | null = null;
   for (const target of targets) {
     const key = target.toLowerCase();
@@ -547,6 +569,7 @@ function GuidelineCategoryIcon({ category }: Readonly<{ category: CuwGuidelineCa
 }
 
 export function CuwUwPanel({
+  grievance,
   products,
   applicationNo = "",
   drsApplicationNo = "",
@@ -698,7 +721,7 @@ export function CuwUwPanel({
     const savedReason = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Reason")?.value ?? "";
     const savedRemarks = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Remarks")?.value ?? "";
     const savedAssigned = initialSubmittedDecision?.fields.find((f) => f.label === "Assigned To")?.value ?? "";
-    return readReferralTypeOptions().map((opt) => ({
+    return readReferralTypeOptions(grievance !== undefined).map((opt) => ({
       target: opt.value,
       label: opt.label,
       selected: names.includes(opt.label.toLowerCase()) || names.includes(opt.value.toLowerCase()),
@@ -721,6 +744,11 @@ export function CuwUwPanel({
     if (role === CUW_ASSIGNEE_ROLE.SR_UW) return srUwUsers.data ?? [];
     return [];
   };
+  // MMT Grievance referral: Raise Grievance screen open state and grievances raised from it
+  const [grievanceDialogOpen, setGrievanceDialogOpen] = useState<boolean>(false);
+  const [grievancesRaised, setGrievancesRaised] = useState<number>(
+    () => initialSubmittedDecision?.grievancesRaised ?? 0,
+  );
   const [reinsurerEditOpen, setReinsurerEditOpen] = useState<boolean>(false);
   const reinsurerSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -958,6 +986,7 @@ export function CuwUwPanel({
         dialogDecision === "REFERRAL"
           ? referralRows.map((r) => ({ ...r }))
           : undefined,
+      grievancesRaised: dialogDecision === "REFERRAL" ? grievancesRaised : undefined,
     };
   };
 
@@ -971,7 +1000,7 @@ export function CuwUwPanel({
     setApproverAssignedTo("");
     setReferralReason("");
     setReferralRows(
-      readReferralTypeOptions().map((opt) => ({
+      readReferralTypeOptions(grievance !== undefined).map((opt) => ({
         target: opt.value,
         label: opt.label,
         selected: false,
@@ -989,6 +1018,7 @@ export function CuwUwPanel({
     setDecisionCodeValue("");
     setReinsurerUwNames(["", ""]);
     setReinsurerDocChecks(REFERRAL_DOCUMENTS.map(() => reinsurerRows.map(() => false)));
+    setGrievancesRaised(0);
     if (["CO", "BOR_STD", "EP"].includes(effectiveDecision)) {
       setCounterOfferRows(
         productList.map((prod, idx) => ({
@@ -1019,10 +1049,12 @@ export function CuwUwPanel({
     setValidation(null);
     if (code === "REFERRAL") {
       setReinsurerEditOpen(false);
+      setGrievanceDialogOpen(false);
     }
 
     const isCurrentSubmitted = submittedDecision && selectedDecision === code;
     if (isCurrentSubmitted) {
+      setGrievancesRaised(submittedDecision.grievancesRaised ?? 0);
       if (submittedDecision.validationRows && submittedDecision.validationRows.length > 0) {
         setValidationRows(submittedDecision.validationRows.map((r) => ({ ...r })));
       } else {
@@ -1129,6 +1161,11 @@ export function CuwUwPanel({
           !incomplete.assignedTo.trim() ? "Assigned To" : "",
         ].filter(Boolean);
         notify(`Please enter ${missing.join(", ")} for ${incomplete.label}`, "error");
+        return;
+      }
+      // MMT Grievance: at least one grievance must be raised from the Raise Grievance screen
+      if (selectedReferrals.some((r) => r.target === MMT_GRIEVANCE_REFERRAL) && grievancesRaised === 0) {
+        notify(MMT_GRIEVANCE_REQUIRED_MESSAGE, "error");
         return;
       }
     } else {
@@ -2052,7 +2089,7 @@ export function CuwUwPanel({
                               referralRows.length > 0 &&
                               !referralRows.some((r) => isExclusiveReferral(r.target) && r.selected) &&
                               referralRows
-                                .filter((r) => !isExclusiveReferral(r.target) && !["REF_TELE_MER", "REF_VIDEO_MER"].includes(r.target))
+                                .filter((r) => !isExclusiveReferral(r.target) && !["REF_TELE_MER", "REF_VIDEO_MER", MMT_GRIEVANCE_REFERRAL].includes(r.target))
                                 .every((r) => r.selected)
                             }
                             onChange={(e) => {
@@ -2060,10 +2097,11 @@ export function CuwUwPanel({
                               setReferralRows((prev) =>
                                 prev.map((r) => ({
                                   ...r,
-                                  // Tele MER / Video MER are mutually exclusive, so select-all leaves them unchanged
+                                  // Tele MER / Video MER are mutually exclusive, and MMT Grievance opens its own screen,
+                                  // so select-all leaves them unchanged
                                   selected: isExclusiveReferral(r.target)
                                     ? false
-                                    : ["REF_TELE_MER", "REF_VIDEO_MER"].includes(r.target)
+                                    : ["REF_TELE_MER", "REF_VIDEO_MER", MMT_GRIEVANCE_REFERRAL].includes(r.target)
                                     ? r.selected
                                     : checked,
                                 }))
@@ -2097,6 +2135,7 @@ export function CuwUwPanel({
                     <tbody>
                       {referralRows.map((row, index) => {
                         const isReinsurer = row.target === "REF_REINS";
+                        const isMmtGrievance = row.target === MMT_GRIEVANCE_REFERRAL;
                         const isExclusive = isExclusiveReferral(row.target);
                         const isExclusiveSelected = referralRows.some(
                           (r) => isExclusiveReferral(r.target) && r.selected
@@ -2168,6 +2207,8 @@ export function CuwUwPanel({
                                       setReinsurerEditOpen(false);
                                     }
                                   }
+                                  // Ticking MMT Grievance opens the Raise Grievance screen
+                                  if (isMmtGrievance) setGrievanceDialogOpen(checked);
                                 }}
                                 style={{
                                   cursor: isRowDisabled ? "not-allowed" : "pointer",
@@ -2230,8 +2271,12 @@ export function CuwUwPanel({
                               <CustomButton
                                 variant={reinsurerEditOpen && isReinsurer ? "contained" : "outlined"}
                                 aria-label={isReinsurer && reinsurerEditOpen ? "Hide" : "Edit"}
-                                disabled={!row.selected || !isReinsurer}
+                                disabled={!row.selected || !(isReinsurer || isMmtGrievance)}
                                 onClick={() => {
+                                  if (isMmtGrievance && row.selected) {
+                                    setGrievanceDialogOpen(true);
+                                    return;
+                                  }
                                   if (isReinsurer && row.selected) {
                                     setReinsurerEditOpen((prev) => {
                                       const next = !prev;
@@ -2252,7 +2297,7 @@ export function CuwUwPanel({
                                   display: "inline-flex",
                                   alignItems: "center",
                                   justifyContent: "center",
-                                  ...(isReinsurer && row.selected
+                                  ...((isReinsurer || isMmtGrievance) && row.selected
                                     ? {
                                         background: reinsurerEditOpen ? "#e45f14" : "transparent",
                                         color: reinsurerEditOpen ? "#fff" : "#e45f14",
@@ -2270,6 +2315,14 @@ export function CuwUwPanel({
                               >
                                 <EditIcon width={16} height={16} />
                               </CustomButton>
+                              {isMmtGrievance && row.selected && (
+                                <Typography
+                                  data-testid="mmt-grievances-raised"
+                                  sx={{ mt: 0.5, fontSize: "10px", color: grievancesRaised === 0 ? "#d32f2f" : "#7b716c" }}
+                                >
+                                  Grievances raised: {grievancesRaised}
+                                </Typography>
+                              )}
                             </td>
                           </tr>
                         );
@@ -3185,6 +3238,19 @@ export function CuwUwPanel({
         onClose={() => setViewDialogOpen(false)}
         submittedDecision={submittedDecision}
       />
+
+      {/* MMT Grievance referral: Raise Grievance screen (Edit / ticking the row opens it) */}
+      {grievance && (
+        <CuwRaiseGrievanceDialog
+          open={grievanceDialogOpen}
+          onClose={() => setGrievanceDialogOpen(false)}
+          data={grievance.data}
+          context={grievance.context}
+          requirements={grievance.requirements}
+          notify={(message) => notify(message, "success")}
+          onRaised={(count) => setGrievancesRaised((current) => current + count)}
+        />
+      )}
 
       {/* Snackbar notification */}
       <CustomSnackbar

@@ -11261,6 +11261,14 @@
         "type": "CUW_REF_TO"
       },
       {
+        "code": "REF_MMT",
+        "description": "MMT Grievance",
+        "value": "MMT Grievance",
+        "isActive": "Y",
+        "miscMastId": "1961",
+        "type": "CUW_REF_TO"
+      },
+      {
         "code": "1",
         "description": "Facultative",
         "value": "Facultative",
