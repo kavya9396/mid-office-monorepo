@@ -1,0 +1,41 @@
+# Release Notes: CMO Screens (Group HO CMO, Ref CMO and Vendor CMO)
+Branch: develop-latest
+Modules: apps/group/src/modules/drs/HoCmoDrs.tsx, RefCmoDrsPage.tsx and VendorCmoDrs.tsx (route /app/:applicationNo/drs)
+Roles and screen types: HO_CMO_TASK (HO_CMO), REF_CMO_TASK (RF_CMO), VENDOR_CMO_TASK (VENDOR_CMO). HO CMO serves both special and referral cases. Vendor CMO serves both ECG and TMT cases.
+Version: 1
+Status: The three CMO screens load the DRS and show the medical and risk cards, the CMO decision table and Quick Links. The Submit buttons are not connected yet (see Known Gaps). API availability is not re-tested in this note.
+## 1. New Features
+### Opening a case
+- A CMO task is claimed from the inbox and the DRS opens. A loader reads "Loading application" while the DRS loads.
+- If the application number is missing the screen shows "Application number is missing." If no DRS record comes back it shows "No application header was found for <application number>."
+### Case details
+- Applicant banner with the name, application number and product lines.
+- Two cards: Medical and Risk Parameters. The View button on the Medical card opens the View Medical page at /app/:applicationNo/drs/medical.
+### CMO decision table
+- HO CMO and Vendor CMO load the decision rows from the CMO decision API for the application and party. While loading the table shows the loader. If the API fails the table shows the API message. If there are no rows it shows "No data available".
+- Ref CMO shows the table with no rows. It does not call the CMO decision API.
+- The columns come from the DRS (Medical Type, Raised Date, CMO Remarks, CMO Decision and Remarks History in the current data).
+- CMO Remarks is a text box with the placeholder "Enter CMO remarks".
+- CMO Decision is a dropdown with the placeholder "Select decision". Its options come from master data (type CMO_DEC). If the master has no values the dropdown is disabled and shows "Need to add data in master".
+- Remarks History shows an eye button. It opens a dialog with each entry (role, name, NTID, date, decision and remarks). The button is disabled when there is no history.
+- Add: opens the Add Medical Report dialog. The dialog title changes to "Add Special Medical Test - <name>" or "Add Additional Report - <name>" after a choice is made.
+- Special Medical (Optional) and Additional Report (Optional) are dropdowns. Their options come from master data. If the master is empty the dropdown shows "Need to add data in master". If the Special Medical section has no fields in the medical config the dialog shows "Need to add fields in medical config".
+- On an Additional Report, Report Name is mandatory and the message is "Report Name is required". Fields marked * in the Special Medical section are mandatory.
+- Saving the dialog adds a new row to the table with the Medical Type, the Raised Date and the remarks.
+### Quick Links
+- Applicant Profile and Raise Grievance open as dialogs. Raise Grievance uses the same grievance APIs as the GUW screen (see the GUW release notes).
+### View Medical
+- The View Medical page is the shared Medical page. See the Medical and Financial release notes.
+## 2. Improvements
+- CMO screens were first added on 2026-11-24 (task configuration and mock data). On 2026-11-26 the single CMO screen was split into one screen per role. On 2026-11-27 the medical service APIs and the CMO decision handling were added and the unused CMO screens were removed.
+- Unit tests: CmoDrs.test.tsx and cmoDecisionSection.test.ts. Unit test reports: unit-test-reports/HO-CMO-Unit-Test-Report.xlsx, Ref-CMO-Unit-Test-Report.xlsx and Vendor-CMO-Unit-Test-Report.xlsx.
+## 3. Configuration
+- URLs: VITE_GROUP_DRS_DATA_API, VITE_CMO_DECISION_FETCH_API (HO CMO and Vendor CMO), VITE_MEDICAL_FETCH_API and VITE_MEDICAL_SAVE_API (View Medical). They are listed in .env.example.
+- Master types used: CMO_DEC, and the Special Medical and Additional Report lists.
+## 4. Known Gaps
+- The Submit button on all three CMO screens only writes to the browser console. It does not save the decision or complete the task.
+- The page-level Submit on View Medical only writes to the browser console. Section Save is connected.
+- Rows added with Add, and changes to CMO Remarks and CMO Decision, are kept on the screen only. Nothing sends them to an API.
+- Ref CMO does not load decision rows from the CMO decision API.
+- Some handlers write debug output to the browser console. This should be removed before production.
+- API behaviour is not re-tested in this note.

@@ -10,7 +10,7 @@ import {
   masterUrls,
   useMock,
 } from "@insurance-poc/utils";
-import { mapReferralSheetForm, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
 import type { DetailAttribute, DetailTable } from "@insurance-poc/common/detail-card";
 import { grievanceColumns } from "@insurance-poc/common/grievance-history";
@@ -879,31 +879,153 @@ export type GuwParallelDecisionBaseInput = Pick<GuwDecisionFormInput, "applicati
   instanceId?: string;
 };
 
-/** Master `GUW_REF_TO` value (lower case) of the Sr UW Opinion referral. */
-export const SR_UW_OPINION_MASTER_VALUE = "sr uw opinion";
+/**
+ * Behaviour of a Raise Referral row. The code that is sent (`referTo` / `referValue`) is always the `code` of the
+ * master `misc` type GUW_REF_TO; the master has no field for behaviour, so the kind (found from the master value)
+ * only tells the panel which rules apply to the row. A master value without a kind is still offered, as a plain
+ * referral row.
+ */
+export const GUW_REFERRAL_KINDS = [
+  "IT",
+  "REINSURER",
+  "HOD",
+  "SR_UW",
+  "HO_CMO",
+  "CMO",
+  "RISK",
+  "ACCUITY",
+  "CLAIM",
+  "TELE_MER",
+  "VIDEO_MER",
+  "MMT_GRIEVANCE",
+] as const;
+
+export type GuwReferralKind = (typeof GUW_REFERRAL_KINDS)[number];
+
+/** Master `GUW_REF_TO` value (lower case) -> behaviour of its Raise Referral row. */
+const GUW_REFERRAL_KIND_BY_MASTER_VALUE: Record<string, GuwReferralKind | undefined> = {
+  it: "IT",
+  reinsurer: "REINSURER",
+  "hod opinion": "HOD",
+  "sr uw opinion": "SR_UW",
+  "ho cmo": "HO_CMO",
+  cmo: "CMO",
+  risk: "RISK",
+  accuity: "ACCUITY",
+  "cuw claim": "CLAIM",
+  "tele mer": "TELE_MER",
+  "video mer": "VIDEO_MER",
+  "mmt grievance": "MMT_GRIEVANCE",
+};
+
+/** One Raise Referral row from the master: `value` is the master code, `label` the master value. */
+export interface GuwReferralOption {
+  value: string;
+  label: string;
+  kind: GuwReferralKind | undefined;
+}
+
+/** Master code of each referral kind; "" when the master has no such entry. */
+export type GuwReferralCodes = Record<GuwReferralKind, string>;
+
+const normalizeReferralText = (text: string) => text.trim().toLowerCase().replace(/[\s_.-]+/g, " ");
+const isNumericCode = (code: string) => /^\d+$/.test(code.trim());
 
 /**
- * Referral code of Sr UW Opinion, read from the master `misc` type GUW_REF_TO (the entry whose value is
- * "SR UW Opinion" and whose code is a `REF_` code, e.g. REF_SRUW). "" when the master has none.
- * Read at call time because the master data is only in session after login.
+ * Raise Referral rows from the master `misc` type GUW_REF_TO, in master order (code = master code, label = master
+ * value). The plain "HOD" / "Sr UW" values are Counter Sign values and are skipped. The master can list one value
+ * twice (numeric and coded entries); the coded one is kept. Read at call time because the master data is only in
+ * session after login.
  */
-export function guwSrUwReferralCode(): string {
-  const entry = getMasterList("misc", "GUW_REF_TO").find(
-    (item) =>
-      item.isActive === "Y" &&
-      (item.value ?? item.description).trim().toLowerCase() === SR_UW_OPINION_MASTER_VALUE &&
-      item.code.toUpperCase().startsWith("REF_"),
+export function readGuwReferralOptions(): GuwReferralOption[] {
+  const options: GuwReferralOption[] = [];
+  const keys: string[] = [];
+  for (const entry of getMasterList("misc", "GUW_REF_TO")) {
+    if (entry.isActive !== "Y") continue;
+    const label = entry.value ?? entry.description;
+    if (assigneeRoleForReferTo(label) !== "") continue;
+    const key = label.trim().toLowerCase();
+    const option: GuwReferralOption = {
+      value: entry.code,
+      label,
+      kind: GUW_REFERRAL_KIND_BY_MASTER_VALUE[key],
+    };
+    const index = keys.indexOf(key);
+    if (index === -1) {
+      keys.push(key);
+      options.push(option);
+    } else if (isNumericCode(options[index].value) && !isNumericCode(entry.code)) {
+      options[index] = option;
+    }
+  }
+  return options;
+}
+
+export function readGuwReferralCodes(options: GuwReferralOption[] = readGuwReferralOptions()): GuwReferralCodes {
+  const codes: GuwReferralCodes = {
+    IT: "",
+    REINSURER: "",
+    HOD: "",
+    SR_UW: "",
+    HO_CMO: "",
+    CMO: "",
+    RISK: "",
+    ACCUITY: "",
+    CLAIM: "",
+    TELE_MER: "",
+    VIDEO_MER: "",
+    MMT_GRIEVANCE: "",
+  };
+  for (const option of options) {
+    if (option.kind && codes[option.kind] === "") codes[option.kind] = option.value;
+  }
+  return codes;
+}
+
+/** Whether `code` is the master `GUW_REF_TO` code of a Raise Referral row. */
+export function isGuwReferralCode(code: string): boolean {
+  return code !== "" && readGuwReferralOptions().some((option) => option.value === code);
+}
+
+
+export function isGuwReferralKind(codes: GuwReferralCodes, target: string, kind: GuwReferralKind): boolean {
+  return codes[kind] !== "" && target === codes[kind];
+}
+
+/** Behaviour of the referral row with this master code; undefined for a row without a known behaviour. */
+export function guwReferralKindOf(codes: GuwReferralCodes, target: string): GuwReferralKind | undefined {
+  return GUW_REFERRAL_KINDS.find((kind) => isGuwReferralKind(codes, target, kind));
+}
+
+/**
+ * The referral option a text refers to: "HOD" / "Refer to Sr.UW" / "CUW Claim Audit" -> the master entry
+ * ("HOD Opinion" / "SR UW Opinion" / "CUW Claim"). Exact value first, then without a trailing "Opinion",
+ * then by the value the text starts with.
+ */
+export function findGuwReferralOption(options: GuwReferralOption[], text: string): GuwReferralOption | undefined {
+  const wanted = normalizeReferralText(text);
+  if (wanted === "") return undefined;
+  const labelOf = (option: GuwReferralOption) => normalizeReferralText(option.label);
+  const bareOf = (option: GuwReferralOption) => labelOf(option).replace(/ opinion$/, "");
+  return (
+    options.find((option) => labelOf(option) === wanted) ??
+    options.find((option) => bareOf(option) === wanted) ??
+    options.find((option) => wanted.startsWith(`${bareOf(option)} `))
   );
-  return entry?.code ?? "";
+}
+
+/** Referral code of Sr UW Opinion from the master; "" when the master has none. */
+export function guwSrUwReferralCode(): string {
+  return readGuwReferralCodes().SR_UW;
 }
 
 export function isGuwSrUwReferral(target: string): boolean {
-  const code = guwSrUwReferralCode();
-  return code !== "" && target === code;
+  return isGuwReferralKind(readGuwReferralCodes(), target, "SR_UW");
 }
 
 /** Referral rows whose Refer To is an opinion (Sr UW Opinion / HOD Opinion); every other row is a plain referral. */
-const isOpinionReferral = (target: string) => isGuwSrUwReferral(target) || target === "REF_HOD";
+const isOpinionReferral = (codes: GuwReferralCodes, target: string) =>
+  isGuwReferralKind(codes, target, "SR_UW") || isGuwReferralKind(codes, target, "HOD");
 
 function toParallelDecisionRequest(
   base: GuwParallelDecisionBaseInput,
@@ -955,8 +1077,9 @@ export function buildGuwReferralParallelDecisionRequests(
       ...(assignedTo ? { assignedTo: { name: assignedTo, description: assignedTo, value: ntid } } : {}),
     };
   };
-  const opinions = rows.filter((row) => isOpinionReferral(row.target)).map(toItem);
-  const referrals = rows.filter((row) => !isOpinionReferral(row.target)).map(toItem);
+  const codes = readGuwReferralCodes();
+  const opinions = rows.filter((row) => isOpinionReferral(codes, row.target)).map(toItem);
+  const referrals = rows.filter((row) => !isOpinionReferral(codes, row.target)).map(toItem);
   const requests: GuwParallelDecisionRequest[] = [];
   if (opinions.length > 0) requests.push(toParallelDecisionRequest(base, "OPINION", opinions));
   if (referrals.length > 0) {
@@ -1056,9 +1179,9 @@ export function assigneeRoleForReferTo(referTo: string): string {
 
 /** Role whose users are listed for a Raise Referral row code; "" when the row is not assignable. */
 export function assigneeRoleForReferralRow(target: string): string {
-  const key = target.trim().toLowerCase().replace(/[\s_.-]+/g, " ");
-  if (key === "ref_hod" || key === "ref hod" || key === "hod opinion") return GUW_ASSIGNEE_ROLE.HOD;
-  if (isGuwSrUwReferral(target) || key === "sr uw opinion") return GUW_ASSIGNEE_ROLE.SR_UW;
+  const codes = readGuwReferralCodes();
+  if (isGuwReferralKind(codes, target, "HOD")) return GUW_ASSIGNEE_ROLE.HOD;
+  if (isGuwReferralKind(codes, target, "SR_UW")) return GUW_ASSIGNEE_ROLE.SR_UW;
   return "";
 }
 
@@ -1104,8 +1227,6 @@ export interface ReinsurerReferralRow {
 export interface ReinsurerReferralData {
   reinsurers: ReinsurerReferralRow[];
   documents: ReinsurerReferralDocument[];
-  /** Editable referral sheet (popup) built from the same response; null when the response has no application. */
-  sheet: ReferralSheetForm | null;
 }
 
 /** One document of the Reinsurer referral response (`documents[]`), listed in Assign Documents. */
@@ -1154,7 +1275,7 @@ export function mapReinsurerReferral(payload: unknown): ReinsurerReferralData {
       },
     ];
   });
-  return { reinsurers, documents: mapReinsurerReferralDocuments(payload), sheet: mapReferralSheetForm(payload) };
+  return { reinsurers, documents: mapReinsurerReferralDocuments(payload) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1308,10 +1429,15 @@ export interface GuwJustificationOption {
   text: string;
 }
 
+/** `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only. */
+export type GuwValidationType = "J" | "V";
+
 /** One UW Guidelines table row, produced by the validation mapper. */
 export interface GuwValidationRow {
   validationId: string;
   category: GuwGuidelineCategory;
+  /** Only set for rows of `partyValidations`; absent rows keep the category behaviour. */
+  validationType?: GuwValidationType;
   reason: string;
   remark: string;
   /** Hard alert / justification action; empty when the API sends none. */
@@ -1382,6 +1508,8 @@ export interface GuwSubmittedDecision {
     remarks: string;
     assignedTo: string;
   }[];
+  /** Raise Referral -> MMT Grievance: number of grievances raised from the Raise Grievance screen. */
+  grievancesRaised?: number;
 }
 
 export interface GuwUwData {
@@ -1438,6 +1566,8 @@ export interface GuwDrsRecord {
   quickLinks: QuickLinksSubSections;
   /** `subSections[applicantProfile].product_details.value.rows[]` of the member. */
   products: GuwProductDetail[];
+  /** Referral Sheet (Reinsurer) prefilled from this DRS member; the user edits it, no fetch API is called. */
+  referralSheet: ReferralSheetForm;
 }
 
 /* ------------------------------------------------------------------ */
@@ -2023,6 +2153,7 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
       raiseGrievance: mapRaiseGrievance(data.subSections),
     },
     products,
+    referralSheet: buildReferralSheetFromDrs({ applicationNo, member: data, members: records }),
     uwData: {
       breOverallDecision: fieldValue(caseDecisionFields, "BRE Overall Decision"),
       breOverallRemarks: fieldValue(caseDecisionFields, "BRE Overall Remarks"),
@@ -2264,34 +2395,33 @@ const DEFAULT_JUSTIFICATION_REASONS = [
 ];
 
 /**
- * Decisions raised from the action buttons / referral rows. They are not part of the `GUW_TERM_DESC`
- * master (Standard, Reject, Counter Offer ... come from the master, see `readGuwCaseDecisionOptions`).
+ * Decisions raised from the action buttons. They are not part of the `GUW_TERM_DESC` master (Standard, Reject,
+ * Counter Offer ... come from the master, see `readGuwCaseDecisionOptions`); the "Refer to ..." labels are
+ * resolved from the master `GUW_REF_TO` (see `guwDecisionCodeOfLabel`).
  */
 const GUW_ACTION_DECISION_CODE_BY_LABEL: Record<string, string> = {
   hold: "HOLD",
-  "refer to hod": "REF_HOD",
-  "refer to ho cmo": "REF_CMO",
-  "refer to cmo": "REF_CMO",
-  "refer to reinsurer": "REF_REINS",
-  "refer to it": "REF_IT",
-  "refer to risk": "REF_RISK",
-  "refer to accuity": "REF_ACU",
-  "refer to cuw claim audit": "REF_CUW_CLM",
-  "refer to tele mer": "REF_TELE_MER",
-  "refer to video mer": "REF_VIDEO_MER",
-  "refer to dvt": "REF_DVT",
   "counter sign": "APPROVER",
   "raise referral": "REFERRAL",
 };
 
-/** Decision code of a submitted Case UW Decision label; "Refer to Sr.UW" resolves to the master's Sr UW code. */
+const REFER_TO_LABEL_PREFIX = /^refer to\s+/i;
+
+/**
+ * Decision code of a submitted Case UW Decision label. "Refer to <X>" resolves to the code of the master
+ * `GUW_REF_TO` entry for X (e.g. "Refer to Sr.UW" -> the SR UW Opinion code).
+ */
 function guwDecisionCodeOfLabel(label: string): string {
   const key = label.toLowerCase();
-  if (key === "refer to sr.uw") return guwSrUwReferralCode() || label;
   const fromMaster = readGuwCaseDecisionOptions().find(
     (option) => option.label.trim().toLowerCase() === key,
   );
-  return fromMaster?.value ?? GUW_ACTION_DECISION_CODE_BY_LABEL[key] ?? label;
+  if (fromMaster) return fromMaster.value;
+  if (REFER_TO_LABEL_PREFIX.test(label)) {
+    const referral = findGuwReferralOption(readGuwReferralOptions(), label.replace(REFER_TO_LABEL_PREFIX, ""));
+    if (referral) return referral.value;
+  }
+  return GUW_ACTION_DECISION_CODE_BY_LABEL[key] ?? label;
 }
 
 /** DTO -> domain. Unknown fields are dropped; missing lists become empty. */
@@ -2301,28 +2431,42 @@ export function fromGuwValidationResponse(dto: unknown): GuwValidationResult {
   // Extract guidelines and mandatory referral from `partyValidations`
   const partyGuidelineRows: GuwValidationRow[] = [];
   const partyValidationsRaw = recordList(src.partyValidations);
-  let mandatoryReferTo: string | undefined = undefined;
+  // `REFER_TO` of the response limits the case to that referral (response level, or per party)
+  let mandatoryReferTo: string | undefined = str(src.REFER_TO) || undefined;
 
   for (const party of partyValidationsRaw) {
-    const refTo = str(party.referTo);
+    const refTo = str(party.REFER_TO) || str(party.referTo);
     if (refTo && !mandatoryReferTo) {
       mandatoryReferTo = refTo;
     }
     const partyValidationsList = recordList(party.validations);
     for (const item of partyValidationsList) {
       const action = str(item.action);
+      const validationType = str(item.validationType).toUpperCase();
+      const typed: GuwValidationType | undefined =
+        validationType === "J" || validationType === "V" ? validationType : undefined;
+      // J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons
+      let justificationOptions: GuwJustificationOption[];
+      if (typed === "J") {
+        justificationOptions = recordList(item.justificationReason).map((o) => ({
+          code: str(o.reasonCode),
+          text: str(o.reasonText),
+        }));
+      } else if (typed === "V") {
+        justificationOptions = [];
+      } else {
+        justificationOptions = DEFAULT_JUSTIFICATION_REASONS.map((text) => ({ code: text, text }));
+      }
       partyGuidelineRows.push({
         validationId: str(item.validationId),
         category: "justification",
+        validationType: typed,
         reason: str(item.reason),
         remark: str(item.remarks),
         systemAction: action,
-        justificationOptions: DEFAULT_JUSTIFICATION_REASONS.map((text) => ({
-          code: text,
-          text,
-        })),
+        justificationOptions,
       });
-      if (action.startsWith("REF_") && !mandatoryReferTo) {
+      if (isGuwReferralCode(action) && !mandatoryReferTo) {
         mandatoryReferTo = action;
       }
     }
@@ -2338,7 +2482,7 @@ export function fromGuwValidationResponse(dto: unknown): GuwValidationResult {
 
   const hasReferralAction =
     Boolean(mandatoryReferTo) ||
-    rows.some((r) => r.systemAction.startsWith("REF_") || /^refer to /i.test(r.systemAction));
+    rows.some((r) => isGuwReferralCode(r.systemAction) || /^refer to /i.test(r.systemAction));
   const hasCounterSignAction =
     mandatoryReferTo === "REFER_TO_CS" ||
     rows.some((r) => r.systemAction === "REFER_TO_CS" || /counter sign/i.test(r.systemAction));

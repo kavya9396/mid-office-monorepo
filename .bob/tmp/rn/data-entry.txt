@@ -1,0 +1,35 @@
+# Release Notes: Data Entry Screens (CPT NMR and MR in Retail, Group NMR and MR)
+Branch: develop-latest
+Modules: apps/retail/src/modules/drs/CptNmrUser.tsx, CptMrUser.tsx and apps/group/src/modules/drs/DptNmrUser.tsx, DptMrUser.tsx
+Version: 1
+Status: The four Data Entry screens work against the DRS, financial or medical, and complete-task APIs. Open items are listed under Known Gaps. API availability is not re-tested in this note.
+## 1. New Features
+### Screens and roles
+- Retail CPT Data Entry NMR: role CPT_DATA_ENTRY_NMR_TASK, screen type CPT_DE_NMR. Retail CPT Data Entry MR: role CPT_DATA_ENTRY_MR_TASK, screen type CPT_DE_MR.
+- Group Data Entry NMR: role GROUP_DATA_ENTRY_NMR_TASK, screen type GRP_DE_NMR. Group Data Entry MR: role GROUP_DATA_ENTRY_MR_TASK, screen type GRP_DE_MR.
+- NMR screens work on the financial details. MR screens work on the medical details.
+### Opening a case
+- The task is claimed from the inbox and the DRS opens. A loader reads "Loading application" while the DRS loads.
+### Case details
+- Retail screens show the applicant banner. Group screens show the four detail cards: Application Detail, Source Detail, Group Detail and Risk Detail.
+- Retail Quick Links shows one item, Applicant Profile, which opens a dialog.
+- Group Quick Links shows Proposal Form & Documents, Previous Policy, Open Task and Audit Trail.
+### Requirement Management
+- Requirements are listed with Add, Edit and Remove controls. Rows added in this session can be removed before saving.
+- Save sends the list to the DRS save API. A snackbar shows "Requirements saved successfully." or the API error ("Failed to save requirements." if the API gives no text).
+### View Financial and View Medical
+- NMR screens have View Financial. MR screens have View Medical.
+- The page loads the sections from the financial or medical fetch API with the loader "Loading financial details" or "Loading medical details". Each section is saved through the save API. If the medical API finds no record, the Retail MR page shows "No medical details found for this applicant."
+### Submit
+- There is no decision field. Submit calls the complete-task API with the decision CLS_TASK and empty remarks.
+- On success the task context is cleared and the user returns to the inbox. On failure the snackbar shows the API message or "Unable to complete the task." If the application number is missing, the snackbar shows "Application number is missing." Submit is disabled while the call is in progress.
+## 2. Improvements
+- The CPT NMR and MR users and the Group data entry users were created on 2026-11-24. The CPT data entry integration was added the same day. The screen type for the data entry screens was changed on 2026-11-27.
+- Unit tests: CptNmrUser.test.tsx, CptMrUser.test.tsx, DptNmrUser.test.tsx and DptMrUser.test.tsx. Unit test report: unit-test-reports/CPT-Data-Entry-Unit-Test-Report.xlsx (Retail).
+## 3. Configuration
+- URLs: VITE_RETAIL_DRS_DATA_API or VITE_GROUP_DRS_DATA_API, VITE_FINANCIAL_FETCH_API and VITE_FINANCIAL_SAVE_API (NMR), VITE_MEDICAL_FETCH_API and VITE_MEDICAL_SAVE_API (MR), and VITE_RETAIL_COMPLETE_TASK_API or VITE_GROUP_COMPLETE_TASK_API.
+- Set VITE_USE_MOCK=false to use the real APIs.
+## 4. Known Gaps
+- The page-level Submit on View Financial and View Medical only closes the page and returns to the DRS. Section Save is connected.
+- There is no separate unit test report for the Group Data Entry screens in unit-test-reports. Their unit tests exist in the code.
+- API behaviour is not re-tested in this note.

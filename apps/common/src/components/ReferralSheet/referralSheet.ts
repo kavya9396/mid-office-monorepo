@@ -1,22 +1,35 @@
 /* ------------------------------------------------------------------ */
 /* Reinsurer Referral Sheet - form model, mapper and request builder   */
 /* Source: the reinsurer-referral API response (header, previous        */
-/* policies, LA / proposer, referralSheet). Only fields the response    */
-/* carries are modelled.                                                */
+/* policies, LA / proposer, referralSheet), or a form prefilled by the  */
+/* app from the DRS record. Only fields those sources carry are         */
+/* modelled.                                                            */
 /* ------------------------------------------------------------------ */
 
 export interface ReferralSheetPartyForm {
+  /** Row label in the LA details table, e.g. "Life Assured 2" (the DRS member); "" when not known. */
+  memberLabel: string;
   name: string;
   partyId: string;
+  dateOfBirth: string;
+  gender: string;
+  education: string;
+  occupation: string;
+  annualIncome: string;
+  companyName: string;
+  /** Proposer's nature of duty; the Life Assured's one is the top-level `natureOfDuty`. */
+  natureOfDuty: string;
 }
 
 export interface ReferralSheetPolicyRow {
   policyOrApplicationId: string;
+  contractNo: string;
   name: string;
   product: string;
   sumAssured: string;
   premium: string;
   proposalStatus: string;
+  policyDecision: string;
   fundValue: string;
   rcd: string;
   paidToDate: string;
@@ -35,7 +48,9 @@ export interface ReferralSheetForm {
   reasonForReferral: string;
   natureOfDuty: string;
   applicationType: string;
-  lifeAssured: ReferralSheetPartyForm;
+  profile: string;
+  /** One entry per DRS member (Life Assured); the member the sheet was opened for comes first. */
+  lifeAssureds: ReferralSheetPartyForm[];
   proposer: ReferralSheetPartyForm;
   previousPolicies: ReferralSheetPolicyRow[];
   socialCheck: string;
@@ -57,9 +72,13 @@ export interface ReferralSheetRequest {
   totalSumAssured: string;
   natureOfDuty: string;
   applicationType: string;
+  profile: string;
   reinsuranceRefNo: string;
   reasonForReferral: string;
+  /** The member the sheet was opened for (first of `lifeAssureds`). */
   lifeAssured: ReferralSheetPartyForm;
+  /** Every member shown in the LA details table. */
+  lifeAssureds: ReferralSheetPartyForm[];
   proposer: ReferralSheetPartyForm;
   previousPolicies: ReferralSheetPolicyRow[];
   referralSheet: {
@@ -85,7 +104,23 @@ function text(value: unknown): string {
 
 function mapParty(value: unknown): ReferralSheetPartyForm {
   const record = isRecord(value) ? value : {};
-  return { name: text(record.name), partyId: text(record.partyId) };
+  return {
+    memberLabel: text(record.memberLabel),
+    name: text(record.name),
+    partyId: text(record.partyId),
+    dateOfBirth: text(record.dateOfBirth),
+    gender: text(record.gender),
+    education: text(record.education),
+    occupation: text(record.occupation),
+    annualIncome: text(record.annualIncome),
+    companyName: text(record.companyName),
+    natureOfDuty: text(record.natureOfDuty),
+  };
+}
+
+/** An empty party, for forms prefilled by the app rather than mapped from the API. */
+export function emptyReferralSheetParty(): ReferralSheetPartyForm {
+  return mapParty(null);
 }
 
 /** Maps the reinsurer-referral response to the editable sheet; `null` when the payload carries no application. */
@@ -110,18 +145,21 @@ export function mapReferralSheetForm(payload: unknown): ReferralSheetForm | null
     reasonForReferral: text(sheet.reasonForReferral) || text(root.reasonForReferral),
     natureOfDuty: text(root.natureOfDuty),
     applicationType: text(root.applicationType),
-    lifeAssured: mapParty(root.lifeAssured),
+    profile: text(root.profile),
+    lifeAssureds: [mapParty(root.lifeAssured)],
     proposer: mapParty(root.proposer),
     previousPolicies: policies.flatMap((row): ReferralSheetPolicyRow[] => {
       if (!isRecord(row)) return [];
       return [
         {
           policyOrApplicationId: text(row.policyOrApplicationId),
+          contractNo: text(row.contractNo),
           name: text(row.name),
           product: text(row.product),
           sumAssured: text(row.sumAssured),
           premium: text(row.premium),
           proposalStatus: text(row.proposalStatus),
+          policyDecision: text(row.policyDecision),
           fundValue: text(row.fundValue),
           rcd: text(row.rcd),
           paidToDate: text(row.paidToDate),
@@ -149,9 +187,11 @@ export function toReferralSheetRequest(form: ReferralSheetForm): ReferralSheetRe
     totalSumAssured: form.totalSumAssured,
     natureOfDuty: form.natureOfDuty,
     applicationType: form.applicationType,
+    profile: form.profile,
     reinsuranceRefNo: form.reinsuranceRefNo,
     reasonForReferral: form.reasonForReferral,
-    lifeAssured: { ...form.lifeAssured },
+    lifeAssured: { ...(form.lifeAssureds[0] ?? emptyReferralSheetParty()) },
+    lifeAssureds: form.lifeAssureds.map((party) => ({ ...party })),
     proposer: { ...form.proposer },
     previousPolicies: form.previousPolicies.map((row) => ({ ...row })),
     referralSheet: {

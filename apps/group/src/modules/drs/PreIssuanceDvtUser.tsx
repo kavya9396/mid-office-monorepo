@@ -425,6 +425,7 @@ const PreIssuanceDvtUser = () => {
   // shows it; `callId` stays in the query so the fetch key does not change.
   useEffect(() => {
     const drsApplicationNo = drs.data?.applicationNo ?? "";
+    if (requestedApplicationNo.length === 0) return;
     if (drsApplicationNo.length === 0 || drsApplicationNo === requestedApplicationNo) return;
     setDrsOpenContext({ applicationNo: drsApplicationNo });
     void navigate(
