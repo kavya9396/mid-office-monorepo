@@ -328,16 +328,17 @@ const ACTION_DECISION_OPTIONS = [
 // Plain "HOD" / "SR UW" are Counter Sign values only; Raise Referral uses the "... Opinion" values.
 // "SR UW Opinion" is not listed here: its row code is the master's own code (see `cuwSrUwReferralCode`).
 const REFERRAL_TARGET_BY_MASTER_VALUE: Record<string, string | undefined> = {
-  it: "REF_IT",
+   it: "REF_IT",
   reinsurer: "REF_REINS",
   "hod opinion": "REF_HOD",
-  "ho cmo": "REF_CMO",
-  cmo: "REF_CMO_LOCAL",
+  "sruw opinion": "REF_SRUW",
+  "ho cmo": "REF_HOCMO",
+  cmo: "REF_CMO",
   risk: "REF_RISK",
-  accuity: "REF_ACU",
-  "cuw claim": "REF_CUW_CLM",
-  "tele mer": "REF_TELE_MER",
-  "video mer": "REF_VIDEO_MER",
+  accuity: "REF_ACCU",
+  "cuw claim": "REF_CLAIM",
+  "tele mer": "REF_TELE",
+  "video mer": "REF_VMER",
 };
 
 /**

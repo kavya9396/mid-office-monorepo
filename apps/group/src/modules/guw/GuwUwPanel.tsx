@@ -331,13 +331,14 @@ const REFERRAL_TARGET_BY_MASTER_VALUE: Record<string, string | undefined> = {
   it: "REF_IT",
   reinsurer: "REF_REINS",
   "hod opinion": "REF_HOD",
-  "ho cmo": "REF_CMO",
-  cmo: "REF_CMO_LOCAL",
+  "sruw opinion": "REF_SRUW",
+  "ho cmo": "REF_HOCMO",
+  cmo: "REF_CMO",
   risk: "REF_RISK",
-  accuity: "REF_ACU",
-  "cuw claim": "REF_CUW_CLM",
-  "tele mer": "REF_TELE_MER",
-  "video mer": "REF_VIDEO_MER",
+  accuity: "REF_ACCU",
+  "cuw claim": "REF_CLAIM",
+  "tele mer": "REF_TELE",
+  "video mer": "REF_VMER",
 };
 
 /**
@@ -369,22 +370,22 @@ const isExclusiveReferral = (target: string) =>
 const isAssignableReferral = (target: string) => target === "REF_HOD" || isGuwSrUwReferral(target);
 
 // Referrals whose Reason dropdown is disabled
-const DISABLED_REASON_REFERRALS = ["REF_ACU", "REF_CUW_CLM"];
+const DISABLED_REASON_REFERRALS = ["REF_ACCU", "REF_CLAIM"];
 
 // Referral reason options per referral row come from these master `misc` types.
-// REF_VIDEO_MER has no master type yet, so it keeps its static list.
+// REF_VMER has no master type yet, so it keeps its static list.
 const REFERRAL_REASON_MASTER_TYPES: Record<string, string | undefined> = {
   REF_IT: "GUW_REF_IT_RSN",
   REF_REINS: "GUW_REF_REINS",
   REF_HOD: "GUW_REF_HOD_OP",
-  REF_CMO: "GUW_HO_CMO_RSN",
-  REF_CMO_LOCAL: "GUW_CMO_RSN",
+  REF_HOCMO: "GUW_HO_CMO_RSN",
+  REF_CMO: "GUW_CMO_RSN",
   REF_RISK: "GUW_REF_RSK",
-  REF_TELE_MER: "GUW_TELE_MER_RSN",
+  REF_TELE: "GUW_TELE_MER_RSN",
 };
 
 const REFERRAL_STATIC_REASON_OPTIONS: Record<string, string[] | undefined> = {
-  REF_VIDEO_MER: ["Medical review", "Other"],
+  REF_VMER: ["Medical review", "Other"],
 };
 
 const SR_UW_OPINION_REASON_MASTER_TYPE = "GUW_REF_SRUW_OP";
@@ -2145,7 +2146,7 @@ export function GuwUwPanel({
                               referralRows.length > 0 &&
                               !referralRows.some((r) => isExclusiveReferral(r.target) && r.selected) &&
                               referralRows
-                                .filter((r) => !isExclusiveReferral(r.target) && !["REF_TELE_MER", "REF_VIDEO_MER"].includes(r.target))
+                                .filter((r) => !isExclusiveReferral(r.target) && !["REF_TELE", "REF_VMER"].includes(r.target))
                                 .every((r) => r.selected)
                             }
                             onChange={(e) => {
@@ -2156,7 +2157,7 @@ export function GuwUwPanel({
                                   // Tele MER / Video MER are mutually exclusive, so select-all leaves them unchanged
                                   selected: isExclusiveReferral(r.target)
                                     ? false
-                                    : ["REF_TELE_MER", "REF_VIDEO_MER"].includes(r.target)
+                                    : ["REF_TELE", "REF_VMER"].includes(r.target)
                                     ? r.selected
                                     : checked,
                                 }))
@@ -2195,15 +2196,15 @@ export function GuwUwPanel({
                           (r) => isExclusiveReferral(r.target) && r.selected
                         );
                         const isHoCmoSelected = referralRows.some(
-                          (r) => r.target === "REF_CMO" && r.selected
+                          (r) => r.target === "REF_HOCMO" && r.selected
                         );
-                        const isTeleMerSelected = referralRows.some((r) => r.target === "REF_TELE_MER" && r.selected);
-                        const isVideoMerSelected = referralRows.some((r) => r.target === "REF_VIDEO_MER" && r.selected);
+                        const isTeleMerSelected = referralRows.some((r) => r.target === "REF_TELE" && r.selected);
+                        const isVideoMerSelected = referralRows.some((r) => r.target === "REF_VMER" && r.selected);
                         const isRowDisabled =
                           (isExclusiveSelected && !row.selected) ||
-                          (row.target === "REF_CMO_LOCAL" && isHoCmoSelected) ||
-                          (row.target === "REF_VIDEO_MER" && isTeleMerSelected) ||
-                          (row.target === "REF_TELE_MER" && isVideoMerSelected) ||
+                          (row.target === "REF_CMO" && isHoCmoSelected) ||
+                          (row.target === "REF_VMER" && isTeleMerSelected) ||
+                          (row.target === "REF_TELE" && isVideoMerSelected) ||
                           (lockedReferTo !== undefined && !referralRowMatches(row, lockedReferTo));
                         const canAssign = isAssignableReferral(row.target);
                         const isReasonDisabled =
@@ -2237,13 +2238,13 @@ export function GuwUwPanel({
                                         selected: r.target === row.target,
                                       }));
                                     }
-                                    if (row.target === "REF_CMO" && checked) {
+                                    if (row.target === "REF_HOCMO" && checked) {
                                       // If HO CMO is checked, uncheck CMO
                                       return prev.map((r) => {
-                                        if (r.target === "REF_CMO_LOCAL") {
+                                        if (r.target === "REF_CMO") {
                                           return { ...r, selected: false };
                                         }
-                                        if (r.target === "REF_CMO") {
+                                        if (r.target === "REF_HOCMO") {
                                           return { ...r, selected: true };
                                         }
                                         return r;
