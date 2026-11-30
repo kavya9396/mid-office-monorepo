@@ -11191,6 +11191,14 @@
                 "type": "GUW_REF_TO"
             },
             {
+                "code": "REF_MMT",
+                "description": "MMT Grievance",
+                "value": "MMT Grievance",
+                "isActive": "Y",
+                "miscMastId": "1659",
+                "type": "GUW_REF_TO"
+            },
+            {
                 "code": "DISAG",
                 "description": "Disagree",
                 "value": "Disagree",
@@ -14851,8 +14859,7 @@
                 "salesChannelType": "DIRECT",
                 "iibCode": 2003
             }
-        ]
-    },
+        ],
     "policy_decision": [
       {
         "code": "ACC",
@@ -22598,6 +22605,14 @@
         "value": "TELE MER",
         "isActive": "Y",
         "miscMastId": "659",
+        "type": "GUW_REF_TO"
+      },
+      {
+        "code": "REF_MMT",
+        "description": "MMT Grievance",
+        "value": "MMT Grievance",
+        "isActive": "Y",
+        "miscMastId": "1659",
         "type": "GUW_REF_TO"
       },
       {

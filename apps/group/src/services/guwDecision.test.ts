@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { setMasterData } from "@insurance-poc/utils";
 import {
   buildGuwCounterSignParallelDecisionRequest,
   buildGuwReferralParallelDecisionRequests,
@@ -173,6 +174,16 @@ describe("GUW - decision products", () => {
 
 describe("GUW - Raise Referral and Counter Sign", () => {
   const base = { applicationNo: "APP-1", partyId: "P-1", screenType: "GUW", userId: "UW001", taskId: "T-1", instanceId: "I-1" };
+
+  // The opinion rows are recognised by the master GUW_REF_TO codes, not by a hard-coded code
+  beforeEach(() => {
+    sessionStorage.clear();
+    const entry = (code: string, value: string) => ({ code, description: value, value, isActive: "Y", type: "GUW_REF_TO" });
+    setMasterData({
+      data: { misc: [entry("REF_HOD", "HOD Opinion"), entry("REF_SRUW", "SR UW Opinion"), entry("RFE_IT", "IT")] },
+      unknownTypes: [],
+    });
+  });
 
   it("builds one uw-decision request per referral row", () => {
     const requests = buildGuwUwReferralRequests(

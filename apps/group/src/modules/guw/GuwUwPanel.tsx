@@ -38,9 +38,12 @@ import {
   GUW_ASSIGNEE_ROLE,
   assigneeRoleForReferTo,
   assigneeRoleForReferralRow,
-  guwSrUwReferralCode,
-  isGuwSrUwReferral,
-  SR_UW_OPINION_MASTER_VALUE,
+  guwReferralKindOf,
+  isGuwReferralKind,
+  readGuwReferralCodes,
+  readGuwReferralOptions,
+  type GuwReferralCodes,
+  type GuwReferralKind,
   buildGuwCounterSignParallelDecisionRequest,
   buildGuwReferralParallelDecisionRequests,
   buildGuwUwDecisionProducts,
@@ -68,13 +71,26 @@ import {
   type GuwValidationRow,
 } from "../../services/drsService";
 import { useValidateGuwDecisionMutation } from "../../services/dvtValidationApi";
+import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
+import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
+import type { RaiseGrievanceData } from "../drs/quickLinksData";
+import { GuwRaiseGrievanceDialog } from "./GuwRaiseGrievanceDialog";
 
 export interface GuwUwSummaryField {
   label: string;
   value?: string;
 }
 
+/** Raise Grievance screen inputs; the MMT Grievance referral row is shown only when this is passed. */
+export interface GuwUwGrievanceConfig {
+  context: MmtGrievanceMemberContext;
+  data?: RaiseGrievanceData;
+  requirements?: readonly RequirementItem[];
+}
+
 export interface GuwUwPanelProps {
+  /** Enables the MMT Grievance referral row (Edit opens the Raise Grievance screen). */
+  grievance?: GuwUwGrievanceConfig;
   /** Member's `product_details` rows; the Decision Details table and the `productCode` sent to the APIs come from here. */
   products?: GuwProductDetail[];
   /** Used to hold the submitted decision (and UW guidelines) in the browser session. */
@@ -166,6 +182,7 @@ interface SubmittedDecision {
     remarks: string;
     assignedTo: string;
   }[];
+  grievancesRaised?: number;
 }
 
 /** "XXE - Counter Offer with Exclusion" -> "XXE" (the code is the part before the first " - "). */
@@ -323,85 +340,64 @@ const ACTION_DECISION_OPTIONS = [
   { value: "APPROVER", label: "Counter Sign" },
 ];
 
-// Row code of each master `GUW_REF_TO` value (lower case). The row code drives the existing exclusive /
-// reason / assign / reinsurer rules, so only the Refer To text comes from the master.
-// Plain "HOD" / "SR UW" are Counter Sign values only; Raise Referral uses the "... Opinion" values.
-// "SR UW Opinion" is not listed here: its row code is the master's own code (see `guwSrUwReferralCode`).
-const REFERRAL_TARGET_BY_MASTER_VALUE: Record<string, string | undefined> = {
-  it: "REF_IT",
-  reinsurer: "REF_REINS",
-  "hod opinion": "REF_HOD",
-  "sruw opinion": "REF_SRUW",
-  "ho cmo": "REF_HOCMO",
-  cmo: "REF_CMO",
-  risk: "REF_RISK",
-  accuity: "REF_ACCU",
-  "cuw claim": "REF_CLAIM",
-  "tele mer": "REF_TELE",
-  "video mer": "REF_VMER",
-};
-
 /**
- * Raise Referral "Refer To" rows from master `misc` type GUW_REF_TO (label = master value, in master order).
- * Read at render time because the master data is only in session after login.
+ * Raise Referral "Refer To" rows from master `misc` type GUW_REF_TO, in master order: `value` is the master
+ * `code` (the decision code that is sent), `label` the master value. Read at render time because the master data
+ * is only in session after login.
  */
-const readReferralTypeOptions = () => {
-  const seen = new Set<string>();
-  return readFirstAvailableMiscOptions(["GUW_REF_TO"]).flatMap((option) => {
-    if (assigneeRoleForReferTo(option.value) !== "") return [];
-    const key = option.value.trim().toLowerCase();
-    const target = key === SR_UW_OPINION_MASTER_VALUE ? guwSrUwReferralCode() : REFERRAL_TARGET_BY_MASTER_VALUE[key];
-    if (!target) {
-      console.warn(`[GuwUwPanel] GUW_REF_TO value "${option.value}" has no referral row; skipped.`);
-      return [];
-    }
-    // The master can list one value twice (numeric and coded entries); one row per referral target
-    if (seen.has(target)) return [];
-    seen.add(target);
-    return [{ value: target, label: option.value }];
-  });
-};
+const readReferralTypeOptions = (includeMmtGrievance: boolean) =>
+  readGuwReferralOptions()
+    // MMT Grievance needs the Raise Grievance screen inputs; without them the row is not offered
+    .filter((option) => includeMmtGrievance || option.kind !== "MMT_GRIEVANCE")
+    .map((option) => ({ value: option.value, label: option.label }));
+
+// The referral rows are matched by the master code of their kind (codes come from `readGuwReferralCodes`)
+const isKind = (codes: GuwReferralCodes, target: string, ...kinds: GuwReferralKind[]) =>
+  kinds.some((kind) => isGuwReferralKind(codes, target, kind));
 
 // Referral rows that exclude every other row (Reinsurer, Sr UW Opinion, HOD Opinion)
-const isExclusiveReferral = (target: string) =>
-  target === "REF_REINS" || target === "REF_HOD" || isGuwSrUwReferral(target);
+const isExclusiveReferral = (codes: GuwReferralCodes, target: string) =>
+  isKind(codes, target, "REINSURER", "HOD", "SR_UW");
 
 // Assigned To is enabled only for these referral rows (Sr UW Opinion, HOD Opinion)
-const isAssignableReferral = (target: string) => target === "REF_HOD" || isGuwSrUwReferral(target);
+const isAssignableReferral = (codes: GuwReferralCodes, target: string) => isKind(codes, target, "HOD", "SR_UW");
 
 // Referrals whose Reason dropdown is disabled
-const DISABLED_REASON_REFERRALS = ["REF_ACCU", "REF_CLAIM"];
+const isReasonDisabledReferral = (codes: GuwReferralCodes, target: string) =>
+  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE");
 
-// Referral reason options per referral row come from these master `misc` types.
-// REF_VMER has no master type yet, so it keeps its static list.
-const REFERRAL_REASON_MASTER_TYPES: Record<string, string | undefined> = {
-  REF_IT: "GUW_REF_IT_RSN",
-  REF_REINS: "GUW_REF_REINS",
-  REF_HOD: "GUW_REF_HOD_OP",
-  REF_HOCMO: "GUW_HO_CMO_RSN",
-  REF_CMO: "GUW_CMO_RSN",
-  REF_RISK: "GUW_REF_RSK",
-  REF_TELE: "GUW_TELE_MER_RSN",
+// Rows left alone by "select all": Tele MER / Video MER are mutually exclusive, MMT Grievance opens its own screen
+const isSelectAllSkippedReferral = (codes: GuwReferralCodes, target: string) =>
+  isKind(codes, target, "TELE_MER", "VIDEO_MER", "MMT_GRIEVANCE");
+
+// MMT Grievance row: Edit opens the Raise Grievance screen; at least one grievance must be raised before Save
+const MMT_GRIEVANCE_REQUIRED_MESSAGE = "Please raise at least one grievance for the MMT Grievance referral";
+
+// Master `misc` type of the reason options of each referral kind (Sr UW Opinion has its own type)
+const REFERRAL_REASON_MASTER_TYPE_BY_KIND: Partial<Record<GuwReferralKind, string>> = {
+  IT: "GUW_REF_IT_RSN",
+  REINSURER: "GUW_REF_REINS",
+  HOD: "GUW_REF_HOD_OP",
+  SR_UW: "GUW_REF_SRUW_OP",
+  HO_CMO: "GUW_HO_CMO_RSN",
+  CMO: "GUW_CMO_RSN",
+  RISK: "GUW_REF_RSK",
+  TELE_MER: "GUW_TELE_MER_RSN",
+  VIDEO_MER: "GUW_VIDEO_MER_RSN",
 };
 
-const REFERRAL_STATIC_REASON_OPTIONS: Record<string, string[] | undefined> = {
-  REF_VMER: ["Medical review", "Other"],
+const referralReasonMasterType = (codes: GuwReferralCodes, target: string) => {
+  const kind = guwReferralKindOf(codes, target);
+  return kind ? REFERRAL_REASON_MASTER_TYPE_BY_KIND[kind] : undefined;
 };
 
-const SR_UW_OPINION_REASON_MASTER_TYPE = "GUW_REF_SRUW_OP";
+const hasReferralReasonOptions = (codes: GuwReferralCodes, target: string) =>
+  !isReasonDisabledReferral(codes, target) && referralReasonMasterType(codes, target) !== undefined;
 
-const referralReasonMasterType = (target: string) =>
-  isGuwSrUwReferral(target) ? SR_UW_OPINION_REASON_MASTER_TYPE : REFERRAL_REASON_MASTER_TYPES[target];
-
-const hasReferralReasonOptions = (target: string) =>
-  !DISABLED_REASON_REFERRALS.includes(target) &&
-  (referralReasonMasterType(target) !== undefined || REFERRAL_STATIC_REASON_OPTIONS[target] !== undefined);
-
-const readReferralReasonOptions = (target: string) => {
-  if (DISABLED_REASON_REFERRALS.includes(target)) return [];
-  const type = referralReasonMasterType(target);
-  if (type) return readFirstAvailableMiscOptions([type]);
-  return (REFERRAL_STATIC_REASON_OPTIONS[target] ?? []).map((text) => ({ value: text, label: text }));
+const readReferralReasonOptions = (codes: GuwReferralCodes, target: string) => {
+  if (isReasonDisabledReferral(codes, target)) return [];
+  const type = referralReasonMasterType(codes, target);
+  return type ? readFirstAvailableMiscOptions([type]) : [];
 };
 
 
@@ -458,11 +454,11 @@ export const GUIDELINE_CELL = {
 export const GUIDELINE_CELL_LAST = { padding: "8px 10px", borderBottom: "1px solid #eadfd9" } as const;
 
 // Exclusive referral rows, in pre-selection priority order after CMO / other rows (priority 0).
-// The Sr UW row code comes from the master, so the list is built when it is read.
-const readExclusiveReferrals = () => [
-  { key: "sr uw", row: guwSrUwReferralCode(), priority: 1 },
-  { key: "hod", row: "REF_HOD", priority: 2 },
-  { key: "reinsurer", row: "REF_REINS", priority: 3 },
+// The row codes come from the master, so the list is built when it is read.
+const readExclusiveReferrals = (codes: GuwReferralCodes) => [
+  { key: "sr uw", row: codes.SR_UW, priority: 1 },
+  { key: "hod", row: codes.HOD, priority: 2 },
+  { key: "reinsurer", row: codes.REINSURER, priority: 3 },
 ];
 
 const guidelineRowKey = (row: { category: GuwGuidelineCategory; validationId: string }) =>
@@ -543,11 +539,13 @@ function violatesMandatoryReferral(
  * Among CMO / other rows the response order decides.
  */
 function pickReferralRow(targets: string[]): string | null {
-  const referralOptions = readReferralTypeOptions();
+  // Guideline-driven pre-selection never targets MMT Grievance (it needs the Raise Grievance screen)
+  const referralOptions = readReferralTypeOptions(false);
+  const exclusiveReferrals = readExclusiveReferrals(readGuwReferralCodes());
   let best: { priority: number; row: string } | null = null;
   for (const target of targets) {
     const key = target.toLowerCase();
-    const exclusive = readExclusiveReferrals().find((e) => e.row !== "" && e.key === key);
+    const exclusive = exclusiveReferrals.find((e) => e.row !== "" && e.key === key);
     const option = exclusive
       ? undefined
       : referralOptions.find((o) => o.label.toLowerCase() === key);
@@ -584,6 +582,7 @@ export function GuidelineCategoryIcon({ category }: Readonly<{ category: GuwGuid
 }
 
 export function GuwUwPanel({
+  grievance,
   products,
   applicationNo = "",
   drsApplicationNo = "",
@@ -603,6 +602,9 @@ export function GuwUwPanel({
   referralSheet,
   onDecisionSubmit,
 }: Readonly<GuwUwPanelProps>) {
+  // Master codes of the Raise Referral rows (read each render: the master data is only in session after login)
+  const referralCodes = readGuwReferralCodes();
+  const isReferralCode = (code: string) => readGuwReferralOptions().some((option) => option.value === code);
   const DECISION_OPTIONS = readDecisionOptions();
   const SMOKER_FLAG_OPTIONS = readSmokerFlagOptions();
   const ALL_DECISION_OPTIONS = [
@@ -736,7 +738,7 @@ export function GuwUwPanel({
     const savedReason = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Reason")?.value ?? "";
     const savedRemarks = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Remarks")?.value ?? "";
     const savedAssigned = initialSubmittedDecision?.fields.find((f) => f.label === "Assigned To")?.value ?? "";
-    return readReferralTypeOptions().map((opt) => ({
+    return readReferralTypeOptions(grievance !== undefined).map((opt) => ({
       target: opt.value,
       label: opt.label,
       selected: names.includes(opt.label.toLowerCase()) || names.includes(opt.value.toLowerCase()),
@@ -747,14 +749,15 @@ export function GuwUwPanel({
   });
   // "Assigned To" users come from the users-by-role API; a role is fetched only once HOD / Sr UW is picked
   const hodPicked =
-    referralRows.some((r) => r.target === "REF_HOD" && r.selected) ||
+    referralRows.some((r) => isGuwReferralKind(referralCodes, r.target, "HOD") && r.selected) ||
     assigneeRoleForReferTo(approverTarget) === GUW_ASSIGNEE_ROLE.HOD;
   const srUwPicked =
-    referralRows.some((r) => isGuwSrUwReferral(r.target) && r.selected) ||
+    referralRows.some((r) => isGuwReferralKind(referralCodes, r.target, "SR_UW") && r.selected) ||
     assigneeRoleForReferTo(approverTarget) === GUW_ASSIGNEE_ROLE.SR_UW;
   // Assign Documents rows: the reinsurer-referral API is called (with the application number only) once Reinsurer is picked
   const reinsurerPicked =
-    referralRows.some((r) => r.target === "REF_REINS" && r.selected) || dialogDecision === "REF_REINS";
+    referralRows.some((r) => isGuwReferralKind(referralCodes, r.target, "REINSURER") && r.selected) ||
+    isGuwReferralKind(referralCodes, dialogDecision, "REINSURER");
   const reinsurerReferralApplicationNo = drsApplicationNo || applicationNo;
   const referralQuery = useGetReinsurerReferralQuery(reinsurerReferralApplicationNo, {
     skip: !reinsurerPicked || reinsurerReferralApplicationNo.length === 0,
@@ -776,6 +779,11 @@ export function GuwUwPanel({
     if (role === GUW_ASSIGNEE_ROLE.SR_UW) return srUwUsers.data ?? [];
     return [];
   };
+  // MMT Grievance referral: Raise Grievance screen open state and grievances raised from it
+  const [grievanceDialogOpen, setGrievanceDialogOpen] = useState<boolean>(false);
+  const [grievancesRaised, setGrievancesRaised] = useState<number>(
+    () => initialSubmittedDecision?.grievancesRaised ?? 0,
+  );
   const [reinsurerEditOpen, setReinsurerEditOpen] = useState<boolean>(false);
   const reinsurerSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -962,13 +970,13 @@ export function GuwUwPanel({
     if (
       effectiveDecision &&
       !["STD", "HOLD", "APPROVER", "REFERRAL"].includes(effectiveDecision) &&
-      !effectiveDecision.startsWith("REF_")
+      !isReferralCode(effectiveDecision)
     ) {
       add("Reasons", subStdReason.join(", "), true);
     }
     if (effectiveDecision === "POSTP") add("Postponement Period", postponementPeriod);
     if (effectiveDecision === "HOLD") add("Hold Reasons", holdReason);
-    if (dialogDecision !== "REFERRAL" && hasReferralReasonOptions(effectiveDecision)) {
+    if (dialogDecision !== "REFERRAL" && hasReferralReasonOptions(referralCodes, effectiveDecision)) {
       add("Referral Reason", referralReason);
     }
 
@@ -993,8 +1001,8 @@ export function GuwUwPanel({
 
     const isReinsurerSelected =
       dialogDecision === "REFERRAL"
-        ? referralRows.some((r) => r.selected && r.target === "REF_REINS")
-        : effectiveDecision === "REF_REINS";
+        ? referralRows.some((r) => r.selected && isGuwReferralKind(referralCodes, r.target, "REINSURER"))
+        : isGuwReferralKind(referralCodes, effectiveDecision, "REINSURER");
 
     return {
       fields,
@@ -1025,6 +1033,7 @@ export function GuwUwPanel({
         dialogDecision === "REFERRAL"
           ? referralRows.map((r) => ({ ...r }))
           : undefined,
+      grievancesRaised: dialogDecision === "REFERRAL" ? grievancesRaised : undefined,
     };
   };
 
@@ -1038,7 +1047,7 @@ export function GuwUwPanel({
     setApproverAssignedTo("");
     setReferralReason("");
     setReferralRows(
-      readReferralTypeOptions().map((opt) => ({
+      readReferralTypeOptions(grievance !== undefined).map((opt) => ({
         target: opt.value,
         label: opt.label,
         selected: false,
@@ -1056,6 +1065,7 @@ export function GuwUwPanel({
     setDecisionCodeValue("");
     setReinsurerUwNames(["", ""]);
     setReinsurerDocChecks(referralDocuments.map(() => reinsurerRows.map(() => false)));
+    setGrievancesRaised(0);
     if (["CO", "BOR_STD", "EP"].includes(effectiveDecision)) {
       setCounterOfferRows(
         productList.map((prod, idx) => ({
@@ -1086,10 +1096,12 @@ export function GuwUwPanel({
     setValidation(null);
     if (code === "REFERRAL") {
       setReinsurerEditOpen(false);
+      setGrievanceDialogOpen(false);
     }
 
     const isCurrentSubmitted = submittedDecision && selectedDecision === code;
     if (isCurrentSubmitted) {
+      setGrievancesRaised(submittedDecision.grievancesRaised ?? 0);
       if (submittedDecision.validationRows && submittedDecision.validationRows.length > 0) {
         setValidationRows(submittedDecision.validationRows.map((r) => ({ ...r })));
       } else {
@@ -1178,7 +1190,7 @@ export function GuwUwPanel({
       // Sr UW / HOD Opinion: Reason, Remarks and Assigned To are mandatory
       const incomplete = selectedReferrals.find(
         (r) =>
-          isAssignableReferral(r.target) &&
+          isAssignableReferral(referralCodes, r.target) &&
           (!r.reason.trim() || !r.remarks.trim() || !r.assignedTo.trim()),
       );
       if (incomplete) {
@@ -1188,6 +1200,14 @@ export function GuwUwPanel({
           !incomplete.assignedTo.trim() ? "Assigned To" : "",
         ].filter(Boolean);
         notify(`Please enter ${missing.join(", ")} for ${incomplete.label}`, "error");
+        return;
+      }
+      // MMT Grievance: at least one grievance must be raised from the Raise Grievance screen
+      if (
+        selectedReferrals.some((r) => isGuwReferralKind(referralCodes, r.target, "MMT_GRIEVANCE")) &&
+        grievancesRaised === 0
+      ) {
+        notify(MMT_GRIEVANCE_REQUIRED_MESSAGE, "error");
         return;
       }
     } else {
@@ -1351,12 +1371,14 @@ export function GuwUwPanel({
             selected: referralRowMatches(r, mandatoryRef),
           })),
         );
-        setReinsurerEditOpen(mandatoryRef === "REF_REINS");
+        setReinsurerEditOpen(
+          referralRows.some((r) => referralRowMatches(r, mandatoryRef) && isGuwReferralKind(referralCodes, r.target, "REINSURER")),
+        );
       } else {
         // Only one referral row is pre-selected (CMO / other, then Sr UW, HOD, Reinsurer)
         const picked = pickReferralRow(referralTargetsOf(validationRows));
         setReferralRows((prev) => prev.map((r) => ({ ...r, selected: r.target === picked })));
-        setReinsurerEditOpen(picked === "REF_REINS");
+        setReinsurerEditOpen(picked !== null && isGuwReferralKind(referralCodes, picked, "REINSURER"));
       }
     }
     setDialogStep(1);
@@ -2074,7 +2096,7 @@ export function GuwUwPanel({
             }}
           >
             {/* Dialog Decision select - hidden for Reinsurer Referral, Raise Referral and Hold; read-only for Counter Sign */}
-            {effectiveDecision !== "REF_REINS" && !["REFERRAL", "HOLD"].includes(dialogDecision) && (
+            {!isGuwReferralKind(referralCodes, effectiveDecision, "REINSURER") && !["REFERRAL", "HOLD"].includes(dialogDecision) && (
               <Box>
                 <Typography
                   component="span"
@@ -2140,13 +2162,17 @@ export function GuwUwPanel({
                             type="checkbox"
                             disabled={
                               lockedReferTo !== undefined ||
-                              referralRows.some((r) => isExclusiveReferral(r.target) && r.selected)
+                              referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected)
                             }
                             checked={
                               referralRows.length > 0 &&
-                              !referralRows.some((r) => isExclusiveReferral(r.target) && r.selected) &&
+                              !referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected) &&
                               referralRows
-                                .filter((r) => !isExclusiveReferral(r.target) && !["REF_TELE", "REF_VMER"].includes(r.target))
+                                .filter(
+                                  (r) =>
+                                    !isExclusiveReferral(referralCodes, r.target) &&
+                                    !isSelectAllSkippedReferral(referralCodes, r.target),
+                                )
                                 .every((r) => r.selected)
                             }
                             onChange={(e) => {
@@ -2154,17 +2180,18 @@ export function GuwUwPanel({
                               setReferralRows((prev) =>
                                 prev.map((r) => ({
                                   ...r,
-                                  // Tele MER / Video MER are mutually exclusive, so select-all leaves them unchanged
-                                  selected: isExclusiveReferral(r.target)
+                                  // Tele MER / Video MER are mutually exclusive, and MMT Grievance opens its own screen,
+                                  // so select-all leaves them unchanged
+                                  selected: isExclusiveReferral(referralCodes, r.target)
                                     ? false
-                                    : ["REF_TELE", "REF_VMER"].includes(r.target)
+                                    : isSelectAllSkippedReferral(referralCodes, r.target)
                                     ? r.selected
                                     : checked,
                                 }))
                               );
                             }}
                             style={{
-                              cursor: referralRows.some((r) => isExclusiveReferral(r.target) && r.selected)
+                              cursor: referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected)
                                 ? "not-allowed"
                                 : "pointer",
                               transform: "scale(1.1)",
@@ -2190,26 +2217,31 @@ export function GuwUwPanel({
                     </thead>
                     <tbody>
                       {referralRows.map((row, index) => {
-                        const isReinsurer = row.target === "REF_REINS";
-                        const isExclusive = isExclusiveReferral(row.target);
+                        const isReinsurer = isGuwReferralKind(referralCodes, row.target, "REINSURER");
+                        const isMmtGrievance = isGuwReferralKind(referralCodes, row.target, "MMT_GRIEVANCE");
+                        const isExclusive = isExclusiveReferral(referralCodes, row.target);
                         const isExclusiveSelected = referralRows.some(
-                          (r) => isExclusiveReferral(r.target) && r.selected
+                          (r) => isExclusiveReferral(referralCodes, r.target) && r.selected
                         );
                         const isHoCmoSelected = referralRows.some(
-                          (r) => r.target === "REF_HOCMO" && r.selected
+                          (r) => isGuwReferralKind(referralCodes, r.target, "HO_CMO") && r.selected
                         );
-                        const isTeleMerSelected = referralRows.some((r) => r.target === "REF_TELE" && r.selected);
-                        const isVideoMerSelected = referralRows.some((r) => r.target === "REF_VMER" && r.selected);
+                        const isTeleMerSelected = referralRows.some(
+                          (r) => isGuwReferralKind(referralCodes, r.target, "TELE_MER") && r.selected
+                        );
+                        const isVideoMerSelected = referralRows.some(
+                          (r) => isGuwReferralKind(referralCodes, r.target, "VIDEO_MER") && r.selected
+                        );
                         const isRowDisabled =
                           (isExclusiveSelected && !row.selected) ||
-                          (row.target === "REF_CMO" && isHoCmoSelected) ||
-                          (row.target === "REF_VMER" && isTeleMerSelected) ||
-                          (row.target === "REF_TELE" && isVideoMerSelected) ||
+                          (isGuwReferralKind(referralCodes, row.target, "CMO") && isHoCmoSelected) ||
+                          (isGuwReferralKind(referralCodes, row.target, "VIDEO_MER") && isTeleMerSelected) ||
+                          (isGuwReferralKind(referralCodes, row.target, "TELE_MER") && isVideoMerSelected) ||
                           (lockedReferTo !== undefined && !referralRowMatches(row, lockedReferTo));
-                        const canAssign = isAssignableReferral(row.target);
+                        const canAssign = isAssignableReferral(referralCodes, row.target);
                         const isReasonDisabled =
-                          !row.selected || isRowDisabled || DISABLED_REASON_REFERRALS.includes(row.target);
-                        const reasonOptions = readReferralReasonOptions(row.target);
+                          !row.selected || isRowDisabled || isReasonDisabledReferral(referralCodes, row.target);
+                        const reasonOptions = readReferralReasonOptions(referralCodes, row.target);
 
                         return (
                           <tr
@@ -2238,13 +2270,13 @@ export function GuwUwPanel({
                                         selected: r.target === row.target,
                                       }));
                                     }
-                                    if (row.target === "REF_HOCMO" && checked) {
+                                    if (isGuwReferralKind(referralCodes, row.target, "HO_CMO") && checked) {
                                       // If HO CMO is checked, uncheck CMO
                                       return prev.map((r) => {
-                                        if (r.target === "REF_CMO") {
+                                        if (isGuwReferralKind(referralCodes, r.target, "CMO")) {
                                           return { ...r, selected: false };
                                         }
-                                        if (r.target === "REF_HOCMO") {
+                                        if (isGuwReferralKind(referralCodes, r.target, "HO_CMO")) {
                                           return { ...r, selected: true };
                                         }
                                         return r;
@@ -2263,6 +2295,8 @@ export function GuwUwPanel({
                                       setReinsurerEditOpen(false);
                                     }
                                   }
+                                  // Ticking MMT Grievance opens the Raise Grievance screen
+                                  if (isMmtGrievance) setGrievanceDialogOpen(checked);
                                 }}
                                 style={{
                                   cursor: isRowDisabled ? "not-allowed" : "pointer",
@@ -2274,7 +2308,7 @@ export function GuwUwPanel({
                               {row.label}
                             </td>
                             <td style={{ padding: "6px 8px", border: "1px solid #ded9d6" }}>
-                              {hasReferralReasonOptions(row.target) ? (
+                              {hasReferralReasonOptions(referralCodes, row.target) ? (
                                 <CustomSelect
                                   value={row.reason}
                                   onChange={(val) => {
@@ -2330,14 +2364,18 @@ export function GuwUwPanel({
                               )}
                             </td>
                             <td style={{ padding: "6px 8px", border: "1px solid #ded9d6", textAlign: "center" }}>
-                              {!isReinsurer ? (
+                              {!(isReinsurer || isMmtGrievance) ? (
                                 "-"
                               ) : (
                               <CustomButton
                                 variant={reinsurerEditOpen && isReinsurer ? "contained" : "outlined"}
                                 aria-label={isReinsurer && reinsurerEditOpen ? "Hide" : "Edit"}
-                                disabled={!row.selected || !isReinsurer}
+                                disabled={!row.selected || !(isReinsurer || isMmtGrievance)}
                                 onClick={() => {
+                                  if (isMmtGrievance && row.selected) {
+                                    setGrievanceDialogOpen(true);
+                                    return;
+                                  }
                                   if (isReinsurer && row.selected) {
                                     setReinsurerEditOpen((prev) => {
                                       const next = !prev;
@@ -2358,7 +2396,7 @@ export function GuwUwPanel({
                                   display: "inline-flex",
                                   alignItems: "center",
                                   justifyContent: "center",
-                                  ...(isReinsurer && row.selected
+                                  ...((isReinsurer || isMmtGrievance) && row.selected
                                     ? {
                                         background: reinsurerEditOpen ? "#e45f14" : "transparent",
                                         color: reinsurerEditOpen ? "#fff" : "#e45f14",
@@ -2377,6 +2415,14 @@ export function GuwUwPanel({
                                 <EditIcon width={16} height={16} />
                               </CustomButton>
                               )}
+                              {isMmtGrievance && row.selected && (
+                                <Typography
+                                  data-testid="mmt-grievances-raised"
+                                  sx={{ mt: 0.5, fontSize: "10px", color: grievancesRaised === 0 ? "#d32f2f" : "#7b716c" }}
+                                >
+                                  Grievances raised: {grievancesRaised}
+                                </Typography>
+                              )}
                             </td>
                           </tr>
                         );
@@ -2386,7 +2432,7 @@ export function GuwUwPanel({
                 </Box>
 
                 {/* REINSURER EDIT SECTION (OPENS AFTER REFERRAL TABLE) */}
-                {reinsurerEditOpen && referralRows.find((r) => r.target === "REF_REINS")?.selected && (
+                {reinsurerEditOpen && referralRows.find((r) => isGuwReferralKind(referralCodes, r.target, "REINSURER"))?.selected && (
                   <Box
                     ref={reinsurerSectionRef}
                     tabIndex={-1}
@@ -2677,7 +2723,7 @@ export function GuwUwPanel({
             )}
 
             {/* REASONS - SUBSTANDARD & REJECT */}
-            {effectiveDecision && !["STD", "HOLD", "APPROVER", "REFERRAL"].includes(effectiveDecision) && !effectiveDecision.startsWith("REF_") && (
+            {effectiveDecision && !["STD", "HOLD", "APPROVER", "REFERRAL"].includes(effectiveDecision) && !isReferralCode(effectiveDecision) && (
               <Box sx={{ gridColumn: "span 2" }}>
                 <CustomMultiSelect
                   label="Reasons"
@@ -2739,7 +2785,7 @@ export function GuwUwPanel({
             )}
 
             {/* REFERRAL REASONS (non-referral modal decisions) */}
-            {dialogDecision !== "REFERRAL" && hasReferralReasonOptions(effectiveDecision) && (
+            {dialogDecision !== "REFERRAL" && hasReferralReasonOptions(referralCodes, effectiveDecision) && (
               <Box>
                 <Typography
                   component="span"
@@ -2755,7 +2801,7 @@ export function GuwUwPanel({
                 <CustomSelect
                   value={referralReason}
                   onChange={(val) => setReferralReason(val)}
-                  options={readReferralReasonOptions(effectiveDecision)}
+                  options={readReferralReasonOptions(referralCodes, effectiveDecision)}
                   placeholder="Select reason"
                   fullWidth
                 />
@@ -3312,6 +3358,19 @@ export function GuwUwPanel({
             setReferralSheetOpen(false);
             return true;
           }}
+        />
+      )}
+
+      {/* MMT Grievance referral: Raise Grievance screen (Edit / ticking the row opens it) */}
+      {grievance && (
+        <GuwRaiseGrievanceDialog
+          open={grievanceDialogOpen}
+          onClose={() => setGrievanceDialogOpen(false)}
+          data={grievance.data}
+          context={grievance.context}
+          requirements={grievance.requirements}
+          notify={(message) => notify(message, "success")}
+          onRaised={(count) => setGrievancesRaised((current) => current + count)}
         />
       )}
 
