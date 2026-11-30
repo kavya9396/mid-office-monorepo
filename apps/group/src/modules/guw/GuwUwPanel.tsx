@@ -138,6 +138,12 @@ export interface GuwUwPanelProps {
   /** Referral Sheet prefilled from the DRS record; "Generate Referral Sheet" opens it (no fetch API). */
   referralSheet?: ReferralSheetForm;
   onDecisionSubmit: (decision: string, remarks: string) => void;
+  /**
+   * Incremented each time a grievance is raised from an external source (e.g. Quick Links).
+   * When this number increases, the panel automatically opens the Raise Referral popup with
+   * MMT Grievance pre-selected and locked.
+   */
+  externalGrievanceRaised?: number;
 }
 
 interface CounterOfferRow {
@@ -601,6 +607,7 @@ export function GuwUwPanel({
   initialSubmittedDecision,
   referralSheet,
   onDecisionSubmit,
+  externalGrievanceRaised,
 }: Readonly<GuwUwPanelProps>) {
   // Master codes of the Raise Referral rows (read each render: the master data is only in session after login)
   const referralCodes = readGuwReferralCodes();
@@ -784,8 +791,34 @@ export function GuwUwPanel({
   const [grievancesRaised, setGrievancesRaised] = useState<number>(
     () => initialSubmittedDecision?.grievancesRaised ?? 0,
   );
+  // When true, the MMT Grievance referral row is pre-selected and its checkbox is locked (cannot be unchecked)
+  const [mmtGrievanceForced, setMmtGrievanceForced] = useState<boolean>(false);
   const [reinsurerEditOpen, setReinsurerEditOpen] = useState<boolean>(false);
   const reinsurerSectionRef = useRef<HTMLDivElement | null>(null);
+
+  // When externalGrievanceRaised increments (grievance raised from Quick Links), open the Raise Referral
+  // popup with MMT Grievance pre-selected and locked so the user is forced to refer MMT Grievance.
+  useEffect(() => {
+    if (!externalGrievanceRaised || externalGrievanceRaised === 0) return;
+    setGrievancesRaised((current) => current + externalGrievanceRaised);
+    setMmtGrievanceForced(true);
+    setReferralRows((prev) =>
+      prev.map((r) =>
+        isGuwReferralKind(referralCodes, r.target, "MMT_GRIEVANCE")
+          ? { ...r, selected: true }
+          : r,
+      ),
+    );
+    setDialogDecision("REFERRAL");
+    setApproverBaseDecision("");
+    setGuidelinesConfirmed(false);
+    setDialogStep(1);
+    setValidation(null);
+    setReinsurerEditOpen(false);
+    setGrievanceDialogOpen(false);
+    setDialogOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to the counter changing
+  }, [externalGrievanceRaised]);
 
   const scrollToReinsurerSection = () => {
     const el = reinsurerSectionRef.current;
@@ -1447,16 +1480,28 @@ export function GuwUwPanel({
       // `assignedTo.name` is the selected user's full name and `assignedTo.value` is that user's NTID
       const ntidOf = (role: string, fullName: string) =>
         assigneeOptionsForRole(role).find((option) => option.value === fullName)?.ntid ?? "";
+      const selectedReferralInputs = referralRows
+        .filter((r) => r.selected)
+        .map((r) => ({
+          ...r,
+          assignedToNtid: ntidOf(assigneeRoleForReferralRow(r.target), r.assignedTo),
+        }));
+      console.log(
+        "[GuwUwPanel] parallel-decision referTo.referValue per selected row:",
+        selectedReferralInputs.map((r) => ({
+          label: r.label,
+          referValue: r.target,
+          reason: r.reason,
+          remarks: r.remarks,
+          assignedTo: r.assignedTo,
+          assignedToNtid: r.assignedToNtid,
+        })),
+      );
       const parallelRequests =
         effectiveDecision === "REFERRAL"
           ? buildGuwReferralParallelDecisionRequests(
               parallelBase,
-              referralRows
-                .filter((r) => r.selected)
-                .map((r) => ({
-                  ...r,
-                  assignedToNtid: ntidOf(assigneeRoleForReferralRow(r.target), r.assignedTo),
-                })),
+              selectedReferralInputs,
             )
           : [
               buildGuwCounterSignParallelDecisionRequest(parallelBase, {
@@ -1556,6 +1601,7 @@ export function GuwUwPanel({
 
   const handleDialogClose = () => {
     setDialogOpen(false);
+    setMmtGrievanceForced(false);
   };
 
   const handleAddEpRow = () => {
@@ -2233,6 +2279,7 @@ export function GuwUwPanel({
                           (r) => isGuwReferralKind(referralCodes, r.target, "VIDEO_MER") && r.selected
                         );
                         const isRowDisabled =
+                          (isMmtGrievance && mmtGrievanceForced) ||
                           (isExclusiveSelected && !row.selected) ||
                           (isGuwReferralKind(referralCodes, row.target, "CMO") && isHoCmoSelected) ||
                           (isGuwReferralKind(referralCodes, row.target, "VIDEO_MER") && isTeleMerSelected) ||
@@ -3370,7 +3417,28 @@ export function GuwUwPanel({
           context={grievance.context}
           requirements={grievance.requirements}
           notify={(message) => notify(message, "success")}
-          onRaised={(count) => setGrievancesRaised((current) => current + count)}
+          onRaised={(count) => {
+            setGrievancesRaised((current) => current + count);
+            // After a grievance is raised successfully, open the Raise Referral popup with
+            // MMT Grievance pre-selected and locked so the user must refer MMT.
+            setMmtGrievanceForced(true);
+            setReferralRows((prev) =>
+              prev.map((r) =>
+                isGuwReferralKind(referralCodes, r.target, "MMT_GRIEVANCE")
+                  ? { ...r, selected: true }
+                  : r,
+              ),
+            );
+            if (!dialogOpen || dialogDecision !== "REFERRAL") {
+              setDialogDecision("REFERRAL");
+              setApproverBaseDecision("");
+              setGuidelinesConfirmed(false);
+              setDialogStep(1);
+              setValidation(null);
+              setReinsurerEditOpen(false);
+              setDialogOpen(true);
+            }
+          }}
         />
       )}
 
