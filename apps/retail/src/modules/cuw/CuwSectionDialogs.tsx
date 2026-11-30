@@ -182,6 +182,7 @@ export function CuwSectionDialogs({
       >
         <CustomBox sx={{ p: 1 }}>
           <UwGuidelines
+            key={JSON.stringify(savedGuidelines ?? uwGuidelines.rows)}
             variant={variant}
             rows={savedGuidelines ?? uwGuidelines.rows}
             justificationReasons={uwGuidelines.justificationReasons}

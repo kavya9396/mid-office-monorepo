@@ -56,6 +56,7 @@ import {
 } from "../../services/drsService";
 import {
   clearGuwSubmittedDecision,
+  loadGuwSubmittedDecision,
   saveGuwSubmittedDecision,
   toGuwValidationRequest,
   type GuwGuidelineCategory,
@@ -118,6 +119,8 @@ export interface GuwUwPanelProps {
   /** Callback when an action button or action decision is clicked */
   onActionClick?: (value: string) => void;
   initialSubmittedDecision?: GuwSubmittedDecision;
+  /** Referral Sheet prefilled from the DRS record; "Generate Referral Sheet" opens it (no fetch API). */
+  referralSheet?: ReferralSheetForm;
   onDecisionSubmit: (decision: string, remarks: string) => void;
 }
 
@@ -509,6 +512,28 @@ function referralTargetsOf(rows: GuwValidationRow[]): string[] {
   return targets.filter((target, index) => targets.indexOf(target) === index);
 }
 
+type ReferralRowSelection = { target: string; label: string; selected: boolean };
+
+/** True when a Raise Referral row is the one named by REFER_TO of the validation response (row code or label). */
+function referralRowMatches(row: Pick<ReferralRowSelection, "target" | "label">, referTo: string): boolean {
+  const key = referTo.trim().toLowerCase();
+  return row.target.toLowerCase() === key || row.label.trim().toLowerCase() === key;
+}
+
+/**
+ * REFER_TO limits the case to Raise Referral on that row only. Not enforced when the master has no such row,
+ * so a value that cannot be mapped never locks the case.
+ */
+function violatesMandatoryReferral(
+  rows: ReferralRowSelection[],
+  decision: string,
+  referTo: string | undefined,
+): boolean {
+  if (!referTo || !rows.some((r) => referralRowMatches(r, referTo))) return false;
+  const selected = rows.filter((r) => r.selected);
+  return decision !== "REFERRAL" || selected.length === 0 || selected.some((r) => !referralRowMatches(r, referTo));
+}
+
 /**
  * Only one Raise Referral row is pre-selected: CMO / other rows first, then Sr UW, HOD, Reinsurer.
  * Among CMO / other rows the response order decides.
@@ -571,6 +596,7 @@ export function GuwUwPanel({
   actionOptions,
   onActionClick,
   initialSubmittedDecision,
+  referralSheet,
   onDecisionSubmit,
 }: Readonly<GuwUwPanelProps>) {
   const DECISION_OPTIONS = readDecisionOptions();
@@ -861,11 +887,20 @@ export function GuwUwPanel({
 
   // Message shown on UW Guidelines when the user must refer / counter sign instead of deciding
   const isBlocked = hasBlockerAlert(validationRows);
+  // REFER_TO of the validation response: Raise Referral is limited to that row (when the master has it)
+  const mandatoryReferTo = validation?.mandatoryReferTo;
+  const lockedReferTo =
+    mandatoryReferTo && referralRows.some((r) => referralRowMatches(r, mandatoryReferTo))
+      ? mandatoryReferTo
+      : undefined;
   const routingMessage = (() => {
     if (!validation) return "";
     if (isBlocked) return BLOCKER_MESSAGE;
     if (validation.referralRequired) {
-      return `User is not allowed to provide terminal decisions, please refer the case to ${referralTargetsOf(validation.rows).join(", ")}`;
+      const referTarget = lockedReferTo
+        ? (referralRows.find((r) => referralRowMatches(r, lockedReferTo))?.label ?? lockedReferTo)
+        : referralTargetsOf(validation.rows).join(", ");
+      return `User is not allowed to provide terminal decisions, please refer the case to ${referTarget}`;
     }
     if (validation.counterSignRequired) {
       return "User is not allowed to provide terminal decisions, please counter sign the case";
@@ -1125,16 +1160,8 @@ export function GuwUwPanel({
         return;
       }
       const mandatoryRef = validation?.mandatoryReferTo;
-      if (
-        mandatoryRef &&
-        !selectedReferrals.some(
-          (r) =>
-            r.target === mandatoryRef ||
-            r.target.toLowerCase() === mandatoryRef.toLowerCase() ||
-            (mandatoryRef === "REF_CMO" && r.target === "REF_CMO"),
-        )
-      ) {
-        notify(`Referral to ${mandatoryRef} is mandatory for this decision.`, "error");
+      if (violatesMandatoryReferral(referralRows, dialogDecision, mandatoryRef)) {
+        notify(`Only referral to ${mandatoryRef} is allowed for this decision.`, "error");
         return;
       }
       // Sr UW / HOD Opinion: Reason, Remarks and Assigned To are mandatory
@@ -1199,6 +1226,13 @@ export function GuwUwPanel({
       loadingReason: row.loadingReason,
     }));
 
+  // Keep the rows of the validation response in the held decision, so the UW Guidelines button shows them too
+  const persistValidationRows = (rows: GuwSavedValidationRow[]) => {
+    const key = storageKey ?? applicationNo;
+    const held = loadGuwSubmittedDecision(key);
+    if (held) saveGuwSubmittedDecision(key, { ...held, validationRows: rows.map((r) => ({ ...r })) });
+  };
+
   // Main Submit: validation API first; `uw-decision` / `parallel-decision` only when nothing is left to resolve
   const validateAndSubmit = async () => {
     const requestApplicationNo = drsApplicationNo || applicationNo;
@@ -1232,12 +1266,16 @@ export function GuwUwPanel({
       if (result.rows.length > 0) {
         const rows = mergeSavedRows(result.rows, submittedDecision?.validationRows);
         setValidationRows(rows);
+        persistValidationRows(rows);
 
-        // Already handled when the held decision is the Referral / Counter Sign the case needs and every
-        // guideline is justified; otherwise the UW Guidelines open so the user can resolve them
+        // Already handled when the held decision is the Referral / Counter Sign the case needs (REFER_TO of the
+        // response allows only that referral) and every guideline is justified; otherwise the UW Guidelines
+        // open so the user can resolve them
         const requiresRouting =
           result.referralRequired || result.counterSignRequired || Boolean(result.mandatoryReferTo);
-        const routed = !requiresRouting || ["REFERRAL", "APPROVER"].includes(dialogDecision);
+        const routed =
+          (!requiresRouting || ["REFERRAL", "APPROVER"].includes(dialogDecision)) &&
+          !violatesMandatoryReferral(referralRows, dialogDecision, result.mandatoryReferTo);
         if (routed && !hasBlockerAlert(rows) && areJustificationsComplete(rows)) {
           await finalizeSubmit();
           return;
@@ -1299,10 +1337,7 @@ export function GuwUwPanel({
         setReferralRows((prev) =>
           prev.map((r) => ({
             ...r,
-            selected:
-              r.target === mandatoryRef ||
-              r.target.toLowerCase() === mandatoryRef.toLowerCase() ||
-              (mandatoryRef === "REF_CMO" && r.target === "REF_CMO"),
+            selected: referralRowMatches(r, mandatoryRef),
           })),
         );
         setReinsurerEditOpen(mandatoryRef === "REF_REINS");
@@ -1346,7 +1381,10 @@ export function GuwUwPanel({
       : validation?.counterSignRequired
         ? "APPROVER"
         : null;
-    if (nextAction && dialogDecision !== nextAction) {
+    if (
+      nextAction &&
+      (dialogDecision !== nextAction || violatesMandatoryReferral(referralRows, dialogDecision, mandatoryRef))
+    ) {
       // Save point: guidelines are held before moving to Counter Sign / Raise Referral
       saveDraft();
       setGuidelinesConfirmed(true);
@@ -2072,7 +2110,10 @@ export function GuwUwPanel({
                         <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "center", width: "40px" }}>
                           <input
                             type="checkbox"
-                            disabled={referralRows.some((r) => isExclusiveReferral(r.target) && r.selected)}
+                            disabled={
+                              lockedReferTo !== undefined ||
+                              referralRows.some((r) => isExclusiveReferral(r.target) && r.selected)
+                            }
                             checked={
                               referralRows.length > 0 &&
                               !referralRows.some((r) => isExclusiveReferral(r.target) && r.selected) &&
@@ -2135,7 +2176,8 @@ export function GuwUwPanel({
                           (isExclusiveSelected && !row.selected) ||
                           (row.target === "REF_CMO_LOCAL" && isHoCmoSelected) ||
                           (row.target === "REF_VIDEO_MER" && isTeleMerSelected) ||
-                          (row.target === "REF_TELE_MER" && isVideoMerSelected);
+                          (row.target === "REF_TELE_MER" && isVideoMerSelected) ||
+                          (lockedReferTo !== undefined && !referralRowMatches(row, lockedReferTo));
                         const canAssign = isAssignableReferral(row.target);
                         const isReasonDisabled =
                           !row.selected || isRowDisabled || DISABLED_REASON_REFERRALS.includes(row.target);
@@ -2539,13 +2581,8 @@ export function GuwUwPanel({
                             notify("Please add remarks before generating the referral sheet", "error");
                             return;
                           }
-                          if (!referralQuery.data?.sheet) {
-                            notify(
-                              referralQuery.isFetching
-                                ? "Referral details are still loading. Please try again."
-                                : "Referral sheet details are not available.",
-                              "error",
-                            );
+                          if (!referralSheet) {
+                            notify("Referral sheet details are not available.", "error");
                             return;
                           }
                           setReferralSheetOpen(true);
@@ -3243,11 +3280,11 @@ export function GuwUwPanel({
       />
 
       {/* Referral Sheet popup (Reinsurer): editable sheet; Save sends the whole form */}
-      {referralSheetOpen && referralQuery.data?.sheet && (
+      {referralSheetOpen && referralSheet && (
         <ReferralSheetDialog
           open
           onClose={() => setReferralSheetOpen(false)}
-          initialForm={referralQuery.data.sheet}
+          initialForm={{ ...referralSheet, uwName: referralSheet.uwName || (getSessionUser()?.displayName ?? "") }}
           onSave={async (form: ReferralSheetForm) => {
             const result = await saveReferralSheet(toReferralSheetRequest(form));
             if ("error" in result) {

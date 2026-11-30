@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { CustomBox, CustomButton, CustomDialog, CustomTextField, CustomTypography } from "@insurance-poc/ui";
-import type { ReferralSheetForm, ReferralSheetPolicyRow } from "./referralSheet";
+import type { ReferralSheetForm, ReferralSheetPartyForm, ReferralSheetPolicyRow } from "./referralSheet";
 
 /* ------------------------------------------------------------------ */
 /* ReferralSheetDialog - the Reinsurer Referral Sheet laid out like the */
@@ -26,22 +26,25 @@ type TextFieldKey =
   | "reasonForReferral"
   | "natureOfDuty"
   | "applicationType"
+  | "profile"
   | "socialCheck"
   | "financials"
   | "medical"
   | "caseFacts"
   | "ourRecommendation";
 
-const BORDER = "1px solid #302a27";
+type PartyKey = "lifeAssured" | "proposer";
+
+const BORDER = "1px solid #e4dedb";
 const labelStyle: CSSProperties = {
   padding: "6px 8px",
   border: BORDER,
   fontWeight: 700,
   fontSize: "12px",
   color: "#302a27",
-  verticalAlign: "top",
+  verticalAlign: "middle",
   background: "#fff8f3",
-  width: "24%",
+  width: "20%",
 };
 const valueStyle: CSSProperties = { padding: "4px 6px", border: BORDER, verticalAlign: "top" };
 const headStyle: CSSProperties = {
@@ -49,10 +52,19 @@ const headStyle: CSSProperties = {
   border: BORDER,
   fontWeight: 700,
   fontSize: "11px",
-  color: "#302a27",
+  color: "#5b261c",
+  background: "#ffead7",
+  textAlign: "center",
+  whiteSpace: "nowrap",
+};
+const subHeadStyle: CSSProperties = {
+  padding: "6px 8px",
+  border: BORDER,
+  fontWeight: 800,
+  fontSize: "12px",
+  color: "#5b261c",
   background: "#ffead7",
   textAlign: "left",
-  whiteSpace: "nowrap",
 };
 
 const compactInputSx = {
@@ -60,16 +72,35 @@ const compactInputSx = {
   "& .MuiOutlinedInput-root.MuiInputBase-multiline": { height: "auto", minHeight: "32px", padding: "6px 8px" },
 } as const;
 
+const centeredInputSx = {
+  ...compactInputSx,
+  "& .MuiInputBase-input": { textAlign: "center", fontWeight: 600 },
+} as const;
+
 const POLICY_COLUMNS: { key: keyof ReferralSheetPolicyRow; label: string }[] = [
   { key: "policyOrApplicationId", label: "Application No." },
-  { key: "name", label: "Name" },
-  { key: "product", label: "Product" },
-  { key: "sumAssured", label: "Sum Assured" },
+  { key: "contractNo", label: "Contract No" },
+  { key: "proposalStatus", label: "Policy Status" },
+  { key: "policyDecision", label: "Policy Decision" },
+  { key: "product", label: "Product Code" },
+  { key: "fundValue", label: "Fund value" },
   { key: "premium", label: "Premium" },
-  { key: "proposalStatus", label: "Proposal Status" },
-  { key: "fundValue", label: "Fund Value" },
-  { key: "rcd", label: "RCD" },
+  { key: "sumAssured", label: "Sum Assured" },
   { key: "paidToDate", label: "Paid To Date" },
+  { key: "rcd", label: "RCD" },
+];
+
+type PartyFieldKey = Exclude<keyof ReferralSheetPartyForm, "partyId">;
+
+const PARTY_FIELDS: { key: PartyFieldKey; label: string }[] = [
+  { key: "name", label: "Name" },
+  { key: "dateOfBirth", label: "Date of Birth" },
+  { key: "gender", label: "Gender" },
+  { key: "education", label: "Education" },
+  { key: "occupation", label: "Occupation" },
+  { key: "natureOfDuty", label: "Nature of duty" },
+  { key: "annualIncome", label: "Annual Income" },
+  { key: "companyName", label: "Company Name" },
 ];
 
 function SheetRow({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
@@ -87,16 +118,58 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
 
   const setField = (key: TextFieldKey, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const textInput = (key: TextFieldKey, multiline = false) => (
+  const textInput = (key: TextFieldKey, multiline = false, centered = false) => (
     <CustomTextField
       value={form[key]}
       onChange={(e) => setField(key, e.target.value)}
       multiline={multiline}
       minRows={multiline ? 3 : undefined}
       fullWidth
-      sx={compactInputSx}
+      sx={centered ? centeredInputSx : compactInputSx}
       data-testid={`referral-sheet-${key}`}
     />
+  );
+
+  const setPartyField = (party: PartyKey, key: PartyFieldKey, value: string) =>
+    setForm((prev) => ({ ...prev, [party]: { ...prev[party], [key]: value } }));
+
+  // The Life Assured's nature of duty is the sheet-level `natureOfDuty`; the proposer has its own
+  const partyValue = (party: PartyKey, key: PartyFieldKey): string =>
+    party === "lifeAssured" && key === "natureOfDuty" ? form.natureOfDuty : form[party][key];
+
+  const onPartyChange = (party: PartyKey, key: PartyFieldKey, value: string) => {
+    if (party === "lifeAssured" && key === "natureOfDuty") {
+      setField("natureOfDuty", value);
+      return;
+    }
+    setPartyField(party, key, value);
+  };
+
+  const partyBlock = (party: PartyKey, title: string) => (
+    <>
+      <tr>
+        <td colSpan={2} style={subHeadStyle}>
+          {title}
+        </td>
+      </tr>
+      <tr>
+        <td colSpan={2} style={valueStyle}>
+          <CustomBox sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: "8px" }}>
+            {PARTY_FIELDS.map((field) => (
+              <CustomTextField
+                key={field.key}
+                labelText={field.key === "name" ? (party === "lifeAssured" ? "Name of LA" : "Name of Proposer") : field.label}
+                value={partyValue(party, field.key)}
+                onChange={(e) => onPartyChange(party, field.key, e.target.value)}
+                fullWidth
+                sx={compactInputSx}
+                data-testid={`referral-sheet-${party}-${field.key}`}
+              />
+            ))}
+          </CustomBox>
+        </td>
+      </tr>
+    </>
   );
 
   const setPolicyField = (rowIndex: number, key: keyof ReferralSheetPolicyRow, value: string) =>
@@ -138,7 +211,12 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
             <tr>
               <td
                 colSpan={2}
-                style={{ padding: "6px 8px", border: BORDER, background: "#4472c4", textAlign: "center" }}
+                style={{
+                  padding: "6px 8px",
+                  border: BORDER,
+                  background: "linear-gradient(to bottom, #f58220 0%, #e65318 42%, #c92e27 72%, #98252b 100%)",
+                  textAlign: "center",
+                }}
               >
                 <CustomTextField
                   value={form.uwName}
@@ -147,6 +225,7 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
                   placeholder="UW name"
                   sx={{
                     ...compactInputSx,
+                    "& .MuiOutlinedInput-root": { ...compactInputSx["& .MuiOutlinedInput-root"], background: "#fff" },
                     "& .MuiInputBase-input": { textAlign: "center", fontWeight: 700, fontSize: "13px" },
                   }}
                   data-testid="referral-sheet-uwName"
@@ -154,15 +233,15 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
               </td>
             </tr>
             <SheetRow label="Application No">
-              <CustomTypography sx={{ fontSize: "12px", fontWeight: 600, py: "6px" }}>
+              <CustomTypography sx={{ fontSize: "12px", fontWeight: 600, py: "6px", textAlign: "center" }}>
                 {form.applicationNumber}
               </CustomTypography>
             </SheetRow>
-            <SheetRow label="Product Code">{textInput("product")}</SheetRow>
-            <SheetRow label="Reinsurance ref No (If any)">{textInput("reinsuranceRefNo")}</SheetRow>
-            <SheetRow label="Current Application SA">{textInput("currentApplicationSa")}</SheetRow>
-            <SheetRow label="Current Premium amount">{textInput("currentPremium")}</SheetRow>
-            <SheetRow label="Total Sum Assured">{textInput("totalSumAssured")}</SheetRow>
+            <SheetRow label="Product Code">{textInput("product", false, true)}</SheetRow>
+            <SheetRow label="Reinsurance ref No ( If any)">{textInput("reinsuranceRefNo", false, true)}</SheetRow>
+            <SheetRow label="Current Application SA">{textInput("currentApplicationSa", false, true)}</SheetRow>
+            <SheetRow label="Current Premium amount">{textInput("currentPremium", false, true)}</SheetRow>
+            <SheetRow label="Total Sum Assured">{textInput("totalSumAssured", false, true)}</SheetRow>
 
             <tr>
               <td style={labelStyle}>Existing policy details</td>
@@ -206,49 +285,72 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
               </td>
             </tr>
 
-            <SheetRow label="Reason for referral">{textInput("reasonForReferral")}</SheetRow>
+            <SheetRow label="Reason for referral">{textInput("reasonForReferral", false, true)}</SheetRow>
 
-            <SheetRow label="LA details">
-              <CustomBox sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                <CustomTextField
-                  labelText="Name of LA"
-                  value={form.lifeAssured.name}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, lifeAssured: { ...prev.lifeAssured, name: e.target.value } }))
-                  }
-                  fullWidth
-                  sx={compactInputSx}
-                />
-                <CustomTextField
-                  labelText="Name of Proposer"
-                  value={form.proposer.name}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, proposer: { ...prev.proposer, name: e.target.value } }))
-                  }
-                  fullWidth
-                  sx={compactInputSx}
-                />
-                <CustomTextField
-                  labelText="Nature of duty"
-                  value={form.natureOfDuty}
-                  onChange={(e) => setField("natureOfDuty", e.target.value)}
-                  fullWidth
-                  sx={compactInputSx}
-                />
-                <CustomTextField
-                  labelText="Application type"
-                  value={form.applicationType}
-                  onChange={(e) => setField("applicationType", e.target.value)}
-                  fullWidth
-                  sx={compactInputSx}
-                />
-              </CustomBox>
-            </SheetRow>
+            <tr>
+              <td style={labelStyle}>LA details</td>
+              <td style={{ ...valueStyle, padding: 0 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <tbody>
+                    {partyBlock("lifeAssured", "Life Assured Details :")}
+                    {partyBlock("proposer", "Proposer Details :")}
+                    <tr>
+                      <td style={{ ...valueStyle, borderLeft: "none", borderRight: "none" }}>
+                        <CustomTextField
+                          labelText="Application type"
+                          value={form.applicationType}
+                          onChange={(e) => setField("applicationType", e.target.value)}
+                          fullWidth
+                          sx={compactInputSx}
+                          data-testid="referral-sheet-applicationType"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ ...valueStyle, borderLeft: "none", borderRight: "none" }}>
+                        <CustomTextField
+                          labelText="Profile"
+                          value={form.profile}
+                          onChange={(e) => setField("profile", e.target.value)}
+                          fullWidth
+                          sx={compactInputSx}
+                          data-testid="referral-sheet-profile"
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
 
             <SheetRow label="Social check">{textInput("socialCheck", true)}</SheetRow>
-            <SheetRow label="Financials">{textInput("financials", true)}</SheetRow>
-            <SheetRow label="Medical">{textInput("medical", true)}</SheetRow>
-            <SheetRow label="Case Facts">{textInput("caseFacts", true)}</SheetRow>
+            <tr>
+              <td style={labelStyle}>Financial and Medical</td>
+              <td style={{ ...valueStyle, padding: 0 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <tbody>
+                    <tr>
+                      <td style={subHeadStyle}>Financials :</td>
+                    </tr>
+                    <tr>
+                      <td style={valueStyle}>{textInput("financials", true)}</td>
+                    </tr>
+                    <tr>
+                      <td style={subHeadStyle}>Medical</td>
+                    </tr>
+                    <tr>
+                      <td style={valueStyle}>{textInput("medical", true)}</td>
+                    </tr>
+                    <tr>
+                      <td style={subHeadStyle}>Case Facts:</td>
+                    </tr>
+                    <tr>
+                      <td style={valueStyle}>{textInput("caseFacts", true)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
             <SheetRow label="Our recommendation">{textInput("ourRecommendation", true)}</SheetRow>
           </tbody>
         </table>

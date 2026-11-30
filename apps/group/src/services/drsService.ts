@@ -10,7 +10,7 @@ import {
   masterUrls,
   useMock,
 } from "@insurance-poc/utils";
-import { mapReferralSheetForm, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
 import type { DetailAttribute, DetailTable } from "@insurance-poc/common/detail-card";
 import { grievanceColumns } from "@insurance-poc/common/grievance-history";
@@ -1104,8 +1104,6 @@ export interface ReinsurerReferralRow {
 export interface ReinsurerReferralData {
   reinsurers: ReinsurerReferralRow[];
   documents: ReinsurerReferralDocument[];
-  /** Editable referral sheet (popup) built from the same response; null when the response has no application. */
-  sheet: ReferralSheetForm | null;
 }
 
 /** One document of the Reinsurer referral response (`documents[]`), listed in Assign Documents. */
@@ -1154,7 +1152,7 @@ export function mapReinsurerReferral(payload: unknown): ReinsurerReferralData {
       },
     ];
   });
-  return { reinsurers, documents: mapReinsurerReferralDocuments(payload), sheet: mapReferralSheetForm(payload) };
+  return { reinsurers, documents: mapReinsurerReferralDocuments(payload) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1438,6 +1436,8 @@ export interface GuwDrsRecord {
   quickLinks: QuickLinksSubSections;
   /** `subSections[applicantProfile].product_details.value.rows[]` of the member. */
   products: GuwProductDetail[];
+  /** Referral Sheet (Reinsurer) prefilled from this DRS member; the user edits it, no fetch API is called. */
+  referralSheet: ReferralSheetForm;
 }
 
 /* ------------------------------------------------------------------ */
@@ -2023,6 +2023,7 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
       raiseGrievance: mapRaiseGrievance(data.subSections),
     },
     products,
+    referralSheet: buildReferralSheetFromDrs({ applicationNo, member: data }),
     uwData: {
       breOverallDecision: fieldValue(caseDecisionFields, "BRE Overall Decision"),
       breOverallRemarks: fieldValue(caseDecisionFields, "BRE Overall Remarks"),
@@ -2301,10 +2302,11 @@ export function fromGuwValidationResponse(dto: unknown): GuwValidationResult {
   // Extract guidelines and mandatory referral from `partyValidations`
   const partyGuidelineRows: GuwValidationRow[] = [];
   const partyValidationsRaw = recordList(src.partyValidations);
-  let mandatoryReferTo: string | undefined = undefined;
+  // `REFER_TO` of the response limits the case to that referral (response level, or per party)
+  let mandatoryReferTo: string | undefined = str(src.REFER_TO) || undefined;
 
   for (const party of partyValidationsRaw) {
-    const refTo = str(party.referTo);
+    const refTo = str(party.REFER_TO) || str(party.referTo);
     if (refTo && !mandatoryReferTo) {
       mandatoryReferTo = refTo;
     }

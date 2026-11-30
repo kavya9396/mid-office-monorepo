@@ -394,6 +394,7 @@ const GuwUser = () => {
                   ? (loadGuwSubmittedDecision(memberStorageKey) ?? undefined)
                   : page.record.uwData?.submittedDecision
               }
+              referralSheet={page.record.referralSheet}
               onDecisionSubmit={(_decision: string, _remarks: string) => {
                 // Submit API handler to be wired
               }}

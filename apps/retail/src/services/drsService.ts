@@ -10,7 +10,7 @@ import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
 import type { RiskCardData, RiskCardField } from "@insurance-poc/common/risk-cards";
-import { mapReferralSheetForm, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
 import {
   applyBusinessApiAuthHeaders,
@@ -1113,8 +1113,6 @@ export interface ReinsurerReferralRow {
 export interface ReinsurerReferralData {
   reinsurers: ReinsurerReferralRow[];
   documents: ReinsurerReferralDocument[];
-  /** Editable referral sheet (popup) built from the same response; null when the response has no application. */
-  sheet: ReferralSheetForm | null;
 }
 
 /** One document of the Reinsurer referral response (`documents[]`), listed in Assign Documents. */
@@ -1163,7 +1161,7 @@ export function mapReinsurerReferral(payload: unknown): ReinsurerReferralData {
       },
     ];
   });
-  return { reinsurers, documents: mapReinsurerReferralDocuments(payload), sheet: mapReferralSheetForm(payload) };
+  return { reinsurers, documents: mapReinsurerReferralDocuments(payload) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1429,6 +1427,8 @@ export interface CuwDrsRecord {
   quickLinks: QuickLinksSubSections;
   /** `subSections[applicantProfile].product_details.value.rows[]` of the member. */
   products: CuwProductDetail[];
+  /** Referral Sheet (Reinsurer) prefilled from this DRS member; the user edits it, no fetch API is called. */
+  referralSheet: ReferralSheetForm;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1972,6 +1972,7 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
 
   return {
     applicationNo,
+    referralSheet: buildReferralSheetFromDrs({ applicationNo, member: data }),
     partyId: str(applicantProfile.partyId),
     lifeNumber: str(applicantProfile.lifeNumber),
     transactionId: str(root.transactionId),
@@ -2266,10 +2267,11 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
   // Extract guidelines and mandatory referral from `partyValidations`
   const partyGuidelineRows: CuwValidationRow[] = [];
   const partyValidationsRaw = recordList(src.partyValidations);
-  let mandatoryReferTo: string | undefined = undefined;
+  // `REFER_TO` of the response limits the case to that referral (response level, or per party)
+  let mandatoryReferTo: string | undefined = str(src.REFER_TO) || undefined;
 
   for (const party of partyValidationsRaw) {
-    const refTo = str(party.referTo);
+    const refTo = str(party.REFER_TO) || str(party.referTo);
     if (refTo && !mandatoryReferTo) {
       mandatoryReferTo = refTo;
     }

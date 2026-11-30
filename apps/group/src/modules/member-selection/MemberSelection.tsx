@@ -424,6 +424,7 @@ export function MemberSelection() {
           breOverallDecision={record.uwData?.breOverallDecision}
           breOverallRemarks={record.uwData?.breOverallRemarks}
           initialSubmittedDecision={loadGuwSubmittedDecision(summaryStorageKey) ?? undefined}
+          referralSheet={record.referralSheet}
           onDecisionSubmit={() => {
             // Submit API handler to be wired
           }}
