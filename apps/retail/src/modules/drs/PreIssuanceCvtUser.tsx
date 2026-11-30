@@ -1,8 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { SxProps, Theme } from "@mui/material";
-import { clearDrsTaskIds, getDrsRoleLabel, getSessionUser } from "@insurance-poc/utils";
-import { replaceUrl, retailPaths } from "@insurance-poc/routes";
+import {
+  clearDrsTaskIds,
+  getDrsRoleLabel,
+  getSessionUser,
+  setDrsOpenContext,
+} from "@insurance-poc/utils";
+import { drsRoutePath, replaceUrl, retailPaths } from "@insurance-poc/routes";
 import {
   CustomBox,
   CustomButton,
@@ -417,6 +422,24 @@ const PreIssuanceCvtUser = () => {
     // Always hit the DRS API on mount; RTK Query would otherwise serve the cached result.
     { skip: callId.length === 0, refetchOnMountOrArgChange: true },
   );
+  // The application number comes from the DRS (`headerBanner.applicationNo`); the URL value is only a fallback.
+  const applicationNo = drs.data?.applicationNo || requestedApplicationNo;
+
+  // The inbox opens this screen with its own row key in the path (the call id for Pre Issuance rows).
+  // Once the DRS is loaded, put the DRS application number in the path and the session so the page header
+  // shows it; `callId` stays in the query so the fetch key does not change.
+  useEffect(() => {
+    const drsApplicationNo = drs.data?.applicationNo ?? "";
+    if (drsApplicationNo.length === 0 || drsApplicationNo === requestedApplicationNo) return;
+    setDrsOpenContext({ applicationNo: drsApplicationNo });
+    void navigate(
+      {
+        pathname: drsRoutePath(drsApplicationNo),
+        search: `?callId=${encodeURIComponent(callId)}`,
+      },
+      { replace: true },
+    );
+  }, [callId, drs.data?.applicationNo, navigate, requestedApplicationNo]);
 
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">("success");
@@ -466,12 +489,12 @@ const PreIssuanceCvtUser = () => {
     try {
       await savePreIssuanceCvtDecision({
         callId: decisionCallId,
-        applicationNo: requestedApplicationNo,
+        applicationNo,
         decision,
         userId: getSessionUser()?.username ?? "",
         rejectionRemarks: remarks,
       }).unwrap();
-      await completeRetailTask({ appNo: requestedApplicationNo, decision, remarks }).unwrap();
+      await completeRetailTask({ appNo: applicationNo, decision, remarks }).unwrap();
       clearDrsTaskIds();
       setRedirecting(true);
       setPendingDecision(null);
@@ -508,13 +531,12 @@ const PreIssuanceCvtUser = () => {
   if (!drs.data) {
     return (
       <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-        No Pre Issuance servicing record was found for application {requestedApplicationNo}.
+        No Pre Issuance servicing record was found for application {applicationNo}.
       </CustomBox>
     );
   }
 
   const { servicing, history, historyTitle, bannerRows } = drs.data;
-  const applicationNo = requestedApplicationNo || drs.data.applicationNo;
 
   return (
     <CustomBox
