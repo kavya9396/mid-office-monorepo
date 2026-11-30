@@ -18,6 +18,7 @@ import { fetchCuwMembers, referralConfigForRoleType } from "../../services/drsSe
 import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
 import { findRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import RetailDrsRecordPage from "./RetailDrsRecordPage";
+import PreLoginUser from "./PreLoginUser";
 
 interface MemberEntryProps {
   /** Member selection page opened when the DRS payload holds more than one member. */
@@ -93,8 +94,9 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   CPT_DE_NMR: CptNmrUser,
   CPT_DE_MR: CptMrUser,
   PIVV: PivvUser,
-  REINSURER: ReinsurerUser,
   PRE_ISSUANCE_CVT: PreIssuanceCvtUser,
+  REINSURER: ReinsurerUser,
+  PRELOGIN: PreLoginUser,
 };
 
 export function RetailDrsPage() {
