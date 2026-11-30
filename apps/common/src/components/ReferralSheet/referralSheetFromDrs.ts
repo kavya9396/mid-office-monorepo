@@ -1,4 +1,4 @@
-import {
+﻿import {
   emptyReferralSheetParty,
   type ReferralSheetForm,
   type ReferralSheetPartyForm,
@@ -38,11 +38,43 @@ function labelledValue(fields: Record<string, unknown>[], label: string): string
   return text(fields.find((field) => text(field.label).toLowerCase() === key)?.value);
 }
 
+/** Life Assured details of one raw `membersDetails[]` entry (the row label comes from its "Member" field). */
+function lifeAssuredOf(member: unknown): ReferralSheetPartyForm {
+  const data = isRecord(member) ? member : {};
+  const rowFields = recordList(data.rowDetails).flatMap((row) => recordList(row.fields));
+  const profile = recordOf(
+    recordList(data.subSections).find((section) => section.name === "applicantProfile")?.value,
+  );
+  const personal = isRecord(profile.personal_kyc) ? profile.personal_kyc : {};
+  const personalFields = (Array.isArray(personal.groups) ? personal.groups : []).flatMap((group) =>
+    recordList(group),
+  );
+
+  return {
+    ...emptyReferralSheetParty(),
+    memberLabel: namedValue(rowFields, "Member") || text(profile.memberType),
+    name: labelledValue(personalFields, "Applicant Name") || namedValue(rowFields, "Name"),
+    partyId: text(profile.partyId),
+    dateOfBirth: labelledValue(personalFields, "Date Of Birth"),
+    gender: labelledValue(personalFields, "Gender") || namedValue(rowFields, "Gender"),
+    education: labelledValue(personalFields, "Education") || namedValue(rowFields, "Education"),
+    occupation: namedValue(rowFields, "Occupation"),
+    annualIncome: namedValue(rowFields, "Declared income"),
+    companyName: namedValue(rowFields, "Organisation"),
+  };
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
 export interface ReferralSheetDrsInput {
   /** `data.applicationNo` of the DRS payload. */
   applicationNo: string;
-  /** One raw `membersDetails[]` entry. */
+  /** The raw `membersDetails[]` entry the sheet is opened for; it is listed first in "LA details". */
   member: unknown;
+  /** Every raw `membersDetails[]` entry; one "LA details" row each. Defaults to `[member]`. */
+  members?: unknown[];
   /** Logged-in underwriter; "" when unknown. */
   uwName?: string;
 }
@@ -51,6 +83,7 @@ export interface ReferralSheetDrsInput {
 export function buildReferralSheetFromDrs({
   applicationNo,
   member,
+  members,
   uwName = "",
 }: Readonly<ReferralSheetDrsInput>): ReferralSheetForm {
   const data = isRecord(member) ? member : {};
@@ -62,10 +95,6 @@ export function buildReferralSheetFromDrs({
   };
 
   const profile = subValue("applicantProfile");
-  const personal = isRecord(profile.personal_kyc) ? profile.personal_kyc : {};
-  const personalFields = (Array.isArray(personal.groups) ? personal.groups : []).flatMap((group) =>
-    recordList(group),
-  );
   const generic = isRecord(profile.generic) && isRecord(profile.generic.value) ? profile.generic.value : {};
   const genericFields = recordList(generic.value);
   const productRows = recordList(
@@ -74,23 +103,17 @@ export function buildReferralSheetFromDrs({
       : undefined,
   );
 
+  const personal = isRecord(profile.personal_kyc) ? profile.personal_kyc : {};
+  const personalFields = (Array.isArray(personal.groups) ? personal.groups : []).flatMap((group) =>
+    recordList(group),
+  );
   const age = labelledValue(personalFields, "Age") || namedValue(rowFields, "Age");
-  const gender = labelledValue(personalFields, "Gender") || namedValue(rowFields, "Gender");
-  const education = labelledValue(personalFields, "Education") || namedValue(rowFields, "Education");
-  const occupation = namedValue(rowFields, "Occupation");
-  const annualIncome = namedValue(rowFields, "Declared income");
+  const lifeAssured = lifeAssuredOf(data);
+  const { gender, education, occupation, annualIncome } = lifeAssured;
 
-  const lifeAssured: ReferralSheetPartyForm = {
-    ...emptyReferralSheetParty(),
-    name: labelledValue(personalFields, "Applicant Name") || namedValue(rowFields, "Name"),
-    partyId: text(profile.partyId),
-    dateOfBirth: labelledValue(personalFields, "Date Of Birth"),
-    gender,
-    education,
-    occupation,
-    annualIncome,
-    companyName: namedValue(rowFields, "Organisation"),
-  };
+  // One row per DRS member: the member the sheet is opened for first, the others in DRS order
+  const others = (members ?? []).filter((entry) => entry !== member).map(lifeAssuredOf);
+  const lifeAssureds = [lifeAssured, ...others];
   // "Self" means the proposer is the Life Assured
   const proposer: ReferralSheetPartyForm =
     text(profile.proposerLaRelation).toLowerCase() === "self" ? { ...lifeAssured } : emptyReferralSheetParty();
@@ -102,12 +125,12 @@ export function buildReferralSheetFromDrs({
 
   // Previous policies: `previousPolicies.members[].ipru[]` (members is an object or a list)
   const previous = subValue("previousPolicies");
-  const members = Array.isArray(previous.members)
+  const previousMembers = Array.isArray(previous.members)
     ? recordList(previous.members)
     : isRecord(previous.members)
       ? [previous.members]
       : [];
-  const previousPolicies = members
+  const previousPolicies = previousMembers
     .flatMap((entry) => recordList(entry.ipru))
     .map(
       (policy): ReferralSheetPolicyRow => ({
@@ -156,7 +179,7 @@ export function buildReferralSheetFromDrs({
     natureOfDuty: "",
     applicationType: labelledValue(genericFields, "Type of Proposal"),
     profile: summary,
-    lifeAssured,
+    lifeAssureds,
     proposer,
     previousPolicies,
     socialCheck: "",

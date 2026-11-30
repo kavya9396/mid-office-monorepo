@@ -431,9 +431,9 @@ export const INITIAL_GUIDELINES: GuidelineRow[] = [
 // ---- UW Guidelines (decision-validation API) helpers ----
 
 // reasonCode of "Other Reason": the only justification reason that needs a remark
-const OTHER_REASON_CODE = "3";
+export const OTHER_REASON_CODE = "3";
 
-const JUSTIFICATION_INCOMPLETE_MESSAGE = "Please select a reason for all justifications and checklists";
+export const JUSTIFICATION_INCOMPLETE_MESSAGE = "Please select a reason for all justifications and checklists";
 
 // A hard alert with this system action stops the submission
 const BLOCKER_ACTION = "blocker";
@@ -449,12 +449,12 @@ const GUIDELINE_CATEGORY_META: Record<
   softAlert: { label: "Soft Alert", icon: () => <InfomationIcon /> },
 };
 
-const GUIDELINE_CELL = {
+export const GUIDELINE_CELL = {
   padding: "8px 10px",
   borderRight: "1px solid #eadfd9",
   borderBottom: "1px solid #eadfd9",
 } as const;
-const GUIDELINE_CELL_LAST = { padding: "8px 10px", borderBottom: "1px solid #eadfd9" } as const;
+export const GUIDELINE_CELL_LAST = { padding: "8px 10px", borderBottom: "1px solid #eadfd9" } as const;
 
 // Exclusive referral rows, in pre-selection priority order after CMO / other rows (priority 0).
 // The Sr UW row code comes from the master, so the list is built when it is read.
@@ -467,17 +467,20 @@ const readExclusiveReferrals = () => [
 const guidelineRowKey = (row: { category: GuwGuidelineCategory; validationId: string }) =>
   `${row.category}-${row.validationId}`;
 
-// Justification and checklist rows are filled by the user; hard / soft alerts are locked
-const isJustificationRow = (row: GuwValidationRow) =>
-  row.category === "justification" || row.category === "checklist";
+// Justification and checklist rows are filled by the user; hard / soft alerts and validationType "V" rows are locked
+export const isJustificationRow = (row: GuwValidationRow) =>
+  (row.category === "justification" || row.category === "checklist") && row.validationType !== "V";
 
+// validationType "J" rows need a reason and a remark; the others need a reason, plus a remark for "Other Reason"
 const isJustificationComplete = (row: GuwSavedValidationRow) =>
   row.selectedReasonCode !== "" &&
-  (row.category !== "justification" ||
-    row.selectedReasonCode !== OTHER_REASON_CODE ||
-    row.justificationRemark.trim() !== "");
+  (row.validationType === "J"
+    ? row.justificationRemark.trim() !== ""
+    : row.category !== "justification" ||
+      row.selectedReasonCode !== OTHER_REASON_CODE ||
+      row.justificationRemark.trim() !== "");
 
-const areJustificationsComplete = (rows: GuwSavedValidationRow[]) =>
+export const areJustificationsComplete = (rows: GuwSavedValidationRow[]) =>
   rows.filter(isJustificationRow).every(isJustificationComplete);
 
 const hasBlockerAlert = (rows: GuwValidationRow[]) =>
@@ -557,7 +560,7 @@ function pickReferralRow(targets: string[]): string | null {
   return best ? best.row : null;
 }
 
-function GuidelineCategoryIcon({ category }: Readonly<{ category: GuwGuidelineCategory }>) {
+export function GuidelineCategoryIcon({ category }: Readonly<{ category: GuwGuidelineCategory }>) {
   const { label, icon } = GUIDELINE_CATEGORY_META[category];
   return (
     <Box
@@ -758,6 +761,13 @@ export function GuwUwPanel({
   const referralDocuments = referralQuery.data?.documents ?? [];
   const [saveReferralSheet] = useSaveReferralSheetMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
+  const openReferralSheet = () => {
+    if (!referralSheet) {
+      notify("Referral sheet details are not available.", "error");
+      return;
+    }
+    setReferralSheetOpen(true);
+  };
   const hodUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.HOD, { skip: !hodPicked });
   const srUwUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.SR_UW, { skip: !srUwPicked });
   const assigneeOptionsForRole = (role: string): GuwAssigneeOption[] => {
@@ -1882,6 +1892,7 @@ export function GuwUwPanel({
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
                   <thead>
                     <tr style={{ background: "#ffead7", color: "#5b261c", fontWeight: 800 }}>
+                      <th style={{ padding: "8px 10px", borderRight: "1px solid #eadfd9", borderBottom: "1px solid #eadfd9", textAlign: "left", whiteSpace: "nowrap" }}>Validation ID</th>
                       <th style={{ padding: "8px 10px", borderRight: "1px solid #eadfd9", borderBottom: "1px solid #eadfd9", textAlign: "left" }}>Reason</th>
                       <th style={{ padding: "8px 10px", borderRight: "1px solid #eadfd9", borderBottom: "1px solid #eadfd9", textAlign: "left" }}>Remark</th>
                       <th style={{ padding: "8px 10px", borderRight: "1px solid #eadfd9", borderBottom: "1px solid #eadfd9", textAlign: "left" }}>System Action</th>
@@ -1917,16 +1928,24 @@ export function GuwUwPanel({
                       // Only justification rows are editable; hard / soft alerts are locked
                       const isEditable = isJustificationRow(row);
                       const isOtherReason = row.selectedReasonCode === OTHER_REASON_CODE;
-                      const remarkEnabled = isEditable && row.selectedReasonCode !== "";
+                      // validationType "V": display only, no dropdown and no remark box
+                      const isDisplayOnly = row.validationType === "V";
+                      // validationType "J": the remark is mandatory and can be typed straight away
+                      const isJType = row.validationType === "J";
+                      const remarkEnabled = isEditable && (isJType || row.selectedReasonCode !== "");
 
                       let remarkPlaceholder = "Not applicable";
                       if (isEditable) {
                         if (!remarkEnabled) remarkPlaceholder = "Select a reason first";
-                        else remarkPlaceholder = isOtherReason ? "Add remarks (required)" : "Add remarks (optional)";
+                        else if (isJType || isOtherReason) remarkPlaceholder = "Add remarks (required)";
+                        else remarkPlaceholder = "Add remarks (optional)";
                       }
 
                       return (
                         <tr key={`${rowKey}-${rowIndex}`} data-testid={`guw-guideline-${row.validationId}`}>
+                          <td style={{ ...GUIDELINE_CELL, whiteSpace: "nowrap" }} data-testid={`guw-guideline-id-${row.validationId}`}>
+                            {row.validationId || "—"}
+                          </td>
                           <td style={GUIDELINE_CELL}>
                             <GuidelineCategoryIcon category={row.category} />
                             {row.reason}
@@ -1934,29 +1953,37 @@ export function GuwUwPanel({
                           <td style={GUIDELINE_CELL}>{row.remark}</td>
                           <td style={GUIDELINE_CELL}>{row.systemAction || "—"}</td>
                           <td style={GUIDELINE_CELL}>
-                            <CustomSelect
-                              value={row.selectedReasonCode}
-                              onChange={(val) =>
-                                updateJustification(rowKey, {
-                                  selectedReasonCode: val,
-                                  justificationRemark: "",
-                                })
-                              }
-                              options={row.justificationOptions.map((o) => ({ value: o.code, label: o.text }))}
-                              placeholder={isEditable ? "Select reason" : "Not applicable"}
-                              disabled={!isEditable}
-                              fullWidth
-                            />
+                            {isDisplayOnly ? (
+                              "—"
+                            ) : (
+                              <CustomSelect
+                                value={row.selectedReasonCode}
+                                onChange={(val) =>
+                                  updateJustification(rowKey, {
+                                    selectedReasonCode: val,
+                                    justificationRemark: isJType ? row.justificationRemark : "",
+                                  })
+                                }
+                                options={row.justificationOptions.map((o) => ({ value: o.code, label: o.text }))}
+                                placeholder={isEditable ? "Select reason" : "Not applicable"}
+                                disabled={!isEditable}
+                                fullWidth
+                              />
+                            )}
                           </td>
                           <td style={GUIDELINE_CELL_LAST}>
-                            <CustomTextField
-                              value={row.justificationRemark}
-                              onChange={(e) => updateJustification(rowKey, { justificationRemark: e.target.value })}
-                              placeholder={remarkPlaceholder}
-                              disabled={!remarkEnabled}
-                              fullWidth
-                              size="small"
-                            />
+                            {isDisplayOnly ? (
+                              "—"
+                            ) : (
+                              <CustomTextField
+                                value={row.justificationRemark}
+                                onChange={(e) => updateJustification(rowKey, { justificationRemark: e.target.value })}
+                                placeholder={remarkPlaceholder}
+                                disabled={!remarkEnabled}
+                                fullWidth
+                                size="small"
+                              />
+                            )}
                           </td>
                         </tr>
                       );
@@ -2425,7 +2452,8 @@ export function GuwUwPanel({
                               <tr style={{ background: "#ffead7", color: "#5b261c" }}>
                                 <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "16%" }}>Code</th>
                                 <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "38%" }}>Reinsurer Name - System</th>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "46%" }}>Reinsurer Name - UW</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "34%" }}>Reinsurer Name - UW</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "center", fontWeight: 800, width: "12%" }}>Action</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -2451,6 +2479,30 @@ export function GuwUwPanel({
                                         placeholder="Select"
                                         fullWidth
                                       />
+                                    </td>
+                                    <td style={{ padding: "6px 8px", border: "1px solid #ded9d6", textAlign: "center" }}>
+                                      <CustomTooltip title="Generate Referral Sheet">
+                                        <span>
+                                          <CustomButton
+                                            variant="outlined"
+                                            aria-label="Generate Referral Sheet"
+                                            onClick={openReferralSheet}
+                                            sx={{
+                                              py: 0.5,
+                                              px: 1.5,
+                                              minWidth: "40px",
+                                              display: "inline-flex",
+                                              alignItems: "center",
+                                              justifyContent: "center",
+                                              color: "#aa262a",
+                                              borderColor: "#aa262a",
+                                              "&:hover": { borderColor: "#8f1f24", background: "#fff2f2" },
+                                            }}
+                                          >
+                                            <NoteIcon width={16} height={16} />
+                                          </CustomButton>
+                                        </span>
+                                      </CustomTooltip>
                                     </td>
                                   </tr>
                                 );
@@ -2570,42 +2622,6 @@ export function GuwUwPanel({
                       </Box>
                     </Box>
 
-                    {/* Generate Referral Sheet action trigger */}
-                    <Box sx={{ display: "flex", gap: "20px", mt: 2.5 }}>
-                      <CustomButton
-                        variant="outlined"
-                        onClick={() => {
-                          const reinsurerRow = referralRows.find((r) => r.target === "REF_REINS");
-                          const remarks = reinsurerRow?.remarks.trim() || dialogRemarks.trim();
-                          if (!remarks) {
-                            notify("Please add remarks before generating the referral sheet", "error");
-                            return;
-                          }
-                          if (!referralSheet) {
-                            notify("Referral sheet details are not available.", "error");
-                            return;
-                          }
-                          setReferralSheetOpen(true);
-                        }}
-                        sx={{
-                          borderColor: "#aa262a",
-                          color: "#aa262a",
-                          px: 3.5,
-                          py: 1.2,
-                          minWidth: "220px",
-                          borderRadius: "28px",
-                          fontWeight: "bold",
-                          textTransform: "none",
-                          fontSize: "12px",
-                          "&:hover": {
-                            borderColor: "#8f1f24",
-                            background: "#fff2f2",
-                          },
-                        }}
-                      >
-                        Generate Referral Sheet
-                      </CustomButton>
-                    </Box>
                   </Box>
                 )}
               </Box>
@@ -3284,7 +3300,7 @@ export function GuwUwPanel({
         <ReferralSheetDialog
           open
           onClose={() => setReferralSheetOpen(false)}
-          initialForm={{ ...referralSheet, uwName: referralSheet.uwName || (getSessionUser()?.displayName ?? "") }}
+          initialForm={{ ...referralSheet, uwName: getSessionUser()?.displayName || referralSheet.uwName }}
           onSave={async (form: ReferralSheetForm) => {
             const result = await saveReferralSheet(toReferralSheetRequest(form));
             if ("error" in result) {
@@ -3523,6 +3539,9 @@ export function GuwDecisionDetailsDialog({
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
                   <thead>
                     <tr style={{ background: "#ffead7", color: "#5b261c", fontWeight: 800 }}>
+                      {(submittedDecision.validationRows?.length ?? 0) > 0 && (
+                        <th style={{ ...GUIDELINE_CELL, textAlign: "left", whiteSpace: "nowrap" }}>Validation ID</th>
+                      )}
                       <th style={{ ...GUIDELINE_CELL, textAlign: "left" }}>Reason</th>
                       <th style={{ ...GUIDELINE_CELL, textAlign: "left" }}>Remark</th>
                       <th style={{ ...GUIDELINE_CELL, textAlign: "left" }}>System Action</th>
@@ -3538,6 +3557,7 @@ export function GuwDecisionDetailsDialog({
                           )?.text;
                           return (
                             <tr key={`${guidelineRowKey(row)}-${rowIndex}`} data-testid={`guw-guideline-${row.validationId}`}>
+                              <td style={{ ...GUIDELINE_CELL, whiteSpace: "nowrap" }}>{row.validationId || "—"}</td>
                               <td style={GUIDELINE_CELL}>
                                 <GuidelineCategoryIcon category={row.category} />
                                 {row.reason}

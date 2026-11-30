@@ -1306,10 +1306,15 @@ export interface GuwJustificationOption {
   text: string;
 }
 
+/** `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only. */
+export type GuwValidationType = "J" | "V";
+
 /** One UW Guidelines table row, produced by the validation mapper. */
 export interface GuwValidationRow {
   validationId: string;
   category: GuwGuidelineCategory;
+  /** Only set for rows of `partyValidations`; absent rows keep the category behaviour. */
+  validationType?: GuwValidationType;
   reason: string;
   remark: string;
   /** Hard alert / justification action; empty when the API sends none. */
@@ -2023,7 +2028,7 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
       raiseGrievance: mapRaiseGrievance(data.subSections),
     },
     products,
-    referralSheet: buildReferralSheetFromDrs({ applicationNo, member: data }),
+    referralSheet: buildReferralSheetFromDrs({ applicationNo, member: data, members: records }),
     uwData: {
       breOverallDecision: fieldValue(caseDecisionFields, "BRE Overall Decision"),
       breOverallRemarks: fieldValue(caseDecisionFields, "BRE Overall Remarks"),
@@ -2313,16 +2318,29 @@ export function fromGuwValidationResponse(dto: unknown): GuwValidationResult {
     const partyValidationsList = recordList(party.validations);
     for (const item of partyValidationsList) {
       const action = str(item.action);
+      const validationType = str(item.validationType).toUpperCase();
+      const typed: GuwValidationType | undefined =
+        validationType === "J" || validationType === "V" ? validationType : undefined;
+      // J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons
+      let justificationOptions: GuwJustificationOption[];
+      if (typed === "J") {
+        justificationOptions = recordList(item.justificationReason).map((o) => ({
+          code: str(o.reasonCode),
+          text: str(o.reasonText),
+        }));
+      } else if (typed === "V") {
+        justificationOptions = [];
+      } else {
+        justificationOptions = DEFAULT_JUSTIFICATION_REASONS.map((text) => ({ code: text, text }));
+      }
       partyGuidelineRows.push({
         validationId: str(item.validationId),
         category: "justification",
+        validationType: typed,
         reason: str(item.reason),
         remark: str(item.remarks),
         systemAction: action,
-        justificationOptions: DEFAULT_JUSTIFICATION_REASONS.map((text) => ({
-          code: text,
-          text,
-        })),
+        justificationOptions,
       });
       if (action.startsWith("REF_") && !mandatoryReferTo) {
         mandatoryReferTo = action;
