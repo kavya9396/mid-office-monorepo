@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   retriggerState: { isLoading: false },
   financialQuery: vi.fn(),
   saveFinancial: vi.fn(),
+  medicalQuery: vi.fn(),
+  saveMedical: vi.fn(),
   canRetrigger: vi.fn(),
   setCount: vi.fn(),
   clearCount: vi.fn(),
@@ -39,6 +41,10 @@ vi.mock("../../services/breRetriggerApi", () => ({
 vi.mock("../../services/financialApi", () => ({
   useGetGroupFinancialDetailsQuery: mocks.financialQuery,
   useSaveGroupFinancialMutation: () => [mocks.saveFinancial],
+}));
+vi.mock("../../services/medicalApi", () => ({
+  useGetGroupMedicalDetailsQuery: mocks.medicalQuery,
+  useSaveGroupMedicalMutation: () => [mocks.saveMedical],
 }));
 vi.mock("@insurance-poc/utils", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/utils")>("@insurance-poc/utils");
@@ -240,6 +246,7 @@ describe("GUW DRS screen (group)", () => {
     mocks.retriggerState.isLoading = false;
     mocks.fetchGuwDrs.mockResolvedValue(record);
     mocks.financialQuery.mockReturnValue({ data: undefined });
+    mocks.medicalQuery.mockReturnValue({ data: undefined });
     mocks.canRetrigger.mockReturnValue(true);
     mocks.claimAudit.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     mocks.saveRequirements.mockReturnValue({ unwrap: () => Promise.resolve([{ id: 9 }]) });

@@ -63,6 +63,10 @@ import {
   useSaveGroupFinancialMutation,
 } from "../../services/financialApi";
 import { GROUP_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
+import {
+  useGetGroupMedicalDetailsQuery,
+  useSaveGroupMedicalMutation,
+} from "../../services/medicalApi";
 import { GROUP_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 
@@ -115,6 +119,7 @@ const GuwUser = () => {
   const [fetchClaimAuditList] = useLazyGetGuwClaimAuditListQuery();
   const [retriggerGroupBre, retriggerGroupBreState] = useRetriggerGroupBreMutation();
   const [saveFinancial] = useSaveGroupFinancialMutation();
+  const [saveMedical] = useSaveGroupMedicalMutation();
 
   const [page, setPage] = useState<PageState>(
     applicationNo ? { kind: "loading" } : { kind: "missing-id" },
@@ -123,6 +128,10 @@ const GuwUser = () => {
   const financialQuery = useGetGroupFinancialDetailsQuery(
     { applicationNumber: applicationNo, partyId: activePartyId },
     { skip: !isFinancialRoute || !applicationNo || !activePartyId },
+  );
+  const medicalQuery = useGetGroupMedicalDetailsQuery(
+    { applicationNumber: applicationNo, partyId: activePartyId },
+    { skip: !isMedicalRoute || !applicationNo || !activePartyId },
   );
 
   const [sectionDialog, setSectionDialog] = useState<GuwSectionDialogKey | null>(null);
@@ -137,6 +146,8 @@ const GuwUser = () => {
   const [requirementStatus, setRequirementStatus] = useState("");
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
+  // Incremented each time a grievance is raised from Quick Links; GuwUwPanel watches this to open Raise Referral
+  const [externalGrievanceRaised, setExternalGrievanceRaised] = useState(0);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
 
@@ -277,17 +288,40 @@ const GuwUser = () => {
 
             {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
             {isMedicalRoute ? (
-              <Medical
-                applicants={[
-                  {
-                    key: memberId || page.record.applicantName,
-                    label: memberId || page.record.applicantName,
-                  },
-                ]}
-                actions={GROUP_MEDICAL_ACTIONS_CONFIG.guw}
-                onBack={closeMedical}
-                onSubmit={(payload) => console.log("Submit medical", payload)}
-              />
+              medicalQuery.isLoading || medicalQuery.isFetching ? (
+                <CustomLoader message="Loading medical details" />
+              ) : medicalQuery.isError ? (
+                <Box sx={{ p: 2 }}>
+                  <Typography>
+                    {readApiErrorMessage(medicalQuery.error) || "Unable to load the medical details."}
+                  </Typography>
+                </Box>
+              ) : medicalQuery.data === null ? (
+                // `null` means the API found no medical record; show that instead of another record.
+                <Box sx={{ p: 2 }}>
+                  <Typography>No medical details found for this applicant.</Typography>
+                </Box>
+              ) : (
+                <Medical
+                  // A new key per applicant resets the form state held inside Medical.
+                  key={activePartyId}
+                  applicationNumber={applicationNo}
+                  partyId={activePartyId || undefined}
+                  applicants={[
+                    {
+                      key: memberId || page.record.applicantName,
+                      label: memberId || page.record.applicantName,
+                    },
+                  ]}
+                  groups={medicalQuery.data?.groups}
+                  sections={medicalQuery.data?.sections}
+                  history={medicalQuery.data?.history}
+                  actions={GROUP_MEDICAL_ACTIONS_CONFIG.guw}
+                  onBack={closeMedical}
+                  onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
+                  onSubmit={(payload) => console.log("Submit medical", payload)}
+                />
+              )
             ) : isFinancialRoute ? (
               financialQuery.isLoading || financialQuery.isFetching ? (
                 <CustomLoader message="Loading financial details" />
@@ -378,6 +412,7 @@ const GuwUser = () => {
 
             {/* UW panel: BRE overall decision + case UW decision */}
             <GuwUwPanel
+              externalGrievanceRaised={externalGrievanceRaised}
               grievance={{
                 context: {
                   applicationNo: page.record.applicationNo || applicationNo,
@@ -445,6 +480,7 @@ const GuwUser = () => {
               }}
               requirements={page.record.requirements}
               notify={notify}
+              onRaised={(count) => setExternalGrievanceRaised((prev) => prev + count)}
             />
 
             <ApplicantProfile
