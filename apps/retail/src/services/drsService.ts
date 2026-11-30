@@ -694,6 +694,39 @@ export interface CuwUwDecisionResult {
   updatedBy: string;
 }
 
+/** Request of the PIVV `uw-decision` API: one FUP code with one or more decisions. */
+export interface PivvUwDecisionRequest {
+  applicationNo: string;
+  lob: typeof CUW_LOB;
+  roleType: string;
+  decision: string[];
+  fupCode: string;
+  uwRemarks: string;
+}
+
+/** Saved decision returned by the PIVV `uw-decision` API. */
+export interface PivvUwDecisionResult {
+  applicationNo: string;
+  decision: string;
+  decisionCode: string;
+  fupCode: string;
+  uwRemarks: string;
+}
+
+/** DTO -> domain. Accepts the bare object or one wrapped in `{ data }`; throws when it is neither. */
+export function mapPivvUwDecision(payload: unknown): PivvUwDecisionResult {
+  const root = isRecord(payload) ? payload : null;
+  const dto = root && isRecord(root.data) ? root.data : root;
+  if (!dto) throw new Error("PIVV UW decision response is not in the expected format.");
+  return {
+    applicationNo: readText(dto.applicationNo),
+    decision: readText(dto.decision),
+    decisionCode: readText(dto.decisionCode),
+    fupCode: readText(dto.fupCode),
+    uwRemarks: readText(dto.uwRemarks),
+  };
+}
+
 /** "Ã¢â€šÂ¹50,00,000" -> "5000000"; a blank or dash value -> null. */
 function toAmount(value: string): string | null {
   const digits = value.replace(/[^\d.]/g, "");

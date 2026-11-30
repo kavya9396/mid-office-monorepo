@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material/Select";
 import CustomButton from "../Button/Button";
+import CustomTooltip from "../Tooltip/Tooltip";
 type Option = {
     label: string;
     value: string;
@@ -147,10 +148,13 @@ export default function CustomMultiSelect({
                     const selectedLabel =
                         getOptionLabel(selectedValue);
                     return (
-                        <Chip
+                        <CustomTooltip
                             key={selectedValue}
-                            label={selectedLabel}
                             title={selectedLabel}
+                            placement="right"
+                        >
+                        <Chip
+                            label={selectedLabel}
                             size="small"
                             disabled={disabled}
                             onMouseDown={(event) => {
@@ -193,6 +197,7 @@ export default function CustomMultiSelect({
                                 },
                             }}
                         />
+                        </CustomTooltip>
                     );
                 })}
             </Box>
@@ -228,7 +233,7 @@ export default function CustomMultiSelect({
                                     (!showClearAll &&
                                         (unselectedValues.length === 0 || isLimitReached))
                                 }
-                                sx={{ fontSize: "10px" }}
+                                sx={{ fontSize: "10px", ml: "auto" }}
                                 variant="text"
                             >
                                 {showClearAll ? "Clear All" : "Select All"}
