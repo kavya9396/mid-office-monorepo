@@ -7,6 +7,8 @@
 /* ------------------------------------------------------------------ */
 
 export interface ReferralSheetPartyForm {
+  /** Row label in the LA details table, e.g. "Life Assured 2" (the DRS member); "" when not known. */
+  memberLabel: string;
   name: string;
   partyId: string;
   dateOfBirth: string;
@@ -47,7 +49,8 @@ export interface ReferralSheetForm {
   natureOfDuty: string;
   applicationType: string;
   profile: string;
-  lifeAssured: ReferralSheetPartyForm;
+  /** One entry per DRS member (Life Assured); the member the sheet was opened for comes first. */
+  lifeAssureds: ReferralSheetPartyForm[];
   proposer: ReferralSheetPartyForm;
   previousPolicies: ReferralSheetPolicyRow[];
   socialCheck: string;
@@ -72,7 +75,10 @@ export interface ReferralSheetRequest {
   profile: string;
   reinsuranceRefNo: string;
   reasonForReferral: string;
+  /** The member the sheet was opened for (first of `lifeAssureds`). */
   lifeAssured: ReferralSheetPartyForm;
+  /** Every member shown in the LA details table. */
+  lifeAssureds: ReferralSheetPartyForm[];
   proposer: ReferralSheetPartyForm;
   previousPolicies: ReferralSheetPolicyRow[];
   referralSheet: {
@@ -99,6 +105,7 @@ function text(value: unknown): string {
 function mapParty(value: unknown): ReferralSheetPartyForm {
   const record = isRecord(value) ? value : {};
   return {
+    memberLabel: text(record.memberLabel),
     name: text(record.name),
     partyId: text(record.partyId),
     dateOfBirth: text(record.dateOfBirth),
@@ -139,7 +146,7 @@ export function mapReferralSheetForm(payload: unknown): ReferralSheetForm | null
     natureOfDuty: text(root.natureOfDuty),
     applicationType: text(root.applicationType),
     profile: text(root.profile),
-    lifeAssured: mapParty(root.lifeAssured),
+    lifeAssureds: [mapParty(root.lifeAssured)],
     proposer: mapParty(root.proposer),
     previousPolicies: policies.flatMap((row): ReferralSheetPolicyRow[] => {
       if (!isRecord(row)) return [];
@@ -183,7 +190,8 @@ export function toReferralSheetRequest(form: ReferralSheetForm): ReferralSheetRe
     profile: form.profile,
     reinsuranceRefNo: form.reinsuranceRefNo,
     reasonForReferral: form.reasonForReferral,
-    lifeAssured: { ...form.lifeAssured },
+    lifeAssured: { ...(form.lifeAssureds[0] ?? emptyReferralSheetParty()) },
+    lifeAssureds: form.lifeAssureds.map((party) => ({ ...party })),
     proposer: { ...form.proposer },
     previousPolicies: form.previousPolicies.map((row) => ({ ...row })),
     referralSheet: {

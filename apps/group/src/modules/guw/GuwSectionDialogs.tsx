@@ -3,15 +3,16 @@ import Typography from "@mui/material/Typography";
 import { ClaimAudit } from "@insurance-poc/common/claim-audit";
 import { GrievanceHistory } from "@insurance-poc/common/grievance-history";
 import { SpecialRemarks } from "@insurance-poc/common/special-remarks";
-import { UwGuidelines, type UwGuidelineRow } from "@insurance-poc/common/uw-guidelines";
-import { CustomBox, CustomDialog } from "@insurance-poc/ui";
-import type { GuwDialogSections } from "../../services/drsService";
+import { CustomBox, CustomButton, CustomDialog } from "@insurance-poc/ui";
+import type { GuwDialogSections, GuwSavedValidationRow } from "../../services/drsService";
 import {
   loadGuwSubmittedDecision,
   loadValidatedRowIds,
   markRowValidated,
   saveGuwSubmittedDecision,
 } from "../../services/drsService";
+import { GuwGuidelinesTable } from "./GuwGuidelinesTable";
+import { JUSTIFICATION_INCOMPLETE_MESSAGE, areJustificationsComplete } from "./GuwUwPanel";
 import { useLazyGetMmtGrievancesQuery } from "../../services/mmtGrievanceApi";
 import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
 
@@ -75,40 +76,15 @@ export function GuwSectionDialogs({
     }
   }, [open, grievanceContext, fetchGrievances]);
 
-  // Guidelines saved by the user; falls back to the API rows until then.
-  const [savedGuidelines, setSavedGuidelines] = useState<UwGuidelineRow[] | null>(() => {
-    if (!validationKey) return null;
-    const sessionDecision = loadGuwSubmittedDecision(validationKey);
-    if (sessionDecision?.validationRows && sessionDecision.validationRows.length > 0) {
-      return sessionDecision.validationRows.map((v) => ({
-        reason: v.reason,
-        remark: v.remark,
-        systemAction: v.systemAction,
-        justificationReason: v.selectedReasonCode || "",
-        justificationRemark: v.justificationRemark || "",
-      }));
-    }
-    return uwGuidelines.rows.length > 0 ? uwGuidelines.rows : null;
-  });
+  // Rows of the decision-validation API response, held with the decision; empty = "No data available"
+  const [guidelineRows, setGuidelineRows] = useState<GuwSavedValidationRow[]>([]);
 
   useEffect(() => {
-    if (open === "uwGuidelines" && validationKey) {
-      const sessionDecision = loadGuwSubmittedDecision(validationKey);
-      if (sessionDecision?.validationRows && sessionDecision.validationRows.length > 0) {
-        setSavedGuidelines(
-          sessionDecision.validationRows.map((v) => ({
-            reason: v.reason,
-            remark: v.remark,
-            systemAction: v.systemAction,
-            justificationReason: v.selectedReasonCode || "",
-            justificationRemark: v.justificationRemark || "",
-          })),
-        );
-      } else if (uwGuidelines.rows.length > 0) {
-        setSavedGuidelines(uwGuidelines.rows);
-      }
+    if (open === "uwGuidelines") {
+      const held = validationKey ? loadGuwSubmittedDecision(validationKey) : null;
+      setGuidelineRows((held?.validationRows ?? []).map((row) => ({ ...row })));
     }
-  }, [open, validationKey, uwGuidelines.rows]);
+  }, [open, validationKey]);
 
   const variant = editable ? "editable" : "readonly";
 
@@ -181,53 +157,50 @@ export function GuwSectionDialogs({
         fullWidth
       >
         <CustomBox sx={{ p: 1 }}>
-          <UwGuidelines
-            key={JSON.stringify(savedGuidelines ?? uwGuidelines.rows)}
-            variant={variant}
-            rows={savedGuidelines ?? uwGuidelines.rows}
-            justificationReasons={uwGuidelines.justificationReasons}
-            onClose={onClose}
-            onValidationError={notify}
-            onSubmit={(updated) => {
-              setSavedGuidelines(updated);
-              if (validationKey) {
-                const prev = loadGuwSubmittedDecision(validationKey);
-                if (prev) {
-                  const updatedValidationRows = (prev.validationRows ?? []).map((v) => {
-                    const match = updated.find((u) => u.reason === v.reason);
-                    return match
-                      ? {
-                          ...v,
-                          selectedReasonCode: match.justificationReason,
-                          justificationRemark: match.justificationRemark,
-                        }
-                      : v;
-                  });
-                  saveGuwSubmittedDecision(validationKey, {
-                    ...prev,
-                    validationRows:
-                      updatedValidationRows.length > 0
-                        ? updatedValidationRows
-                        : updated.map((u, i) => ({
-                            validationId: String(i + 1),
-                            category: "justification" as const,
-                            reason: u.reason,
-                            remark: u.remark,
-                            systemAction: u.systemAction,
-                            selectedReasonCode: u.justificationReason,
-                            justificationRemark: u.justificationRemark,
-                            justificationOptions: (uwGuidelines.justificationReasons ?? []).map((t) => ({
-                              code: t,
-                              text: t,
-                            })),
-                          })),
-                  });
-                }
+          {guidelineRows.length === 0 ? (
+            <Typography
+              component="p"
+              data-testid="uw-guidelines-empty"
+              sx={{ color: "#7b716c", fontSize: "12px", textAlign: "center", py: 3 }}
+            >
+              No data available
+            </Typography>
+          ) : (
+            <GuwGuidelinesTable
+              rows={guidelineRows}
+              readOnly={!editable}
+              onChange={(index, patch) =>
+                setGuidelineRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)))
               }
-              onClose();
-              notify("Guidelines updated successfully");
-            }}
-          />
+            />
+          )}
+          <CustomBox sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: 2 }}>
+            <CustomButton
+              variant="outlined"
+              onClick={onClose}
+              sx={{ borderColor: "#eadfd9", color: "#7b716c", fontWeight: "bold", px: 4 }}
+            >
+              {editable && guidelineRows.length > 0 ? "Back" : "Close"}
+            </CustomButton>
+            {editable && guidelineRows.length > 0 && (
+              <CustomButton
+                variant="contained"
+                sx={{ fontWeight: "bold", px: 4 }}
+                onClick={() => {
+                  if (!areJustificationsComplete(guidelineRows)) {
+                    notify(JUSTIFICATION_INCOMPLETE_MESSAGE);
+                    return;
+                  }
+                  const held = loadGuwSubmittedDecision(validationKey);
+                  if (held) saveGuwSubmittedDecision(validationKey, { ...held, validationRows: guidelineRows });
+                  onClose();
+                  notify("Guidelines updated successfully");
+                }}
+              >
+                Save
+              </CustomButton>
+            )}
+          </CustomBox>
         </CustomBox>
       </CustomDialog>
     </>

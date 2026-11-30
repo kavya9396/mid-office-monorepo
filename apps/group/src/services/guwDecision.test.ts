@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { setMasterData } from "@insurance-poc/utils";
 import {
+  readGuwReferralOptions,
   buildGuwCounterSignParallelDecisionRequest,
   buildGuwReferralParallelDecisionRequests,
   buildGuwUwDecisionMappingRequest,
@@ -174,6 +176,16 @@ describe("GUW - decision products", () => {
 describe("GUW - Raise Referral and Counter Sign", () => {
   const base = { applicationNo: "APP-1", partyId: "P-1", screenType: "GUW", userId: "UW001", taskId: "T-1", instanceId: "I-1" };
 
+  // The opinion rows are recognised by the master GUW_REF_TO codes, not by a hard-coded code
+  beforeEach(() => {
+    sessionStorage.clear();
+    const entry = (code: string, value: string) => ({ code, description: value, value, isActive: "Y", type: "GUW_REF_TO" });
+    setMasterData({
+      data: { misc: [entry("REF_HOD", "HOD Opinion"), entry("REF_SRUW", "SR UW Opinion"), entry("RFE_IT", "IT")] },
+      unknownTypes: [],
+    });
+  });
+
   it("builds one uw-decision request per referral row", () => {
     const requests = buildGuwUwReferralRequests(
       { applicationNo: "APP-1", partyId: "P-1", roleType: "GUW_TASK", screenType: "GUW", createdBy: "UW001", taskId: "T-1" },
@@ -185,6 +197,18 @@ describe("GUW - Raise Referral and Counter Sign", () => {
     expect(requests).toHaveLength(2);
     expect(requests[0]).toMatchObject({ decision: "REFERRAL", referTo: "REF_HOD", uwRemarks: "check", assignedTo: "Asha" });
     expect(requests[1].assignedTo).toBeUndefined();
+  });
+
+  it("sends the GUW_REF_TO master code as referValue (IT -> RFE_IT, HOD Opinion -> REF_HOD)", () => {
+    const options = readGuwReferralOptions();
+    const codeOf = (label: string) => options.find((o) => o.label === label)?.value ?? "";
+    expect(codeOf("IT")).toBe("RFE_IT");
+    expect(codeOf("HOD Opinion")).toBe("REF_HOD");
+    const requests = buildGuwReferralParallelDecisionRequests(base, [
+      { target: codeOf("IT"), label: "IT", reason: "R", remarks: "", assignedTo: "" },
+      { target: codeOf("HOD Opinion"), label: "HOD Opinion", reason: "R", remarks: "", assignedTo: "" },
+    ]);
+    expect(requests.map((r) => r.parallelDecision[0].referTo.referValue)).toEqual(["REF_HOD", "RFE_IT"]);
   });
 
   it("sends a HOD opinion referral as OPINION", () => {

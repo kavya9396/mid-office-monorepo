@@ -374,6 +374,16 @@ const CuwUser = () => {
 
             {/* UW panel: BRE overall decision + case UW decision */}
             <CuwUwPanel
+              grievance={{
+                context: {
+                  applicationNo: page.record.applicationNo || applicationNo,
+                  partyId: page.record.partyId || undefined,
+                  lifeNumber: page.record.lifeNumber || undefined,
+                  transactionId: page.record.transactionId || null,
+                },
+                data: page.record.quickLinks.raiseGrievance,
+                requirements: page.record.requirements,
+              }}
               products={page.record.products}
               applicationNo={applicationNo}
               drsApplicationNo={page.record.applicationNo}

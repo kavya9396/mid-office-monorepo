@@ -1,0 +1,42 @@
+# Release Notes: CVT Screen (Retail Customer Verification DRS)
+Branch: develop-latest
+Module: apps/retail/src/modules/drs/CvtUser.tsx (route /app/:applicationNo/drs, role CVT_TASK, screen type CVT)
+Version: 1
+Status: The CVT screen works against the DRS, validation, NSDL, BRE and complete-task APIs. Open items are listed under Known Gaps. API availability is not re-tested in this note.
+## 1. New Features
+### Opening a case
+- A CVT task is claimed from the Retail inbox, then the DRS opens for that application. A loader reads "Loading application" while the DRS loads.
+- The applicant banner shows the product and policy lines, with the rider sums assured under a "Riders" label.
+### Quick Links
+- Proposal Form & Documents (shows a message only), Open Tasks and Audit Trail. Open Tasks and Audit Trail open their own page and Back returns to the DRS.
+### BRE Decision bar
+- The bar shows the Initial and Final BRE decision. A detail dialog compares the two and highlights differences in Decision and Discrepancy.
+- BRE Retrigger shows a full-screen "Retriggering BRE" loader. On success the Final decision, remarks, discrepancy and timestamp update. On failure the Final status is cleared and the API message, or "Unable to retrigger BRE.", appears in a snackbar.
+- Retrigger is limited. When the stored count is above 3, the API is not called. A dialog asks the user to raise a ticket with the IT team. The count is cleared when the user returns to the inbox.
+### Requirement Management
+- Requirements are listed with Add, Edit and Remove controls. Save sends the list to the DRS save API (lob R). A snackbar shows "Requirements saved successfully." or the API error ("Failed to save requirements." if the API gives no text).
+### Life Assured and applicant edit
+- One section per applicant with tabs Image Details, Personal & KYC, Contact & Address and Payment & Payout, plus View Medical and View Financial.
+- The Edit Applicant dialog saves to the DRS save API. A snackbar shows "Applicant details updated successfully." or the error ("Failed to update applicant details." if the API gives no text). Identity, age and address proof options come from master data.
+- PAN is validated with NSDL (VITE_NSDL_PAN_VALIDATE_API). If a PAN pendcode is already pending, only the error text is shown, otherwise the user is asked to raise one.
+### Decision and Submit
+- The decision section has Remarks, Decision and Submit. Decision options come from master data (CVT_TERM_DESC).
+- Submit checks in this order: requirements must be saved (otherwise "Please save the requirements before submitting."); the application number must be present ("Application number is missing.").
+- The CVT validation API is then called with the user, role CVT, application number and one decision per applicant. If it returns validations, a "Validations" dialog lists Member Type, Reason and Remarks, and the task is not completed. If the validation call fails, the snackbar shows the API message or "Unable to validate the CVT decision."
+- If there are no validations, the complete-task API is called. On success the task context and retrigger count are cleared and the user returns to the inbox.
+### View Medical and View Financial
+- Both pages open for the chosen applicant, with the summary cards on top, and read and save through the medical and financial APIs. See the Medical and Financial release note.
+## 2. Improvements
+- The CVT UI was integrated and the DRS, validation and financial fetch APIs were connected (commits from 2026-11-19 to 2026-11-24).
+- PAN API integration for CVT (2026-11-24).
+- Loaders replace blank screens while the application, financial or medical data loads.
+## 3. Configuration
+- URLs used by this screen: VITE_RETAIL_DRS_DATA_API, VITE_RETAIL_CVT_VALIDATION_API, VITE_NSDL_PAN_VALIDATE_API, VITE_BRE_RETRIGGER_API, VITE_RETAIL_COMPLETE_TASK_API, VITE_FINANCIAL_FETCH_API, VITE_FINANCIAL_SAVE_API, VITE_MEDICAL_FETCH_API and VITE_MEDICAL_SAVE_API.
+- Set VITE_USE_MOCK=false to use the real APIs.
+- Unit test report: unit-test-reports/CVT-Unit-Test-Report.xlsx.
+## 4. Known Gaps
+- The page-level Submit on View Medical only writes to the browser console.
+- The + Add Requirement button and the remove-row action only write to the browser console.
+- Proposal Form & Documents shows a message only and does not open a page.
+- If the complete-task API fails without a message, the user sees nothing.
+- API behaviour (validation, NSDL, BRE retrigger and complete task) is not re-tested in this note. The DVT sanity run found CORS and 503 failures on the shared BRE, NSDL and complete-task services, so these need re-testing before sign-off.

@@ -1,30 +1,49 @@
 {
-  "applicationNo": "OS30418326",
-  "correlationId": "40d3d92c-29d3-4943-94ca-046b33c2d93a",
+  "applicationNo": "OS30416543",
+
+  "correlationId": "7581906d-9eca-469c-9949-25c1913da0bf",
+
   "status": "Failure",
+
   "partyValidations": [
     {
-      "partyId": "fea5ae74-32fa-487f-b854-dbe1f33d8999",
+      "partyId": "fa3c5676-bdb7-453f-89a6-2f60bce1f71c",
+
       "memberType": "lifeassured1",
-      "referTo": "REF_CMO",
+
+      "referTo": null,
+
       "validations": [
         {
-          "validationId": 217,
-          "reason": "EMR Capping",
-          "remarks": "Please Decline case - Substandard life",
-          "action": null
+          "validationId": 231,
+
+          "reason": "User detail not available in MCA Limit master table",
+
+          "remarks": "Your User ID not available in MCA limit master table, cannot take any terminal decision , Kindly take Sr UW counter sign",
+
+          "action": "Refer to Approver",
+
+          "validationType": "J", 
+
+          "justificationReason": [
+            {
+              "reasonCode": 1,
+
+              "reasonText": "As per Reinsurer Manual no rating applicable"
+            }
+          ]
         },
         {
-          "validationId": 237,
-          "reason": "Life Assured gender is Transgender",
-          "remarks": "Life Assured gender is Transgender, kindly take Reinsurer approval",
-          "action": "REF_REINS"
-        },
-        {
-          "validationId": 238,
-          "reason": "Life Assured gender is Transgender",
-          "remarks": "Life Assured gender is Transgender, kindly take CMO Opinion",
-          "action": "REF_CMO"
+          "validationId": 232,
+
+          "reason": "User detail not available in MCA Limit master table",
+
+          "remarks": "Your User ID not available in MCA limit master table, cannot take any terminal decision , Kindly take Sr UW counter sign",
+
+          "action": "Refer to Approver",
+
+          "validationType": "V",
+          "justificationReason":[]
         }
       ]
     }

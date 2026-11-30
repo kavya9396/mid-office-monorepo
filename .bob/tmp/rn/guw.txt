@@ -1,0 +1,33 @@
+# Release Notes: GUW Screen (Group Underwriter DRS)
+Branch: develop-latest
+Modules: apps/group/src/modules/drs/GuwUser.tsx and apps/group/src/modules/guw (route /app/:applicationNo/drs, role GUW_TASK, screen type GUW_INFORMAL)
+Version: 1
+Status: GUW is built on the same design as the CUW screen, connected to the Group APIs. Open items are listed under Known Gaps. API availability is not re-tested in this note. An earlier SIT-style note exists at docs/testing/guw-release-note.md.
+## 1. New Features
+### Opening a case
+- A GUW task is claimed from the Group inbox and the DRS opens. If the scheme has more than one member, the user finishes each member and returns to the member selection page, otherwise to the inbox. Each member keeps its own decision in the session.
+### Case header
+- Applicant banner, risk cards for Financial and Medical (they open View Financial and View Medical), a BRE Decision bar with comparison dialog and BRE Retrigger, and the SDT row with Grievance History, Claim Audit, UW Guidelines and Special Remarks.
+- BRE Retrigger is limited. When the stored count is above 3 the API is not called, and a dialog shows "Kindly raise ticket with IT team".
+### Quick Links
+- Applicant Profile and Raise Grievance open as dialogs. Proposal Form & Documents opens the document link in a new tab when one is given. Other links open their own page or show a message.
+### Underwriting Decision panel
+- Case UW Decision options come from master data (GUW_TERM_DESC). For STD, BOR_STD, REJ, DC, POSTP, CO and EP, the Decision Code dropdown loads from the uw_decision_mapping master.
+- Counter Offer, Extra Premium (loading class and reason), Postpone, Decline, Hold, Raise Referral and Counter Sign are supported. Raise Referral to Reinsurer opens the Reinsurer Details panel and a Referral Sheet dialog, using the Group reinsurer-referral API.
+- Guidelines: justification and checklist items need a reason (and a remark for Other). A blocker alert stops a terminal decision with "User is not allowed to provide terminal decisions,please modify the decision". An incomplete justification shows "Please select a reason for all justifications and checklists".
+- Submit validates the decision, then calls the Group UW decision API (and the parallel-decision API for referrals), then completes the task.
+### Requirement Management
+- Requirements are listed with Add, Edit and Remove controls. Save sends the list to the Group DRS save API.
+## 2. Improvements
+- GUW validation and parallel-decision work (2026-11-19 to 2026-11-24), the referral name API call (2026-11-20) and the reinsurer referral and referral sheet (2026-11-28).
+- Unit tests were added: GuwUser.test.tsx, guwDecision.test.ts and guwReferral.test.ts.
+## 3. Configuration
+- URLs: VITE_GROUP_DRS_DATA_API, VITE_GROUP_UW_DECISION_API, VITE_GROUP_PARALLEL_DECISION_API, VITE_GROUP_CLAIM_AUDIT_LIST_API, VITE_GROUP_REINSURER_REFERRAL_API, VITE_GROUP_REFERRAL_SHEET_SAVE_API, VITE_MASTERS_API, VITE_USERS_BY_ROLE_API, VITE_BRE_RETRIGGER_API and VITE_GROUP_COMPLETE_TASK_API.
+- Set VITE_USE_MOCK=false to use the real APIs.
+- Unit test report: unit-test-reports/GUW-Unit-Test-Report.xlsx.
+## 4. Known Gaps
+- VITE_GROUP_REFERRAL_SHEET_SAVE_API is empty in .env.example. Saving the Referral Sheet needs a URL.
+- The page-level Submit on View Medical only writes to the browser console.
+- The + Add Requirement button and the remove-row action only write to the browser console.
+- The decision panel writes request payloads to the browser console (validation, uw-decision and parallel-decision). This should be removed before production.
+- API behaviour is not re-tested in this note.

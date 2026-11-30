@@ -1,0 +1,31 @@
+# Release Notes: MMT Grievance Screen (Retail and Group)
+Branch: develop-latest
+Modules: apps/retail/src/modules/drs/MmtGrievanceDrsPage.tsx and apps/group/src/modules/drs/MmtGrievanceDrsPage.tsx (route /app/:applicationNo/drs, role MMT_TASK, screen type MMT)
+Version: 1
+Status: The MMT screen reads and saves grievances through the grievance APIs. Open items are listed under Known Gaps. API availability is not re-tested in this note.
+## 1. New Features
+### Opening a case
+- An MMT task is claimed from the inbox and the DRS opens. A loader reads "Loading grievance details" while the DRS and grievances load.
+- If the DRS cannot be loaded the screen shows the API message or "Unable to load MMT DRS details." If the grievances cannot be loaded it shows the API message or "Unable to load grievances."
+### Case details
+- Applicant banner with the name and the product lines (the Name and App No. lines are shown in the banner header).
+### Grievance History
+- A table of the grievances already raised. Columns: User Name, FUP Code, Profile, Grievance Remarks, TPA Remark, Raised Date, Updated Date, Raised by and Updated By.
+### TPA Grievance Details
+- The open grievances for the case, with an editable TPA Remark for each row (placeholder "Enter TPA remark *").
+- The TPA Remark is mandatory. After the user presses Submit, any row with an empty remark is marked in error.
+### Submit
+- Submit sends the TPA remarks of every row (FUP code, profile and remark) to the grievance save API together with the application number, party, life number, user and role.
+- On success the snackbar shows the API message and the user returns to the inbox. On failure the snackbar shows the API message or "Unable to save grievances." and the user stays on the screen.
+### Raise Grievance (from CUW and GUW)
+- The Raise Grievance dialog on the CUW and GUW screens uses the same grievance APIs. See the CUW and GUW release notes.
+## 2. Improvements
+- The MMT grievance fetch and save APIs were connected between 2026-11-13 and 2026-11-14, and the screen was updated again on 2026-11-26 (commits "greivance" and "raise greivance update").
+- Unit tests: MmtGrievanceDrsPage.test.tsx and mmtGrievance.test.ts. Unit test report: unit-test-reports/MMT-Unit-Test-Report.xlsx.
+## 3. Configuration
+- URLs: VITE_MMT_GRIEVANCE_FETCH_API and VITE_MMT_GRIEVANCE_SAVE_API, and VITE_RETAIL_DRS_DATA_API or VITE_GROUP_DRS_DATA_API for the DRS.
+- Set VITE_USE_MOCK=false to use the real APIs.
+## 4. Known Gaps
+- The Submit button saves every row, so a case with many grievances needs a remark on each row before it can be saved.
+- The Retail and Group screens use separate grievance service hooks (useSaveRetailMmtGrievancesMutation and useSaveMmtGrievancesMutation). A change to one needs the same change in the other.
+- API behaviour is not re-tested in this note.
