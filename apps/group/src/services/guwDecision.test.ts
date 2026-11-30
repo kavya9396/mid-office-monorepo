@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setMasterData } from "@insurance-poc/utils";
 import {
+  readGuwReferralOptions,
   buildGuwCounterSignParallelDecisionRequest,
   buildGuwReferralParallelDecisionRequests,
   buildGuwUwDecisionMappingRequest,
@@ -196,6 +197,18 @@ describe("GUW - Raise Referral and Counter Sign", () => {
     expect(requests).toHaveLength(2);
     expect(requests[0]).toMatchObject({ decision: "REFERRAL", referTo: "REF_HOD", uwRemarks: "check", assignedTo: "Asha" });
     expect(requests[1].assignedTo).toBeUndefined();
+  });
+
+  it("sends the GUW_REF_TO master code as referValue (IT -> RFE_IT, HOD Opinion -> REF_HOD)", () => {
+    const options = readGuwReferralOptions();
+    const codeOf = (label: string) => options.find((o) => o.label === label)?.value ?? "";
+    expect(codeOf("IT")).toBe("RFE_IT");
+    expect(codeOf("HOD Opinion")).toBe("REF_HOD");
+    const requests = buildGuwReferralParallelDecisionRequests(base, [
+      { target: codeOf("IT"), label: "IT", reason: "R", remarks: "", assignedTo: "" },
+      { target: codeOf("HOD Opinion"), label: "HOD Opinion", reason: "R", remarks: "", assignedTo: "" },
+    ]);
+    expect(requests.map((r) => r.parallelDecision[0].referTo.referValue)).toEqual(["REF_HOD", "RFE_IT"]);
   });
 
   it("sends a HOD opinion referral as OPINION", () => {

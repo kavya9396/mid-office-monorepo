@@ -1468,7 +1468,7 @@ export function GuwUwPanel({
               }),
             ];
       for (const parallelRequest of parallelRequests) {
-        console.log("[GuwUwPanel] parallel-decision payload:", parallelRequest);
+        console.log("[GuwUwPanel] parallel-decision payload:", JSON.stringify(parallelRequest, null, 2));
         const response = await saveParallelDecision(parallelRequest);
         if ("error" in response) {
           console.error("[GuwUwPanel] parallel-decision failed:", response.error);
