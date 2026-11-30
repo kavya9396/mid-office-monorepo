@@ -1,0 +1,37 @@
+# Release Notes: View Medical and View Financial (shared pages)
+Branch: develop-latest
+Modules: apps/common/src/modules/Medical/Medical.tsx and apps/common/src/modules/Financial/Financial.tsx (opened from the DRS screens at /app/:applicationNo/drs/medical and /app/:applicationNo/drs/financial)
+Version: 1
+Status: Both pages are shared by the Retail and Group DRS screens. Section Edit, Save, Reset and Agree are connected to the medical and financial APIs. The page-level Submit has open items (see Known Gaps). API availability is not re-tested in this note.
+## 1. New Features
+### Opening the page
+- View Medical and View Financial open from the DRS screen for the chosen applicant. A loader reads "Loading medical details" or "Loading financial details" while the sections load from the fetch API.
+- The applicant tabs show the chosen applicant. Switching the applicant reloads the data for that party.
+- If the API fails the page shows the API message. If the medical API finds no record, the page shows "No medical details found for this applicant." and does not show another applicant's data.
+### Sections
+- Each section has Edit, Reset and Save. Sections can also be marked Agree.
+- Save is blocked while fields are invalid. The message is "Please correct the highlighted fields." (Medical) or "Please correct the highlighted fields before saving." (Financial).
+- A successful save shows "<Section title> saved successfully." On failure the page shows the API message, or "Unable to save the medical details." / "Unable to save the financial details. Please try again."
+- Medical save checks the session and the party. The messages are "Your session has expired. Please sign in again." and "Unable to save: the applicant's party id is missing."
+- Medical sections also have a History button with the number of past records. It opens a read-only popup with the past values. If there is none the popup shows "No history available for this section."
+- MER and Tele MER sub sections are edited together with one Edit, Save and Reset.
+- Documents that are not shown yet can be added from the master list (MED_DOC_TABLE for Medical). A document added in the dialog appears on the page only after Save.
+### View Medical Documents and View Financial Documents
+- The UDS viewer link is fetched once when the page opens (request type medical or finance). The button opens the link in a new tab. If there is no link the snackbar shows "Medical documents link is not available." or "Financial documents link is not available."
+### Submit
+- If any section is still in edit mode the page shows "Please save the medical details before submitting." or "Please save the financial details before submitting." and does not continue.
+- Otherwise the page retriggers the BRE (event ME for Medical, FE for Financial). If the BRE call fails the snackbar shows the BRE message or "Unable to retrigger BRE." and the page stays open.
+- On success the snackbar shows "Medical details submitted successfully." or "Financial details submitted successfully."
+## 2. Improvements
+- The UDS document link was added to both pages on 2026-11-28.
+- The medical save and fetch APIs were connected on 2026-11-26 (commit "Medical Save fetch , telemer screen").
+- The Financial dropdown lists are loaded from master data (commit "dropdown masters").
+- Unit tests and the report: unit-test-reports/Medical-and-Financial-Unit-Test-Report.xlsx.
+## 3. Configuration
+- URLs: VITE_MEDICAL_FETCH_API and VITE_MEDICAL_SAVE_API (Medical), VITE_FINANCIAL_FETCH_API and VITE_FINANCIAL_SAVE_API (Financial), VITE_REINSURER_DOC_FETCH_API (document links), VITE_BRE_RETRIGGER_API (Submit).
+- Integration specs: docs/spec/integrations/medical-data-fetch.md and medical-data-save.md.
+## 4. Known Gaps
+- .env.example has no VITE_FINANCIAL_FETCH_API or VITE_FINANCIAL_SAVE_API. It lists only VITE_GROUP_FINANCIAL_* and VITE_RETAIL_FINANCIAL_*, which the code does not read. Add the two generic variables to the deployment environment.
+- After a successful Submit, the calling screen decides what happens. On the CUW, CVT, GUW, DVT, HO CMO, Ref CMO and Vendor CMO screens the Medical page handler only writes to the browser console. The Financial page handler on the screens that use it only closes the page and returns to the DRS. The Data Entry MR screens close the Medical page the same way.
+- The Telemer screen (apps/common/src/modules/Telemer, export ./telemer) was added on 2026-11-26 but no Retail or Group screen uses it yet. It has a draft spec in docs/spec/screens/telemer-screen.md.
+- API behaviour is not re-tested in this note.

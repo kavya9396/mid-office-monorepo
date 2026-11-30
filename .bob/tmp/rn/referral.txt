@@ -1,0 +1,32 @@
+# Release Notes: Sr UW and HOD Referral Screens (Retail and Group)
+Branch: develop-latest
+Modules: apps/retail/src/modules/referral-uw and apps/group/src/modules/referral-uw (route /app/:applicationNo/drs, roles SR_UW_TASK and HOD_TASK)
+Version: 1
+Status: One referral screen serves both roles, in Retail (screen type CUW) and Group (screen type GUW_INFORMAL). Open items are listed under Known Gaps. Earlier SIT-style notes exist at docs/testing/sr-uw-release-note.md and docs/testing/hod-release-note.md; the corrections below replace what they say about decision options and validation.
+## 1. New Features
+### Opening a case
+- A Sr UW or HOD task is claimed from the inbox and the same referral DRS opens. The role decides the labels: "Sr UW Remarks / Sr UW Decision" or "HOD Remarks / HOD Decision".
+### Case header
+- Applicant banner, risk cards, BRE Decision bar with comparison dialog and BRE Retrigger (limited to 3 attempts, then "Kindly raise ticket with IT team"), and an SDT row with Grievance History, Claim Audit, UW Guidelines and Special Remarks. A BRE Overall Decision and BRE Overall Remarks strip shows the rules engine result.
+- Claim Audit loads from the claim-audit list API and shows "Unable to load Claim Audit." on failure.
+### Decision History table
+- Columns: User Name, User Role, UW Decision, UW Remarks, Date, Financial Decision, Medical Decision, Smoker Status, Referral Reason and Referral Remarks. The table shows the earlier underwriting trail for the case. It is loaded from the UW decision fetch API.
+### Decision section
+- Fields: Remarks, Decision and Outliers (free text). Decision options come from master data: SRUW_TERM_DEC for Sr UW and HOD_TERM_DEC for HOD.
+- If the master has no active entries, a built-in list is used. HOD: Agree, Disagree, Refer to HO CMO, Refer back to last UW, Refer to IT. Sr UW: the same list plus Refer to HOD.
+- Submit opens a "Confirm Submission" dialog with "Do you want to submit the case?" and Cancel and Submit buttons.
+- On confirm, the complete-task API is called with the decision, remarks and outliers. On success the retrigger count and task context are cleared and the user returns to the inbox. On failure the snackbar shows the API message or "Unable to complete the task.", and "Application number is missing." if the number is absent.
+### Requirement Management
+- Requirements can be saved. A snackbar shows "Requirements saved successfully." or the error ("Failed to save requirements." if the API gives no text).
+## 2. Improvements
+- HOD and Sr UW screens were added on 2026-11-25 and updated on 2026-11-26 (requirements for HOD and Sr UW).
+- Referral unit tests were added on 2026-11-30 (ReferralDrsPage.test.tsx in Retail and Group).
+## 3. Configuration
+- URLs: VITE_RETAIL_DRS_DATA_API or VITE_GROUP_DRS_DATA_API, VITE_RETAIL_UW_DECISION_FETCH_API or VITE_GROUP_UW_DECISION_FETCH_API, the matching claim-audit list URL, VITE_BRE_RETRIGGER_API and VITE_RETAIL_COMPLETE_TASK_API or VITE_GROUP_COMPLETE_TASK_API.
+- Set VITE_USE_MOCK=false to use the real APIs.
+- Unit test reports: unit-test-reports/Sr-UW-Unit-Test-Report.xlsx and unit-test-reports/HOD-Unit-Test-Report.xlsx.
+## 4. Known Gaps
+- Submit has no check for empty Remarks or Decision. The screen asks for confirmation and then calls the API. The earlier markdown notes say submit is blocked until a decision is entered; the code does not do this.
+- The earlier markdown notes list decision options such as Accept, Reject and Postpone. The real options come from the SRUW_TERM_DEC and HOD_TERM_DEC masters, or the built-in list above.
+- The + Add Requirement button and the remove-row action only write to the browser console.
+- API behaviour is not re-tested in this note.

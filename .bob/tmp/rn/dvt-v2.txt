@@ -1,0 +1,36 @@
+# Release Notes: DVT Screen (Group DVT Informal DRS) - Version 2
+Branch: develop-latest
+Module: apps/group/src/modules/drs/DvtUser.tsx (route /app/:applicationNo/drs, role DVT, screen type DVT_INFORMAL)
+Previous version: DVT Screen Release Notes (v1, 2026-11-19)
+Status: View Medical is now connected to the medical APIs. The remaining open items are listed under Known Gaps. This note covers only what changed since v1.
+## 1. New Features
+### View Medical (was in progress in v1)
+- View Medical opens /app/:applicationNo/drs/medical for the chosen applicant. The page loads the medical sections from the medical fetch API and shows "Loading medical details" while it waits.
+- Each section can be edited, saved, reset and viewed in History. Saving a section calls the medical save API. Sections can also be marked Agree.
+- The applicant can be switched on the page. The form is rebuilt for the new applicant, and the data reloads for that party.
+- If the API fails, the API message is shown. If the API finds no record, the page shows "No medical details found for this applicant." and does not show another applicant's data.
+- The summary cards from the DRS stay on top of the page, and Back returns to the DRS.
+### View Medical Documents and View Financial Documents
+- Both pages now have a documents button. The UDS viewer link is fetched once when the page opens (request type medical or finance) and the button opens the link in a new tab.
+- The link is fetched through VITE_REINSURER_DOC_FETCH_API.
+### Financial page
+- The Add Document list and the month list on the Financial page now come from master data.
+### Requirement Management
+- The requirement save request now carries lob G and the requirements as loaded, so the API can work out what changed.
+## 2. Improvements
+- Bug fixes in the Edit Applicant dialog: nominee fields and field formatting, and new PAN-related patterns in the shared validation patterns.
+- Bug fixes in the DVT DRS mapping and the financial action configuration.
+- Unit tests added for the DVT screen and the DVT validation service. The result is in unit-test-reports/DVT-Unit-Test-Report.xlsx.
+## 3. Configuration
+- New environment variables used by this screen: VITE_MEDICAL_FETCH_API, VITE_MEDICAL_SAVE_API and VITE_REINSURER_DOC_FETCH_API. They are listed in .env.example.
+- Correction to v1: the Financial page reads VITE_FINANCIAL_FETCH_API and VITE_FINANCIAL_SAVE_API. The v1 note named VITE_GROUP_FINANCIAL_FETCH_API and VITE_GROUP_FINANCIAL_SAVE_API, but the code does not read those. See Known Gaps.
+- Other URLs are unchanged from v1: VITE_GROUP_DRS_DATA_API, VITE_GROUP_UW_DECISION_API, VITE_GROUP_DVT_VALIDATION_API, VITE_NSDL_PAN_VALIDATE_API and VITE_BRE_RETRIGGER_API.
+## 4. Known Gaps
+- Closed since v1: View Medical page is now connected to the fetch and save APIs.
+- New: .env.example lists only VITE_GROUP_FINANCIAL_* and VITE_RETAIL_FINANCIAL_* and has no VITE_FINANCIAL_FETCH_API or VITE_FINANCIAL_SAVE_API. A deployment that copies .env.example will have no financial URL. Add the two generic variables to the deployment environment.
+- Still open: the page-level Submit on View Medical only writes to the browser console. Section Save is connected.
+- Still open: the page-level Submit on View Financial only closes the page and returns to the DRS. Section Save is connected.
+- Still open: the + Add Requirement button and the remove-row action only write to the console.
+- Still open: if the complete-task API fails without a message, the user sees nothing.
+- Still open: some handlers write debug output to the browser console (requirements save, applicant save, the Edit/View action click). This should be removed before production.
+- Still open: the environment issues from the last sanity run (BRE retrigger and NSDL PAN validation failing with CORS, complete task returning 503) have not been re-tested for this version. Until they are, BRE retrigger, PAN validation and decision submit cannot be signed off.

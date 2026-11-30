@@ -1,0 +1,30 @@
+# Release Notes: Medical TPA Screen (Retail)
+Branch: develop-latest
+Modules: apps/retail/src/modules/drs/TpaDrsPage.tsx, apps/retail/src/services/tpaService.ts and apps/common/src/components/TPA (route /app/:applicationNo/drs, roles AMR_NON_MEDICAL and MEDICAL_TPA_ERROR, screen type TPA)
+Version: 1
+Status: The Medical TPA screen loads a TPA record and submits the chosen service provider. It is available in Retail only. Open items are listed under Known Gaps. API availability is not re-tested in this note.
+## 1. New Features
+### Opening a case
+- A task with the role AMR_NON_MEDICAL or MEDICAL_TPA_ERROR opens this screen. It loads its own TPA record and does not use the DRS API. A loader shows while the record loads.
+- Messages: "Application number is missing." if the number is absent, "No Medical TPA record was found for application <number>." if there is no record, and "Unable to load Medical TPA details." if the load fails.
+### Medical TPA Details
+- The header shows the application number. A grid shows the TPA details returned by the API as label and value pairs, in two columns on wide screens and one column on narrow screens.
+- If the API returns a failure reason or detail, an informational strip shows it above the grid. It does not block the user.
+### Service Provider Details
+- Fields: Service Provider Name (placeholder "Select"), Reason (placeholder "Select Reason") and Remarks (placeholder "Enter remarks"). All three are required.
+- Service Provider Name comes from the SERVICE_PROVIDER_NAME master and Reason from the REALIGN_REASON master. Only active entries are listed. If a master has no active entries the list shows "Need to add data in master".
+- The Submit button stays disabled until all three fields are filled, and while a submit is in progress.
+### Submit
+- Submit sends the application number, task ID, instance ID, service provider, reason and remarks to the TPA submit API.
+- On success a snackbar shows the API message, or "Service provider details submitted successfully." and the user returns to the inbox after the snackbar. On failure the snackbar shows the API message or "Unable to submit service provider details." and the user stays on the screen.
+## 2. Improvements
+- The TPA screen was reworked on 2026-11-23 (commit "Refactor RetailDrsPage to remove unused TpaDrsPage references and streamline role-based screen mapping") so that it is chosen by the role type.
+## 3. Configuration
+- URLs: VITE_MEDICAL_TPA_DRS_URL and VITE_MEDICAL_TPA_SUBMIT_URL. These are not in .env.example. With VITE_USE_MOCK=false and no URL, the screen shows "Medical TPA DRS API URL is not configured. Set VITE_MEDICAL_TPA_DRS_URL or use mock mode." or the matching message for the submit URL.
+- Unlike the other screens, this service treats mock mode as on unless VITE_USE_MOCK is exactly "false".
+## 4. Known Gaps
+- VITE_MEDICAL_TPA_DRS_URL and VITE_MEDICAL_TPA_SUBMIT_URL are missing from .env.example and need to be added to each environment.
+- In mock mode, an application number with no record falls back to the first mock record instead of showing "not found".
+- The form shows no field-level error text. The Submit button is only disabled until all fields are filled.
+- There is no Group version of this screen. The Group task config has no TPA role.
+- There is no unit test report for the TPA screen in unit-test-reports.
