@@ -11,6 +11,7 @@ export {
   nsdlUrls,
   reinsurerDocUrls,
   retailBusinessUrls,
+  searchApplicationUrls,
   useMock,
   userUrls,
 } from "./config";

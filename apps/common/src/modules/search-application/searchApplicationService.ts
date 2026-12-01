@@ -1,3 +1,11 @@
+import {
+  absoluteApiBaseUrl,
+  applyBusinessApiAuthHeaders,
+  isApiFailureBody,
+  readApiErrorMessage,
+  searchApplicationUrls,
+  useMock,
+} from "@insurance-poc/utils";
 import searchApplicationMock from "../../../../../mock/drs/search-application.json";
 import type { RiskCardData, RiskCardField } from "../../components/RiskCards";
 import type { RequirementItem } from "../../components/Requirement Mgmt/RequirementMgmt";
@@ -468,23 +476,80 @@ export interface SearchApplicationApiResponse {
   data: SearchApplicationRecord;
 }
 
+function parseJsonSafely(text: string): unknown {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+function resolveSearchApplicationUrl(): string {
+  const endpoint = searchApplicationUrls.fetch;
+  if (!endpoint) return "";
+  return endpoint.startsWith("http://") || endpoint.startsWith("https://")
+    ? endpoint
+    : `${absoluteApiBaseUrl}${endpoint}`;
+}
+
+/** Calls the Search Application API (request is `{ applicationNumber }` only). Throws with a user-readable message on failure. */
 export async function searchApplicationApi(
   applicationNo: string,
 ): Promise<SearchApplicationApiResponse> {
-  await wait(300);
-  const data = mapSearchApplicationDrs(searchApplicationMock, applicationNo);
-  return {
-    success: true,
-    data,
-  };
+  const appNo = applicationNo.trim();
+  if (useMock) {
+    await wait(300);
+    return { success: true, data: mapSearchApplicationDrs(searchApplicationMock, appNo) };
+  }
+
+  const url = resolveSearchApplicationUrl();
+  if (!url) throw new Error("Search application API is not configured.");
+
+  const headers = new Headers();
+  headers.set("Accept", "*/*");
+  headers.set("Content-Type", "application/json");
+  applyBusinessApiAuthHeaders(headers);
+
+  const response = await fetch(url, {
+    method: "POST",
+    body: JSON.stringify({ applicationNumber: appNo }),
+    headers,
+  });
+  const payload = parseJsonSafely(await response.text());
+
+  if (!response.ok || isApiFailureBody(payload)) {
+    throw new Error(readApiErrorMessage(payload, `Search application request failed (${response.status}).`));
+  }
+  return { success: true, data: mapSearchApplicationDrs(payload, appNo) };
+}
+
+/** Record fetched by the dialog's Search click; the DRS page reuses it once so the API is not called twice. */
+let prefetched: { applicationNo: string; record: SearchApplicationRecord } | null = null;
+
+export async function searchApplicationAndCache(
+  applicationNo: string,
+): Promise<SearchApplicationRecord> {
+  const response = await searchApplicationApi(applicationNo);
+  prefetched = { applicationNo: applicationNo.trim(), record: response.data };
+  return response.data;
 }
 
 export async function fetchSearchApplicationDrs(
   applicationNo: string,
 ): Promise<SearchApplicationRecord | null> {
-  if (!applicationNo || applicationNo.trim().length === 0) {
+  const appNo = applicationNo?.trim() ?? "";
+  if (appNo.length === 0) {
     return null;
   }
-  const response = await searchApplicationApi(applicationNo);
-  return response.data;
+  if (prefetched && prefetched.applicationNo === appNo) {
+    const { record } = prefetched;
+    prefetched = null;
+    return record;
+  }
+  try {
+    return (await searchApplicationApi(appNo)).data;
+  } catch {
+    return null;
+  }
 }

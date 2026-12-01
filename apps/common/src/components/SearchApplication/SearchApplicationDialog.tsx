@@ -4,7 +4,7 @@ import Dialog from "@mui/material/Dialog";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { CloseIcon, CustomButton } from "@insurance-poc/ui";
-import { searchApplicationApi } from "../../modules/search-application/searchApplicationService";
+import { searchApplicationAndCache } from "../../modules/search-application/searchApplicationService";
 
 export interface SearchApplicationDialogProps {
   open: boolean;
@@ -21,17 +21,20 @@ export function SearchApplicationDialog({
 }: Readonly<SearchApplicationDialogProps>) {
   const [value, setValue] = useState("");
   const [error, setError] = useState(false);
+  const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
     if (error) setError(false);
+    if (apiError) setApiError("");
   };
 
   const handleClose = () => {
     if (loading) return;
     setValue("");
     setError(false);
+    setApiError("");
     onClose();
   };
 
@@ -43,13 +46,14 @@ export function SearchApplicationDialog({
       return;
     }
     setError(false);
+    setApiError("");
     setLoading(true);
     try {
-      await searchApplicationApi(trimmed);
+      await searchApplicationAndCache(trimmed);
       setValue("");
       onSubmit(trimmed);
-    } catch {
-      setError(true);
+    } catch (reason: unknown) {
+      setApiError(reason instanceof Error ? reason.message : "Unable to search the application.");
     } finally {
       setLoading(false);
     }
@@ -125,7 +129,7 @@ export function SearchApplicationDialog({
               left: "12px",
               px: "5px",
               backgroundColor: "#ffffff",
-              color: error ? "#b3261e" : "#666666",
+              color: error || apiError ? "#b3261e" : "#666666",
               fontSize: "12px",
               zIndex: 1,
             }}
@@ -176,14 +180,15 @@ export function SearchApplicationDialog({
             minHeight: "20px",
             mt: 1,
             mx: 2,
-            color: error ? "#b3261e" : "#666666",
+            color: error || apiError ? "#b3261e" : "#666666",
             fontSize: "12px",
             lineHeight: 1.6,
           }}
         >
-          {error
-            ? "Enter exactly 10 letters or numbers, without spaces or special characters."
-            : "Enter exactly 10 letters or numbers."}
+          {apiError ||
+            (error
+              ? "Enter exactly 10 letters or numbers, without spaces or special characters."
+              : "Enter exactly 10 letters or numbers.")}
         </Typography>
 
         <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3.5 }}>
