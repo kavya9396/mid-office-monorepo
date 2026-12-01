@@ -12,6 +12,7 @@ export {
   preIssuanceDvtUrls,
   retailBusinessUrls,
    reinsurerDocUrls,
+  searchApplicationUrls,
   useMock,
   userUrls,
 } from "./config";

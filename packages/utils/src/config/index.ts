@@ -11,6 +11,7 @@ export {
   preIssuanceDvtUrls,
   retailBusinessUrls,
    reinsurerDocUrls,
+  searchApplicationUrls,
   isApigeeMode,
   useMock,
   userUrls,

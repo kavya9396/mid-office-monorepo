@@ -20,7 +20,7 @@ import {
 } from "@insurance-poc/ui";
 import { retailPaths, replaceUrl } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
-import { ReferralSheetDialog as _ReferralSheetDialog, toReferralSheetRequest as _toReferralSheetRequest, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import { ReferralSheetDialog, toReferralSheetRequest, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import { getDrsRoleType, getDrsTaskIds, getMasterList, getSessionUser } from "@insurance-poc/utils";
 import {
   findPendingValidationMessage,
@@ -770,8 +770,8 @@ export function CuwUwPanel({
     skip: !reinsurerPicked || reinsurerReferralApplicationNo.length === 0,
   });
   const referralDocuments = referralQuery.data?.documents ?? [];
-  const [_saveReferralSheet] = useSaveReferralSheetMutation();
-  const [_referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
+  const [saveReferralSheet] = useSaveReferralSheetMutation();
+  const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
   const openReferralSheet = () => {
     if (!referralSheet) {
       notify("Referral sheet details are not available.", "error");
@@ -2519,10 +2519,9 @@ export function CuwUwPanel({
                           >
                             <thead>
                               <tr style={{ background: "#ffead7", color: "#5b261c" }}>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "16%" }}>Code</th>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "38%" }}>Reinsurer Name - System</th>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "34%" }}>Reinsurer Name - UW</th>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "center", fontWeight: 800, width: "12%" }}>Action</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "20%" }}>Code</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "40%" }}>Reinsurer Name - System</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "40%" }}>Reinsurer Name - UW</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -2548,30 +2547,6 @@ export function CuwUwPanel({
                                         placeholder="Select"
                                         fullWidth
                                       />
-                                    </td>
-                                    <td style={{ padding: "6px 8px", border: "1px solid #ded9d6", textAlign: "center" }}>
-                                      <CustomTooltip title="Generate Referral Sheet">
-                                        <span>
-                                          <CustomButton
-                                            variant="outlined"
-                                            aria-label="Generate Referral Sheet"
-                                            onClick={openReferralSheet}
-                                            sx={{
-                                              py: 0.5,
-                                              px: 1.5,
-                                              minWidth: "40px",
-                                              display: "inline-flex",
-                                              alignItems: "center",
-                                              justifyContent: "center",
-                                              color: "#aa262a",
-                                              borderColor: "#aa262a",
-                                              "&:hover": { borderColor: "#8f1f24", background: "#fff2f2" },
-                                            }}
-                                          >
-                                            <NoteIcon width={16} height={16} />
-                                          </CustomButton>
-                                        </span>
-                                      </CustomTooltip>
                                     </td>
                                   </tr>
                                 );
@@ -2691,6 +2666,30 @@ export function CuwUwPanel({
                       </Box>
                     </Box>
 
+                    {/* Generate Referral Sheet action trigger */}
+                    <Box sx={{ display: "flex", gap: "20px", mt: 2.5 }}>
+                      <CustomButton
+                        variant="outlined"
+                        onClick={openReferralSheet}
+                        sx={{
+                          borderColor: "#aa262a",
+                          color: "#aa262a",
+                          px: 3.5,
+                          py: 1.2,
+                          minWidth: "220px",
+                          borderRadius: "28px",
+                          fontWeight: "bold",
+                          textTransform: "none",
+                          fontSize: "12px",
+                          "&:hover": {
+                            borderColor: "#8f1f24",
+                            background: "#fff2f2",
+                          },
+                        }}
+                      >
+                        Generate Referral Sheet
+                      </CustomButton>
+                    </Box>
                   </Box>
                 )}
               </Box>
@@ -3363,6 +3362,25 @@ export function CuwUwPanel({
         onClose={() => setViewDialogOpen(false)}
         submittedDecision={submittedDecision}
       />
+
+      {/* Referral Sheet popup (Reinsurer): editable sheet; Save sends the whole form */}
+      {referralSheetOpen && referralSheet && (
+        <ReferralSheetDialog
+          open
+          onClose={() => setReferralSheetOpen(false)}
+          initialForm={{ ...referralSheet, uwName: getSessionUser()?.displayName || referralSheet.uwName }}
+          onSave={async (form: ReferralSheetForm) => {
+            const result = await saveReferralSheet(toReferralSheetRequest(form));
+            if ("error" in result) {
+              notify("Failed to save the referral sheet", "error");
+              return false;
+            }
+            notify("Referral sheet saved successfully", "success");
+            setReferralSheetOpen(false);
+            return true;
+          }}
+        />
+      )}
 
       {/* MMT Grievance referral: Raise Grievance screen (Edit / ticking the row opens it) */}
       {grievance && (

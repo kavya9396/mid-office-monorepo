@@ -28,6 +28,11 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   SR_UW_TASK: SR_UW_TASK_CONFIG,
   SR_UW: SR_UW_TASK_CONFIG,
 
+  RETAIL_REINSTATEMENT_TASK: {
+    roleType: "RETAIL_REINSTATEMENT_TASK",
+    screenType: "RETAIL_REINSTATEMENT",
+    businessType: "RETAIL",
+  },
   CVT_TASK: {
     roleType: "CVT_TASK",
     screenType: "CVT",
@@ -79,7 +84,12 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     roleType: "PRE_ISSUANCE_CVT_TASK",
     screenType: "PRE_ISSUANCE_CVT",
     businessType: "RETAIL",
-   }
+   },
+  IT_TASK: {
+    roleType: "IT_TASK",
+    screenType: "IT",
+    businessType: "RETAIL",
+  }
 };
 
 export const DEFAULT_RETAIL_DRS_TASK_CONFIG: RetailDrsTaskConfig = RETAIL_DRS_TASK_CONFIG.CVT_TASK;
