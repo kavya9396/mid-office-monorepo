@@ -109,6 +109,13 @@ export const breUrls = {
   },
 };
 
+/** Search Application DRS fetch (shared Retail / Group). Empty when unset — mock mode skips it. */
+export const searchApplicationUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_SEARCH_APPLICATION_API);
+  },
+};
+
 /** Reinsurer / UDS document link fetch (Medical "View Medical Documents"). Empty when unset — mock mode skips it. */
 export const reinsurerDocUrls = {
   get fetch(): string {
@@ -154,10 +161,10 @@ export const groupBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_GROUP_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_REINSURER_REFERRAL_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_API);
   },
   get referralSheetSave(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_REFERRAL_SHEET_SAVE_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
   },
   get financialFetch(): string {
     return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
@@ -206,10 +213,10 @@ export const retailBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_RETAIL_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_REINSURER_REFERRAL_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_API);
   },
   get referralSheetSave(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_REFERRAL_SHEET_SAVE_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
   },
   /** Retail SUW Reinstatement PDR (Personal Health Declaration) save. Empty when unset — mock mode skips it. */
   get pdrSave(): string {

@@ -1,0 +1,107 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { renderUi } from "../../test/renderUi";
+import { SearchApplicationDialog } from "../../components/SearchApplication/SearchApplicationDialog";
+import {
+  fetchSearchApplicationDrs,
+  mapSearchApplicationDrs,
+  searchApplicationApi,
+} from "./searchApplicationService";
+import { SearchApplicationDrsPage } from "./SearchApplicationDrsPage";
+import searchApplicationMock from "../../../../../mock/drs/search-application.json";
+
+describe("SearchApplicationDialog", () => {
+  it("renders the dialog when open is true", () => {
+    renderUi(
+      <SearchApplicationDialog open={true} onClose={vi.fn()} onSubmit={vi.fn()} />,
+    );
+
+    expect(screen.getByText("Search an application")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Enter application number")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+  });
+
+  it("shows an error message when submitting an invalid application number", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderUi(
+      <SearchApplicationDialog open={true} onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+
+    const input = screen.getByPlaceholderText("Enter application number");
+    await user.type(input, "123");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(
+      screen.getByText("Enter exactly 10 letters or numbers, without spaces or special characters."),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("submits the application number when entering exactly 10 alphanumeric characters", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderUi(
+      <SearchApplicationDialog open={true} onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+
+    const input = screen.getByPlaceholderText("Enter application number");
+    await user.type(input, "OB90390582");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(onSubmit).toHaveBeenCalledWith("OB90390582");
+  });
+});
+
+describe("searchApplicationService", () => {
+  it("maps mock DRS payload into domain record matching GUW structure in read-only format", () => {
+    const record = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
+    expect(record.applicationNo).toBe("OB90390582");
+    expect(record.applicantName).toBeDefined();
+    expect(record.riskCards.length).toBe(3);
+    expect(record.breData.breCode).toBe("RM");
+    expect(record.breData.initialDiscrepancy).toContain("GCD");
+    expect(record.breData.initialDiscrepancy).toContain("MCF");
+    expect(record.breData.finalDiscrepancy).toContain("GCD");
+    expect(record.breData.finalDiscrepancy).toContain("MCF");
+    expect(record.sdtRow.financialDecision).toBeDefined();
+    expect(record.sdtRow.medicalDecision).toBeDefined();
+    expect(record.uwData.decisionLabel).toBeDefined();
+    expect(record.uwData.decisionCode).toBe("STD");
+  });
+
+  it("fetches DRS record via searchApplicationApi and fetchSearchApplicationDrs", async () => {
+    const apiRes = await searchApplicationApi("OB90390582");
+    expect(apiRes.success).toBe(true);
+    expect(apiRes.data.applicationNo).toBe("OB90390582");
+
+    const record = await fetchSearchApplicationDrs("OB90390582");
+    expect(record).not.toBeNull();
+    expect(record?.applicationNo).toBe("OB90390582");
+  });
+});
+
+describe("SearchApplicationDrsPage", () => {
+  it("renders read-only DRS screen with applicant details, risk cards, BRE decision and Case UW decision", async () => {
+    renderUi(
+      <MemoryRouter initialEntries={["/app/OB90390582/search-application"]}>
+        <Routes>
+          <Route path="/app/:applicationNo/search-application" element={<SearchApplicationDrsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Loading application details...")).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("search-application-drs")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/Case UW Decision/i)).toBeInTheDocument();
+    expect(screen.getByText("Read Only")).toBeInTheDocument();
+    expect(screen.getByText("Financial Decision")).toBeInTheDocument();
+    expect(screen.getByText("Medical Decision")).toBeInTheDocument();
+  });
+});

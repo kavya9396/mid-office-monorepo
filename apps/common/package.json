@@ -144,6 +144,11 @@
       "import": "./src/components/LifeAssured/LifeAssured.tsx",
       "default": "./src/components/LifeAssured/LifeAssured.tsx"
     },
+    "./field-card": {
+      "types": "./src/components/LifeAssured/Applicant Profile/Fields.tsx",
+      "import": "./src/components/LifeAssured/Applicant Profile/Fields.tsx",
+      "default": "./src/components/LifeAssured/Applicant Profile/Fields.tsx"
+    },
     "./referral-sheet": {
       "types": "./src/components/ReferralSheet/index.ts",
       "import": "./src/components/ReferralSheet/index.ts",
@@ -213,6 +218,11 @@
       "types": "./src/services/masterDataService.ts",
       "import": "./src/services/masterDataService.ts",
       "default": "./src/services/masterDataService.ts"
+    },
+    "./search-application": {
+      "types": "./src/modules/search-application/index.ts",
+      "import": "./src/modules/search-application/index.ts",
+      "default": "./src/modules/search-application/index.ts"
     }
   },
   "scripts": {
