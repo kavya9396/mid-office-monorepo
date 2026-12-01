@@ -1,0 +1,2292 @@
+{
+    "success": true,
+    "data": {
+        "applicationNo": "OB90377122",
+        "screenType": "RETAIL_REINSTATEMENT",
+        "businessType": "RETAIL",
+        "roleType": "RETAIL_REINSTATEMENT_TASK",
+        "commonSection": [
+            {
+                "name": "latestBreDecision",
+                "label": "BRE Decision",
+                "value": {
+                    "code": "ST",
+                    "title": "BRE Decision",
+                    "columns": [
+                        { "key": "label", "header": "BRE" },
+                        { "key": "initial", "header": "Initial BRE" },
+                        { "key": "final", "header": "Final BRE" }
+                    ],
+                    "rows": [
+                        { "id": "status", "label": "BRE Status", "initial": "Success", "final": "Success" },
+                        { "id": "decision", "label": "BRE Decision", "initial": "DC", "final": "ST" },
+                        { "id": "remarks", "label": "BRE Remarks", "initial": "Product Non Eligible", "final": "Product Non Eligible" },
+                        { "id": "discrepancy", "label": "BRE Discrepancy", "initial": "ACR#OCD#PAN#ADP#AGE#IDM#KYP", "final": "ACR#OCD#PAN#ADP#AGE#IDM#KYP#NYC" },
+                        { "id": "timestamp", "label": "BRE Timestamp", "initial": "14/08/2026, 1108hrs", "final": "14/08/2026, 1108hrs" }
+                    ]
+                }
+            },
+            {
+                "name": "requirementManagement",
+                "label": "Requirement Management",
+                "columns": [
+                    "Actions",
+                    "Status",
+                    "OCR Status",
+                    "Team",
+                    "Profile",
+                    "Category",
+                    "Sub Category",
+                    "Document",
+                    "Reason",
+                    "FUP Code",
+                    "Extra Remarks",
+                    "Description"
+                ],
+                "rows": [
+                    {
+                        "status": "Reject",
+                        "ocrStatus": "pass",
+                        "team": "UW",
+                        "profile": "",
+                        "category": "Consent",
+                        "subCategory": "Policy confirmation",
+                        "document": "OTP",
+                        "reason": "Document not uplaoded",
+                        "fupCode": "OTP",
+                        "extraRemarks": "",
+                        "description": "OTP-Policy confirmation/ consent code required",
+                        "requirementId": 11792
+                    },
+                    {
+                        "status": "Accept",
+                        "ocrStatus": "pass",
+                        "team": "COPS",
+                        "profile": "",
+                        "category": "KYC",
+                        "subCategory": "Ageproof",
+                        "document": "PAN Card",
+                        "reason": "Documents not submitted",
+                        "fupCode": "AGE",
+                        "extraRemarks": "",
+                        "description": "AGE-Age proof of life assured (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementId": 11790
+                    },
+                    {
+                        "status": "Cancelled",
+                        "ocrStatus": "pass",
+                        "team": "COPS",
+                        "profile": "",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "PAN /Form 60",
+                        "reason": "Documents not submitted",
+                        "fupCode": "PAL",
+                        "extraRemarks": "",
+                        "description": "PAL- Please submit PAN Card copy linked with your Aadhaar",
+                        "requirementId": 11791
+                    },
+                    {
+                        "status": "Received",
+                        "ocrStatus": "pass",
+                        "team": "COPS",
+                        "profile": "",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "Photo",
+                        "reason": "Documents not submitted",
+                        "fupCode": "KYP",
+                        "extraRemarks": "",
+                        "description": "KYP- Upload recent photograph of proposer",
+                        "requirementId": 11795
+                    },
+                    {
+                        "status": "Waived",
+                        "ocrStatus": "pass",
+                        "team": "COPS",
+                        "profile": "",
+                        "category": "KYC",
+                        "subCategory": "ID proof",
+                        "document": "Drving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "IDM",
+                        "extraRemarks": "",
+                        "description": "IDM- Upload valid ID proof of proposer (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementId": 11793
+                    },
+                    {
+                        "status": "Accept",
+                        "ocrStatus": "pass",
+                        "team": "COPS",
+                        "profile": "",
+                        "category": "KYC",
+                        "subCategory": "Address Proof",
+                        "document": "Driving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "ADP",
+                        "extraRemarks": "",
+                        "description": "ADP-Address proof of the proposer matching with application form (Passport - front & back or Aadhaar - front & back or Driving License or Voter id)",
+                        "requirementId": 11794
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "",
+                        "category": "Medical",
+                        "subCategory": "SPAARC call",
+                        "document": "SPAARC call ID",
+                        "reason": "Call ID to be raised for details mismatch in Application form",
+                        "fupCode": "SCI",
+                        "extraRemarks": "",
+                        "description": "SPAARC call ID to be raised (related to Name, address, DOB, Pin Code, gender & residential status mismatch as per the IUW form)",
+                        "requirementId": 12069
+                    }
+                ]
+            }
+        ],
+        "membersDetails": [
+            {
+                "rowDetails": [
+                    {
+                        "id": 0,
+                        "fields": [
+                            { "name": "Name", "value": "Rudra Prakash Sangha" },
+                            { "name": "App No.", "value": "OB90377122" },
+                            { "name": "Member", "value": "Life Assured 1" },
+                            { "name": "Marital status", "value": "Married" },
+                            { "name": "Gender", "value": "Male" },
+                            { "name": "Age", "value": "40" },
+                            { "name": "Education", "value": "Graduate" },
+                            { "name": "Occupation", "value": "Salaried" },
+                            { "name": "Organisation", "value": "3I INFOTECH" },
+                            { "name": "Declared income", "value": "₹10,00,000" },
+                            { "name": "City, State", "value": "Pune, Maharashtra" },
+                            { "name": "Nationality", "value": "Indian" },
+                            { "name": "Country", "value": "India" }
+                        ]
+                    },
+                    {
+                        "id": 1,
+                        "fields": [
+                            { "name": "Product Name & product code", "value": "ICICI Pru GIFT Pro" },
+                            { "name": "Channel", "value": "Agency" },
+                            { "name": "SA", "value": "₹10,68,000" },
+                            { "name": "Call Type", "value": "Policy Level Change" },
+                            { "name": "Sub Type", "value": "Reinstatement" },
+                            { "name": "PTD", "value": "" },
+                            { "name": "RCD", "value": "" }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "fields": [
+                            { "name": "WOP", "value": "SA ₹15,00,000" },
+                            { "name": "BTBB", "value": "SA ₹25,00,000" },
+                            { "name": "TI Rider", "value": "SA ₹25,00,000" },
+                            { "name": "ADBR", "value": "SA ₹25,00,000" },
+                            { "name": "CI Rider", "value": "SA ₹25,00,000" }
+                        ]
+                    },
+                    {
+                        "id": 3,
+                        "label": "Sum at Risk",
+                        "fields": [
+                            { "name": "TSA", "value": "₹10,00,000" },
+                            { "name": "TRSA", "value": "₹5,00,000" },
+                            { "name": "TPSA", "value": "₹10,00,000" },
+                            { "name": "TFSA", "value": "₹10,00,000" },
+                            { "name": "TFESA", "value": "₹10,00,000" },
+                            { "name": "TSSA", "value": "₹10,00,000" },
+                            { "name": "ADBR TSA", "value": "₹5,00,000" },
+                            { "name": "ATPD TSA", "value": "₹5,00,000" },
+                            { "name": "CI Rider TSA", "value": "₹3,00,000" },
+                            { "name": "CI Rider TRSA", "value": "₹3,00,000" },
+                            { "name": "WOP TSA", "value": "₹10,00,000" },
+                            { "name": "BTBB TSA", "value": "₹5,00,000" },
+                            { "name": "Total Premium", "value": "₹10,000" },
+                            { "name": "Total Premium Paid (AML)", "value": "₹10,000" }
+                        ]
+                    }
+                ],
+                "cardDetails": [
+                    {
+                        "type": "FINANCIAL",
+                        "label": "Financial",
+                        "attributes": [
+                            { "name": "Financial Decision", "value": "NON-FSTP" },
+                            { "name": "Financial Eligibility", "value": "₹4,80,000" },
+                            { "name": "Derived Income", "value": "₹16,00,000" },
+                            { "name": "Verified Income", "value": "₹16,00,000" }
+                        ],
+                        "expandedAttributes": [
+                            { "name": "Financial Decision", "value": "NON-FSTP" },
+                            { "name": "Financial Eligibility", "value": "₹4,80,000" },
+                            { "name": "Derived Income", "value": "₹16,00,000" },
+                            { "name": "Verified Income", "value": "₹16,00,000" },
+                            { "name": "Counter Offer Value", "value": "₹50,00,000" },
+                            { "name": "Additional SA", "value": "0.0" },
+                            { "name": "BIU Financial Status", "value": "" },
+                            { "name": "Final Bureau Income", "value": "" },
+                            { "name": "Reinsurer Case", "value": "" },
+                            { "name": "Financial Remark", "value": "" }
+                        ],
+                        "tables": []
+                    },
+                    {
+                        "type": "MEDICAL",
+                        "label": "Medical",
+                        "attributes": [
+                            { "name": "Physical Medical Decision", "value": "STP" }
+                        ],
+                        "expandedAttributes": [
+                            { "name": "Physical Medical Decision", "value": "STP" },
+                            { "name": "Tele/Video MER Decision", "value": "" },
+                            { "name": "Tele/Video MER Remark", "value": "" },
+                            { "name": "Physical Medical Remark", "value": "" },
+                            { "name": "MunichRe Medical Decision", "value": "" },
+                            { "name": "MunichRe Rating", "value": "" },
+                            { "name": "BIU Medical Status", "value": "" }
+                        ],
+                        "tables": []
+                    },
+                    {
+                        "type": "RISK_PARAMETERS",
+                        "label": "Risk Parameters",
+                        "attributes": [
+                            { "name": "DRC Response", "value": "Y" },
+                            { "name": "Criminal Question Response LA", "value": "No" },
+                            { "name": "PEP Question Response LA", "value": "No" }
+                        ],
+                        "expandedAttributes": [
+                            { "name": "PTLR Response", "value": "" },
+                            { "name": "DRC Response", "value": "Y" },
+                            { "name": "Adverse IIB", "value": "" },
+                            { "name": "Criminal Question Response LA", "value": "No" },
+                            { "name": "PEP Question Response LA", "value": "No" },
+                            { "name": "Criminal Question Response PR", "value": "No" },
+                            { "name": "PEP Question Response PR", "value": "No" },
+                            { "name": "Previous Policy Substandard", "value": "No" },
+                            { "name": "Avocation Related Disclosure", "value": "" },
+                            { "name": "Health Question Positive", "value": "Yes" },
+                            { "name": "Employment In Risky Industry", "value": "LowRiskPremium" },
+                            { "name": "FATF/OFAC Country Login", "value": "No" },
+                            { "name": "Hazardous Occupation", "value": "" },
+                            { "name": "EDD Flag", "value": "Yes" },
+                            { "name": "Claim Risk Indicator", "value": "" },
+                            { "name": "Face Match Score", "value": "" },
+                            { "name": "Tobacco", "value": "" },
+                            { "name": "Narcotics", "value": "" },
+                            { "name": "Third Party Payment", "value": "" },
+                            { "name": "Policy Bazar Risk Response", "value": "" },
+                            { "name": "Adverse ACR", "value": "" },
+                            { "name": "Distance < acceptable range", "value": "" },
+                            { "name": "Adverse App OID", "value": "" },
+                            { "name": "Negative Pincode", "value": "" },
+                            { "name": "Nominee Other than Blood relative", "value": "" }
+                        ],
+                        "tables": []
+                    }
+                ],
+                "sections": [
+                    {
+                        "name": "latestBreDecision",
+                        "label": "BRE Decision",
+                        "value": {
+                            "code": "ST",
+                            "title": "BRE Decision",
+                            "columns": [
+                                { "key": "label", "header": "BRE" },
+                                { "key": "initial", "header": "Initial BRE" },
+                                { "key": "final", "header": "Final BRE" }
+                            ],
+                            "rows": [
+                                { "id": "status", "label": "BRE Status", "initial": "Success", "final": "Success" },
+                                { "id": "decision", "label": "BRE Decision", "initial": "DC", "final": "ST" },
+                                { "id": "remarks", "label": "BRE Remarks", "initial": "Product Non Eligible", "final": "Product Non Eligible" },
+                                { "id": "discrepancy", "label": "BRE Discrepancy", "initial": "ACR#OCD#PAN#ADP#AGE#IDM#KYP", "final": "ACR#OCD#PAN#ADP#AGE#IDM#KYP#NYC" },
+                                { "id": "timestamp", "label": "BRE Timestamp", "initial": "14/08/2026, 1108hrs", "final": "14/08/2026, 1108hrs" }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "sdtDecision",
+                        "label": "SDT Decision",
+                        "value": {
+                            "fields": [
+                                { "name": "Financial Decision", "value": "Standard" },
+                                { "name": "Medical Decision", "value": "Standard" }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "claimAudit",
+                        "label": "Claim Audit",
+                        "value": {
+                            "title": "Claim Audit",
+                            "columns": [
+                                { "label": "Policy Number" },
+                                { "label": "Product Code" },
+                                { "label": "Claim Key" },
+                                { "label": "Canonical ID" },
+                                { "label": "Patient Name" },
+                                { "label": "Ailment for Communication" },
+                                { "label": "Claim Type" },
+                                { "label": "Subtype" },
+                                { "label": "Intimation Date" },
+                                { "label": "DOA" },
+                                { "label": "DOD" },
+                                { "label": "Decision Status" }
+                            ],
+                            "rows": [
+                                {
+                                    "policyNumber": "POL-2026-001845",
+                                    "productCode": "IPRU123",
+                                    "claimKey": "CLM-000783",
+                                    "canonicalId": "CAN-874152",
+                                    "patientName": "Rohan Mehta",
+                                    "ailmentForCommunication": "Acute Myocardial Infarction",
+                                    "claimType": "Death",
+                                    "subtype": "Natural",
+                                    "intimationDate": "18/08/2026",
+                                    "doa": "20/08/2026",
+                                    "dod": "22/08/2026",
+                                    "decisionStatus": "Approved"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "uwGuidelines",
+                        "label": "UW Guidelines",
+                        "value": {
+                            "reasons": [
+                                {
+                                    "reason": "Income document waived or not received",
+                                    "remark": "Income document waived or not raised. Please provide justification",
+                                    "systemAction": "",
+                                    "justificationReason": "",
+                                    "justificationRemarks": ""
+                                },
+                                {
+                                    "reason": "Medical requirement waived or not received",
+                                    "remark": "Medical document waived or not raised. Please provide justification",
+                                    "systemAction": "",
+                                    "justificationReason": "",
+                                    "justificationRemarks": ""
+                                },
+                                {
+                                    "reason": "Financially not viable",
+                                    "remark": "Justification required as financial eligibility is less than TFSA",
+                                    "systemAction": "",
+                                    "justificationReason": "",
+                                    "justificationRemarks": ""
+                                },
+                                {
+                                    "reason": "DRC Risk Blank or Null Risk",
+                                    "remark": "DRC Risk value is Blank or Null Risk — kindly take counter signing",
+                                    "systemAction": "REFER_TO_CS",
+                                    "justificationReason": "",
+                                    "justificationRemarks": ""
+                                },
+                                {
+                                    "reason": "TSA above your UW limit",
+                                    "remark": "Case above your underwriting limit, please take counter signing",
+                                    "systemAction": "REFER_TO_CS",
+                                    "justificationReason": "",
+                                    "justificationRemarks": ""
+                                },
+                                {
+                                    "reason": "Application form validity expired",
+                                    "remark": "Please call for fresh medical questionnaire",
+                                    "systemAction": "REFER_TO_HOD",
+                                    "justificationReason": "",
+                                    "justificationRemarks": ""
+                                },
+                                {
+                                    "reason": "BIU model response field is blank",
+                                    "remark": "BIU models predict response is blank — cannot take STD, XRT or COF decision. Kindly get the BIU response",
+                                    "systemAction": "",
+                                    "justificationReason": "",
+                                    "justificationRemarks": ""
+                                }
+                            ],
+                            "justificationChoices": [
+                                "Requirement waived",
+                                "Document pending",
+                                "Financial assessment",
+                                "Medical assessment",
+                                "Counter signing",
+                                "Other"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "specialRemarks",
+                        "label": "Special Remarks",
+                        "value": {
+                            "title": "Special Remarks",
+                            "columns": [
+                                { "label": "Comments" },
+                                { "label": "Updated Date" },
+                                { "label": "Updated By" }
+                            ],
+                            "rows": [
+                                {
+                                    "comments": "Medical documents require verification before the final decision.",
+                                    "updatedDate": "07/09/2026 11:36:09",
+                                    "updatedBy": "ipru75474"
+                                },
+                                {
+                                    "comments": "Customer was contacted for additional financial information.",
+                                    "updatedDate": "07/09/2026 10:52:41",
+                                    "updatedBy": "CUW Team"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "caseUwDecision",
+                        "label": "Case UW Decision",
+                        "value": {
+                            "fields": [
+                                { "name": "BRE Overall Decision", "value": "" },
+                                { "name": "BRE Overall Remarks", "value": "" },
+                                { "name": "Case UW Decision", "value": "" }
+                            ],
+                            "choices": [
+                                "Accept",
+                                "Raise Requirements",
+                                "Forward to SUW",
+                                "Refer to IT"
+                            ]
+                        }
+                    }
+                ],
+                "subSections": [
+                    {
+                        "name": "applicantProfile",
+                        "label": "Applicant Profile",
+                        "value": {
+                            "memberType": "lifeassured1",
+                            "lifeType": "LA",
+                            "customerType": null,
+                            "partyId": "",
+                            "jontFlag": false,
+                            "lifeNumber": "01",
+                            "clientId": "NA",
+                            "proposerLaRelation": "Self",
+                            "jointLARelation": "",
+                            "jointPRRelation": "",
+                            "nriFlag": false,
+                            "fatfFlag": false,
+                            "image_details": {
+                                "label": "Image Details",
+                                "value": {
+                                    "columns": [
+                                        {
+                                            "label": "Image Type"
+                                        },
+                                        {
+                                            "label": "Document"
+                                        },
+                                        {
+                                            "label": "Face Match Score"
+                                        },
+                                        {
+                                            "label": "Image Quality"
+                                        },
+                                        {
+                                            "label": "Remarks"
+                                        }
+                                    ],
+                                    "rows": [
+                                        {
+                                            "imageType": "Live photograph",
+                                            "document": "Applicant selfie",
+                                            "faceMatchScore": "98.6%",
+                                            "imageQuality": "Good",
+                                            "remarks": "Face matched successfully"
+                                        },
+                                        {
+                                            "imageType": "Identity proof",
+                                            "document": "Aadhaar photograph",
+                                            "faceMatchScore": "96.2%",
+                                            "imageQuality": "Good",
+                                            "remarks": "Image is clear and readable"
+                                        },
+                                        {
+                                            "imageType": "Proposal form",
+                                            "document": "Signed proposal image",
+                                            "faceMatchScore": "94.8%",
+                                            "imageQuality": "Acceptable",
+                                            "remarks": "Signature and image verified"
+                                        }
+                                    ]
+                                }
+                            },
+                            "personal_kyc": {
+                                "label": "Personal & KYC",
+                                "groups": [
+                                    [
+                                        {
+                                            "label": "Applicant Name",
+                                            "value": "Rudra Prakash Sangha"
+                                        },
+                                        {
+                                            "label": "Date Of Birth",
+                                            "value": "1988-08-09"
+                                        },
+                                        {
+                                            "label": "Age",
+                                            "value": "38"
+                                        },
+                                        {
+                                            "label": "Gender",
+                                            "value": "Male"
+                                        },
+                                        {
+                                            "label": "Marital Status",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Nationality",
+                                            "value": "India"
+                                        },
+                                        {
+                                            "label": "Country Of Residence",
+                                            "value": "India"
+                                        },
+                                        {
+                                            "label": "Education",
+                                            "value": "Graduate"
+                                        },
+                                        {
+                                            "label": "Resident Status",
+                                            "value": "IND"
+                                        },
+                                        {
+                                            "label": "Designation",
+                                            "value": "Manager"
+                                        },
+                                        {
+                                            "label": "Disabled",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Percentage Of Impairment",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Type Of Impairment",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Udid Number",
+                                            "value": "UDID-98765"
+                                        },
+                                        {
+                                            "label": "Uds Link",
+                                            "value": ""
+                                        }
+                                    ],
+                                    [
+                                        {
+                                            "label": "Pran Number",
+                                            "value": "123456789012"
+                                        },
+                                        {
+                                            "label": "Pran Number Verification",
+                                            "value": "Verified"
+                                        },
+                                        {
+                                            "label": "Pan Number",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Pan Flag",
+                                            "value": "Verified"
+                                        },
+                                        {
+                                            "label": "Pan Aadhar Seeding Status",
+                                            "value": "Y"
+                                        },
+                                        {
+                                            "label": "Identity Proof Type",
+                                            "value": "Aadhaar"
+                                        },
+                                        {
+                                            "label": "Identity Proof Expiry Date",
+                                            "value": "2099-12-31T00:00"
+                                        },
+                                        {
+                                            "label": "Identity Proof Number",
+                                            "value": "AAAAA1111A"
+                                        },
+                                        {
+                                            "label": "Address Proof",
+                                            "value": "Aadhaar"
+                                        },
+                                        {
+                                            "label": "Income Proof",
+                                            "value": "Aadhaar"
+                                        },
+                                        {
+                                            "label": "Ckyc Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Pep",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "label": "Criminal Proceedings",
+                                            "value": "No"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "contact_and_address": {
+                                "label": "Contact And Address",
+                                "value": [
+                                    {
+                                        "label": "Communication Address",
+                                        "value": [
+                                            {
+                                                "label": "Address Line1",
+                                                "value": "malad"
+                                            },
+                                            {
+                                                "label": "Address Line2",
+                                                "value": "malad"
+                                            },
+                                            {
+                                                "label": "Address Line3",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Landmark",
+                                                "value": "prism"
+                                            },
+                                            {
+                                                "label": "City",
+                                                "value": "mumbai"
+                                            },
+                                            {
+                                                "label": "State",
+                                                "value": "maharashtra"
+                                            },
+                                            {
+                                                "label": "Country",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Pincode",
+                                                "value": "400064"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Permanent Address",
+                                        "value": [
+                                            {
+                                                "label": "Address Line1",
+                                                "value": "RFRF"
+                                            },
+                                            {
+                                                "label": "Address Line2",
+                                                "value": "FGHJK"
+                                            },
+                                            {
+                                                "label": "Address Line3",
+                                                "value": "FGHJKL"
+                                            },
+                                            {
+                                                "label": "Landmark",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "City",
+                                                "value": "THANE"
+                                            },
+                                            {
+                                                "label": "State",
+                                                "value": "Maharashtra"
+                                            },
+                                            {
+                                                "label": "Country",
+                                                "value": "India"
+                                            },
+                                            {
+                                                "label": "Pincode",
+                                                "value": "400709"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Contact Details",
+                                        "value": [
+                                            {
+                                                "label": "Mobile No",
+                                                "value": "9878716726"
+                                            },
+                                            {
+                                                "label": "Email Id",
+                                                "value": "TRSTR@GMAIL.COM"
+                                            },
+                                            {
+                                                "label": "Alternate Mobile",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Std Isd Code",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Landline Number",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Email Pref",
+                                                "value": "Y"
+                                            },
+                                            {
+                                                "label": "Sms Pref",
+                                                "value": "Y"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "nominee": {
+                                "label": "Nominee",
+                                "value": [
+                                    {
+                                        "label": "Nominee Details",
+                                        "columns": [
+                                            {
+                                                "label": "Nominee Name"
+                                            },
+                                            {
+                                                "label": "DOB"
+                                            },
+                                            {
+                                                "label": "Gender"
+                                            },
+                                            {
+                                                "label": "Relationship"
+                                            },
+                                            {
+                                                "label": "Share"
+                                            }
+                                        ],
+                                        "rows": [
+                                            {
+                                                "name": "Smit Sangha",
+                                                "firstName": "Smit",
+                                                "lastName": "Sangha",
+                                                "dob": "1991-03-12T00:00",
+                                                "gender": "Male",
+                                                "relationship": "",
+                                                "proposerNomineeRelation": "",
+                                                "share": "0",
+                                                "accountNumber": "",
+                                                "ifsc": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Appointee Details",
+                                        "columns": [
+                                            {
+                                                "label": "Appointee Name"
+                                            },
+                                            {
+                                                "label": "DOB"
+                                            },
+                                            {
+                                                "label": "Gender"
+                                            },
+                                            {
+                                                "label": "Relationship"
+                                            }
+                                        ],
+                                        "rows": [
+                                            {
+                                                "name": "Shivani Sangha",
+                                                "dob": "1991-03-12T00:00",
+                                                "gender": "Female",
+                                                "relationship": ""
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "generic": {
+                                "label": "Generic",
+                                "value": {
+                                    "label": "Generic",
+                                    "value": [
+                                        {
+                                            "label": "Existing Policy Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Client Id",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Self Proposed",
+                                            "value": "Yes"
+                                        },
+                                        {
+                                            "label": "Type Of Proposer",
+                                            "value": "Individual"
+                                        },
+                                        {
+                                            "label": "Relationship With Life Assured",
+                                            "value": "Self"
+                                        },
+                                        {
+                                            "label": "Type of Proposal",
+                                            "value": "Retail New Business"
+                                        },
+                                        {
+                                            "label": "OID App form",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "OID IIB",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Previous policy",
+                                            "value": ""
+                                        }
+                                    ]
+                                }
+                            },
+                            "product_details": {
+                                "label": "Product Details",
+                                "value": {
+                                    "columns": [
+                                        {
+                                            "label": "Product Code"
+                                        },
+                                        {
+                                            "label": "Product Type"
+                                        },
+                                        {
+                                            "label": "Fund Source"
+                                        },
+                                        {
+                                            "label": "Partner Type"
+                                        }
+                                    ],
+                                    "rows": []
+                                }
+                            },
+                            "eia": {
+                                "label": "eIA",
+                                "value": {
+                                    "label": "eIA",
+                                    "value": [
+                                        {
+                                            "label": "Open eIA",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "label": "Existing eIA Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Preferred Repository",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Convert policies",
+                                            "value": "No"
+                                        }
+                                    ]
+                                }
+                            },
+                            "payment_and_payout": {
+                                "label": "Payment and Payout",
+                                "value": [
+                                    {
+                                        "label": "Payment Details",
+                                        "value": [
+                                            {
+                                                "label": "Is it a 3rd Party Payment",
+                                                "value": "No"
+                                            },
+                                            {
+                                                "label": "Payment Options",
+                                                "value": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Payout Details",
+                                        "value": [
+                                            {
+                                                "label": "Account Type",
+                                                "value": "Savings"
+                                            },
+                                            {
+                                                "label": "Bank Type",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Branch",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "MICR Code",
+                                                "value": "1234"
+                                            },
+                                            {
+                                                "label": "IFSC Code",
+                                                "value": "ABKV998"
+                                            },
+                                            {
+                                                "label": "Account Number",
+                                                "value": "129894543"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "pdrDetails",
+                        "label": "PDR Section",
+                        "value": {
+                            "title": "PDR Section",
+                            "subtitle": "Personal Health Declaration - Please provide the following information",
+                            "meta": [
+                                {
+                                    "label": "Application No.",
+                                    "value": "OB90377122"
+                                },
+                                {
+                                    "label": "Policy No.",
+                                    "value": "PL-89562431"
+                                },
+                                {
+                                    "label": "Life Assured",
+                                    "value": "Rudra Prakash Sangha"
+                                },
+                                {
+                                    "label": "Declaration Date",
+                                    "value": "25 Sep 2026"
+                                }
+                            ],
+                            "declaration": {
+                                "title": "Personal Health Declaration",
+                                "hint": "Answer all questions for the Life Assured. Provide details wherever the response is Yes."
+                            },
+                            "question_table": {
+                                "questions": [
+                                    {
+                                        "id": "1",
+                                        "parentId": null,
+                                        "parentOption": null,
+                                        "questionDesc": "Height and weight of the Life Assured",
+                                        "questionDetails": null,
+                                        "questionGroup": 0,
+                                        "mandatory": null,
+                                        "questionType": null,
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "1.1",
+                                        "parentId": "1",
+                                        "parentOption": null,
+                                        "questionDesc": "Height (cms)",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "NUMBER",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "1.2",
+                                        "parentId": "1",
+                                        "parentOption": null,
+                                        "questionDesc": "Weight (kgs)",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "NUMBER",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "2",
+                                        "parentId": null,
+                                        "parentOption": null,
+                                        "questionDesc": "Is the Life Assured in good health?",
+                                        "questionDetails": "If No, provide details.",
+                                        "questionGroup": 0,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": true
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": "Health details / remarks",
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3",
+                                        "parentId": null,
+                                        "parentOption": null,
+                                        "questionDesc": "Health Questions",
+                                        "questionDetails": null,
+                                        "questionGroup": 0,
+                                        "mandatory": null,
+                                        "questionType": null,
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.1",
+                                        "parentId": "3",
+                                        "parentOption": null,
+                                        "questionDesc": "a) Do you have any physical deformity/ handicap/ congenital defect/ abnormality?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.2",
+                                        "parentId": "3",
+                                        "parentOption": null,
+                                        "questionDesc": "b) Have you ever consulted any doctor or are you currently undergoing any tests, investigations, awaiting results of any tests or investigations or have you ever been advised to undergo any tests, investigations or surgery or been hospitalized for general check up, Observation, Treatment or Surgery?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.3",
+                                        "parentId": "3",
+                                        "parentOption": null,
+                                        "questionDesc": "c) Are you aware of or have you ever been treated or hospitalized for Cancer, Tumour, Cyst or any other growth or referred to an Oncologist or Cancer hospital for any investigation or treatment?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.4",
+                                        "parentId": "3",
+                                        "parentOption": null,
+                                        "questionDesc": "d) Did you have any Ailment/ Injury/ Accident requiring Treatment/ Medication for more than a week?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.5",
+                                        "parentId": "3",
+                                        "parentOption": null,
+                                        "questionDesc": "e) Have you ever availed leave on medical grounds in the last two years?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6",
+                                        "parentId": "3",
+                                        "parentOption": null,
+                                        "questionDesc": "f) Has the Life Assured (“you”) suffered or is suffering from any of the following?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": null,
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.1",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(i) Diabetes/ High Blood Sugar/ High/Low BP (Blood Pressure)",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.2",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(ii) Disorders of Eye, Ear, Nose, Throat including defective sight or speech or hearing and discharge from ears",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.3",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(iii) Ailments relating to Liver, Reproductive System",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.4",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(iv) Loss of Weight of 10 kgs or more in the last six months",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.5",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(v) Symptoms/ ailments relating to Brain, Mental / Psychiatric ailment, Parkinsonism, Multiple Sclerosis, Nervous system, Stroke, Paralysis or Epilepsy",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.6",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(vi) Asthma, Bronchitis, Blood Spitting, Tuberculosis or other Respiratory disorders",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.7",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(vii) Anemia, Blood or Blood related disorders, musculoskeletal disorders such as Arthritis, recurrent back pain, slipped disc or any other disorder of Spine, Joints or Limbs or Leprosy",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.8",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(viii) Were you or your spouse ever tested for Hepatitis B or C, HIV/AIDS or any other Sexually Transmitted Disease?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.9",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(ix) Chest pain, Palpitation, Rheumatic fever, heart murmur, heart attack, shortness of breath or any other heart related disorder",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.10",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(x) Symptoms/ ailments relating to kidney, prostate, hydrocele, urinary system",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.11",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(xi) Gastritis, Stomach or Duodenal Ulcer, Hernia, Liver disease, Jaundice, Hepatitis, Fistula, Piles or any other disease or disorders of the Gastro-Intestinal System.",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.12",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(xii) Thyroid disorder or any other disease or disorder of the Endocrine system, High Cholesterol/Hyperlipidemia",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.6.13",
+                                        "parentId": "3.6",
+                                        "parentOption": null,
+                                        "questionDesc": "(xiii) Have you undergone/ have been recommended to undergo any of the following - Angioplasty, Bypass Surgery, Brain surgery, Heart valve surgery, Aorta surgery or organ transplant or any other major Surgery or Treatment",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "3.7",
+                                        "parentId": "3",
+                                        "parentOption": null,
+                                        "questionDesc": "g) Any other illness or impairment not mentioned above",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "4",
+                                        "parentId": null,
+                                        "parentOption": null,
+                                        "questionDesc": "Have you ever been or are you currently investigated, charge sheeted, prosecuted, convicted, acquitted, or subject to pending criminal/civil charges in India or abroad?",
+                                        "questionDetails": null,
+                                        "questionGroup": 0,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": true
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": "Details, if Yes",
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5",
+                                        "parentId": null,
+                                        "parentOption": null,
+                                        "questionDesc": "Following Questions need to be answered if the Life Assured (“you”) is a Female:",
+                                        "questionDetails": null,
+                                        "questionGroup": 0,
+                                        "mandatory": null,
+                                        "questionType": null,
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.1",
+                                        "parentId": "5",
+                                        "parentOption": null,
+                                        "questionDesc": "a) Have you ever suffered / Are you suffering from Gynaecological problems?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.2",
+                                        "parentId": "5",
+                                        "parentOption": null,
+                                        "questionDesc": "b) i) Are you pregnant at present? If Yes, duration in weeks",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [
+                                                    "5.2.1"
+                                                ],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.2.1",
+                                        "parentId": "5.2",
+                                        "parentOption": null,
+                                        "questionDesc": "Duration in weeks",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "NUMBER",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.3",
+                                        "parentId": "5",
+                                        "parentOption": null,
+                                        "questionDesc": "ii) Any complications, miscarriage, medical Termination of Pregnancy or Caesarian, if applicable",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.4",
+                                        "parentId": "5",
+                                        "parentOption": null,
+                                        "questionDesc": "c) Have you ever undergone any investigation or treatment or received medical advice or consulted a physician for",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": null,
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.4.1",
+                                        "parentId": "5.4",
+                                        "parentOption": null,
+                                        "questionDesc": "i) Any disease or disorder of the cervix, uterus, ovary(ies) or vagina, abnormal bleeding, cancer or growth?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.4.2",
+                                        "parentId": "5.4",
+                                        "parentOption": null,
+                                        "questionDesc": "ii) Any disease or disorder of the breast(s) such breast lump, cyst, fibrocystic disease, nipple change or discharge, cancer or growth?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "5.4.3",
+                                        "parentId": "5.4",
+                                        "parentOption": null,
+                                        "questionDesc": "iii) Have you undergone any mammogram or Papsmear?",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "6",
+                                        "parentId": null,
+                                        "parentOption": null,
+                                        "questionDesc": "Details for Yes answers to Questions 3 and 5",
+                                        "questionDetails": null,
+                                        "questionGroup": 0,
+                                        "mandatory": null,
+                                        "questionType": null,
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "6.1",
+                                        "parentId": "6",
+                                        "parentOption": null,
+                                        "questionDesc": "Nature of ailment / test",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "TEXT",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "6.2",
+                                        "parentId": "6",
+                                        "parentOption": null,
+                                        "questionDesc": "Date of diagnosis / test",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "TEXT",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "6.3",
+                                        "parentId": "6",
+                                        "parentOption": null,
+                                        "questionDesc": "Treatment / findings",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "TEXT",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "6.4",
+                                        "parentId": "6",
+                                        "parentOption": null,
+                                        "questionDesc": "Doctor / hospital",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "TEXT",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "6.5",
+                                        "parentId": "6",
+                                        "parentOption": null,
+                                        "questionDesc": "Leave period & dates",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "TEXT",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "6.6",
+                                        "parentId": "6",
+                                        "parentOption": null,
+                                        "questionDesc": "Reason for leave",
+                                        "questionDetails": null,
+                                        "questionGroup": 1,
+                                        "mandatory": null,
+                                        "questionType": "TEXT",
+                                        "answerType": null,
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": null,
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    },
+                                    {
+                                        "id": "8",
+                                        "parentId": null,
+                                        "parentOption": null,
+                                        "questionDesc": "Has the Life Assured changed occupation, residence, or avocation since policy issuance / last revival?",
+                                        "questionDetails": "Include any occupation or avocation associated with a specific hazard or risk.",
+                                        "questionGroup": 0,
+                                        "mandatory": true,
+                                        "questionType": "SINGLESELECT",
+                                        "answerType": [
+                                            {
+                                                "key": "YES",
+                                                "label": "Yes",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": true
+                                            },
+                                            {
+                                                "key": "NO",
+                                                "label": "No",
+                                                "subQuestionIds": [],
+                                                "remarkMandatory": false
+                                            }
+                                        ],
+                                        "dropdownOptions": null,
+                                        "section": "PDR",
+                                        "remarksHint": "Change and hazard / risk details",
+                                        "response": null,
+                                        "remarks": null,
+                                        "responseId": null
+                                    }
+                                ]
+                            },
+                            "habit_and_addictions": {
+                                "id": "7",
+                                "questionDesc": "Does the Life Assured consume / has consumed any of the following?",
+                                "columns": [
+                                    {
+                                        "label": "Substance Consumed"
+                                    },
+                                    {
+                                        "label": "YES"
+                                    },
+                                    {
+                                        "label": "NO"
+                                    },
+                                    {
+                                        "label": "Consumed as"
+                                    },
+                                    {
+                                        "label": "Quantity / Day"
+                                    },
+                                    {
+                                        "label": "For No. of Years"
+                                    }
+                                ],
+                                "value": [
+                                    {
+                                        "habit": "Tobacco",
+                                        "habitId": null,
+                                        "indicator": null,
+                                        "consumedAs": null,
+                                        "consumedAsHint": "Cigar/Cigarette/Beedi/Gutkha",
+                                        "quantity": null,
+                                        "year": null
+                                    },
+                                    {
+                                        "habit": "Alcohol",
+                                        "habitId": null,
+                                        "indicator": null,
+                                        "consumedAs": null,
+                                        "consumedAsHint": "Beer/Wine/Hard Liquor",
+                                        "quantity": null,
+                                        "year": null
+                                    },
+                                    {
+                                        "habit": "Any Narcotic",
+                                        "habitId": null,
+                                        "indicator": null,
+                                        "consumedAs": null,
+                                        "consumedAsHint": null,
+                                        "quantity": null,
+                                        "year": null
+                                    }
+                                ]
+                            },
+                            "other_proposals": {
+                                "id": "9",
+                                "questionDesc": "What is the status of other proposal/ revival application (if any), for an insurance policy (ies) on the life of the Life Assured with ICICI Prudential or any other insurance company, after the date of proposal of this policy/ last revival?",
+                                "note": "* Please attach a separate sheet in case the space is inadequate",
+                                "columns": [
+                                    {
+                                        "key": "policyOrProposalNo",
+                                        "label": "Policy or Proposal No."
+                                    },
+                                    {
+                                        "key": "companyName",
+                                        "label": "Company Name"
+                                    },
+                                    {
+                                        "key": "yearOfIssue",
+                                        "label": "Year of Issue/ application"
+                                    },
+                                    {
+                                        "key": "medicalPolicy",
+                                        "label": "Medical Policy (Yes / No)"
+                                    },
+                                    {
+                                        "key": "annualPremium",
+                                        "label": "Annual Premium (₹)"
+                                    },
+                                    {
+                                        "key": "basicSumAssured",
+                                        "label": "Basic Sum Assured (₹)"
+                                    },
+                                    {
+                                        "key": "basicPlanDecision",
+                                        "label": "Basic Plan - decision (Std./ With Extra/ Postponed/ Declined/ Not Completed)"
+                                    },
+                                    {
+                                        "key": "riderDecision",
+                                        "label": "Mention names of Riders and decision (Std./With Extra/ Postponed/ Declined/ Not Completed)"
+                                    },
+                                    {
+                                        "key": "status",
+                                        "label": "In Force/ Lapsed (Mention year of Lapse/ Revival Applied For)"
+                                    }
+                                ],
+                                "rows": [
+                                    {
+                                        "policyOrProposalNo": null,
+                                        "companyName": null,
+                                        "yearOfIssue": null,
+                                        "medicalPolicy": null,
+                                        "annualPremium": null,
+                                        "basicSumAssured": null,
+                                        "basicPlanDecision": null,
+                                        "riderDecision": null,
+                                        "status": null
+                                    },
+                                    {
+                                        "policyOrProposalNo": null,
+                                        "companyName": null,
+                                        "yearOfIssue": null,
+                                        "medicalPolicy": null,
+                                        "annualPremium": null,
+                                        "basicSumAssured": null,
+                                        "basicPlanDecision": null,
+                                        "riderDecision": null,
+                                        "status": null
+                                    },
+                                    {
+                                        "policyOrProposalNo": null,
+                                        "companyName": null,
+                                        "yearOfIssue": null,
+                                        "medicalPolicy": null,
+                                        "annualPremium": null,
+                                        "basicSumAssured": null,
+                                        "basicPlanDecision": null,
+                                        "riderDecision": null,
+                                        "status": null
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "requestHistory",
+                        "label": "Request History",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "Call log date"
+                                },
+                                {
+                                    "label": "Service call ID"
+                                },
+                                {
+                                    "label": "CT"
+                                },
+                                {
+                                    "label": "ST"
+                                },
+                                {
+                                    "label": "Call Details"
+                                },
+                                {
+                                    "label": "User Pool"
+                                },
+                                {
+                                    "label": "Source"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "callLogDate": "18-Sep-2026 14:05",
+                                    "callId": "SC-260918-0211",
+                                    "ct": "CT-04",
+                                    "st": "ST-02",
+                                    "callDetails": "Reinstatement request received for lapsed policy with revival premium pending.",
+                                    "userPoll": "Reinstatement",
+                                    "source": "CRM"
+                                },
+                                {
+                                    "callLogDate": "19-Sep-2026 11:30",
+                                    "callId": "SC-260919-0074",
+                                    "ct": "CT-04",
+                                    "st": "ST-05",
+                                    "callDetails": "Personal Health Declaration requested from the policyholder.",
+                                    "userPoll": "Reinstatement",
+                                    "source": "Portal"
+                                },
+                                {
+                                    "callLogDate": "21-Sep-2026 16:45",
+                                    "callId": "SC-260921-0188",
+                                    "ct": "CT-02",
+                                    "st": "ST-01",
+                                    "callDetails": "Revival premium payment confirmation received; case moved to underwriting.",
+                                    "userPoll": "SUW",
+                                    "source": "DMS"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "sectionType": [
+                    "Header",
+                    "Card",
+                    "Section",
+                    "quickLinks"
+                ]
+            }
+        ]
+    }
+}

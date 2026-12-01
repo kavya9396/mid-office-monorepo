@@ -1,0 +1,60 @@
+{
+  "endpoint": "POST <VITE_RETAIL_PDR_SAVE_API>  (placeholder: the real URL and contract are not given yet)",
+  "request": {
+    "applicationNumber": "OB90377122",
+    "partyId": "067a1194-7c5a-4f4d-881c-259e655b3200",
+    "createdBy": "ipru75474",
+    "roleType": "RETAIL_REINSTATEMENT_TASK",
+    "sections": {
+      "pdr": {
+        "question_table": {
+          "questions": [
+            { "id": "1", "parentId": null, "section": "PDR", "responseId": null, "response": null, "remarks": null },
+            { "id": "1.1", "parentId": "1", "section": "PDR", "responseId": null, "response": "172", "remarks": null },
+            { "id": "1.2", "parentId": "1", "section": "PDR", "responseId": null, "response": "70", "remarks": null },
+            { "id": "2", "parentId": null, "section": "PDR", "responseId": null, "response": "YES", "remarks": null },
+            { "id": "3.1", "parentId": "3", "section": "PDR", "responseId": null, "response": "NO", "remarks": null }
+          ]
+        },
+        "habit_and_addictions": {
+          "value": [
+            { "habit": "Tobacco", "habitId": null, "indicator": "Y", "consumedAs": "Cigarette", "quantity": "5", "year": 10 },
+            { "habit": "Alcohol", "habitId": null, "indicator": "N", "consumedAs": null, "quantity": null, "year": null },
+            { "habit": "Any Narcotic", "habitId": null, "indicator": "N", "consumedAs": null, "quantity": null, "year": null }
+          ]
+        },
+        "other_proposals": {
+          "rows": [
+            {
+              "policyOrProposalNo": "PL-100245",
+              "companyName": "ICICI Prudential",
+              "yearOfIssue": "2024",
+              "medicalPolicy": "NO",
+              "annualPremium": "50000",
+              "basicSumAssured": "1500000",
+              "basicPlanDecision": "Std.",
+              "riderDecision": null,
+              "status": "In Force"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "response_note": "Imitates the Medical save envelope (response_code / error / message / data). The page shows `message` after a successful save.",
+  "response": {
+    "response_code": 200,
+    "error": false,
+    "message": "PDR saved successfully.",
+    "data": {
+      "applicationNumber": "OB90377122",
+      "partyId": "067a1194-7c5a-4f4d-881c-259e655b3200",
+      "sections": {
+        "pdr": {
+          "rowsInserted": 0,
+          "rowsUpdated": 5
+        }
+      }
+    }
+  }
+}

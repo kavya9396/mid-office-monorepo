@@ -19,6 +19,9 @@ import retailUwDecisionHistoryMock from "../../../../mock/drs/retail-uw-decision
 import cuwDrsMock from "../../../../mock/drs/cuw-informal-drs.json";
 import cuwHodDrsMock from "../../../../mock/drs/cuw-hod-drs.json";
 import cuwSrUwDrsMock from "../../../../mock/drs/cuw-sr-uw-drs.json";
+import suwReinstatementDrsMock from "../../../../mock/drs/suw-reinstatement-drs.json";
+import suwReinstatementPdrSaveMock from "../../../../mock/drs/suw-reinstatement-pdr-save.json";
+import type { PdrSaveRequest, PdrSaveResult } from "../modules/reinstatement/pdr.types";
 import cuwUwDecisionMock from "../../../../mock/drs/cuw-uw-decision.json";
 import pivvUwDecisionMock from "../../../../mock/drs/pivv-uw-decision.json";
 import cuwClaimAuditListMock from "../../../../mock/drs/cuw-claim-audit-list.json";
@@ -373,6 +376,7 @@ export const retailDrsApi = createApi({
           const mockRole = (arg.taskType ?? arg.roleType ?? getDrsRoleType())?.trim().toUpperCase();
           if (mockRole === "HOD" || mockRole === "HOD_TASK") return { data: cuwHodDrsMock as unknown };
           if (mockRole === "SR_UW" || mockRole === "SR_UW_TASK") return { data: cuwSrUwDrsMock as unknown };
+          if (mockRole === "RETAIL_REINSTATEMENT_TASK") return { data: suwReinstatementDrsMock as unknown };
           return { data: cuwDrsMock as unknown };
         }
         const drsDataUrl = retailBusinessUrls.drsData;
@@ -670,6 +674,41 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
+    /** Retail SUW Reinstatement PDR (Personal Health Declaration) save. Endpoint: `VITE_RETAIL_PDR_SAVE_API`. */
+    saveRetailPdr: build.mutation<PdrSaveResult, PdrSaveRequest>({
+      async queryFn(body, _api, _extra, baseQuery) {
+        if (useMock) {
+          const response = isRecord(suwReinstatementPdrSaveMock.response)
+            ? suwReinstatementPdrSaveMock.response
+            : null;
+          return { data: { message: typeof response?.message === "string" ? response.message : "PDR saved successfully." } };
+        }
+
+        const pdrSaveUrl = retailBusinessUrls.pdrSave;
+        if (pdrSaveUrl.length === 0) {
+          return { error: customError("Retail PDR save API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: pdrSaveUrl,
+          method: "POST",
+          body,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+
+        const payload = isRecord(result.data) ? result.data : null;
+        if (payload?.error === true) {
+          const message = typeof payload.message === "string" ? payload.message : "";
+          return { error: customError(message || "Unable to save the PDR.") };
+        }
+        return {
+          data: {
+            message: typeof payload?.message === "string" && payload.message ? payload.message : "PDR saved successfully.",
+          },
+        };
+      },
+    }),
   }),
 });
 
@@ -686,4 +725,5 @@ export const {
   useGetRetailUwDecisionHistoryQuery,
   useSaveRetailDrsRequirementsMutation,
   useSaveRetailDrsApplicantMutation,
+  useSaveRetailPdrMutation,
 } = retailDrsApi;

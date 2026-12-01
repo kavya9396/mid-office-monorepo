@@ -31,6 +31,8 @@ export interface QuickLinksSubSections {
   raiseGrievance?: RaiseGrievanceData;
   previousPolicy?: PreviousPolicyData;
   openTasks?: OpenTaskItem[];
+  /** `requestHistory` (SUW Reinstatement): same row shape as open tasks. */
+  requestHistory?: OpenTaskItem[];
   auditTrail?: AuditTrailItem[];
   riskDetails?: RiskMember[];
   applicantProfile?: LifeAssuredApplicant[];
@@ -211,6 +213,7 @@ export function mapMembersQuickLinks(membersDetails: unknown): QuickLinksSubSect
   return {
     previousPolicy: mapMembersPreviousPolicy(membersDetails),
     openTasks: mapOpenTasks(subSectionValues(members, "openOtherTasks")),
+    requestHistory: mapOpenTasks(subSectionValues(members, "requestHistory")),
     auditTrail: mapAuditTrail(subSectionValues(members, "auditTrail")),
     riskDetails: mapRiskDetails(subSectionValues(members, "riskDetails")),
     applicantProfile: mapApplicantProfiles(members),

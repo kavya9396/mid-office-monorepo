@@ -12,6 +12,8 @@ import { RetailDrsPage } from "../modules/drs/RetailDrsPage";
 import { RetailInboxPage } from "../modules/inbox/RetailInboxPage";
 import { RetailPreviousPolicyPage } from "../modules/previousPolicy/RetailPreviousPolicyPage";
 import { RetailOpenTasksPage } from "../modules/openTasks/RetailOpenTasksPage";
+import { ReinstatementRequestHistoryPage } from "../modules/reinstatement/ReinstatementRequestHistoryPage";
+import { ReinstatementPdrPage } from "../modules/reinstatement/ReinstatementPdrPage";
 import { RetailAuditTrailPage } from "../modules/auditTrail/RetailAuditTrailPage";
 import { RetailRiskDetailsPage } from "../modules/riskDetails/RetailRiskDetailsPage";
 import { RetailApplicantProfilePage } from "../modules/applicantProfile/RetailApplicantProfilePage";
@@ -47,6 +49,8 @@ export function AppRoutes() {
           <Route path="/drs" element={<LegacyDrsRedirect />} />
           <Route path="/previous-policy" element={<RetailPreviousPolicyPage />} />
           <Route path="/open-tasks" element={<RetailOpenTasksPage />} />
+          <Route path="/request-history" element={<ReinstatementRequestHistoryPage />} />
+          <Route path="/pdr-section" element={<ReinstatementPdrPage />} />
           <Route path="/risk-details" element={<RetailRiskDetailsPage />} />
           <Route path="/applicant-profile" element={<RetailApplicantProfilePage />} />
           <Route path="/audit-trail" element={<RetailAuditTrailPage />} />
