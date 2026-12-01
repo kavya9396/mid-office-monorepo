@@ -18,6 +18,7 @@ import { GroupOpenTasksPage } from "../modules/openTasks/GroupOpenTasksPage";
 import { GroupPreviousPolicyPage } from "../modules/previousPolicy/GroupPreviousPolicyPage";
 import { GroupRiskDetailsPage } from "../modules/riskDetails/GroupRiskDetailsPage";
 import { MemberSelection } from "../modules/member-selection/MemberSelection";
+import { SearchApplicationDrsPage } from "@insurance-poc/common/search-application";
 
 export function AppRoutes() {
   return (
@@ -45,6 +46,10 @@ export function AppRoutes() {
           <Route path="/app/:applicationNo/drs" element={<GroupDrsPage />} />
           <Route path="/app/:applicationNo/drs/financial" element={<GroupDrsPage />} />
           <Route path="/app/:applicationNo/drs/medical" element={<GroupDrsPage />} />
+          <Route path="/app/:applicationNo/search-application" element={<SearchApplicationDrsPage />} />
+          <Route path="/app/:applicationNo/search-application/financial" element={<SearchApplicationDrsPage />} />
+          <Route path="/app/:applicationNo/search-application/medical" element={<SearchApplicationDrsPage />} />
+          <Route path="/search-application" element={<SearchApplicationDrsPage />} />
           <Route path="/drs" element={<LegacyDrsRedirect />} />
           <Route path="/drs/financial" element={<LegacyDrsRedirect />} />
           <Route path="/drs/medical" element={<LegacyDrsRedirect />} />

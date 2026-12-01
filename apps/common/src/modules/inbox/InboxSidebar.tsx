@@ -22,6 +22,7 @@ type InboxSidebarProps = {
   onToggleCollapsed: () => void;
   onToggleCases: () => void;
   onSelectTask: (taskKey: string) => void;
+  onOpenSearch?: () => void;
 };
 
 function activateOnKey(event: KeyboardEvent, action: () => void) {
@@ -150,36 +151,63 @@ function CollapseToggle({
   );
 }
 
-function SearchRow({ collapsed }: Readonly<{ collapsed: boolean }>) {
+function SearchRow({
+  collapsed,
+  onOpenSearch,
+}: Readonly<{ collapsed: boolean; onOpenSearch?: () => void }>) {
   return (
     <Box
+      role="button"
+      tabIndex={0}
+      aria-label="Search Applications"
+      onClick={onOpenSearch}
+      onKeyDown={(event) => activateOnKey(event, () => onOpenSearch?.())}
       sx={{
         height: "40px",
         display: "flex",
         alignItems: "center",
         justifyContent: collapsed ? "center" : "space-between",
         px: 1.5,
+        cursor: "pointer",
         borderBottom: "1px solid #eeeeee",
         color: "#333333",
         "&:hover": { backgroundColor: "#f8f8f8" },
       }}
     >
-      {collapsed ? null : (
-        <Typography sx={{ fontSize: "11px", fontWeight: 600 }}>Search Applications</Typography>
+      {collapsed ? (
+        <CustomTooltip title="Search Applications" placement="right" arrow>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 32,
+              height: 32,
+              flexShrink: 0,
+              color: "#9A2529",
+            }}
+          >
+            <SearchIcon width={30} height={30} />
+          </Box>
+        </CustomTooltip>
+      ) : (
+        <>
+          <Typography sx={{ fontSize: "11px", fontWeight: 600 }}>Search Applications</Typography>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 32,
+              height: 32,
+              flexShrink: 0,
+              color: "#9A2529",
+            }}
+          >
+            <SearchIcon width={30} height={30} />
+          </Box>
+        </>
       )}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: 32,
-          height: 32,
-          flexShrink: 0,
-          color: "#9A2529",
-        }}
-      >
-        <SearchIcon width={30} height={30} />
-      </Box>
     </Box>
   );
 }
@@ -299,6 +327,7 @@ export function InboxSidebar({
   onToggleCollapsed,
   onToggleCases,
   onSelectTask,
+  onOpenSearch,
 }: Readonly<InboxSidebarProps>) {
   return (
     <Box
@@ -326,7 +355,7 @@ export function InboxSidebar({
             "&::-webkit-scrollbar-thumb": { backgroundColor: "#cccccc", borderRadius: "10px" },
           }}
         >
-          <SearchRow collapsed={collapsed} />
+          <SearchRow collapsed={collapsed} onOpenSearch={onOpenSearch} />
           <AllCasesRow
             collapsed={collapsed}
             selectedTask={selectedTask}

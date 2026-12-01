@@ -66,6 +66,7 @@ import {
 import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { CvtEditApplicantDialog } from "./CvtEditApplicantDialog";
+import { withProposalFormLink } from "./cuwQuickLinks";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
 /** Row 0 is the product / loan line, row 1 the policy / agent line, row 2 the rider sums assured. */
@@ -73,7 +74,7 @@ const CVT_BANNER_OPTIONS: RowDetailsOptions = {
   rowLabels: { 2: "Riders" },
 };
 
-/** Quick links shown on the CVT DRS. Open Tasks and Audit Trail open their page; the other only notifies. */
+/** Quick links shown on the CVT DRS. Open Tasks and Audit Trail open their page; Proposal Form & Documents opens the DRS link in a new tab. */
 const CVT_QUICK_LINKS: QuickLinkItem[] = [
   { id: "proposal-documents", label: "Proposal Form & Documents" },
   { id: "open-tasks", label: "Open Tasks" },
@@ -446,7 +447,7 @@ const CvtUser = () => {
       {applicantBanner}
 
       <QuickLinksModule
-        items={CVT_QUICK_LINKS}
+        items={withProposalFormLink(CVT_QUICK_LINKS, drs.data.proposalFormLink)}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || CVT_DEFAULT_ROLE_TYPE}
         onNavigate={(path) => {

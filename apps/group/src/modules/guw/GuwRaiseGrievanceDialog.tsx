@@ -29,6 +29,8 @@ export type GuwRaiseGrievanceDialogProps = {
   /** DRS `commonSection[requirementManagement]` rows; those with category "Medicals" are merged into the table. */
   requirements?: readonly RequirementItem[];
   notify: (message: string) => void;
+  /** Called with the number of grievances saved by the Raise Grievance button. */
+  onRaised?: (count: number) => void;
 };
 
 const REMARKS_REQUIRED_MESSAGE = "Remarks By User is mandatory for every selected requirement.";
@@ -52,6 +54,7 @@ export function GuwRaiseGrievanceDialog({
   context,
   requirements,
   notify,
+  onRaised,
 }: Readonly<GuwRaiseGrievanceDialogProps>) {
   const [saveGrievances, saveState] = useSaveMmtGrievancesMutation();
   const [fetchGrievances, fetchState] = useLazyGetMmtGrievancesQuery();
@@ -146,6 +149,7 @@ export function GuwRaiseGrievanceDialog({
     }));
     try {
       await saveGrievances({ context, rows: payloadRows }).unwrap();
+      onRaised?.(payloadRows.length);
       resetForm();
       onClose();
       notify("Grievance raised successfully.");

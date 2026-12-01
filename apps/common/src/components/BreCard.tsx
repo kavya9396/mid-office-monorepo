@@ -95,6 +95,8 @@ export function BreCard({
 }: Readonly<BreCardProps>) {
   const visibleInitial = initialDiscrepancies.slice(0, maxVisible);
   const hiddenCount = initialDiscrepancies.length - visibleInitial.length;
+  const visibleFinal = finalDiscrepancies.slice(0, maxVisible);
+  const hiddenFinalCount = finalDiscrepancies.length - visibleFinal.length;
 
   return (
     <Box
@@ -163,9 +165,17 @@ export function BreCard({
             <Box component="b" sx={{ display: "block", mb: "3px", color: "#28743c", fontSize: 8 }}>
               Final
             </Box>
-            {finalDiscrepancies.map((code) => (
+            {visibleFinal.map((code) => (
               <CodePill key={code} code={code} />
             ))}
+            {hiddenFinalCount > 0 && (
+              <ButtonBase
+                onClick={onViewDetail}
+                sx={{ p: 0, color: "#28743c", fontSize: 7.5, fontWeight: 900 }}
+              >
+                +{hiddenFinalCount}
+              </ButtonBase>
+            )}
           </Box>
         </Box>
       </Box>

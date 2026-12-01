@@ -20,6 +20,7 @@ import cuwDrsMock from "../../../../mock/drs/cuw-informal-drs.json";
 import cuwHodDrsMock from "../../../../mock/drs/cuw-hod-drs.json";
 import cuwSrUwDrsMock from "../../../../mock/drs/cuw-sr-uw-drs.json";
 import cuwUwDecisionMock from "../../../../mock/drs/cuw-uw-decision.json";
+import pivvUwDecisionMock from "../../../../mock/drs/pivv-uw-decision.json";
 import cuwClaimAuditListMock from "../../../../mock/drs/cuw-claim-audit-list.json";
 import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
@@ -33,6 +34,7 @@ import type { CvtEditApplicantValues } from "../modules/drs/CvtEditApplicantDial
 import {
   CUW_LOB,
   mapCuwUwDecisions,
+  mapPivvUwDecision,
   mapDecisionHistory,
   mapRawRequirementRows,
   mapReinsurerReferral,
@@ -45,6 +47,8 @@ import {
   type CuwParallelDecisionRequest,
   type CuwUwDecisionRequest,
   type CuwUwDecisionResult,
+  type PivvUwDecisionRequest,
+  type PivvUwDecisionResult,
   type ReferralDecisionHistoryRow,
   type ReinsurerReferralData,
   type RetailDrsData,
@@ -522,6 +526,30 @@ export const retailDrsApi = createApi({
         }
       },
     }),
+    /** PIVV UW decision (one FUP code, one or more decisions); called before the complete-task API. */
+    savePivvUwDecision: build.mutation<PivvUwDecisionResult, PivvUwDecisionRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: mapPivvUwDecision(pivvUwDecisionMock) };
+        const uwDecisionUrl = retailBusinessUrls.uwDecision;
+        if (uwDecisionUrl.length === 0) {
+          return { error: customError("Retail UW decision API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: uwDecisionUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+
+        try {
+          return { data: mapPivvUwDecision(result.data) };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
     /** Users of a role (HOD / Sr UW) for the "Assigned To" dropdowns; `roleName` is the last path segment. */
     getUsersByRole: build.query<CuwAssigneeOption[], string>({
       async queryFn(roleName, _api, _extra, baseQuery) {
@@ -712,6 +740,7 @@ export const {
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
   useGetCuwUwDecisionMutation,
+  useSavePivvUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,
   useGetRetailUwDecisionHistoryQuery,
   useSaveRetailDrsRequirementsMutation,
