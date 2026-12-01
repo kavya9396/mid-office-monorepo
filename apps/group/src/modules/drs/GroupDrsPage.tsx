@@ -70,6 +70,15 @@ function GuwEntry() {
   );
 }
 
+/** MAS: same member entry as the referral DRS, then the MAS decision card. */
+function MasEntry() {
+  return (
+    <MemberEntry memberSelectionPath="/referral/member-selection">
+      <MasDrs />
+    </MemberEntry>
+  );
+}
+
 /** HOD / Sr UW: same member entry as GUW, then the referral DRS (prototype hod-drs / sr-uw-drs). */
 function ReferralEntry({ roleType }: Readonly<{ roleType: string }>) {
   const config = referralConfigForRoleType(roleType);

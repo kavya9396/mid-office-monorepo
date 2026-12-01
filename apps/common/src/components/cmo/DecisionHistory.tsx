@@ -13,7 +13,9 @@ import {
 } from "@insurance-poc/ui";
 
 import AddMedicalReportDialog from "./AddMedicalReportDialog";
-import EditSpecialMedicalDialog from "./EditSpecialMedicalDialog";
+import type { MedicalFetchResult } from "../../modules/Medical/medical.mapper";
+import type { MedicalSaveRequest, MedicalSaveResponse } from "../../modules/Medical/medical.save";
+import EditSpecialMedicalDialog, { type FetchMedicalDetails } from "./EditSpecialMedicalDialog";
 import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
 import { cmoDecisionFieldKey, type CmoRemarksHistoryEntry, type DecisionHistoryRow } from "./types";
 
@@ -46,6 +48,18 @@ type DecisionHistoryProps = Readonly<{
   onReferToSecondOpinionChange?: (active: boolean) => void;
   /** Latest table rows, including edits, for cmo-decision save. */
   onRowsChange?: (rows: DecisionHistoryRow[]) => void;
+  /** DRS application number sent on medical-data/save from Add Special Medical. */
+  applicationNumber?: string;
+  /** DRS applicant party id sent on medical-data/save from Add Special Medical. */
+  partyId?: string;
+  onSaveSpecialMedical?: (request: MedicalSaveRequest) => Promise<MedicalSaveResponse>;
+  /** Vendor edit: fetch the applicant's medical record when the edit icon is clicked. */
+  onFetchMedical?: FetchMedicalDetails;
+  /** Vendor edit: save the fetched test. Does not call cmo-decision save. */
+  onSaveEditedMedical?: (request: MedicalSaveRequest) => Promise<MedicalSaveResponse>;
+  /** Vendor edit: reload medical details after Confirm saves them. */
+  onRefetchMedical?: () => Promise<MedicalFetchResult | null>;
+  onNotify?: (message: string, severity?: "success" | "error" | "info") => void;
   /** First column with an Edit icon. Vendor CMO only. Opens the special-medical form for the row `testCode`. */
   showActionColumn?: boolean;
 }>;
@@ -130,17 +144,27 @@ const DecisionHistory = ({
   onReferToSecondOpinionChange,
   onRowsChange,
   showActionColumn = false,
+  applicationNumber = "",
+  partyId = "",
+  onSaveSpecialMedical,
+  onFetchMedical,
+  onSaveEditedMedical,
+  onRefetchMedical,
+  onNotify,
 }: DecisionHistoryProps) => {
   const [items, setItems] = useState<DecisionHistoryRow[]>(() => safeRows(rows));
   const [addOpen, setAddOpen] = useState(false);
   const [editRowId, setEditRowId] = useState<string | null>(null);
+  const [draftDecision, setDraftDecision] = useState("");
   const [historyRow, setHistoryRow] = useState<{ label: string; entries: CmoRemarksHistoryEntry[] } | null>(null);
 
   useEffect(() => {
     setItems(safeRows(rows));
   }, [rows]);
 
-  const referToSecondOpinion = items.some((row) => isReferToSecondOpinion(row.fields[DECISION_FIELD] ?? ""));
+  const referToSecondOpinion =
+    items.some((row) => isReferToSecondOpinion(row.fields[DECISION_FIELD] ?? "")) ||
+    (showActionColumn && editRowId !== null && isReferToSecondOpinion(draftDecision));
   useEffect(() => {
     onReferToSecondOpinionChange?.(referToSecondOpinion);
   }, [onReferToSecondOpinionChange, referToSecondOpinion]);
@@ -158,7 +182,15 @@ const DecisionHistory = ({
   };
   const cmoDecisionOptions = getCmoDecisionOptions();
   const missingCmoDecisions = cmoDecisionOptions.length === 0;
-  const viewRows: ViewRow[] = items.map((row) => ({ id: row.id, ...(row.fields ?? {}) }));
+  const viewRows: ViewRow[] = items.map((row) => {
+    const fields: ViewRow = { id: row.id, ...(row.fields ?? {}) };
+    if (showActionColumn) {
+      const assigned = fields[ASSIGN_TO_FIELD] ?? "";
+      const match = assignToOptions?.find((option) => option.value === assigned);
+      if (match) fields[ASSIGN_TO_FIELD] = match.label;
+    }
+    return fields;
+  });
   const columnLabels = Array.isArray(columns) ? columns.filter((label) => label.trim().length > 0) : [];
 
   const editRow = items.find((row) => row.id === editRowId);
@@ -174,7 +206,10 @@ const DecisionHistory = ({
           variant="outlined"
           size="small"
           aria-label="Edit"
-          onClick={() => setEditRowId(row.id)}
+          onClick={() => {
+            setDraftDecision(items.find((item) => item.id === row.id)?.fields[DECISION_FIELD] ?? "");
+            setEditRowId(row.id);
+          }}
           sx={{ width: 32, minWidth: 32, height: 28, p: 0.5, borderRadius: "6px" }}
         >
           <EditIcon width={16} height={16} />
@@ -186,6 +221,9 @@ const DecisionHistory = ({
     ...(showActionColumn ? [actionColumn] : []),
     ...columnLabels.map((label): Column<ViewRow> => {
     const field = cmoDecisionFieldKey(label);
+    if (showActionColumn && (field === REMARKS_FIELD || field === DECISION_FIELD || field === ASSIGN_TO_FIELD)) {
+      return { key: field, header: label, width: widths[field] };
+    }
     if (field === REMARKS_FIELD) {
       return {
         key: field,
@@ -307,13 +345,47 @@ const DecisionHistory = ({
       <EditSpecialMedicalDialog
         open={showActionColumn && editRowId !== null}
         testCode={editRow?.fields.testCode ?? ""}
-        initialValues={editRow?.specialMedicalValues}
-        onClose={() => setEditRowId(null)}
-        onConfirm={(values) => {
+        applicationNumber={applicationNumber}
+        partyId={partyId}
+        decision={{
+          remarks: editRow?.fields[REMARKS_FIELD] ?? "",
+          decision: editRow?.fields[DECISION_FIELD] ?? "",
+          assignTo: editRow?.fields[ASSIGN_TO_FIELD] ?? "",
+        }}
+        assignToOptions={assignToOptions}
+        assignToLoading={assignToLoading}
+        assignToMessage={assignToMessage}
+        onDecisionChange={setDraftDecision}
+        onFetchMedical={onFetchMedical}
+        onSaveMedical={onSaveEditedMedical}
+        onClose={() => {
+          setDraftDecision("");
+          setEditRowId(null);
+        }}
+        onConfirmed={async (decisionDraft, message) => {
           if (!editRowId) return;
           setItems((current) =>
-            current.map((row) => (row.id === editRowId ? { ...row, specialMedicalValues: values } : row)),
+            current.map((row) =>
+              row.id === editRowId
+                ? {
+                    ...row,
+                    fields: {
+                      ...row.fields,
+                      [REMARKS_FIELD]: decisionDraft.remarks,
+                      [DECISION_FIELD]: decisionDraft.decision,
+                      [ASSIGN_TO_FIELD]: decisionDraft.assignTo,
+                    },
+                  }
+                : row,
+            ),
           );
+          try {
+            await onRefetchMedical?.();
+          } catch {
+            // The medical save already succeeded. The next edit loads the record again.
+          }
+          if (message.length > 0) onNotify?.(message, "success");
+          setDraftDecision("");
           setEditRowId(null);
         }}
       />
@@ -321,6 +393,13 @@ const DecisionHistory = ({
       <AddMedicalReportDialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
+        applicationNumber={applicationNumber}
+        partyId={partyId}
+        onSaveSpecialMedical={onSaveSpecialMedical}
+        onSpecialMedicalSaved={(message) => {
+          setAddOpen(false);
+          if (message.length > 0) onNotify?.(message, "success");
+        }}
         onSave={(draft) => {
           setItems((current) => [
             ...current,

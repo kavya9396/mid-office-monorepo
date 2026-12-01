@@ -65,10 +65,6 @@ function failureFrom(value: unknown): FetchBaseQueryError {
   return customError(fallback.length > 0 ? fallback : "Unable to load the CMO decision.");
 }
 
-function logCmo(kind: "fetch" | "save", part: "request" | "response", value: unknown): void {
-  console.log(`[group cmo-decision ${kind}] ${part}`, value);
-}
-
 /** HO CMO and Vendor CMO decision table. Body is applicationNumber and partyId from the DRS response. */
 export const cmoDecisionApi = createApi({
   reducerPath: "cmoDecisionApi",
@@ -80,14 +76,12 @@ export const cmoDecisionApi = createApi({
           applicationNumber: arg.applicationNumber,
           partyId: arg.partyId,
         };
-        logCmo("fetch", "request", request);
         if (useMock) {
           const mock = arg.vendorTest === "ECG"
             ? vendorCmoEcgFetchMock
             : arg.vendorTest === "TMT"
               ? vendorCmoTmtFetchMock
               : cmoDecisionFetchMock;
-          logCmo("fetch", "response", mock);
           return { data: mapCmoDecisionRows(mock) };
         }
 
@@ -102,13 +96,9 @@ export const cmoDecisionApi = createApi({
           body: request,
           headers: { accept: "application/json", "Content-Type": "application/json" },
         });
-        if (result.error) {
-          logCmo("fetch", "response", result.error);
-          return { error: failureFrom(result.error) };
-        }
+        if (result.error) return { error: failureFrom(result.error) };
 
         const body = parsedBody(result.data);
-        logCmo("fetch", "response", body);
         if (isApiFailureBody(body)) return { error: failureFrom(body) };
         try {
           return { data: mapCmoDecisionRows(body) };
@@ -120,10 +110,8 @@ export const cmoDecisionApi = createApi({
     /** Saves the decision table, then the screen refetches cmo-decision. */
     saveCmoDecision: build.mutation<CmoDecisionSaveResult, CmoDecisionSaveBody>({
       async queryFn(body, _api, _extra, baseQuery) {
-        logCmo("save", "request", body);
         if (useMock) {
           const mock = parsedBody(cmoDecisionSaveMock);
-          logCmo("save", "response", mock);
           if (isApiFailureBody(mock)) return { error: failureFrom(mock) };
           return { data: { message: apiMessage(mock) } };
         }
@@ -139,13 +127,9 @@ export const cmoDecisionApi = createApi({
           body,
           headers: { accept: "application/json", "Content-Type": "application/json" },
         });
-        if (result.error) {
-          logCmo("save", "response", result.error);
-          return { error: failureFrom(result.error) };
-        }
+        if (result.error) return { error: failureFrom(result.error) };
 
         const response = parsedBody(result.data);
-        logCmo("save", "response", response);
         if (isApiFailureBody(response)) return { error: failureFrom(response) };
         return { data: { message: apiMessage(response) } };
       },

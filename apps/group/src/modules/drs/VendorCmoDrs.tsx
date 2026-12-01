@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
-import { Medical } from "@insurance-poc/common/medical";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { drsRoutePath } from "@insurance-poc/routes";
@@ -12,10 +11,12 @@ import { getDrsApplicationNo, getDrsMemberId, getDrsPoolName, getDrsRoleLabel, g
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
+import { CmoViewMedical } from "./CmoViewMedical";
 import { buildCmoDecisionSaveBody, readCmoDecisionSection } from "./cmoDecisionSection";
 import { buildQuickLinkItems } from "./guwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation, type CmoVendorTest } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery, useGetUsersByRoleQuery } from "../../services/drsApi";
+import { useLazyGetGroupMedicalDetailsQuery, useSaveGroupMedicalMutation } from "../../services/medicalApi";
 
 const ASSIGN_TO_ROLE = "CMO";
 
@@ -87,6 +88,8 @@ export function VendorCmoDrs() {
   const assignees = useGetUsersByRoleQuery(ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [saveDecision, saveState] = useSaveCmoDecisionMutation();
+  const [saveMedical] = useSaveGroupMedicalMutation();
+  const [fetchMedical] = useLazyGetGroupMedicalDetailsQuery();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -141,15 +144,12 @@ export function VendorCmoDrs() {
             rowDetailsOptions={BANNER_OPTIONS}
           />
           {isMedicalRoute ? (
-            <Medical
-              applicants={[
-                {
-                  key: memberId || record.applicantName,
-                  label: memberId || record.applicantName,
-                },
-              ]}
+            <CmoViewMedical
+              applicationNumber={record.applicationNo}
+              partyId={record.partyId}
+              applicantKey={memberId || record.applicantName}
+              applicantLabel={memberId || record.applicantName}
               onBack={() => navigate({ pathname: drsBasePath, search })}
-              onSubmit={(payload) => console.log("Submit medical", payload)}
             />
           ) : (
             <CustomBox sx={{ p: "6px 4px 20px", display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -168,6 +168,22 @@ export function VendorCmoDrs() {
                 assignToMessage={assignees.isError ? readApiErrorMessage(assignees.error) : ""}
                 onReferToSecondOpinionChange={setReferToSecondOpinion}
                 onRowsChange={setDecisionRows}
+                applicationNumber={record.applicationNo}
+                partyId={record.partyId}
+                onSaveSpecialMedical={async (request) => {
+                  const result = await saveMedical(request).unwrap();
+                  if (!result.error && result.response_code === 200) await decision.refetch();
+                  return result;
+                }}
+                onFetchMedical={(request) => fetchMedical(request).unwrap()}
+                onSaveEditedMedical={(request) => saveMedical(request).unwrap()}
+                onRefetchMedical={() =>
+                  fetchMedical({
+                    applicationNumber: record.applicationNo,
+                    partyId: record.partyId,
+                  }).unwrap()
+                }
+                onNotify={notify}
                 showActionColumn
               />
               <CustomBox

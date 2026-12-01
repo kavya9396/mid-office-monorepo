@@ -5,7 +5,13 @@ import {
   CustomDialog,
   CustomSelect,
   CustomTextField,
+  CustomTypography,
 } from "@insurance-poc/ui";
+import { MEDICAL_MESSAGES } from "../../modules/Medical/medical.config";
+import {
+  type MedicalSaveRequest,
+  type MedicalSaveResponse,
+} from "../../modules/Medical/medical.save";
 
 import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
 import {
@@ -14,7 +20,7 @@ import {
   getAdditionalReportOptions,
   type AdditionalReportValues,
 } from "./additionalReportOptions";
-import { draftFromSpecialMedical, findSpecialMedicalSection } from "./specialMedicalForm";
+import { draftFromSpecialMedical, findSpecialMedicalSection, submitSpecialMedicalSave } from "./specialMedicalForm";
 import { getSpecialMedicalOptions, SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE, SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE } from "./specialMedicalOptions";
 
 type MedicalReportDraft = {
@@ -35,6 +41,11 @@ type AddMedicalReportDialogProps = Readonly<{
   open: boolean;
   onClose: () => void;
   onSave: (draft: MedicalReportDraft) => void;
+  applicationNumber?: string;
+  partyId?: string;
+  /** Saves the selected special-medical form through medical-data/save. */
+  onSaveSpecialMedical?: (request: MedicalSaveRequest) => Promise<MedicalSaveResponse>;
+  onSpecialMedicalSaved?: (message: string) => void;
 }>;
 
 const EMPTY_DRAFT: MedicalReportDraft = {
@@ -55,13 +66,23 @@ const dialogTitle = (specialMedical: string, additionalReport: string) => {
   return "Add Medical Report";
 };
 
-const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialogProps) => {
+const AddMedicalReportDialog = ({
+  open,
+  onClose,
+  onSave,
+  applicationNumber = "",
+  partyId = "",
+  onSaveSpecialMedical,
+  onSpecialMedicalSaved,
+}: AddMedicalReportDialogProps) => {
   const [specialMedical, setSpecialMedical] = useState("");
   const [additionalReport, setAdditionalReport] = useState("");
   const [additionalValues, setAdditionalValues] = useState<AdditionalReportValues>(EMPTY_ADDITIONAL_REPORT);
   const [additionalErrors, setAdditionalErrors] = useState<Partial<AdditionalReportValues>>({});
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   const specialMedicalOptions = useMemo(() => (open ? getSpecialMedicalOptions() : []), [open]);
   const additionalReportOptions = useMemo(() => (open ? getAdditionalReportOptions() : []), [open]);
   const specialSection = useMemo(
@@ -86,6 +107,40 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
     setAdditionalErrors({});
     setFieldValues({});
     setFieldErrors({});
+    setSaving(false);
+    setSaveMessage("");
+  };
+
+  const saveSpecialMedical = async () => {
+    if (!specialSection) return;
+    const errors = specialMedicalFieldErrors(specialSection, fieldValues);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setSaveMessage(MEDICAL_MESSAGES.validationFailed);
+      return;
+    }
+    if (!onSaveSpecialMedical) {
+      onSave(draftFromSpecialMedical(medicalTest, fieldValues));
+      reset();
+      return;
+    }
+    setSaving(true);
+    setSaveMessage("");
+    const result = await submitSpecialMedicalSave({
+      section: specialSection,
+      fieldValues,
+      applicationNumber,
+      partyId,
+      save: onSaveSpecialMedical,
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setSaveMessage(result.message);
+      return;
+    }
+    const savedMessage = result.message;
+    reset();
+    onSpecialMedicalSaved?.(savedMessage);
   };
 
   const close = () => {
@@ -124,14 +179,11 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
         (specialSection || additionalReport) ? (
           <CustomButton
             variant="contained"
+            disabled={saving}
             sx={{ minWidth: 82, borderRadius: "18px" }}
             onClick={() => {
               if (specialSection) {
-                const errors = specialMedicalFieldErrors(specialSection, fieldValues);
-                setFieldErrors(errors);
-                if (Object.keys(errors).length > 0) return;
-                onSave(draftFromSpecialMedical(medicalTest, fieldValues));
-                reset();
+                void saveSpecialMedical();
                 return;
               }
               saveAdditionalReport();
@@ -165,6 +217,7 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
             setAdditionalErrors({});
             setFieldValues({});
             setFieldErrors({});
+            setSaveMessage("");
           }}
         />
         <CustomSelect
@@ -183,6 +236,7 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
             setAdditionalErrors({});
             setFieldValues({});
             setFieldErrors({});
+            setSaveMessage("");
           }}
         />
       </CustomBox>
@@ -244,6 +298,12 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
             />
           ))}
         </CustomBox>
+      ) : null}
+
+      {saveMessage.length > 0 ? (
+        <CustomTypography sx={{ mt: 2, fontSize: "12px", color: "#9a2529" }}>
+          {saveMessage}
+        </CustomTypography>
       ) : null}
     </CustomDialog>
   );

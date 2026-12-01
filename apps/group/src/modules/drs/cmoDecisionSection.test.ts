@@ -64,7 +64,7 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision rows", () => {
 
   it("maps the remarks history of a test", () => {
     expect(mapCmoDecisionRows(payload)[0].remarksHistory).toEqual([
-      { role: "HO CMO", name: "Dr Rao", ntid: "N1", date: "d1", decision: "Accept", remarks: "ok" },
+      { role: "HO CMO", name: "Dr Rao", ntid: "N1", date: "d1", decision: "Accept", remarks: "ok", assignTo: "" },
     ]);
   });
 
