@@ -60,6 +60,8 @@ interface ImportMetaEnv {
   readonly VITE_REINSURER_DOC_FETCH_API?: string;
   readonly VITE_BRE_SERVICE?: string;
   readonly VITE_BRE_RETRIGGER_API?: string;
+  readonly VITE_REINSTATEMENT_BRE_RETRIGGER_API?: string;
+  readonly VITE_RETAIL_PDR_SAVE_API?: string;
 }
 
 interface ImportMeta {

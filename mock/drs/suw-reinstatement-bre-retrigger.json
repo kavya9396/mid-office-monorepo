@@ -1,0 +1,18 @@
+{
+    "data": {
+        "breOutput": {
+            "systemDecision": "STP",
+            "decisionTypes": {
+                "breDecision": "ST",
+                "breAction": "Standard",
+                "breRequirement": "ACR#OCD#PAN#ADP#AGE#IDM#KYP#NYC",
+                "stpCaseDecision": "STP"
+            },
+            "requirements": [],
+            "systemDecisionDateTime": "2026-08-14T11:08:00+05:30",
+            "reTriggerCount": 1,
+            "errorResp": "",
+            "breRemarks": "Product Non Eligible"
+        }
+    }
+}

@@ -210,6 +210,31 @@
         "role": "RETAIL_REINSURER_USER",
         "roleType": "REINSURER_TASK"
       }
+    ],
+    "RETAIL_REINSTATEMENT_TASK": [
+      {
+        "id": 11,
+        "applicationNo": "OB90377122",
+        "productCode": "GP1",
+        "masterPlanNo": 49,
+        "poolTAT": null,
+        "productType": "base",
+        "product": "ICICI Pru GIFT Pro",
+        "sumAssured": 2210000,
+        "caseReceivedDate": "2026-11-08",
+        "channelCode": "CABR",
+        "channel": null,
+        "breDecision": "ST",
+        "dateAndTimeStamp": "2026-11-14T11:44:56.998813",
+        "taskId": "1360",
+        "instanceId": "310",
+        "dueDate": "2026-11-16T12:00:00Z",
+        "startTime": "2026-11-14T07:06:37Z",
+        "atRiskTime": "2026-11-16T06:42:40Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_REINSTATEMENT_USER",
+        "roleType": "RETAIL_REINSTATEMENT_TASK"
+      }
     ]
   }
 }

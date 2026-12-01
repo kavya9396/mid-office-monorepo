@@ -1085,7 +1085,7 @@ export function CuwUwPanel({
     setSmokerFlag("");
     setDecisionCodeValue("");
     setReinsurerUwNames(["", ""]);
-    setReinsurerDocChecks(REFERRAL_DOCUMENTS.map(() => reinsurerRows.map(() => false)));
+    setReinsurerDocChecks(referralDocuments.map(() => reinsurerRows.map(() => false)));
     setGrievancesRaised(0);
     if (["CO", "BOR_STD", "EP"].includes(effectiveDecision)) {
       setCounterOfferRows(
@@ -3335,6 +3335,25 @@ export function CuwUwPanel({
         onClose={() => setViewDialogOpen(false)}
         submittedDecision={submittedDecision}
       />
+
+      {/* Referral Sheet popup (Reinsurer): editable sheet; Save sends the whole form */}
+      {referralSheetOpen && referralSheet && (
+        <ReferralSheetDialog
+          open
+          onClose={() => setReferralSheetOpen(false)}
+          initialForm={{ ...referralSheet, uwName: getSessionUser()?.displayName || referralSheet.uwName }}
+          onSave={async (form: ReferralSheetForm) => {
+            const result = await saveReferralSheet(toReferralSheetRequest(form));
+            if ("error" in result) {
+              notify("Failed to save the referral sheet", "error");
+              return false;
+            }
+            notify("Referral sheet saved successfully", "success");
+            setReferralSheetOpen(false);
+            return true;
+          }}
+        />
+      )}
 
       {/* MMT Grievance referral: Raise Grievance screen (Edit / ticking the row opens it) */}
       {grievance && (

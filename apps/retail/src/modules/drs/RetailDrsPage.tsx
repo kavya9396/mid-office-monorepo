@@ -13,6 +13,7 @@ import TpaDrsPage from "./TpaDrsPage";
 import CuwUser from "./CuwUser";
 import PivvUser from "./PivvUser";
 import ReinsurerUser from "./ReinsurerUser";
+import ReinstatementUser from "./ReinstatementUser";
 import { fetchCuwMembers, referralConfigForRoleType } from "../../services/drsService";
 import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
 import { findRetailDrsTaskConfig } from "../../config/drsTaskConfig";
@@ -93,6 +94,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   CPT_DE_MR: CptMrUser,
   PIVV: PivvUser,
   REINSURER: ReinsurerUser,
+  RETAIL_REINSTATEMENT: ReinstatementUser,
 };
 
 export function RetailDrsPage() {

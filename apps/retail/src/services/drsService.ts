@@ -35,6 +35,8 @@ import {
   mapRaiseGrievance,
   type QuickLinksSubSections,
 } from "../modules/drs/quickLinksData";
+import { mapPdrDetails } from "../modules/reinstatement/pdr.mapper";
+import type { PdrDetails } from "../modules/reinstatement/pdr.types";
 import type { MmtGrievanceMemberContext } from "./mmtGrievanceService";
 import { readCvtValidationResponse } from "./cvtValidationService";
 
@@ -1436,6 +1438,8 @@ export interface CuwDrsRecord {
   products: CuwProductDetail[];
   /** Referral Sheet (Reinsurer) prefilled from this DRS member; the user edits it, no fetch API is called. */
   referralSheet: ReferralSheetForm;
+  /** `subSections[pdrDetails]` of the member (SUW Reinstatement PDR page); undefined when the DRS has none. */
+  pdr?: PdrDetails;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1999,6 +2003,7 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
       ...mapMembersQuickLinks(root.membersDetails),
       raiseGrievance: mapRaiseGrievance(data.subSections),
     },
+    pdr: mapPdrDetails(data.subSections),
     products,
     uwData: {
       breOverallDecision: fieldValueOf(caseDecisionFields, "BRE Overall Decision"),

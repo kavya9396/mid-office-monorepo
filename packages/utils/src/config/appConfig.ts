@@ -103,6 +103,10 @@ export const breUrls = {
   get retrigger(): string {
     return configuredUrl(import.meta.env.VITE_BRE_RETRIGGER_API);
   },
+  /** Retail SUW Reinstatement BRE retrigger (different API from `retrigger`). Empty when unset. */
+  get reinstatementRetrigger(): string {
+    return configuredUrl(import.meta.env.VITE_REINSTATEMENT_BRE_RETRIGGER_API);
+  },
 };
 
 /** Reinsurer / UDS document link fetch (Medical "View Medical Documents"). Empty when unset — mock mode skips it. */
@@ -206,6 +210,10 @@ export const retailBusinessUrls = {
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_REFERRAL_SHEET_SAVE_API);
+  },
+  /** Retail SUW Reinstatement PDR (Personal Health Declaration) save. Empty when unset — mock mode skips it. */
+  get pdrSave(): string {
+    return configuredUrl(import.meta.env.VITE_RETAIL_PDR_SAVE_API);
   },
 };
 
