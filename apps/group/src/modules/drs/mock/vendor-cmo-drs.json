@@ -276,7 +276,7 @@
         "sections": [
           {
             "name": "hoCmoMedicalDecision",
-            "label": "HO CMO Medical Decision",
+            "label": "Vendor CMO Medical Decision",
             "value": {
               "columns": [
                 {
@@ -295,13 +295,16 @@
                   "label": "Received Date"
                 },
                 {
+                  "label": "Repeat Test Counter"
+                },
+                {
                   "label": "CMO Remarks"
                 },
                 {
                   "label": "CMO Decision"
                 },
                 {
-                  "label": "Remarks History"
+                  "label": "Assign To"
                 }
               ],
               "rows": [
@@ -311,9 +314,10 @@
                   "medicalType": "",
                   "raisedDate": "",
                   "receivedDate": "",
+                  "repeatTestCounter":"",
                   "cmoRemarks": "",
                   "cmoDecision": "",
-                  "remarksHistory": ""
+                  "assignTo": ""
                 }
               ]
             }

@@ -5,6 +5,7 @@ export type CmoRemarksHistoryEntry = {
   date: string;
   decision: string;
   remarks: string;
+  assignTo: string;
 };
 
 /** One decision-table row. `fields` are keyed by `cmoDecisionFieldKey(columnLabel)`. */
@@ -12,6 +13,8 @@ export type DecisionHistoryRow = {
   id: string;
   fields: Record<string, string>;
   remarksHistory: CmoRemarksHistoryEntry[];
+  /** Values confirmed from the Vendor CMO special-medical edit dialog, keyed by field label. */
+  specialMedicalValues?: Record<string, string>;
 };
 
 /** DRS column label to the fetch-row field. "Medical Type" -> "medicalType". */

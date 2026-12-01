@@ -7,11 +7,13 @@ import {
   CustomTable,
   CustomTextField,
   CustomTypography,
+  EditIcon,
   EyeIcon,
   type Column,
 } from "@insurance-poc/ui";
 
 import AddMedicalReportDialog from "./AddMedicalReportDialog";
+import EditSpecialMedicalDialog from "./EditSpecialMedicalDialog";
 import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
 import { cmoDecisionFieldKey, type CmoRemarksHistoryEntry, type DecisionHistoryRow } from "./types";
 
@@ -37,13 +39,57 @@ type DecisionHistoryProps = Readonly<{
   loading?: boolean;
   /** API failure text, shown in the table body. */
   statusMessage?: string;
+  /** Assign To choices. Passed only by Vendor CMO, after "refer to 2nd Opinion". */
+  assignToOptions?: readonly { label: string; value: string }[];
+  assignToLoading?: boolean;
+  assignToMessage?: string;
+  onReferToSecondOpinionChange?: (active: boolean) => void;
+  /** Latest table rows, including edits, for cmo-decision save. */
+  onRowsChange?: (rows: DecisionHistoryRow[]) => void;
+  /** First column with an Edit icon. Vendor CMO only. Opens the special-medical form for the row `testCode`. */
+  showActionColumn?: boolean;
 }>;
 
 const REMARKS_FIELD = cmoDecisionFieldKey("CMO Remarks");
 const DECISION_FIELD = cmoDecisionFieldKey("CMO Decision");
 const HISTORY_FIELD = cmoDecisionFieldKey("Remarks History");
+const ASSIGN_TO_FIELD = cmoDecisionFieldKey("Assign To");
 const MEDICAL_TYPE_FIELD = cmoDecisionFieldKey("Medical Type");
 const RAISED_DATE_FIELD = cmoDecisionFieldKey("Raised Date");
+const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
+const ACTION_COLUMN_KEY = "action";
+
+/** Pixel weight from the longest response value, then turned into a share of the table. */
+function columnWeight(field: string, label: string, values: readonly string[]): number {
+  const longest = values.reduce((max, value) => Math.max(max, value.trim().length), 0);
+  if (field === ACTION_COLUMN_KEY || field === HISTORY_FIELD) return 64;
+  if (field === REMARKS_FIELD) return Math.max(168, Math.min(280, longest * 8 + 48));
+  if (field === DECISION_FIELD || field === ASSIGN_TO_FIELD) return Math.max(132, Math.min(200, longest * 8 + 64));
+  const measured = longest > 0 ? longest : Math.min(label.trim().length, 10);
+  return Math.max(64, Math.min(160, measured * 8 + 28));
+}
+
+function columnWidths(
+  labels: readonly string[],
+  rows: readonly ViewRow[],
+  includeAction: boolean,
+): Record<string, string> {
+  const weights: { key: string; weight: number }[] = [];
+  if (includeAction) {
+    weights.push({ key: ACTION_COLUMN_KEY, weight: columnWeight(ACTION_COLUMN_KEY, "Action", []) });
+  }
+  for (const label of labels) {
+    const field = cmoDecisionFieldKey(label);
+    const values = rows.map((row) => row[field] ?? "");
+    weights.push({ key: field, weight: columnWeight(field, label, values) });
+  }
+  const total = weights.reduce((sum, item) => sum + item.weight, 0) || 1;
+  return Object.fromEntries(weights.map((item) => [item.key, `${(item.weight / total) * 100}%`]));
+}
+
+function isReferToSecondOpinion(value: string): boolean {
+  return value.trim().toLowerCase().replace(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
+}
 
 function safeRows(rows: DecisionHistoryRow[] | null | undefined): DecisionHistoryRow[] {
   if (!Array.isArray(rows)) return [];
@@ -57,10 +103,16 @@ function safeRows(rows: DecisionHistoryRow[] | null | undefined): DecisionHistor
         fields[key] = value == null ? "" : String(value);
       }
     }
+    const specialMedicalValues = row.specialMedicalValues && typeof row.specialMedicalValues === "object"
+      ? Object.fromEntries(
+          Object.entries(row.specialMedicalValues).map(([key, value]) => [key, value == null ? "" : String(value)]),
+        )
+      : undefined;
     return [{
       id,
       fields,
       remarksHistory: Array.isArray(row.remarksHistory) ? row.remarksHistory : [],
+      ...(specialMedicalValues ? { specialMedicalValues } : {}),
     }];
   });
 }
@@ -72,14 +124,30 @@ const DecisionHistory = ({
   readOnly = false,
   loading = false,
   statusMessage = "",
+  assignToOptions,
+  assignToLoading = false,
+  assignToMessage = "",
+  onReferToSecondOpinionChange,
+  onRowsChange,
+  showActionColumn = false,
 }: DecisionHistoryProps) => {
   const [items, setItems] = useState<DecisionHistoryRow[]>(() => safeRows(rows));
   const [addOpen, setAddOpen] = useState(false);
+  const [editRowId, setEditRowId] = useState<string | null>(null);
   const [historyRow, setHistoryRow] = useState<{ label: string; entries: CmoRemarksHistoryEntry[] } | null>(null);
 
   useEffect(() => {
     setItems(safeRows(rows));
   }, [rows]);
+
+  const referToSecondOpinion = items.some((row) => isReferToSecondOpinion(row.fields[DECISION_FIELD] ?? ""));
+  useEffect(() => {
+    onReferToSecondOpinionChange?.(referToSecondOpinion);
+  }, [onReferToSecondOpinionChange, referToSecondOpinion]);
+
+  useEffect(() => {
+    onRowsChange?.(items);
+  }, [items, onRowsChange]);
 
   const updateField = (id: string, field: string, value: string) => {
     setItems((current) =>
@@ -93,12 +161,36 @@ const DecisionHistory = ({
   const viewRows: ViewRow[] = items.map((row) => ({ id: row.id, ...(row.fields ?? {}) }));
   const columnLabels = Array.isArray(columns) ? columns.filter((label) => label.trim().length > 0) : [];
 
-  const tableColumns: Column<ViewRow>[] = columnLabels.map((label) => {
+  const editRow = items.find((row) => row.id === editRowId);
+  const widths = columnWidths(columnLabels, viewRows, showActionColumn);
+  const actionColumn: Column<ViewRow> = {
+    key: ACTION_COLUMN_KEY,
+    header: "Action",
+    width: widths[ACTION_COLUMN_KEY],
+    render: (_value, row) => (
+      <CustomBox sx={{ display: "flex", alignItems: "center", justifyContent: "flex-start" }}>
+        <CustomButton
+          type="button"
+          variant="outlined"
+          size="small"
+          aria-label="Edit"
+          onClick={() => setEditRowId(row.id)}
+          sx={{ width: 32, minWidth: 32, height: 28, p: 0.5, borderRadius: "6px" }}
+        >
+          <EditIcon width={16} height={16} />
+        </CustomButton>
+      </CustomBox>
+    ),
+  };
+  const tableColumns: Column<ViewRow>[] = [
+    ...(showActionColumn ? [actionColumn] : []),
+    ...columnLabels.map((label): Column<ViewRow> => {
     const field = cmoDecisionFieldKey(label);
     if (field === REMARKS_FIELD) {
       return {
         key: field,
         header: label,
+        width: widths[field],
         render: (_value, row) => (
           <CustomTextField
             fullWidth
@@ -117,6 +209,7 @@ const DecisionHistory = ({
       return {
         key: field,
         header: label,
+        width: widths[field],
         render: (_value, row) => (
           <CustomSelect
             fullWidth
@@ -130,10 +223,35 @@ const DecisionHistory = ({
         ),
       };
     }
+    if (field === ASSIGN_TO_FIELD && assignToOptions) {
+      return {
+        key: field,
+        header: label,
+        width: widths[field],
+        render: (_value, row) => {
+          if (!isReferToSecondOpinion(row[DECISION_FIELD] ?? "")) {
+            return row[field] ?? "";
+          }
+          return (
+            <CustomSelect
+              fullWidth
+              placeholder={assignToLoading ? "Loading" : "Select"}
+              disabled={readOnly || assignToLoading}
+              error={assignToMessage.length > 0}
+              helperText={assignToMessage}
+              value={row[field] ?? ""}
+              options={[...assignToOptions]}
+              onChange={(value) => updateField(row.id, field, value)}
+            />
+          );
+        },
+      };
+    }
     if (field === HISTORY_FIELD) {
       return {
         key: field,
         header: label,
+        width: widths[field],
         render: (_value, row) => {
           const history = items.find((item) => item.id === row.id)?.remarksHistory;
           const entries = Array.isArray(history) ? history : [];
@@ -153,8 +271,9 @@ const DecisionHistory = ({
         },
       };
     }
-    return { key: field, header: label };
-  });
+    return { key: field, header: label, width: widths[field] };
+  }),
+  ];
 
   return (
     <>
@@ -183,6 +302,20 @@ const DecisionHistory = ({
             </CustomButton>
           )
         }
+      />
+
+      <EditSpecialMedicalDialog
+        open={showActionColumn && editRowId !== null}
+        testCode={editRow?.fields.testCode ?? ""}
+        initialValues={editRow?.specialMedicalValues}
+        onClose={() => setEditRowId(null)}
+        onConfirm={(values) => {
+          if (!editRowId) return;
+          setItems((current) =>
+            current.map((row) => (row.id === editRowId ? { ...row, specialMedicalValues: values } : row)),
+          );
+          setEditRowId(null);
+        }}
       />
 
       <AddMedicalReportDialog
@@ -223,6 +356,11 @@ const DecisionHistory = ({
               <CustomTypography sx={{ fontSize: "12px", mt: 0.5 }}>
                 {entry?.decision ?? ""} - {entry?.remarks ?? ""}
               </CustomTypography>
+              {entry?.assignTo ? (
+                <CustomTypography sx={{ fontSize: "12px", mt: 0.5 }}>
+                  {entry.assignTo}
+                </CustomTypography>
+              ) : null}
             </CustomBox>
           ))}
         </CustomBox>

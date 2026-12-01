@@ -39,7 +39,7 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
   },
   REF_CMO_TASK: {
     roleType: "REF_CMO_TASK",
-    screenType: "RF_CMO",
+    screenType: "REF_CMO",
     businessType: "GROUP",
   },
   HO_CMO_TASK: {

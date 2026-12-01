@@ -52,6 +52,21 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "MMT",
     businessType: "RETAIL",
   },
+  HO_CMO_TASK: {
+    roleType: "HO_CMO_TASK",
+    screenType: "HO_CMO",
+    businessType: "RETAIL",
+  },
+  VENDOR_CMO_TASK: {
+    roleType: "VENDOR_CMO_TASK",
+    screenType: "VENDOR_CMO",
+    businessType: "RETAIL",
+  },
+  REF_CMO_TASK: {
+    roleType: "REF_CMO_TASK",
+    screenType: "REF_CMO",
+    businessType: "RETAIL",
+  },
   // Reinsurer tasks open the Reinsurer screen, which loads its own record (no DRS task config needed).
   REINSURER_TASK: {
     roleType: "REINSURER_TASK",

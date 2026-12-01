@@ -20,6 +20,7 @@ import {
   userUrls,
 } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../config/drsTaskConfig";
+import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import groupDrsMock from "../modules/drs/mock/groupDrs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
@@ -1019,7 +1020,7 @@ export const groupDrsApi = createApi({
       },
     }),
     /** CMO DRS. Body is applicationNo, roleType, screenType, and businessType. Mock follows roleType. */
-    getCmoDrs: build.query<GuwDrsRecord, CmoDrsQueryArg>({
+    getCmoDrs: build.query<GuwDrsRecord & { screenType: string }, CmoDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
         const memberId = arg.memberId?.trim() || undefined;
         const roleType = (arg.roleType ?? getDrsRoleType()).trim();
@@ -1036,7 +1037,7 @@ export const groupDrsApi = createApi({
             if (mock === undefined) {
               return { error: customError(`CMO DRS mock is not configured for ${roleType}.`) };
             }
-            return { data: mapGuwDrsPayload(mock, memberId) };
+            return { data: { ...mapGuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
           }
           const drsDataUrl = groupBusinessUrls.drsData;
           if (drsDataUrl.length === 0) {
@@ -1049,7 +1050,7 @@ export const groupDrsApi = createApi({
             headers: { accept: "*/*", "Content-Type": "application/json" },
           });
           if (result.error) return { error: result.error };
-          return { data: mapGuwDrsPayload(result.data, memberId) };
+          return { data: { ...mapGuwDrsPayload(result.data, memberId), screenType: readDrsScreenType(result.data) } };
         } catch (reason: unknown) {
           return { error: customError(readError(reason)) };
         }

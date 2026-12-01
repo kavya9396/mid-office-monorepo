@@ -113,9 +113,13 @@ export const reinsurerDocUrls = {
 };
 
 /** CMO decision fetch (HO CMO and Vendor CMO). Empty when unset — mock mode skips it. */
+/** CMO decision fetch / save (HO CMO and Vendor CMO). Empty when unset — mock mode skips them. */
 export const cmoDecisionUrls = {
   get fetch(): string {
     return configuredUrl(import.meta.env.VITE_CMO_DECISION_FETCH_API);
+  },
+  get save(): string {
+    return configuredUrl(import.meta.env.VITE_CMO_DECISION_SAVE_API);
   },
 };
 

@@ -2,18 +2,19 @@ import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
-import { DecisionHistory } from "@insurance-poc/common/cmo";
+import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { Medical } from "@insurance-poc/common/medical";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { drsRoutePath } from "@insurance-poc/routes";
 import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType } from "@insurance-poc/utils";
+import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import { readCmoDecisionSection } from "./cmoDecisionSection";
+import { buildCmoDecisionSaveBody, readCmoDecisionSection } from "./cmoDecisionSection";
 import { buildQuickLinkItems } from "./guwQuickLinks";
+import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery } from "../../services/drsApi";
 
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -61,13 +62,44 @@ export function RefCmoDrsPage() {
         : drs.isError || !record
           ? "not-found"
           : "ready";
+  const decisionRequest = {
+    applicationNumber: record?.applicationNo?.trim() ?? "",
+    partyId: record?.partyId?.trim() ?? "",
+  };
+  const decision = useGetCmoDecisionQuery(decisionRequest, {
+    skip:
+      pageKind !== "ready" ||
+      decisionRequest.applicationNumber.length === 0 ||
+      decisionRequest.partyId.length === 0,
+  });
+  const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
+  const [saveDecision, saveState] = useSaveCmoDecisionMutation();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
-  const notify = (message: string) => {
+  const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error" | "info">("info");
+  const notify = (message: string, severity: "success" | "error" | "info" = "info") => {
     setSnackbarMessage(message);
+    setSnackbarSeverity(severity);
     setSnackbarOpen(true);
+  };
+  const submitDecision = async () => {
+    if (!record) return;
+    try {
+      const result = await saveDecision(buildCmoDecisionSaveBody({
+        applicationNumber: record.applicationNo,
+        partyId: record.partyId,
+        createdBy: getSessionUser()?.username ?? "",
+        poolName: record.screenType,
+        rows: decisionRows,
+        clearAssignTo: true,
+      })).unwrap();
+      if (result.message.length > 0) notify(result.message, "success");
+      await decision.refetch();
+    } catch (error: unknown) {
+      notify(readApiErrorMessage(error), "error");
+    }
   };
 
   const decisionSection = readCmoDecisionSection(record?.drsData.membersDetails);
@@ -83,11 +115,7 @@ export function RefCmoDrsPage() {
   };
 
   return (
-    <CustomBox
-      component="main"
-      data-testid="ref-cmo-drs-main"
-      sx={{ minHeight: "100%", background: "#fff8f3" }}
-    >
+    <CustomBox component="main" sx={{ minHeight: "100%", background: "#fff8f3" }}>
       {pageKind === "loading" ? <CustomLoader message="Loading application" /> : null}
 
       {pageKind === "ready" && record ? (
@@ -116,7 +144,10 @@ export function RefCmoDrsPage() {
               <DecisionHistory
                 title={decisionSection.title}
                 columns={decisionSection.columns}
-                rows={[]}
+                rows={decision.data}
+                loading={decision.isLoading}
+                statusMessage={decision.isError ? readApiErrorMessage(decision.error) : ""}
+                onRowsChange={setDecisionRows}
               />
               <CustomBox
                 sx={{
@@ -130,12 +161,10 @@ export function RefCmoDrsPage() {
               >
                 <CustomButton
                   variant="contained"
+                  disabled={saveState.isLoading}
                   sx={{ borderRadius: "50px" }}
                   onClick={() => {
-                    console.log("Submit CMO", {
-                      roleType,
-                      applicationNo: record.applicationNo || applicationNo,
-                    });
+                    void submitDecision();
                   }}
                 >
                   Submit
@@ -201,7 +230,7 @@ export function RefCmoDrsPage() {
       <CustomSnackbar
         open={snackbarOpen}
         message={snackbarMessage}
-        severity="info"
+        severity={snackbarSeverity}
         onClose={() => setSnackbarOpen(false)}
         autoHideDuration={2000}
       />

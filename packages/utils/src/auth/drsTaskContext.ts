@@ -10,6 +10,8 @@ export type DrsTaskContext = {
   memberCount?: number;
   /** Inbox/header display label (`role` field); not the pool `roleType`. */
   roleLabel?: string;
+  /** Sidebar pool the case was opened from (for example `VENDOR_CMO_ECG_TASK`). */
+  poolName?: string;
 };
 
 function readStorage(): Storage | null {
@@ -39,6 +41,7 @@ function readContext(): Required<DrsTaskContext> {
     memberId: "",
     memberCount: 0,
     roleLabel: "",
+    poolName: "",
   };
   const raw = readStorage()?.getItem(DRS_TASK_CONTEXT_KEY);
   if (!raw) return empty;
@@ -54,6 +57,7 @@ function readContext(): Required<DrsTaskContext> {
       memberId: readText(record.memberId),
       memberCount: readMemberCount(record.memberCount),
       roleLabel: readText(record.roleLabel),
+      poolName: readText(record.poolName),
     };
   } catch {
     return empty;
@@ -71,6 +75,7 @@ function writeContext(context: DrsTaskContext): void {
     memberId: readText(context.memberId),
     memberCount: readMemberCount(context.memberCount),
     roleLabel: readText(context.roleLabel),
+    poolName: readText(context.poolName),
   };
   const hasData =
     next.taskId.length > 0 ||
@@ -79,7 +84,8 @@ function writeContext(context: DrsTaskContext): void {
     next.applicationNo.length > 0 ||
     next.memberId.length > 0 ||
     next.memberCount > 0 ||
-    next.roleLabel.length > 0;
+    next.roleLabel.length > 0 ||
+    next.poolName.length > 0;
   if (!hasData) {
     storage.setItem(
       DRS_TASK_CONTEXT_KEY,
@@ -102,6 +108,11 @@ export function setDrsTaskIds(taskId: string, instanceId: string): void {
 
 export function getDrsRoleType(): string {
   return readContext().roleType;
+}
+
+/** Sidebar pool key stored when the case was opened. */
+export function getDrsPoolName(): string {
+  return readContext().poolName;
 }
 
 export function getDrsApplicationNo(): string {
@@ -230,6 +241,7 @@ export function clearDrsTaskIds(): void {
     memberId: "",
     memberCount: 0,
     roleLabel: "",
+    poolName: "",
   });
 }
 

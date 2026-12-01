@@ -2,20 +2,30 @@ import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
-import { DecisionHistory } from "@insurance-poc/common/cmo";
+import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { Medical } from "@insurance-poc/common/medical";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { drsRoutePath } from "@insurance-poc/routes";
 import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
+import { getDrsApplicationNo, getDrsMemberId, getDrsPoolName, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import { readCmoDecisionSection } from "./cmoDecisionSection";
+import { buildCmoDecisionSaveBody, readCmoDecisionSection } from "./cmoDecisionSection";
 import { buildQuickLinkItems } from "./guwQuickLinks";
-import { useGetCmoDecisionQuery } from "../../services/cmoDecisionApi";
-import { useGetCmoDrsQuery } from "../../services/drsApi";
+import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation, type CmoVendorTest } from "../../services/cmoDecisionApi";
+import { useGetCmoDrsQuery, useGetUsersByRoleQuery } from "../../services/drsApi";
+
+const ASSIGN_TO_ROLE = "CMO";
+
+/** Inbox pool `VENDOR_CMO_ECG_TASK` / `VENDOR_CMO_TMT_TASK` picks the fetch mock. */
+function vendorDecisionTest(poolName: string): CmoVendorTest | undefined {
+  const pool = poolName.toUpperCase();
+  if (pool.includes("TMT")) return "TMT";
+  if (pool.includes("ECG")) return "ECG";
+  return undefined;
+}
 
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
@@ -65,6 +75,7 @@ export function VendorCmoDrs() {
   const decisionRequest = {
     applicationNumber: record?.applicationNo?.trim() ?? "",
     partyId: record?.partyId?.trim() ?? "",
+    vendorTest: vendorDecisionTest(getDrsPoolName()),
   };
   const decision = useGetCmoDecisionQuery(decisionRequest, {
     skip:
@@ -72,13 +83,36 @@ export function VendorCmoDrs() {
       decisionRequest.applicationNumber.length === 0 ||
       decisionRequest.partyId.length === 0,
   });
+  const [referToSecondOpinion, setReferToSecondOpinion] = useState(false);
+  const assignees = useGetUsersByRoleQuery(ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
+  const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
+  const [saveDecision, saveState] = useSaveCmoDecisionMutation();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
-  const notify = (message: string) => {
+  const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error" | "info">("info");
+  const notify = (message: string, severity: "success" | "error" | "info" = "info") => {
     setSnackbarMessage(message);
+    setSnackbarSeverity(severity);
     setSnackbarOpen(true);
+  };
+  const submitDecision = async () => {
+    if (!record) return;
+    try {
+      const result = await saveDecision(buildCmoDecisionSaveBody({
+        applicationNumber: record.applicationNo,
+        partyId: record.partyId,
+        createdBy: getSessionUser()?.username ?? "",
+        poolName: record.screenType,
+        rows: decisionRows,
+        clearAssignTo: false,
+      })).unwrap();
+      if (result.message.length > 0) notify(result.message, "success");
+      await decision.refetch();
+    } catch (error: unknown) {
+      notify(readApiErrorMessage(error), "error");
+    }
   };
 
   const decisionSection = readCmoDecisionSection(record?.drsData.membersDetails);
@@ -126,6 +160,15 @@ export function VendorCmoDrs() {
                 rows={decision.data}
                 loading={decision.isLoading}
                 statusMessage={decision.isError ? readApiErrorMessage(decision.error) : ""}
+                assignToOptions={(assignees.data ?? []).flatMap((user) => {
+                  const value = user.ntid.trim() || user.value.trim();
+                  return value.length > 0 ? [{ label: user.label, value }] : [];
+                })}
+                assignToLoading={assignees.isLoading}
+                assignToMessage={assignees.isError ? readApiErrorMessage(assignees.error) : ""}
+                onReferToSecondOpinionChange={setReferToSecondOpinion}
+                onRowsChange={setDecisionRows}
+                showActionColumn
               />
               <CustomBox
                 sx={{
@@ -139,12 +182,10 @@ export function VendorCmoDrs() {
               >
                 <CustomButton
                   variant="contained"
+                  disabled={saveState.isLoading}
                   sx={{ borderRadius: "50px" }}
                   onClick={() => {
-                    console.log("Submit CMO", {
-                      roleType,
-                      applicationNo: record.applicationNo || applicationNo,
-                    });
+                    void submitDecision();
                   }}
                 >
                   Submit
@@ -210,7 +251,7 @@ export function VendorCmoDrs() {
       <CustomSnackbar
         open={snackbarOpen}
         message={snackbarMessage}
-        severity="info"
+        severity={snackbarSeverity}
         onClose={() => setSnackbarOpen(false)}
         autoHideDuration={2000}
       />

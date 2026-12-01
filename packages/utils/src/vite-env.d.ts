@@ -52,6 +52,7 @@ interface ImportMetaEnv {
   readonly VITE_MMT_GRIEVANCE_SAVE_API?: string;
   readonly VITE_MEDICAL_SERVICE?: string;
   readonly VITE_CMO_DECISION_FETCH_API?: string;
+  readonly VITE_CMO_DECISION_SAVE_API?: string;
   readonly VITE_EXTERNAL_EVENT_SERVICE?: string;
   readonly VITE_NSDL_PAN_VALIDATE_API?: string;
   readonly VITE_MEDICAL_SERVICE?: string;

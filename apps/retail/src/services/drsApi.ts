@@ -25,6 +25,10 @@ import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-histo
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
 import type { ReferralSheetRequest } from "@insurance-poc/common/referral-sheet";
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
+import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
+import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
+import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
+import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import type { CvtEditApplicantValues } from "../modules/drs/CvtEditApplicantDialog";
 import {
   CUW_LOB,
@@ -33,9 +37,11 @@ import {
   mapRawRequirementRows,
   mapReinsurerReferral,
   mapReferralDecisionHistory,
+  mapCuwDrsPayload,
   mapRetailDrsPayload,
   mapUsersByRole,
   type CuwAssigneeOption,
+  type CuwDrsRecord,
   type CuwParallelDecisionRequest,
   type CuwUwDecisionRequest,
   type CuwUwDecisionResult,
@@ -43,6 +49,22 @@ import {
   type ReinsurerReferralData,
   type RetailDrsData,
 } from "./drsService";
+
+/** CMO DRS request. `memberId` selects one member locally; it is not sent on the DRS body. */
+export type CmoDrsQueryArg = {
+  applicationNo: string;
+  roleType?: string;
+  screenType?: string;
+  businessType?: string;
+  memberId?: string;
+};
+
+/** Mock CMO payloads, keyed by inbox `roleType`. */
+const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
+  HO_CMO_TASK: hoCmoDrsMock,
+  VENDOR_CMO_TASK: vendorCmoDrsMock,
+  REF_CMO_TASK: refCmoDrsMock,
+};
 
 /** `lob` sent to the UW decision fetch API for Retail. */
 const RETAIL_LOB = CUW_LOB;
@@ -642,6 +664,43 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
+    /** CMO DRS. Body is applicationNo, roleType, screenType, and businessType. Mock follows roleType. */
+    getCmoDrs: build.query<CuwDrsRecord & { screenType: string }, CmoDrsQueryArg>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        const memberId = arg.memberId?.trim() || undefined;
+        const roleType = (arg.roleType ?? getDrsRoleType()).trim();
+        const taskConfig = getRetailDrsTaskConfig(roleType);
+        const requestArg = {
+          applicationNo: arg.applicationNo,
+          roleType: arg.roleType?.trim() || taskConfig.roleType,
+          screenType: arg.screenType?.trim() || taskConfig.screenType,
+          businessType: arg.businessType?.trim() || taskConfig.businessType,
+        };
+        try {
+          if (useMock) {
+            const mock = CMO_DRS_MOCK_BY_ROLE[roleType.toUpperCase()];
+            if (mock === undefined) {
+              return { error: customError(`CMO DRS mock is not configured for ${roleType}.`) };
+            }
+            return { data: { ...mapCuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
+          }
+          const drsDataUrl = retailBusinessUrls.drsData;
+          if (drsDataUrl.length === 0) {
+            return { error: customError("Retail DRS data API is not configured.") };
+          }
+          const result = await baseQuery({
+            url: drsDataUrl,
+            method: "POST",
+            body: requestArg,
+            headers: { accept: "*/*", "Content-Type": "application/json" },
+          });
+          if (result.error) return { error: result.error };
+          return { data: { ...mapCuwDrsPayload(result.data, memberId), screenType: readDrsScreenType(result.data) } };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
   }),
 });
 
@@ -657,4 +716,5 @@ export const {
   useGetRetailUwDecisionHistoryQuery,
   useSaveRetailDrsRequirementsMutation,
   useSaveRetailDrsApplicantMutation,
+  useGetCmoDrsQuery,
 } = retailDrsApi;

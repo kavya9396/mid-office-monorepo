@@ -210,6 +210,102 @@
         "role": "RETAIL_REINSURER_USER",
         "roleType": "REINSURER_TASK"
       }
+    ],
+    "REF_CMO_TASK": [
+      {
+        "id": 9,
+        "applicationNo": "OB90318170",
+        "nameOfProposer": "GANESH CHAVAN",
+        "nameOfLifeAssured": "GANESH CHAVAN",
+        "productOpted": "E40",
+        "plan": null,
+        "medicalRaisedDate": null,
+        "dateAndTimeStamp": "2026-11-02T17:22:13.382022",
+        "taskId": "292",
+        "instanceId": "171",
+        "dueDate": "2026-11-03T12:00:00Z",
+        "startTime": "2026-11-02T17:02:33Z",
+        "atRiskTime": "2026-11-03T10:06:15Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_REF_CMO_USER",
+        "roleType": "REF_CMO_TASK"
+      }
+    ],
+    "HO_CMO_TASK": [
+      {
+        "id": 10,
+        "applicationNo": "OB90318170",
+        "nameOfProposer": "GANESH CHAVAN",
+        "nameOfLifeAssured": "GANESH CHAVAN",
+        "productOpted": "E40",
+        "plan": null,
+        "medicalRaisedDate": null,
+        "dateAndTimeStamp": "2026-11-02T17:22:13.382022",
+        "taskId": "301",
+        "instanceId": "181",
+        "dueDate": "2026-11-03T12:00:00Z",
+        "startTime": "2026-11-02T17:02:33Z",
+        "atRiskTime": "2026-11-03T10:06:15Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_HOCMOREF_USER",
+        "roleType": "HO_CMO_TASK"
+      },
+      {
+        "id": 11,
+        "applicationNo": "OB90318170",
+        "nameOfProposer": "GANESH CHAVAN",
+        "nameOfLifeAssured": "GANESH CHAVAN",
+        "productOpted": "E40",
+        "plan": null,
+        "medicalRaisedDate": null,
+        "dateAndTimeStamp": "2026-11-02T17:22:13.382022",
+        "taskId": "302",
+        "instanceId": "182",
+        "dueDate": "2026-11-03T12:00:00Z",
+        "startTime": "2026-11-02T17:02:33Z",
+        "atRiskTime": "2026-11-03T10:06:15Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_HOCMOSPECIAL_USER",
+        "roleType": "HO_CMO_TASK"
+      }
+    ],
+    "VENDOR_CMO_TASK": [
+      {
+        "id": 12,
+        "applicationNo": "OB90318170",
+        "nameOfProposer": "GANESH CHAVAN",
+        "nameOfLifeAssured": "GANESH CHAVAN",
+        "productOpted": "E40",
+        "plan": null,
+        "medicalRaisedDate": null,
+        "dateAndTimeStamp": "2026-11-24T17:10:06.287160",
+        "taskId": "4556",
+        "instanceId": "431",
+        "dueDate": "2026-11-25T10:56:54Z",
+        "startTime": "2026-11-24T11:56:54Z",
+        "atRiskTime": "2026-11-25T08:38:54Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_VENDORCMOTMT_USER",
+        "roleType": "VENDOR_CMO_TASK"
+      },
+      {
+        "id": 13,
+        "applicationNo": "OB90318170",
+        "nameOfProposer": "GANESH CHAVAN",
+        "nameOfLifeAssured": "GANESH CHAVAN",
+        "productOpted": "E40",
+        "plan": null,
+        "medicalRaisedDate": null,
+        "dateAndTimeStamp": "2026-11-24T17:10:06.287160",
+        "taskId": "4557",
+        "instanceId": "432",
+        "dueDate": "2026-11-25T10:56:54Z",
+        "startTime": "2026-11-24T11:56:54Z",
+        "atRiskTime": "2026-11-25T08:38:54Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_VENDORCMOECG_USER",
+        "roleType": "VENDOR_CMO_TASK"
+      }
     ]
   }
 }

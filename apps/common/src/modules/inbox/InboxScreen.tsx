@@ -128,6 +128,7 @@ export function InboxScreen({
           roleType,
           roleLabel,
           applicationNo: item.applicationNo,
+          poolName: item.poolName,
         });
       } else {
         clearDrsTaskIds();
