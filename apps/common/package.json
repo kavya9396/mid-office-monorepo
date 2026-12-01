@@ -218,6 +218,11 @@
       "types": "./src/services/masterDataService.ts",
       "import": "./src/services/masterDataService.ts",
       "default": "./src/services/masterDataService.ts"
+    },
+    "./search-application": {
+      "types": "./src/modules/search-application/index.ts",
+      "import": "./src/modules/search-application/index.ts",
+      "default": "./src/modules/search-application/index.ts"
     }
   },
   "scripts": {

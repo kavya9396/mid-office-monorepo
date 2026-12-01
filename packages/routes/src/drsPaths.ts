@@ -18,10 +18,22 @@ export function drsRoutePath(applicationNo: string, section?: DrsRouteSection): 
   return base;
 }
 
+/**
+ * In-app path for Search Application React Router (under Retail or Group basename).
+ * Example: `/app/OB90390582/search-application` or `/app/OB90390582/search-application/financial`.
+ */
+export function searchApplicationRoutePath(applicationNo: string, section?: DrsRouteSection): string {
+  const encoded = encodeApplicationNo(applicationNo);
+  const base = `/app/${encoded}/search-application`;
+  if (section === "financial") return `${base}/financial`;
+  if (section === "medical") return `${base}/medical`;
+  return base;
+}
+
 /** Reads `applicationNo` from a pathname that matches the DRS app route pattern. */
 export function parseDrsApplicationNo(pathname: string): string | null {
   const normalized = pathname.replace(/\/+$/, "");
-  const match = normalized.match(/\/app\/([^/]+)\/drs(?:\/|$)/i);
+  const match = normalized.match(/\/app\/([^/]+)\/(?:drs|search-application)(?:\/|$)/i);
   const raw = match?.[1];
   if (!raw) return null;
   try {
@@ -35,4 +47,8 @@ export function parseDrsApplicationNo(pathname: string): string | null {
 
 export function isDrsAppRoute(pathname: string): boolean {
   return /\/app\/[^/]+\/drs(?:\/|$)/i.test(pathname);
+}
+
+export function isSearchApplicationRoute(pathname: string): boolean {
+  return /\/app\/[^/]+\/search-application(?:\/|$)/i.test(pathname);
 }

@@ -1,10 +1,12 @@
 import devConfig from "./dev-config.json";
-import { drsRoutePath } from "./drsPaths";
+import { drsRoutePath, searchApplicationRoutePath, type DrsRouteSection } from "./drsPaths";
 
 export {
   drsRoutePath,
   isDrsAppRoute,
+  isSearchApplicationRoute,
   parseDrsApplicationNo,
+  searchApplicationRoutePath,
   type DrsRouteSection,
 } from "./drsPaths";
 
@@ -46,6 +48,7 @@ export const retailPaths = {
   cuwDrs: `${retailBase}/cuw/drs`,
   referralMemberSelection: `${retailBase}/referral/member-selection`,
   referralDrs: `${retailBase}/referral/drs`,
+  searchApplication: `${retailBase}/search-application`,
 } as const;
 
 export const groupPaths = {
@@ -57,6 +60,7 @@ export const groupPaths = {
   referralMemberSelection: `${groupBase}/referral/member-selection`,
   referralDrs: `${groupBase}/referral/drs`,
   previousPolicy: `${groupBase}/previous-policy`,
+  searchApplication: `${groupBase}/search-application`,
 } as const;
 
 export function businessInboxUrl(businessType: string): string | null {
@@ -83,6 +87,16 @@ export function drsUrl(
   }
   const queryString = query.toString();
   return queryString.length > 0 ? `${path}?${queryString}` : path;
+}
+
+export function searchApplicationUrl(
+  businessType: string,
+  applicationNo: string,
+  section?: DrsRouteSection,
+): string | null {
+  const spaBase = businessType === "RETAIL" ? retailBase : businessType === "GROUP" ? groupBase : null;
+  if (!spaBase) return null;
+  return `${spaBase}${searchApplicationRoutePath(applicationNo, section)}`;
 }
 
 export function previousPolicyUrl(
