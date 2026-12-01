@@ -73,6 +73,11 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     roleType: "PRELOGIN_TASK",
     screenType: "PRELOGIN",
     businessType: "RETAIL",
+  },
+  IT_TASK: {
+    roleType: "IT_TASK",
+    screenType: "IT",
+    businessType: "RETAIL",
   }
 };
 
