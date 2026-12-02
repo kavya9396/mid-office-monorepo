@@ -94,6 +94,33 @@ const text = (value: unknown): string => {
   return "";
 };
 
+export const SERVICING_VALIDATION_FAILED = "SERVICING_VALIDATION_FAILED";
+
+const parseJsonText = (value: unknown): unknown => {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * Texts to show in the popup when the save API answers `code: "SERVICING_VALIDATION_FAILED"`:
+ * every `errors[].errorMessage`, else the body `message`. Returns [] for any other error.
+ * Accepts the raw body or an RTK Query error (`{ status, data }`, where `data` may be JSON text).
+ */
+export function readServicingValidationMessages(reason: unknown): string[] {
+  const body = parseJsonText(isRecord(reason) && "data" in reason ? reason.data : reason);
+  if (!isRecord(body) || body.code !== SERVICING_VALIDATION_FAILED) return [];
+  const messages = recordList(body.errors)
+    .map((item) => text(item.errorMessage))
+    .filter((message) => message.length > 0);
+  if (messages.length > 0) return messages;
+  const message = text(body.message);
+  return message.length > 0 ? [message] : [];
+}
+
 const dateText = (value: unknown): string => {
   const raw = text(value);
   return raw.length > 0 ? formatDateTime(raw) : "";

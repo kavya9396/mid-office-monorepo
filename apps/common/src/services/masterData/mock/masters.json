@@ -2613,7 +2613,8 @@
           "isActive": "Y",
           "countryCode": "IND"
         }
-    ],
+      ]
+    },
         "bre": [
             {
                 "code": "AGE_CHECK",

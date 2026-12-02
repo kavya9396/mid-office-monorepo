@@ -4,7 +4,7 @@ import {
   absoluteApiBaseUrl,
   createBusinessBaseQuery,
   isApiFailureBody,
-  preIssuanceDvtUrls,
+  preIssuanceCvtUrls,
   readApiErrorMessage,
   readApiMessageFromBody,
   useMock,
@@ -12,6 +12,7 @@ import {
 import preIssuanceCvtDrsMock from "../modules/drs/mock/preIssuanceCvtDrs.json";
 import {
   mapPreIssuanceCvtDrsPayload,
+  readServicingValidationMessages,
   type PreIssuanceCvtDecisionRequest,
   type PreIssuanceCvtDecisionResult,
   type PreIssuanceCvtDrsData,
@@ -36,7 +37,7 @@ export const retailPreIssuanceCvtApi = createApi({
         if (useMock) {
           return { data: mapPreIssuanceCvtDrsPayload(preIssuanceCvtDrsMock) };
         }
-        const fetchUrl = preIssuanceDvtUrls.fetch;
+        const fetchUrl = preIssuanceCvtUrls.fetch;
         if (fetchUrl.length === 0) {
           return { error: customError("Pre Issuance CVT fetch API is not configured.") };
         }
@@ -56,7 +57,7 @@ export const retailPreIssuanceCvtApi = createApi({
         }
       },
     }),
-    /** Confirm Accept / Confirm Reject: `POST` to `VITE_PRE_ISSUANCE_SERVICE_SAVE` with the decision request body. */
+    /** Confirm Accept / Confirm Reject: `POST` to `VITE_RETAIL_PRE_ISSUANCE_SERVICE_SAVE` with the decision request body. */
     savePreIssuanceCvtDecision: build.mutation<
       PreIssuanceCvtDecisionResult,
       PreIssuanceCvtDecisionRequest
@@ -65,7 +66,7 @@ export const retailPreIssuanceCvtApi = createApi({
         if (useMock) {
           return { data: { message: "Decision saved successfully." } };
         }
-        const saveUrl = preIssuanceDvtUrls.save;
+        const saveUrl = preIssuanceCvtUrls.save;
         if (saveUrl.length === 0) {
           return { error: customError("Pre Issuance CVT save API is not configured.") };
         }
@@ -85,6 +86,10 @@ export const retailPreIssuanceCvtApi = createApi({
         if (result.error) return { error: result.error };
 
         if (isApiFailureBody(result.data)) {
+          // SERVICING_VALIDATION_FAILED: keep the body so the screen can show `errors[]` in a popup.
+          if (readServicingValidationMessages(result.data).length > 0) {
+            return { error: { status: 400, data: result.data } };
+          }
           return { error: customError(readApiErrorMessage(result.data)) };
         }
         const message = readApiMessageFromBody(result.data);

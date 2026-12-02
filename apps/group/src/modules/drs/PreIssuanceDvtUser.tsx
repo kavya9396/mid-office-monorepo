@@ -25,6 +25,7 @@ import {
   useGetPreIssuanceDvtDrsQuery,
   useSavePreIssuanceDvtDecisionMutation,
 } from "../../services/preIssuanceDvtApi";
+import { readServicingValidationMessages } from "../../services/preIssuanceDvtService";
 import type {
   PreIssuanceDvtDecision,
   ServicingChangeField,
@@ -448,6 +449,7 @@ const PreIssuanceDvtUser = () => {
   const [pendingDecision, setPendingDecision] = useState<ServicingDecision | null>(null);
   const [rejectRemarks, setRejectRemarks] = useState("");
   const [decisionError, setDecisionError] = useState("");
+  const [validationMessages, setValidationMessages] = useState<string[]>([]);
   const [savePreIssuanceDvtDecision, saveDecisionState] = useSavePreIssuanceDvtDecisionMutation();
   const [completeGroupTask, completeGroupTaskState] = useCompleteGroupTaskMutation();
   // Stays true after both APIs succeed, until the page is replaced by the inbox.
@@ -466,7 +468,7 @@ const PreIssuanceDvtUser = () => {
 
   /**
    * Confirm Accept / Confirm Reject:
-   * 1. save the decision (`VITE_PRE_ISSUANCE_SERVICE_SAVE`),
+   * 1. save the decision (`VITE_GROUP_PRE_ISSUANCE_SERVICE_SAVE`),
    * 2. complete the task (`VITE_GROUP_COMPLETE_TASK_API`) — only after the save succeeded,
    * 3. clear the task context, show a success notice and, after 700 ms, replace the page with the inbox.
    *    As in GUW (`GuwUwPanel`), `replaceUrl` is a full page load, so the inbox cache is dropped and the inbox
@@ -499,6 +501,13 @@ const PreIssuanceDvtUser = () => {
         replaceUrl(groupPaths.inbox);
       }, 700);
     } catch (reason: unknown) {
+      // SERVICING_VALIDATION_FAILED: close the decision dialog and show the API messages in a popup.
+      const apiMessages = readServicingValidationMessages(reason);
+      if (apiMessages.length > 0) {
+        setPendingDecision(null);
+        setValidationMessages(apiMessages);
+        return;
+      }
       console.error("Pre Issuance DVT decision failed", reason);
       notify("Unable to submit the decision. Please try again.", "error");
     }
@@ -804,6 +813,24 @@ const PreIssuanceDvtUser = () => {
         <CustomTypography role="alert" sx={decisionErrorSx}>
           {decisionError}
         </CustomTypography>
+      </CustomDialog>
+
+      <CustomDialog
+        open={validationMessages.length > 0}
+        onClose={() => setValidationMessages([])}
+        severity="error"
+        title="Servicing Validation Failed"
+        actions={
+          <CustomButton data-testid="servicing-validation-ok" onClick={() => setValidationMessages([])}>
+            OK
+          </CustomButton>
+        }
+      >
+        {validationMessages.map((message) => (
+          <CustomTypography key={message} role="alert" sx={{ fontSize: "12px" }}>
+            {message}
+          </CustomTypography>
+        ))}
       </CustomDialog>
     </CustomBox>
   );

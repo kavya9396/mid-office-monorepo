@@ -9,6 +9,7 @@ export {
   masterUrls,
   mmtGrievanceUrls,
   nsdlUrls,
+  preIssuanceCvtUrls,
   preIssuanceDvtUrls,
   retailBusinessUrls,
    reinsurerDocUrls,

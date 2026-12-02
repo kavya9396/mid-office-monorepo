@@ -139,13 +139,22 @@ export const mmtGrievanceUrls = {
     return configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_SAVE_API);
   },
 };
-/** Pre Issuance DVT fetch / save. Empty when unset — mock mode skips them. */
-export const preIssuanceDvtUrls = {
+/** Pre Issuance CVT (Retail) fetch / save. Empty when unset — mock mode skips them. */
+export const preIssuanceCvtUrls = {
   get fetch(): string {
-    return configuredUrl(import.meta.env.VITE_PRE_ISSUANCE_SERVICE_FETCH);
+    return configuredUrl(import.meta.env.VITE_RETAIL_PRE_ISSUANCE_SERVICE_FETCH);
   },
   get save(): string {
-    return configuredUrl(import.meta.env.VITE_PRE_ISSUANCE_SERVICE_SAVE);
+    return configuredUrl(import.meta.env.VITE_RETAIL_PRE_ISSUANCE_SERVICE_SAVE);
+  },
+};
+/** Pre Issuance DVT (Group) fetch / save. Empty when unset — mock mode skips them. */
+export const preIssuanceDvtUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_GROUP_PRE_ISSUANCE_SERVICE_FETCH);
+  },
+  get save(): string {
+    return configuredUrl(import.meta.env.VITE_GROUP_PRE_ISSUANCE_SERVICE_SAVE);
   },
 };
 

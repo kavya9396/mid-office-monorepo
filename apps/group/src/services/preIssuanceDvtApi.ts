@@ -12,6 +12,7 @@ import {
 import preIssuanceDvtDrsMock from "../modules/drs/mock/preIssuanceDvtDrs.json";
 import {
   mapPreIssuanceDvtDrsPayload,
+  readServicingValidationMessages,
   type PreIssuanceDvtDecisionRequest,
   type PreIssuanceDvtDecisionResult,
   type PreIssuanceDvtDrsData,
@@ -56,7 +57,7 @@ export const groupPreIssuanceDvtApi = createApi({
         }
       },
     }),
-    /** Confirm Accept / Confirm Reject: `POST` to `VITE_PRE_ISSUANCE_SERVICE_SAVE` with the decision request body. */
+    /** Confirm Accept / Confirm Reject: `POST` to `VITE_GROUP_PRE_ISSUANCE_SERVICE_SAVE` with the decision request body. */
     savePreIssuanceDvtDecision: build.mutation<
       PreIssuanceDvtDecisionResult,
       PreIssuanceDvtDecisionRequest
@@ -85,6 +86,10 @@ export const groupPreIssuanceDvtApi = createApi({
         if (result.error) return { error: result.error };
 
         if (isApiFailureBody(result.data)) {
+          // SERVICING_VALIDATION_FAILED: keep the body so the screen can show `errors[]` in a popup.
+          if (readServicingValidationMessages(result.data).length > 0) {
+            return { error: { status: 400, data: result.data } };
+          }
           return { error: customError(readApiErrorMessage(result.data)) };
         }
         const message = readApiMessageFromBody(result.data);
