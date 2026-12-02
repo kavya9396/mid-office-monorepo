@@ -158,7 +158,7 @@ function VendorCmoReady({
         }).unwrap()
       }
       onNotify={onNotify}
-      showActionColumn
+      showActionColumn={decisionSection.columns.length > 0}
     />
   ) : null;
 

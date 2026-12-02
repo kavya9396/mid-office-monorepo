@@ -50,8 +50,17 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
     expect(hasCmoDecisionSection([{ sections: null }])).toBe(false);
     expect(hasCmoDecisionSection([{}])).toBe(false);
     expect(hasCmoDecisionSection(null)).toBe(false);
+    expect(readCmoDecisionSection([{
+      sections: [{ name: "vendorCmoMedicalDecision", label: "CMO Medical Decision", value: null }],
+    }])).toEqual({ title: "CMO Medical Decision", columns: [] });
+    expect(hasCmoDecisionSection([{
+      sections: [{ name: "vendorCmoMedicalDecision", label: "CMO Medical Decision", value: null }],
+    }])).toBe(true);
     expect(hasCmoDecisionSection([{
       sections: [{ name: "hoCmoMedicalDecision", label: "Decision", value: { columns: [] } }],
+    }])).toBe(true);
+    expect(hasCmoDecisionSection([{
+      sections: [{ name: "untitled", value: { columns: [{ label: "Medical Type" }] } }],
     }])).toBe(false);
   });
 });

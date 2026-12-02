@@ -35,9 +35,11 @@ function sectionTitle(section: Record<string, unknown>): string {
 
 function decisionSection(section: unknown): CmoDecisionSection | undefined {
   if (!isRecord(section)) return undefined;
+  const title = sectionTitle(section).trim();
+  if (title.length === 0) return undefined;
   const value = isRecord(section.value) ? section.value : null;
-  if (!value || !Array.isArray(value.columns)) return undefined;
-  return { title: sectionTitle(section), columns: columnLabels(value.columns) };
+  const columns = value && Array.isArray(value.columns) ? columnLabels(value.columns) : [];
+  return { title, columns };
 }
 
 function decisionSectionFromMember(member: unknown): CmoDecisionSection | undefined {
@@ -58,9 +60,9 @@ export function readCmoDecisionSection(membersDetails: unknown): CmoDecisionSect
   return emptySection();
 }
 
-/** True only when DRS sends a decision section with column labels. Empty, null, or missing `sections` is false. */
+/** True when DRS sends a named decision section. A null `value` or empty `columns` still counts. */
 export function hasCmoDecisionSection(membersDetails: unknown): boolean {
-  return readCmoDecisionSection(membersDetails).columns.length > 0;
+  return readCmoDecisionSection(membersDetails).title.length > 0;
 }
 
 function text(value: unknown): string {

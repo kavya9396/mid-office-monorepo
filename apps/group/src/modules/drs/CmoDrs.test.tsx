@@ -252,6 +252,24 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
     expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
   });
 
+  it("shows the named decision section and Add path when columns are missing", () => {
+    mocks.cmoDrs.mockReturnValue({
+      ...readyState,
+      data: {
+        ...record,
+        drsData: {
+          membersDetails: [{
+            sections: [{ name: "vendorCmoMedicalDecision", label: "CMO Medical Decision", value: null }],
+          }],
+        },
+      },
+    });
+    renderAt("/app/APP-1/drs");
+    expect(screen.getByTestId("decision-history")).toHaveTextContent("CMO Medical Decision");
+    expect(screen.getByTestId("decision-columns")).toHaveTextContent("");
+    expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+  });
+
   it("hides the decision table and disables Submit when sections is empty", () => {
     mocks.cmoDrs.mockReturnValue({
       ...readyState,
