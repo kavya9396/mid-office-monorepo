@@ -2613,7 +2613,8 @@
           "isActive": "Y",
           "countryCode": "IND"
         }
-    ],
+      ]
+    },
         "bre": [
             {
                 "code": "AGE_CHECK",
@@ -11856,7 +11857,7 @@
                 "value": "Swiss Re",
                 "isActive": "Y",
                 "miscMastId": "REINSURER_NAME_1",
-                "type": "REINSURER_NAME"
+                "type": "GUW_REINSU_NM"
             },
             {
                 "code": "MUNICH_RE",
@@ -11864,7 +11865,7 @@
                 "value": "Munich Re",
                 "isActive": "Y",
                 "miscMastId": "REINSURER_NAME_2",
-                "type": "REINSURER_NAME"
+                "type": "GUW_REINSU_NM"
             },
             {
                 "code": "SCOR_RE",
@@ -11872,7 +11873,7 @@
                 "value": "Scor Re",
                 "isActive": "Y",
                 "miscMastId": "REINSURER_NAME_3",
-                "type": "REINSURER_NAME"
+                "type": "GUW_REINSU_NM"
             },
             {
                 "code": "GEN_RE",
@@ -11880,7 +11881,7 @@
                 "value": "Gen Re",
                 "isActive": "Y",
                 "miscMastId": "REINSURER_NAME_4",
-                "type": "REINSURER_NAME"
+                "type": "GUW_REINSU_NM"
             },
             {
                 "code": "RGA_RE",
@@ -11888,7 +11889,7 @@
                 "value": "RGA Re",
                 "isActive": "Y",
                 "miscMastId": "REINSURER_NAME_5",
-                "type": "REINSURER_NAME"
+                "type": "GUW_REINSU_NM"
             },
             {
                 "code": "HANNOVER_RE",
@@ -11896,7 +11897,7 @@
                 "value": "Hannover Re",
                 "isActive": "Y",
                 "miscMastId": "REINSURER_NAME_6",
-                "type": "REINSURER_NAME"
+                "type": "GUW_REINSU_NM"
             }
         ],
         "reason": [

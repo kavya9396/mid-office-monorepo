@@ -1262,6 +1262,13 @@ export interface ReinsurerReferralRow {
   uwName: string;
 }
 
+/** Request of the Reinsurer referral fetch API: `{ applicationNumber, lob, partyId }`. */
+export interface ReinsurerReferralRequest {
+  applicationNumber: string;
+  lob: typeof CUW_LOB;
+  partyId: string;
+}
+
 /** What the UI uses of the Reinsurer referral response: `reinsurerDetails[]` and `documents[]`. */
 export interface ReinsurerReferralData {
   reinsurers: ReinsurerReferralRow[];
@@ -1315,6 +1322,43 @@ export function mapReinsurerReferral(payload: unknown): ReinsurerReferralData {
     ];
   });
   return { reinsurers, documents: mapReinsurerReferralDocuments(payload) };
+}
+
+/** Request of the Reinsurer referral save API (Raise Referral > Reinsurer > Save). */
+export interface ReinsurerReferralSaveRequest {
+  applicationNumber: string;
+  lob: typeof CUW_LOB;
+  partyId: string;
+  reinsurerDetails: { code: string; reinsurerNameSystem: string; reinsurerNameUw: string }[];
+  documents: { udsUrnNumber: string; fileName: string; selected: boolean }[];
+}
+
+/**
+ * Builds the Reinsurer referral save request from the Reinsurer Details rows and the Assign Documents grid
+ * (`docChecks[document][reinsurer]`); a document is `selected` when it is assigned to at least one reinsurer.
+ */
+export function buildReinsurerReferralSaveRequest(input: {
+  applicationNumber: string;
+  partyId: string;
+  reinsurers: { code: string; systemName: string; uwName: string }[];
+  documents: ReinsurerReferralDocument[];
+  docChecks: boolean[][];
+}): ReinsurerReferralSaveRequest {
+  return {
+    applicationNumber: input.applicationNumber,
+    lob: CUW_LOB,
+    partyId: input.partyId,
+    reinsurerDetails: input.reinsurers.map((row) => ({
+      code: row.code,
+      reinsurerNameSystem: row.systemName,
+      reinsurerNameUw: row.uwName,
+    })),
+    documents: input.documents.map((doc, index) => ({
+      udsUrnNumber: doc.udsUrnNumber,
+      fileName: doc.fileName,
+      selected: (input.docChecks[index] ?? []).some(Boolean),
+    })),
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -2971,26 +3015,48 @@ export interface ReferralDecisionHistoryRow {
 }
 
 /**
- * `uw-decision/fetch` response -> Underwriting Decision History rows. Accepts a bare list, `{ data: [...] }`
+ * `parallel-decision` / `uw-decision/fetch` response -> Underwriting Decision History rows.
+ * Accepts a bare list, `{ data: [...] }`, `{ responseData: ... }`, `{ parallelDecision: [...] }`
  * or `{ data: { ... } }` (one decision). Rows with no values at all are dropped.
  */
 export function mapReferralDecisionHistory(payload: unknown): ReferralDecisionHistoryRow[] {
-  const root = isRecord(payload) && "data" in payload ? payload.data : payload;
-  const list = Array.isArray(root) ? root : isRecord(root) ? [root] : [];
+  let root = isRecord(payload) && "data" in payload ? payload.data : payload;
+  if (isRecord(root) && "responseData" in root && root.responseData) {
+    root = root.responseData;
+  }
+  let list: unknown[] = [];
+  if (Array.isArray(root)) {
+    list = root;
+  } else if (isRecord(root)) {
+    if (Array.isArray(root.parallelDecision)) {
+      list = root.parallelDecision;
+    } else if (Array.isArray(root.decisionHistory)) {
+      list = root.decisionHistory;
+    } else if (Array.isArray(root.decisions)) {
+      list = root.decisions;
+    } else {
+      list = [root];
+    }
+  }
   return list
     .filter(isRecord)
-    .map((row) => ({
-      userName: firstText(row, ["userName", "createdBy", "updatedBy"]),
-      userRole: firstText(row, ["userRole", "roleType"]),
-      firstUwDecision: firstText(row, ["decision", "caseUwDecision"]),
-      firstUwRemarks: firstText(row, ["uwRemarks", "remarks"]),
-      date: formatDateTime(firstText(row, ["createdAt", "updatedAt", "date"])),
-      financialDecision: firstText(row, ["financialDecision"]),
-      medicalDecision: firstText(row, ["medicalDecision"]),
-      smokerStatus: firstText(row, ["smokerStatus"]),
-      referralReason: firstText(row, ["referralReason", "reasons"]),
-      referralRemarks: firstText(row, ["referralRemarks"]),
-    }))
+    .map((row) => {
+      const assignedToName = isRecord(row.assignedTo) ? readText(row.assignedTo.name) : "";
+      const referToReason = isRecord(row.referTo) ? readText(row.referTo.referValue) : "";
+      const referToRemarks = isRecord(row.referTo) ? readText(row.referTo.remarks) : "";
+      return {
+        userName: firstText(row, ["userName", "createdBy", "updatedBy", "user", "userId", "assignedToName"]) || assignedToName,
+        userRole: firstText(row, ["userRole", "roleType", "role", "designation"]),
+        firstUwDecision: firstText(row, ["decision", "caseUwDecision", "uwDecision", "action", "decisionCode"]),
+        firstUwRemarks: firstText(row, ["uwRemarks", "remarks", "comment", "comments", "userRemarks"]) || referToRemarks,
+        date: formatDateTime(firstText(row, ["createdAt", "updatedAt", "date", "createdDate", "decisionDate"])),
+        financialDecision: firstText(row, ["financialDecision", "finDecision"]),
+        medicalDecision: firstText(row, ["medicalDecision", "medDecision"]),
+        smokerStatus: firstText(row, ["smokerStatus"]),
+        referralReason: firstText(row, ["referralReason", "reasons", "reason", "referValue"]) || referToReason,
+        referralRemarks: firstText(row, ["referralRemarks", "referRemarks"]) || referToRemarks,
+      };
+    })
     .filter((row) => Object.values(row).some((value) => value !== ""));
 }
 

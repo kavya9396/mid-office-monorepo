@@ -161,7 +161,10 @@ export const groupBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_GROUP_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+  },
+  get reinsurerReferralSave(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
@@ -213,7 +216,10 @@ export const retailBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_RETAIL_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+  },
+  get reinsurerReferralSave(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);

@@ -50,6 +50,7 @@ import {
   useSaveRetailDrsRequirementsMutation,
 } from "../../services/drsApi";
 import {
+  CUW_LOB,
   readReferralDecisionOptions,
   type ReferralDecisionHistoryRow,
   type ReferralRoleConfig,
@@ -123,9 +124,14 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
   const [retriggerRetailBre, retriggerRetailBreState] = useRetriggerRetailBreMutation();
   const [fetchClaimAuditList] = useLazyGetCuwClaimAuditListQuery();
-  // Underwriting Decision History: `uw-decision/fetch` on page load
+  // Underwriting Decision History: `parallel-decision` GET on page load
   const historyQuery = useGetCuwUwDecisionHistoryQuery(
-    { applicationNumber: applicationNo },
+    {
+      appNo: applicationNo,
+      partyId: memberId || undefined,
+      screenType: drsTaskConfig.screenType ?? "CUW",
+      lob: CUW_LOB,
+    },
     { skip: !applicationNo },
   );
   const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];

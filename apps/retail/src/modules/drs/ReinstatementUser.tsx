@@ -114,6 +114,8 @@ const ReinstatementUser = () => {
   const [claimAuditOverride, setClaimAuditOverride] = useState<CuwClaimAuditSection | null>(null);
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
+  // Incremented each time a grievance is raised from Quick Links; CuwUwPanel watches this to open Raise Referral
+  const [externalGrievanceRaised, setExternalGrievanceRaised] = useState(0);
   const [requirementOpen, setRequirementOpen] = useState(false);
   // Status of the BRE card chip that opened the Requirement Management dialog ("" = All).
   const [requirementStatus, setRequirementStatus] = useState("");
@@ -359,6 +361,7 @@ const ReinstatementUser = () => {
           {/* UW panel: Financial / Medical Decision (read-only) + Case UW Decision select.
               Its Case UW Decision dialog is `dialog-uw-decision`. */}
           <CuwUwPanel
+            externalGrievanceRaised={externalGrievanceRaised}
             grievance={{
               context: {
                 applicationNo: page.record.applicationNo || applicationNo,
@@ -427,6 +430,7 @@ const ReinstatementUser = () => {
             }}
             requirements={page.record.requirements}
             notify={notify}
+            onRaised={(count) => setExternalGrievanceRaised((prev) => prev + count)}
           />
 
           <ApplicantProfile

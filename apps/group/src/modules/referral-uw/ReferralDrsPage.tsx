@@ -50,6 +50,7 @@ import {
   useSaveGroupDrsRequirementsMutation,
 } from "../../services/drsApi";
 import {
+  GUW_LOB,
   readReferralDecisionOptions,
   type ReferralDecisionHistoryRow,
   type ReferralRoleConfig,
@@ -123,9 +124,14 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [saveGroupDrsRequirements] = useSaveGroupDrsRequirementsMutation();
   const [retriggerGroupBre, retriggerGroupBreState] = useRetriggerGroupBreMutation();
   const [fetchClaimAuditList] = useLazyGetGuwClaimAuditListQuery();
-  // Underwriting Decision History: `uw-decision/fetch` on page load
+  // Underwriting Decision History: `parallel-decision` GET on page load
   const historyQuery = useGetGuwUwDecisionHistoryQuery(
-    { applicationNumber: applicationNo },
+    {
+      appNo: applicationNo,
+      partyId: memberId || undefined,
+      screenType: drsTaskConfig.screenType ?? "GUW",
+      lob: GUW_LOB,
+    },
     { skip: !applicationNo },
   );
   const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];

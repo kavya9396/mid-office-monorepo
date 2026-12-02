@@ -256,7 +256,10 @@ describe.each(roles)("$name DRS screen (retail)", ({ config, roleType, name }) =
   it("fetches the underwriting decision history for the application and shows it", async () => {
     renderAt("/app/APP-1/drs");
     await screen.findByTestId("banner");
-    expect(mocks.history).toHaveBeenCalledWith({ applicationNumber: "APP-1" }, { skip: false });
+    expect(mocks.history).toHaveBeenCalledWith(
+      expect.objectContaining({ appNo: "APP-1" }),
+      { skip: false },
+    );
     expect(screen.getByText("Underwriting Decision History")).toBeInTheDocument();
     expect(screen.getByText("Needs review")).toBeInTheDocument();
   });
