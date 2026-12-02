@@ -1,5 +1,8 @@
 import { useCallback, useEffect } from "react";
-import { clearBreRetriggerCount, clearInboxNavigationLoading } from "@insurance-poc/utils";
+import { useNavigate } from "react-router-dom";
+import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
+import { tpaMedicalRoutePath } from "@insurance-poc/routes";
+import { clearBreRetriggerCount, clearInboxNavigationLoading, setDrsOpenContext } from "@insurance-poc/utils";
 import { InboxScreen } from "@insurance-poc/common/inbox-screen";
 import {
   useClaimGroupTaskMutation,
@@ -7,6 +10,7 @@ import {
   useLazyFetchGroupPoolColumnsQuery,
   useSaveGroupPoolColumnsMutation,
 } from "../../services/inboxApi";
+import { searchMedicalTpaDrs } from "../../services/tpaService";
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -21,6 +25,7 @@ function readQueryError(error: unknown): string {
 }
 
 export function GroupInboxPage() {
+  const navigate = useNavigate();
   useEffect(() => {
     clearBreRetriggerCount();
     clearInboxNavigationLoading();
@@ -42,6 +47,27 @@ export function GroupInboxPage() {
     (taskId: string) => claimTask({ taskId }).unwrap(),
     [claimTask],
   );
+  const onSearchTpaMedical = useCallback(
+    async (applicationNo: string) => {
+      try {
+        await searchMedicalTpaDrs(applicationNo);
+      } catch {
+        // The TPA screen calls the fetch API itself and shows that response.
+      }
+      setDrsOpenContext({
+        taskId: "",
+        instanceId: "",
+        roleType: "",
+        roleLabel: TPA_MEDICAL_HEADER_LABEL,
+        applicationNo,
+        poolName: "",
+        memberId: "",
+        memberCount: 0,
+      });
+      navigate(tpaMedicalRoutePath(applicationNo));
+    },
+    [navigate],
+  );
 
   return (
     <InboxScreen
@@ -55,6 +81,7 @@ export function GroupInboxPage() {
       onLoadColumns={onLoadColumns}
       onSaveColumns={onSaveColumns}
       onClaimTask={onClaimTask}
+      onSearchTpaMedical={onSearchTpaMedical}
     />
   );
 }

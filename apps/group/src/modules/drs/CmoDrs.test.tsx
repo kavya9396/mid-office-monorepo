@@ -252,6 +252,16 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
     expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
   });
 
+  it("hides the decision table and disables Submit when sections is empty", () => {
+    mocks.cmoDrs.mockReturnValue({
+      ...readyState,
+      data: { ...record, drsData: { membersDetails: [{ sections: [] }] } },
+    });
+    renderAt("/app/APP-1/drs");
+    expect(screen.queryByTestId("decision-history")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+  });
+
   it("passes the role label to the quick links, falling back to the default role", () => {
     renderAt("/app/APP-1/drs");
     expect(screen.getByTestId("quick-links-role").textContent).not.toBe("");

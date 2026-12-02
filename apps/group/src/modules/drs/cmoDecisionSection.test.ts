@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapCmoDecisionRows, readCmoDecisionSection } from "./cmoDecisionSection";
+import { hasCmoDecisionSection, mapCmoDecisionRows, readCmoDecisionSection } from "./cmoDecisionSection";
 
 describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
   const members = [
@@ -26,6 +26,17 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
     expect(readCmoDecisionSection([{ sections: [] }])).toEqual({ title: "", columns: [] });
     expect(readCmoDecisionSection(null)).toEqual({ title: "", columns: [] });
     expect(readCmoDecisionSection([null, { sections: "x" }])).toEqual({ title: "", columns: [] });
+  });
+
+  it("treats an empty, null, or missing sections list as no decision table", () => {
+    expect(hasCmoDecisionSection(members)).toBe(true);
+    expect(hasCmoDecisionSection([{ sections: [] }])).toBe(false);
+    expect(hasCmoDecisionSection([{ sections: null }])).toBe(false);
+    expect(hasCmoDecisionSection([{}])).toBe(false);
+    expect(hasCmoDecisionSection(null)).toBe(false);
+    expect(hasCmoDecisionSection([{
+      sections: [{ name: "hoCmoMedicalDecision", label: "Decision", value: { columns: [] } }],
+    }])).toBe(false);
   });
 });
 

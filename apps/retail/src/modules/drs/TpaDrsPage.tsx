@@ -92,7 +92,7 @@ type TpaDrsPageProps = {
   showApiFailureReason?: boolean;
 };
 
-export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps) {
+export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps = {}) {
   const navigate = useNavigate();
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() ?? "";

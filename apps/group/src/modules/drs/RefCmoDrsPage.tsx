@@ -1,18 +1,20 @@
 import { useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
-import { drsRoutePath } from "@insurance-poc/routes";
-import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
+import { CustomBox, CustomButton, CustomSnackbar } from "@insurance-poc/ui";
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
+import type { GuwDrsRecord } from "../../services/drsService";
+import { CmoPageChrome } from "./CmoPageChrome";
 import { CmoViewMedical } from "./CmoViewMedical";
-import { buildCmoDecisionSaveBody, readCmoDecisionSection } from "./cmoDecisionSection";
+import { buildCmoDecisionSaveBody, hasCmoDecisionSection, readCmoDecisionSection, type CmoDecisionSection } from "./cmoDecisionSection";
+import { cmoDrsPath, cmoPageKind, cmoRiskCards, queryStatusMessage, skipCmoDecisionQuery } from "./cmoPageState";
 import { buildQuickLinkItems } from "./guwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery } from "../../services/drsApi";
@@ -29,8 +31,178 @@ const BANNER_OPTIONS: RowDetailsOptions = {
   rowLabels: { 2: "Riders", 3: "Sum at Risk" },
 };
 
-const CARD_IDS = ["MEDICAL", "RISK_PARAMETERS"] as const;
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.refCmo;
+
+type CmoDrsRecord = GuwDrsRecord & { screenType: string };
+type SnackbarSeverity = "success" | "error" | "info";
+
+type DecisionView = {
+  data?: DecisionHistoryRow[] | null;
+  isLoading: boolean;
+  isError: boolean;
+  error?: unknown;
+  refetch: () => Promise<unknown>;
+};
+
+type RefCmoReadyProps = {
+  record: CmoDrsRecord;
+  applicationNo: string;
+  memberId: string;
+  search: string;
+  isMedicalRoute: boolean;
+  drsBasePath: string;
+  medicalPath: string;
+  showDecisionTable: boolean;
+  decisionSection: CmoDecisionSection;
+  decision: DecisionView;
+  riskCards: RiskCardData[];
+  saveDisabled: boolean;
+  navigate: NavigateFunction;
+  saveMedical: ReturnType<typeof useSaveGroupMedicalMutation>[0];
+  onSubmit: () => void;
+  onNotify: (message: string, severity?: SnackbarSeverity) => void;
+  onRowsChange: (rows: DecisionHistoryRow[]) => void;
+  applicantProfileOpen: boolean;
+  raiseGrievanceOpen: boolean;
+  onOpenApplicantProfile: () => void;
+  onOpenRaiseGrievance: () => void;
+  onCloseApplicantProfile: () => void;
+  onCloseRaiseGrievance: () => void;
+};
+
+function openMedicalCard(card: RiskCardData, medicalPath: string, search: string, navigate: NavigateFunction) {
+  if (card.id !== "MEDICAL" || medicalPath.length === 0) return;
+  void navigate({ pathname: medicalPath, search });
+}
+
+function RefCmoReady({
+  record,
+  applicationNo,
+  memberId,
+  search,
+  isMedicalRoute,
+  drsBasePath,
+  medicalPath,
+  showDecisionTable,
+  decisionSection,
+  decision,
+  riskCards,
+  saveDisabled,
+  navigate,
+  saveMedical,
+  onSubmit,
+  onNotify,
+  onRowsChange,
+  applicantProfileOpen,
+  raiseGrievanceOpen,
+  onOpenApplicantProfile,
+  onOpenRaiseGrievance,
+  onCloseApplicantProfile,
+  onCloseRaiseGrievance,
+}: RefCmoReadyProps) {
+  const applicantLabel = memberId || record.applicantName;
+  const decisionBody = showDecisionTable ? (
+    <DecisionHistory
+      title={decisionSection.title}
+      columns={decisionSection.columns}
+      rows={decision.data}
+      loading={decision.isLoading}
+      statusMessage={queryStatusMessage(decision.isError, decision.error)}
+      applicationNumber={record.applicationNo}
+      partyId={record.partyId}
+      onSaveSpecialMedical={async (request) => {
+        const result = await saveMedical(request).unwrap();
+        if (!result.error && result.response_code === 200) await decision.refetch();
+        return result;
+      }}
+      onNotify={onNotify}
+      onRowsChange={onRowsChange}
+    />
+  ) : null;
+
+  return (
+    <>
+      <ApplicantBanner
+        name={record.applicantName}
+        photoUrl={PROFILE_IMAGE_URL}
+        applicationNo={record.applicationNo}
+        rowDetails={record.rowDetails}
+        rowDetailsOptions={BANNER_OPTIONS}
+      />
+      {isMedicalRoute ? (
+        <CmoViewMedical
+          applicationNumber={record.applicationNo}
+          partyId={record.partyId}
+          applicantKey={applicantLabel}
+          applicantLabel={applicantLabel}
+          onBack={() => {
+            void navigate({ pathname: drsBasePath, search });
+          }}
+        />
+      ) : (
+        <CustomBox sx={{ p: "6px 4px 20px", display: "flex", flexDirection: "column", gap: 1.5 }}>
+          <RiskCards
+            cards={riskCards}
+            onView={(card) => openMedicalCard(card, medicalPath, search, navigate)}
+            viewCardIds={["MEDICAL"]}
+          />
+          {decisionBody}
+          <CustomBox
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              width: "100%",
+              mt: 1.5,
+              mb: 2.5,
+            }}
+          >
+            <CustomButton variant="contained" disabled={saveDisabled} sx={{ borderRadius: "50px" }} onClick={onSubmit}>
+              Submit
+            </CustomButton>
+          </CustomBox>
+          <QuickLinksModule
+            items={buildQuickLinkItems(quickLinksConfig.items, onNotify, [
+              "applicant-profile",
+              "raise-grievance",
+            ])}
+            title="Quick Links"
+            applicationNo={applicationNo}
+            roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
+            onNavigate={(path) => {
+              void navigate(path);
+            }}
+            onNotify={onNotify}
+            dialogItemIds={["applicant-profile", "raise-grievance"]}
+            onDialogItemClick={(item) => {
+              if (item.id === "raise-grievance") onOpenRaiseGrievance();
+              else onOpenApplicantProfile();
+            }}
+          />
+        </CustomBox>
+      )}
+      <GuwRaiseGrievanceDialog
+        open={raiseGrievanceOpen}
+        onClose={onCloseRaiseGrievance}
+        data={record.quickLinks.raiseGrievance}
+        context={{
+          applicationNo: record.applicationNo || applicationNo,
+          partyId: record.partyId || undefined,
+          lifeNumber: record.lifeNumber || undefined,
+          transactionId: record.transactionId || null,
+        }}
+        notify={onNotify}
+      />
+      <ApplicantProfile
+        applicants={record.quickLinks.applicantProfile ?? []}
+        memberTabs
+        variant="guw"
+        open={applicantProfileOpen}
+        onClose={onCloseApplicantProfile}
+      />
+    </>
+  );
+}
 
 /** REF CMO DRS screen. */
 export function RefCmoDrsPage() {
@@ -39,8 +211,6 @@ export function RefCmoDrsPage() {
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const isMedicalRoute = pathname.toLowerCase().includes("/drs/medical");
-  const drsBasePath = applicationNo ? drsRoutePath(applicationNo) : "";
-  const medicalPath = applicationNo ? drsRoutePath(applicationNo, "medical") : "";
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType();
   const taskConfig = getGroupDrsTaskConfig(roleType);
@@ -55,23 +225,15 @@ export function RefCmoDrsPage() {
     { skip: applicationNo.length === 0 },
   );
   const record = drs.data;
-  const pageKind =
-    applicationNo.length === 0
-      ? "missing-id"
-      : drs.isLoading || drs.isUninitialized
-        ? "loading"
-        : drs.isError || !record
-          ? "not-found"
-          : "ready";
+  const pageKind = cmoPageKind(applicationNo, drs);
+  const decisionSection = readCmoDecisionSection(record?.drsData.membersDetails);
+  const showDecisionTable = hasCmoDecisionSection(record?.drsData.membersDetails);
   const decisionRequest = {
     applicationNumber: record?.applicationNo?.trim() ?? "",
     partyId: record?.partyId?.trim() ?? "",
   };
   const decision = useGetCmoDecisionQuery(decisionRequest, {
-    skip:
-      pageKind !== "ready" ||
-      decisionRequest.applicationNumber.length === 0 ||
-      decisionRequest.partyId.length === 0,
+    skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber, decisionRequest.partyId),
   });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [saveDecision, saveState] = useSaveCmoDecisionMutation();
@@ -80,14 +242,14 @@ export function RefCmoDrsPage() {
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
-  const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error" | "info">("info");
-  const notify = (message: string, severity: "success" | "error" | "info" = "info") => {
+  const [snackbarSeverity, setSnackbarSeverity] = useState<SnackbarSeverity>("info");
+  const notify = (message: string, severity: SnackbarSeverity = "info") => {
     setSnackbarMessage(message);
     setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
   const submitDecision = async () => {
-    if (!record) return;
+    if (!record || !showDecisionTable) return;
     try {
       const result = await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
@@ -104,136 +266,38 @@ export function RefCmoDrsPage() {
     }
   };
 
-  const decisionSection = readCmoDecisionSection(record?.drsData.membersDetails);
-  const riskCards: RiskCardData[] =
-    pageKind === "ready" && record
-      ? CARD_IDS.flatMap((id) => record.riskCards.filter((card) => card.id === id))
-      : [];
-
-  const openMedical = (card: RiskCardData) => {
-    if (card.id === "MEDICAL" && medicalPath) {
-      navigate({ pathname: medicalPath, search });
-    }
-  };
-
   return (
     <CustomBox component="main" sx={{ minHeight: "100%", background: "#fff8f3" }}>
-      {pageKind === "loading" ? <CustomLoader message="Loading application" /> : null}
-
+      <CmoPageChrome pageKind={pageKind} applicationNo={applicationNo} />
       {pageKind === "ready" && record ? (
-        <>
-          <ApplicantBanner
-            name={record.applicantName}
-            photoUrl={PROFILE_IMAGE_URL}
-            applicationNo={record.applicationNo}
-            rowDetails={record.rowDetails}
-            rowDetailsOptions={BANNER_OPTIONS}
-          />
-          {isMedicalRoute ? (
-            <CmoViewMedical
-              applicationNumber={record.applicationNo}
-              partyId={record.partyId}
-              applicantKey={memberId || record.applicantName}
-              applicantLabel={memberId || record.applicantName}
-              onBack={() => navigate({ pathname: drsBasePath, search })}
-            />
-          ) : (
-            <CustomBox sx={{ p: "6px 4px 20px", display: "flex", flexDirection: "column", gap: 1.5 }}>
-              <RiskCards cards={riskCards} onView={openMedical} viewCardIds={["MEDICAL"]} />
-              <DecisionHistory
-                title={decisionSection.title}
-                columns={decisionSection.columns}
-                rows={decision.data}
-                loading={decision.isLoading}
-                statusMessage={decision.isError ? readApiErrorMessage(decision.error) : ""}
-                applicationNumber={record.applicationNo}
-                partyId={record.partyId}
-                onSaveSpecialMedical={async (request) => {
-                  const result = await saveMedical(request).unwrap();
-                  if (!result.error && result.response_code === 200) await decision.refetch();
-                  return result;
-                }}
-                onNotify={notify}
-                onRowsChange={setDecisionRows}
-              />
-              <CustomBox
-                sx={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  width: "100%",
-                  mt: 1.5,
-                  mb: 2.5,
-                }}
-              >
-                <CustomButton
-                  variant="contained"
-                  disabled={saveState.isLoading}
-                  sx={{ borderRadius: "50px" }}
-                  onClick={() => {
-                    void submitDecision();
-                  }}
-                >
-                  Submit
-                </CustomButton>
-              </CustomBox>
-              <QuickLinksModule
-                items={buildQuickLinkItems(quickLinksConfig.items, notify, [
-                  "applicant-profile",
-                  "raise-grievance",
-                ])}
-                title="Quick Links"
-                applicationNo={applicationNo}
-                roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
-                onNavigate={(path) => navigate(path)}
-                onNotify={notify}
-                dialogItemIds={["applicant-profile", "raise-grievance"]}
-                onDialogItemClick={(item) => {
-                  if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
-                  else setApplicantProfileOpen(true);
-                }}
-              />
-            </CustomBox>
-          )}
-        </>
+        <RefCmoReady
+          record={record}
+          applicationNo={applicationNo}
+          memberId={memberId}
+          search={search}
+          isMedicalRoute={isMedicalRoute}
+          drsBasePath={cmoDrsPath(applicationNo)}
+          medicalPath={cmoDrsPath(applicationNo, "medical")}
+          showDecisionTable={showDecisionTable}
+          decisionSection={decisionSection}
+          decision={decision}
+          riskCards={cmoRiskCards(pageKind, record.riskCards)}
+          saveDisabled={saveState.isLoading || !showDecisionTable}
+          navigate={navigate}
+          saveMedical={saveMedical}
+          onSubmit={() => {
+            void submitDecision();
+          }}
+          onNotify={notify}
+          onRowsChange={setDecisionRows}
+          applicantProfileOpen={applicantProfileOpen}
+          raiseGrievanceOpen={raiseGrievanceOpen}
+          onOpenApplicantProfile={() => setApplicantProfileOpen(true)}
+          onOpenRaiseGrievance={() => setRaiseGrievanceOpen(true)}
+          onCloseApplicantProfile={() => setApplicantProfileOpen(false)}
+          onCloseRaiseGrievance={() => setRaiseGrievanceOpen(false)}
+        />
       ) : null}
-
-      {pageKind === "missing-id" ? (
-        <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-          Application number is missing.
-        </CustomBox>
-      ) : null}
-
-      {pageKind === "not-found" ? (
-        <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-          No application header was found for {applicationNo}.
-        </CustomBox>
-      ) : null}
-
-      {pageKind === "ready" && record ? (
-        <>
-          <GuwRaiseGrievanceDialog
-            open={raiseGrievanceOpen}
-            onClose={() => setRaiseGrievanceOpen(false)}
-            data={record.quickLinks.raiseGrievance}
-            context={{
-              applicationNo: record.applicationNo || applicationNo,
-              partyId: record.partyId || undefined,
-              lifeNumber: record.lifeNumber || undefined,
-              transactionId: record.transactionId || null,
-            }}
-            notify={notify}
-          />
-          <ApplicantProfile
-            applicants={record.quickLinks.applicantProfile ?? []}
-            memberTabs
-            variant="guw"
-            open={applicantProfileOpen}
-            onClose={() => setApplicantProfileOpen(false)}
-          />
-        </>
-      ) : null}
-
       <CustomSnackbar
         open={snackbarOpen}
         message={snackbarMessage}
