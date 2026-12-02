@@ -5,6 +5,7 @@ export {
   cmoDecisionUrls,
   groupBusinessUrls,
   isApigeeMode,
+  itApplicationUrls,
   landingUrls,
   masterUrls,
   mmtGrievanceUrls,
