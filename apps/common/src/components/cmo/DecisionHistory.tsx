@@ -68,6 +68,7 @@ const REMARKS_FIELD = cmoDecisionFieldKey("CMO Remarks");
 const DECISION_FIELD = cmoDecisionFieldKey("CMO Decision");
 const HISTORY_FIELD = cmoDecisionFieldKey("Remarks History");
 const ASSIGN_TO_FIELD = cmoDecisionFieldKey("Assign To");
+const ASSIGNED_TO_FIELD = cmoDecisionFieldKey("Assigned To");
 const MEDICAL_TYPE_FIELD = cmoDecisionFieldKey("Medical Type");
 const RAISED_DATE_FIELD = cmoDecisionFieldKey("Raised Date");
 const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
@@ -78,7 +79,7 @@ function columnWeight(field: string, label: string, values: readonly string[]): 
   const longest = values.reduce((max, value) => Math.max(max, value.trim().length), 0);
   if (field === ACTION_COLUMN_KEY || field === HISTORY_FIELD) return 64;
   if (field === REMARKS_FIELD) return Math.max(168, Math.min(280, longest * 8 + 48));
-  if (field === DECISION_FIELD || field === ASSIGN_TO_FIELD) return Math.max(132, Math.min(200, longest * 8 + 64));
+  if (field === DECISION_FIELD || isAssignToField(field)) return Math.max(132, Math.min(200, longest * 8 + 64));
   const measured = longest > 0 ? longest : Math.min(label.trim().length, 10);
   return Math.max(64, Math.min(160, measured * 8 + 28));
 }
@@ -99,6 +100,18 @@ function columnWidths(
   }
   const total = weights.reduce((sum, item) => sum + item.weight, 0) || 1;
   return Object.fromEntries(weights.map((item) => [item.key, `${(item.weight / total) * 100}%`]));
+}
+
+function isAssignToField(field: string): boolean {
+  return field === ASSIGN_TO_FIELD || field === ASSIGNED_TO_FIELD;
+}
+
+function assignToValue(fields: Record<string, string> | undefined): string {
+  return fields?.[ASSIGN_TO_FIELD] || fields?.[ASSIGNED_TO_FIELD] || "";
+}
+
+function withAssignTo(fields: Record<string, string>, value: string): Record<string, string> {
+  return { ...fields, [ASSIGN_TO_FIELD]: value, [ASSIGNED_TO_FIELD]: value };
 }
 
 function isReferToSecondOpinion(value: string): boolean {
@@ -126,7 +139,7 @@ function withEnteredDecision(row: DecisionHistoryRow, decision: AddedCmoDecision
       ...row.fields,
       [REMARKS_FIELD]: decision.remarks,
       [DECISION_FIELD]: decision.decision,
-      [ASSIGN_TO_FIELD]: decision.assignTo,
+      ...withAssignTo({}, decision.assignTo),
     },
   };
 }
@@ -155,7 +168,7 @@ function applyEnteredDecisions(
         section: item.sectionKey,
         [REMARKS_FIELD]: item.remarks,
         [DECISION_FIELD]: item.decision,
-        [ASSIGN_TO_FIELD]: item.assignTo,
+        ...withAssignTo({}, item.assignTo),
       },
       remarksHistory: [],
     });
@@ -252,9 +265,11 @@ const DecisionHistory = ({
 
   const updateField = (id: string, field: string, value: string) => {
     setItems((current) =>
-      current.map((row) =>
-        row.id === id ? { ...row, fields: { ...row.fields, [field]: value } } : row,
-      ),
+      current.map((row) => {
+        if (row.id !== id) return row;
+        const fields = isAssignToField(field) ? withAssignTo(row.fields, value) : { ...row.fields, [field]: value };
+        return { ...row, fields };
+      }),
     );
   };
   const cmoDecisionOptions = getCmoDecisionOptions();
@@ -262,9 +277,12 @@ const DecisionHistory = ({
   const viewRows: ViewRow[] = items.map((row) => {
     const fields: ViewRow = { id: row.id, ...(row.fields ?? {}) };
     if (showActionColumn) {
-      const assigned = fields[ASSIGN_TO_FIELD] ?? "";
+      const assigned = assignToValue(fields);
       const match = assignToOptions?.find((option) => option.value === assigned);
-      if (match) fields[ASSIGN_TO_FIELD] = match.label;
+      if (match) {
+        fields[ASSIGN_TO_FIELD] = match.label;
+        fields[ASSIGNED_TO_FIELD] = match.label;
+      }
     }
     return fields;
   });
@@ -298,7 +316,7 @@ const DecisionHistory = ({
     ...(showActionColumn ? [actionColumn] : []),
     ...columnLabels.map((label): Column<ViewRow> => {
     const field = cmoDecisionFieldKey(label);
-    if (showActionColumn && (field === REMARKS_FIELD || field === DECISION_FIELD || field === ASSIGN_TO_FIELD)) {
+    if (showActionColumn && (field === REMARKS_FIELD || field === DECISION_FIELD || isAssignToField(field))) {
       return { key: field, header: label, width: widths[field] };
     }
     if (field === REMARKS_FIELD) {
@@ -338,7 +356,7 @@ const DecisionHistory = ({
         ),
       };
     }
-    if (field === ASSIGN_TO_FIELD && assignToOptions) {
+    if (isAssignToField(field) && assignToOptions) {
       return {
         key: field,
         header: label,
@@ -427,7 +445,7 @@ const DecisionHistory = ({
         decision={{
           remarks: editRow?.fields[REMARKS_FIELD] ?? "",
           decision: editRow?.fields[DECISION_FIELD] ?? "",
-          assignTo: editRow?.fields[ASSIGN_TO_FIELD] ?? "",
+          assignTo: assignToValue(editRow?.fields),
         }}
         assignToOptions={assignToOptions}
         assignToLoading={assignToLoading}
@@ -455,12 +473,14 @@ const DecisionHistory = ({
                 row.id === editRowId
                   ? {
                       ...row,
-                      fields: {
-                        ...row.fields,
-                        [REMARKS_FIELD]: decisionDraft.remarks,
-                        [DECISION_FIELD]: decisionDraft.decision,
-                        [ASSIGN_TO_FIELD]: decisionDraft.assignTo,
-                      },
+                      fields: withAssignTo(
+                        {
+                          ...row.fields,
+                          [REMARKS_FIELD]: decisionDraft.remarks,
+                          [DECISION_FIELD]: decisionDraft.decision,
+                        },
+                        decisionDraft.assignTo,
+                      ),
                     }
                   : row,
               ),
