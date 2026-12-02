@@ -10,6 +10,7 @@ export {
   nsdlUrls,
   reinsurerDocUrls,
   retailBusinessUrls,
+  searchApplicationUrls,
   isApigeeMode,
   useMock,
   userUrls,

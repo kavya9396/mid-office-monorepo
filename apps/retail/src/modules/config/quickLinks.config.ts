@@ -5,7 +5,8 @@ export interface ScreenQuickLinksConfig {
   defaultRoleType: string;
 }
 
-export type RetailQuickLinksScreen = "cuw" | "cmo";
+export type RetailQuickLinksScreen = "cuw" | "cmo" | "reinstatement";
+
 
 /** Which quick links each Retail screen shows. Every link opens as a new page. */
 export const RETAIL_QUICK_LINKS_CONFIG: Record<
@@ -29,10 +30,20 @@ export const RETAIL_QUICK_LINKS_CONFIG: Record<
       { id: "applicant-profile", label: "Applicant Profile" },
       { id: "previous-policies", label: "Previous Policies" },
       { id: "open-tasks", label: "Open Tasks" },
+    ],
+    defaultRoleType: "CMO User",
+  },
+  // PDR Section exists only on the SUW Reinstatement screen; it replaces Open Tasks.
+  reinstatement: {
+    items: [
+      { id: "applicant-profile", label: "Applicant Profile" },
+      { id: "proposal-documents", label: "Proposal Form & Documents" },
+      { id: "previous-policies", label: "Previous Policies" },
+      { id: "pdr-section", label: "PDR Section" },
       { id: "risk-details", label: "Risk Details" },
       { id: "audit-trail", label: "Audit Trail" },
       { id: "raise-grievance", label: "Raise Grievance" },
     ],
-    defaultRoleType: "CMO",
+    defaultRoleType: "RETAIL_REINSTATEMENT_TASK",
   },
 };

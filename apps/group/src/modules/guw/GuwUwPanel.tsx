@@ -2544,10 +2544,9 @@ export function GuwUwPanel({
                           >
                             <thead>
                               <tr style={{ background: "#ffead7", color: "#5b261c" }}>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "16%" }}>Code</th>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "38%" }}>Reinsurer Name - System</th>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "34%" }}>Reinsurer Name - UW</th>
-                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "center", fontWeight: 800, width: "12%" }}>Action</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "20%" }}>Code</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "40%" }}>Reinsurer Name - System</th>
+                                <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "40%" }}>Reinsurer Name - UW</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -2573,30 +2572,6 @@ export function GuwUwPanel({
                                         placeholder="Select"
                                         fullWidth
                                       />
-                                    </td>
-                                    <td style={{ padding: "6px 8px", border: "1px solid #ded9d6", textAlign: "center" }}>
-                                      <CustomTooltip title="Generate Referral Sheet">
-                                        <span>
-                                          <CustomButton
-                                            variant="outlined"
-                                            aria-label="Generate Referral Sheet"
-                                            onClick={openReferralSheet}
-                                            sx={{
-                                              py: 0.5,
-                                              px: 1.5,
-                                              minWidth: "40px",
-                                              display: "inline-flex",
-                                              alignItems: "center",
-                                              justifyContent: "center",
-                                              color: "#aa262a",
-                                              borderColor: "#aa262a",
-                                              "&:hover": { borderColor: "#8f1f24", background: "#fff2f2" },
-                                            }}
-                                          >
-                                            <NoteIcon width={16} height={16} />
-                                          </CustomButton>
-                                        </span>
-                                      </CustomTooltip>
                                     </td>
                                   </tr>
                                 );
@@ -2716,6 +2691,30 @@ export function GuwUwPanel({
                       </Box>
                     </Box>
 
+                    {/* Generate Referral Sheet action trigger */}
+                    <Box sx={{ display: "flex", gap: "20px", mt: 2.5 }}>
+                      <CustomButton
+                        variant="outlined"
+                        onClick={openReferralSheet}
+                        sx={{
+                          borderColor: "#aa262a",
+                          color: "#aa262a",
+                          px: 3.5,
+                          py: 1.2,
+                          minWidth: "220px",
+                          borderRadius: "28px",
+                          fontWeight: "bold",
+                          textTransform: "none",
+                          fontSize: "12px",
+                          "&:hover": {
+                            borderColor: "#8f1f24",
+                            background: "#fff2f2",
+                          },
+                        }}
+                      >
+                        Generate Referral Sheet
+                      </CustomButton>
+                    </Box>
                   </Box>
                 )}
               </Box>

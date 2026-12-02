@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   CustomBox,
@@ -15,7 +15,12 @@ import {
   type Column,
   type TabItem,
 } from "@insurance-poc/ui";
-import { getDrsRoleLabel, getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
+import {
+  getDrsRoleLabel,
+  getDrsRoleType,
+  getMasterList,
+  readApiErrorMessage,
+} from "@insurance-poc/utils";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
 import {
@@ -42,7 +47,7 @@ const PRELOGIN_BANNER_OPTIONS: RowDetailsOptions = {
 
 /** Quick links shown on the PreLogin DRS. Requirement Management opens a dialog, Previous Policy opens its page; Proposal Form & Documents opens the DRS link in a new tab. */
 const PRELOGIN_QUICK_LINKS: QuickLinkItem[] = [
-  { id: "proposal-documents", label: "Proposal Form & Documents" },
+  { id: "proposal-documents", label: "View Documents" },
   { id: "requirement-mgmt", label: "Requirement Management" },
   { id: "previous-policy", label: "Previous Policy" },
 ];
@@ -122,9 +127,8 @@ const DOCUMENT_COLUMNS: Column<PreLoginDocumentRow>[] = [
   { key: "required", header: "Required", width: "15%" },
 ];
 
-// No PreLogin decision option source (API operation / master type) is available yet, so the dropdowns are empty.
-const FINANCIAL_DECISION_OPTIONS: { label: string; value: string }[] = [];
-const MEDICAL_DECISION_OPTIONS: { label: string; value: string }[] = [];
+/** `misc` master `type` holding the PreLogin decision options. */
+const PRELOGIN_DECISION_MISC_TYPE = "PRELOGIN_TERM_DESC";
 
 function DecisionField({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
@@ -149,6 +153,17 @@ const PreLoginUser = () => {
   const navigate = useNavigate();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const [requirementOpen, setRequirementOpen] = useState(false);
+
+  const decisionOptions = useMemo(
+    () =>
+      getMasterList("misc", PRELOGIN_DECISION_MISC_TYPE)
+        .filter((entry) => entry.isActive === "Y")
+        .map((entry) => ({
+          label: entry.description,
+          value: entry.code,
+        })),
+    [],
+  );
   const [activeTab, setActiveTab] = useState<PreLoginTab>("personal");
   const [financialDecision, setFinancialDecision] = useState("");
   const [medicalDecision, setMedicalDecision] = useState("");
@@ -313,7 +328,8 @@ const PreLoginUser = () => {
 
         <DecisionField label="Financial Decision">
           <CustomSelect
-            options={FINANCIAL_DECISION_OPTIONS}
+            placeholder="Select Decision"
+            options={decisionOptions}
             value={financialDecision}
             onChange={setFinancialDecision}
           />
@@ -321,7 +337,8 @@ const PreLoginUser = () => {
 
         <DecisionField label="Medical Decision">
           <CustomSelect
-            options={MEDICAL_DECISION_OPTIONS}
+            placeholder="Select Decision"
+            options={decisionOptions}
             value={medicalDecision}
             onChange={setMedicalDecision}
           />

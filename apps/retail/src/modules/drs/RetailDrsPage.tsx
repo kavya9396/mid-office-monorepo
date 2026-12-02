@@ -16,11 +16,13 @@ import ReinsurerUser from "./ReinsurerUser";
 import { HoCmoDrs } from "./HoCmoDrs";
 import { VendorCmoDrs } from "./VendorCmoDrs";
 import { RefCmoDrsPage } from "./RefCmoDrsPage";
+import ReinstatementUser from "./ReinstatementUser";
 import { fetchCuwMembers, referralConfigForRoleType } from "../../services/drsService";
 import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
 import { findRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import RetailDrsRecordPage from "./RetailDrsRecordPage";
 import PreLoginUser from "./PreLoginUser";
+import ITUser from "./ITUser";
 
 interface MemberEntryProps {
   /** Member selection page opened when the DRS payload holds more than one member. */
@@ -100,7 +102,9 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   HO_CMO: HoCmoDrs,
   VENDOR_CMO: VendorCmoDrs,
   REF_CMO: RefCmoDrsPage,
-  PRELOGIN: PreLoginUser
+  PRELOGIN: PreLoginUser,
+  IT: ITUser,
+  RETAIL_REINSTATEMENT: ReinstatementUser,
 };
 
 export function RetailDrsPage() {

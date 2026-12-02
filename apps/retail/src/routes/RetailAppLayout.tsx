@@ -67,8 +67,10 @@ export function RetailAppLayout() {
     memberCount > 1 &&
     (roleType.includes("CUW") || referralConfigForRoleType(roleType) !== null) &&
     (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs");
-  /** On the DRS financial / medical sub-pages, back returns to that application's DRS page. */
-  const isDrsSection = /\/drs\/(financial|medical)$/i.test(normalizedPath);
+  /** On the DRS financial / medical sub-pages and the Reinstatement Request History / PDR pages, back returns to that application's DRS page. */
+  const isDrsSection =
+    /\/drs\/(financial|medical)$/i.test(normalizedPath) ||
+    ["/request-history", "/pdr-section"].includes(normalizedPath.toLowerCase());
   const backPath: string | undefined = (() => {
     if (isDrsSection && drsPath) return drsPath;
     if (!isMemberDrs) return undefined;
