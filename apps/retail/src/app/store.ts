@@ -5,6 +5,7 @@ import { retailBreRetriggerApi } from "../services/breRetriggerApi";
 import { retailCompleteTaskApi } from "../services/completeTaskApi";
 import { retailCvtValidationApi } from "../services/cvtValidationApi";
 import { retailDrsApi } from "../services/drsApi";
+import { retailItApplicationApi } from "../services/itApplicationApi";
 import { retailMmtGrievanceApi } from "../services/mmtGrievanceService";
 import { retailFinancialApi } from "../services/financialApi";
 import { retailMedicalApi } from "../services/medicalApi";
@@ -27,9 +28,15 @@ listenerMiddleware.startListening({
     listenerApi.dispatch(retailMedicalApi.util.resetApiState());
     listenerApi.dispatch(retailCvtValidationApi.util.resetApiState());
     listenerApi.dispatch(retailNsdlApi.util.resetApiState());
+<<<<<<< HEAD
 	  listenerApi.dispatch(retailPreIssuanceCvtApi.util.resetApiState());
 	  listenerApi.dispatch(retailCmoDecisionApi.util.resetApiState());
 	},
+=======
+    listenerApi.dispatch(retailCmoDecisionApi.util.resetApiState());
+    listenerApi.dispatch(retailItApplicationApi.util.resetApiState());
+  },
+>>>>>>> d22e8e65c602ea091c8af066ca5e9f92ab23532e
 });
 
 export const store = configureStore({
@@ -47,7 +54,12 @@ export const store = configureStore({
     [retailNsdlApi.reducerPath]: retailNsdlApi.reducer,
     [retailPreIssuanceCvtApi.reducerPath]: retailPreIssuanceCvtApi.reducer,
     [retailCmoDecisionApi.reducerPath]: retailCmoDecisionApi.reducer,
+<<<<<<< HEAD
 },
+=======
+    [retailItApplicationApi.reducerPath]: retailItApplicationApi.reducer,
+  },
+>>>>>>> d22e8e65c602ea091c8af066ca5e9f92ab23532e
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
       .prepend(listenerMiddleware.middleware)
@@ -64,7 +76,12 @@ export const store = configureStore({
         retailNsdlApi.middleware,
 		    retailPreIssuanceCvtApi.middleware,
         retailCmoDecisionApi.middleware,
+<<<<<<< HEAD
 		),
+=======
+        retailItApplicationApi.middleware,
+      ),
+>>>>>>> d22e8e65c602ea091c8af066ca5e9f92ab23532e
 });
 
 export type RootState = ReturnType<typeof store.getState>;

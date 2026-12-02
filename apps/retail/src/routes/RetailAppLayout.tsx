@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { Header } from "@insurance-poc/common/header";
+import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
 import { drsRoutePath, parseDrsApplicationNo } from "@insurance-poc/routes";
 import {
   absorbDrsQueryFromSearch,
@@ -37,7 +38,12 @@ export function RetailAppLayout() {
   const sessionAppNo = getDrsApplicationNo();
   const sessionApplicationNo = sessionAppNo.length > 0 ? sessionAppNo : undefined;
   const sessionRole = getDrsRoleLabel();
-  const role = isInbox ? undefined : readQueryValue(params.get("role")) ?? (sessionRole || undefined);
+  const isTpaMedical = /\/tpa-medical(?:\/|$)/i.test(normalizedPath);
+  const role = isInbox
+    ? undefined
+    : isTpaMedical
+      ? TPA_MEDICAL_HEADER_LABEL
+      : readQueryValue(params.get("role")) ?? (sessionRole || undefined);
   const applicationNo = isInbox
     ? undefined
     : parseDrsApplicationNo(normalizedPath) ??
@@ -45,7 +51,6 @@ export function RetailAppLayout() {
       sessionApplicationNo;
   const drsPath = applicationNo ? drsRoutePath(applicationNo) : undefined;
   const pathApplicationNo = parseDrsApplicationNo(normalizedPath);
-  const isTpaMedical = /\/tpa-medical(?:\/|$)/i.test(normalizedPath);
 
   useEffect(() => {
     if (params.toString().length === 0) return;

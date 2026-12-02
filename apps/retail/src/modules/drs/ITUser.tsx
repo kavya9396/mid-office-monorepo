@@ -6,10 +6,8 @@ import {
   CustomLoader,
   CustomTypography,
 } from "@insurance-poc/ui";
-import { getDrsRoleType } from "@insurance-poc/utils";
 import type { FieldData } from "@insurance-poc/common/field-card";
-import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
-import { useGetRetailDrsQuery } from "../../services/drsApi";
+import { useGetItApplicationQuery, type ItApplication } from "../../services/itApplicationApi";
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -23,26 +21,27 @@ function readQueryError(error: unknown): string {
   return "Unable to load the Retail DRS.";
 }
 
-// Static values from the IT Decision specification
-const IT_DECISION_TOP_FIELDS: FieldData[] = [
-  { label: "Reference Number", value: "IT-2026-000123" },
-  { label: "Raised By", value: "Vijay Aahale" },
-  { label: "Raised Date", value: "2026-08-29T10:30:00" },
-  { label: "User Role", value: "CUW" },
-  { label: "Error Step", value: "Complete Task Service" },
-  { label: "Error Code", value: "IT-ERR-5001" },
-];
+function displayValue(value: string): string {
+  return value.length > 0 ? value : "-";
+}
 
-const IT_DECISION_BOTTOM_FIELDS: FieldData[] = [
-  {
-    label: "User Remarks",
-    value: "Application is unable to proceed due to an unexpected system error.",
-  },
-  {
-    label: "Error Description",
-    value: "Unable to complete the requested operation. Please retry after some time.",
-  },
-];
+function topFields(application: ItApplication): FieldData[] {
+  return [
+    { label: "Reference Number", value: displayValue(application.referenceNumber) },
+    { label: "Raised By", value: displayValue(application.raisedBy) },
+    { label: "Raised Date", value: displayValue(application.raisedDate) },
+    { label: "User Role", value: displayValue(application.userRole) },
+    { label: "Error Step", value: displayValue(application.errorStep) },
+    { label: "Error Code", value: displayValue(application.errorCode) },
+  ];
+}
+
+function bottomFields(application: ItApplication): FieldData[] {
+  return [
+    { label: "User Remarks", value: displayValue(application.userRemarks) },
+    { label: "Error Description", value: displayValue(application.errorDescription) },
+  ];
+}
 
 /** Retail DRS for `roleType` `IT_TASK`. */
 const ITUser = () => {
@@ -50,24 +49,33 @@ const ITUser = () => {
   const applicationNo = applicationNoParam?.trim() ?? "";
   const navigate = useNavigate();
 
-  const drsTaskConfig = getRetailDrsTaskConfig(getDrsRoleType());
-  const drsQueryArg = { applicationNo, ...drsTaskConfig };
-  const drs = useGetRetailDrsQuery(drsQueryArg, {
-    skip: applicationNo.length === 0,
-    refetchOnMountOrArgChange: true,
-  });
+  const itApplication = useGetItApplicationQuery(
+    { applicationNo },
+    { skip: applicationNo.length === 0, refetchOnMountOrArgChange: true },
+  );
 
-  if (drs.isLoading) {
+  if (itApplication.isLoading) {
     return <CustomLoader message="Loading application" />;
   }
 
-  if (drs.isError || !drs.data) {
+  if (itApplication.isError) {
     return (
       <CustomBox sx={{ p: 2 }}>
-        <CustomTypography>{readQueryError(drs.error)}</CustomTypography>
+        <CustomTypography>{readQueryError(itApplication.error)}</CustomTypography>
       </CustomBox>
     );
   }
+
+  if (!itApplication.data) {
+    return (
+      <CustomBox sx={{ p: 2 }}>
+        <CustomTypography>IT application not found.</CustomTypography>
+      </CustomBox>
+    );
+  }
+
+  const topRows = topFields(itApplication.data);
+  const bottomRows = bottomFields(itApplication.data);
 
   return (
     <CustomBox
@@ -110,7 +118,7 @@ const ITUser = () => {
               rowGap: 0.75,
             }}
           >
-            {IT_DECISION_TOP_FIELDS.map((field) => (
+            {topRows.map((field) => (
               <CustomBox key={field.label} sx={{ minWidth: 0 }}>
                 <CustomTypography sx={{ fontSize: "12px", color: colors.textLabel, lineHeight: 1.35 }}>
                   {field.label}
@@ -139,7 +147,7 @@ const ITUser = () => {
               rowGap: 0.75,
             }}
           >
-            {IT_DECISION_BOTTOM_FIELDS.map((field) => (
+            {bottomRows.map((field) => (
               <CustomBox key={field.label} sx={{ minWidth: 0 }}>
                 <CustomTypography sx={{ fontSize: "12px", color: colors.textLabel, lineHeight: 1.35 }}>
                   {field.label}
@@ -166,7 +174,7 @@ const ITUser = () => {
         <CustomButton variant="outlined" onClick={() => void navigate("/inbox")}>
           Close
         </CustomButton>
-        <CustomButton variant="contained" onClick={() => void drs.refetch()}>
+        <CustomButton variant="contained" onClick={() => void itApplication.refetch()}>
           Retry
         </CustomButton>
       </CustomBox>

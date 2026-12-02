@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapCmoDecisionRows, readCmoDecisionSection } from "./cmoDecisionSection";
+import { hasCmoDecisionSection, mapCmoDecisionRows, readCmoDecisionSection } from "./cmoDecisionSection";
 
 describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
   const members = [
@@ -26,6 +26,42 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
     expect(readCmoDecisionSection([{ sections: [] }])).toEqual({ title: "", columns: [] });
     expect(readCmoDecisionSection(null)).toEqual({ title: "", columns: [] });
     expect(readCmoDecisionSection([null, { sections: "x" }])).toEqual({ title: "", columns: [] });
+  });
+
+  it("uses the section label and columns from the response, for any section name", () => {
+    expect(readCmoDecisionSection([{
+      sections: [{
+        name: "vendorCmoMedicalDecision",
+        label: "Vendor CMO Medical Decision",
+        value: { columns: [{ label: "Medical Type" }, { label: "CMO Decision" }] },
+      }],
+    }])).toEqual({
+      title: "Vendor CMO Medical Decision",
+      columns: ["Medical Type", "CMO Decision"],
+    });
+    expect(readCmoDecisionSection([{
+      sections: [{ name: "anyFutureName", label: "From API", value: { columns: [{ label: "CMO Remarks" }] } }],
+    }])).toEqual({ title: "From API", columns: ["CMO Remarks"] });
+  });
+
+  it("treats an empty, null, or missing sections list as no decision table", () => {
+    expect(hasCmoDecisionSection(members)).toBe(true);
+    expect(hasCmoDecisionSection([{ sections: [] }])).toBe(false);
+    expect(hasCmoDecisionSection([{ sections: null }])).toBe(false);
+    expect(hasCmoDecisionSection([{}])).toBe(false);
+    expect(hasCmoDecisionSection(null)).toBe(false);
+    expect(readCmoDecisionSection([{
+      sections: [{ name: "vendorCmoMedicalDecision", label: "CMO Medical Decision", value: null }],
+    }])).toEqual({ title: "CMO Medical Decision", columns: [] });
+    expect(hasCmoDecisionSection([{
+      sections: [{ name: "vendorCmoMedicalDecision", label: "CMO Medical Decision", value: null }],
+    }])).toBe(true);
+    expect(hasCmoDecisionSection([{
+      sections: [{ name: "hoCmoMedicalDecision", label: "Decision", value: { columns: [] } }],
+    }])).toBe(true);
+    expect(hasCmoDecisionSection([{
+      sections: [{ name: "untitled", value: { columns: [{ label: "Medical Type" }] } }],
+    }])).toBe(false);
   });
 });
 

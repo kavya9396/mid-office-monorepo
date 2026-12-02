@@ -1,4 +1,6 @@
 export { MedicalTpaDrsPanel } from "./MedicalTpaDrsPanel";
+export { TpaMedicalSearchDialog, TPA_MEDICAL_HEADER_LABEL } from "./TpaMedicalSearchDialog";
+export type { TpaMedicalSearchDialogProps } from "./TpaMedicalSearchDialog";
 export type { MedicalTpaDrsPanelProps } from "./MedicalTpaDrsPanel";
 export { TpaApiFailureStrip } from "./TpaApiFailureStrip";
 export { TpaDetailsGrid } from "./TpaDetailsGrid";
