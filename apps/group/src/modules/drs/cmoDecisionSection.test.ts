@@ -28,6 +28,22 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
     expect(readCmoDecisionSection([null, { sections: "x" }])).toEqual({ title: "", columns: [] });
   });
 
+  it("uses the section label and columns from the response, for any section name", () => {
+    expect(readCmoDecisionSection([{
+      sections: [{
+        name: "vendorCmoMedicalDecision",
+        label: "Vendor CMO Medical Decision",
+        value: { columns: [{ label: "Medical Type" }, { label: "CMO Decision" }] },
+      }],
+    }])).toEqual({
+      title: "Vendor CMO Medical Decision",
+      columns: ["Medical Type", "CMO Decision"],
+    });
+    expect(readCmoDecisionSection([{
+      sections: [{ name: "anyFutureName", label: "From API", value: { columns: [{ label: "CMO Remarks" }] } }],
+    }])).toEqual({ title: "From API", columns: ["CMO Remarks"] });
+  });
+
   it("treats an empty, null, or missing sections list as no decision table", () => {
     expect(hasCmoDecisionSection(members)).toBe(true);
     expect(hasCmoDecisionSection([{ sections: [] }])).toBe(false);

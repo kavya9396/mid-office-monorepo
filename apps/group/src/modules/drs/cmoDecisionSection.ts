@@ -1,8 +1,6 @@
 import type { CmoRemarksHistoryEntry, DecisionHistoryRow } from "@insurance-poc/common/cmo";
 
-/** `membersDetails[].sections[hoCmoMedicalDecision]` title and column labels. */
-
-const DECISION_SECTION_NAME = "hoCmoMedicalDecision";
+/** `membersDetails[].sections[]` table. Title and columns come from the section the API sends. */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -36,8 +34,9 @@ function sectionTitle(section: Record<string, unknown>): string {
 }
 
 function decisionSection(section: unknown): CmoDecisionSection | undefined {
-  if (!isRecord(section) || section.name !== DECISION_SECTION_NAME) return undefined;
-  const value = isRecord(section.value) ? section.value : {};
+  if (!isRecord(section)) return undefined;
+  const value = isRecord(section.value) ? section.value : null;
+  if (!value || !Array.isArray(value.columns)) return undefined;
   return { title: sectionTitle(section), columns: columnLabels(value.columns) };
 }
 
