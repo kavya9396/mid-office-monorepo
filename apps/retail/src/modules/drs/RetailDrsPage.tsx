@@ -94,7 +94,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   CUW: CuwEntry,
   CVT: CvtUser,
   MMT: MmtGrievanceDrsPage,
-  TPA: TpaDrsPage,
+TPA: () => <TpaDrsPage showApiFailureReason />,
   CPT_DE_NMR: CptNmrUser,
   CPT_DE_MR: CptMrUser,
   PIVV: PivvUser,
