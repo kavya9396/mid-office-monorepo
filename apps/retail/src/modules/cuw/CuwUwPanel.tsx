@@ -23,6 +23,7 @@ import { ValidationList } from "@insurance-poc/common/validation-list";
 import { ReferralSheetDialog, toReferralSheetRequest, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import { getDrsRoleType, getDrsTaskIds, getMasterList, getSessionUser } from "@insurance-poc/utils";
 import {
+  buildReinsurerReferralSaveRequest,
   findPendingValidationMessage,
   readCuwCaseDecisionOptions,
   type CuwRequiredValidations,
@@ -31,6 +32,7 @@ import {
   useGetCuwUwDecisionMutation,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useSaveReinsurerReferralMutation,
   useGetUsersByRoleQuery,
   useSaveCuwParallelDecisionMutation,
 } from "../../services/drsApi";
@@ -50,6 +52,7 @@ import {
   buildCuwUwDecisionRequest,
   hasCuwDecisionProducts,
   CUW_UW_DECISION_SCREEN_TYPE,
+  CUW_LOB,
   type CuwAssigneeOption,
 } from "../../services/drsService";
 import {
@@ -761,16 +764,20 @@ export function CuwUwPanel({
   const srUwPicked =
     referralRows.some((r) => isCuwReferralKind(referralCodes, r.target, "SR_UW") && r.selected) ||
     assigneeRoleForReferTo(approverTarget) === CUW_ASSIGNEE_ROLE.SR_UW;
-  // Assign Documents rows: the reinsurer-referral API is called (with the application number only) once Reinsurer is picked
+  // Assign Documents rows: the reinsurer-referral API is called (application number, lob and party id) once Reinsurer is picked
   const reinsurerPicked =
     referralRows.some((r) => isCuwReferralKind(referralCodes, r.target, "REINSURER") && r.selected) ||
     isCuwReferralKind(referralCodes, dialogDecision, "REINSURER");
   const reinsurerReferralApplicationNo = drsApplicationNo || applicationNo;
-  const referralQuery = useGetReinsurerReferralQuery(reinsurerReferralApplicationNo, {
-    skip: !reinsurerPicked || reinsurerReferralApplicationNo.length === 0,
-  });
+  const referralQuery = useGetReinsurerReferralQuery(
+    { applicationNumber: reinsurerReferralApplicationNo, lob: CUW_LOB, partyId },
+    {
+      skip: !reinsurerPicked || reinsurerReferralApplicationNo.length === 0,
+    },
+  );
   const referralDocuments = referralQuery.data?.documents ?? [];
   const [saveReferralSheet] = useSaveReferralSheetMutation();
+  const [saveReinsurerReferral] = useSaveReinsurerReferralMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
   const openReferralSheet = () => {
     if (!referralSheet) {
@@ -1270,7 +1277,36 @@ export function CuwUwPanel({
       }
     }
 
-    // No API call here: the decision is held and the main Submit validates and submits it
+    // Raise Referral > Reinsurer: save the reinsurer UW names + assigned documents before the popup closes
+    if (
+      dialogDecision === "REFERRAL" &&
+      referralRows.some((r) => r.selected && isCuwReferralKind(referralCodes, r.target, "REINSURER"))
+    ) {
+      if (reinsurerRows.length === 0 || reinsurerRows.some((r) => !r.uwName.trim())) {
+        notify("Please select Reinsurer Name - UW", "error");
+        return;
+      }
+      if (!reinsurerDocChecks.some((docRow) => docRow.some(Boolean))) {
+        notify("Please select at least one document", "error");
+        return;
+      }
+      const saveResponse = await saveReinsurerReferral(
+        buildReinsurerReferralSaveRequest({
+          applicationNumber: reinsurerReferralApplicationNo,
+          partyId,
+          reinsurers: reinsurerRows,
+          documents: referralDocuments,
+          docChecks: reinsurerDocChecks,
+        }),
+      );
+      if ("error" in saveResponse) {
+        console.error("[CuwUwPanel] reinsurer referral save failed:", saveResponse.error);
+        notify("Unable to save the reinsurer referral. Please try again.", "error");
+        return;
+      }
+    }
+
+    // No further API call here: the decision is held and the main Submit validates and submits it
     saveAndClose();
   };
 
@@ -1467,7 +1503,7 @@ export function CuwUwPanel({
     if (!partyId) {
       console.warn("[CuwUwPanel] uw-decision API not called: partyId is empty", { applicationNo, drsApplicationNo });
     }
-    if (partyId && ["REFERRAL", "APPROVER"].includes(effectiveDecision)) {
+    if (partyId && (["REFERRAL", "APPROVER"].includes(effectiveDecision) || isReferralCode(effectiveDecision))) {
       // Raise Referral (Opinion / Referral) and Counter Sign go through the `parallel-decision` API
       const { taskId, instanceId } = getDrsTaskIds();
       const parallelBase = {
@@ -1481,16 +1517,28 @@ export function CuwUwPanel({
       // `assignedTo.name` is the selected user's full name and `assignedTo.value` is that user's NTID
       const ntidOf = (role: string, fullName: string) =>
         assigneeOptionsForRole(role).find((option) => option.value === fullName)?.ntid ?? "";
+      const selectedReferralInputs = referralRows
+        .filter((r) => r.selected)
+        .map((r) => ({
+          ...r,
+          assignedToNtid: ntidOf(assigneeRoleForReferralRow(r.target), r.assignedTo),
+        }));
+      console.log(
+        "[CuwUwPanel] parallel-decision referTo.referValue per selected row:",
+        selectedReferralInputs.map((r) => ({
+          label: r.label,
+          referValue: r.target,
+          reason: r.reason,
+          remarks: r.remarks,
+          assignedTo: r.assignedTo,
+          assignedToNtid: r.assignedToNtid,
+        })),
+      );
       const parallelRequests =
-        effectiveDecision === "REFERRAL"
+        effectiveDecision === "REFERRAL" || isReferralCode(effectiveDecision)
           ? buildCuwReferralParallelDecisionRequests(
               parallelBase,
-              referralRows
-                .filter((r) => r.selected)
-                .map((r) => ({
-                  ...r,
-                  assignedToNtid: ntidOf(assigneeRoleForReferralRow(r.target), r.assignedTo),
-                })),
+              selectedReferralInputs,
             )
           : [
               buildCuwCounterSignParallelDecisionRequest(parallelBase, {
@@ -1682,13 +1730,13 @@ export function CuwUwPanel({
 
   // Reinsurer Details Rows Definitions
   // Code and "Reinsurer Name - System" come from `reinsurerDetails[]` of the reinsurer-referral API;
-  // "Reinsurer Name - UW" options come from the master `misc` type REINSURER_NAME.
+  // "Reinsurer Name - UW" options come from the master `misc` type GUW_REINSU_NM.
   const reinsurerRows = (referralQuery.data?.reinsurers ?? []).map((row, index) => ({
     code: row.code,
     systemName: row.systemName,
     uwName: reinsurerUwNames[index] ?? "",
   }));
-  const reinsurerUwOptions = readFirstAvailableMiscOptions(["REINSURER_NAME"]);
+  const reinsurerUwOptions = readFirstAvailableMiscOptions(["CUW_REINSU_NM", "GUW_REINSU_NM", "REINSU_NM"]);
 
   const getEffectiveReinsurerName = (idx: number) => {
     return reinsurerUwNames[idx] || reinsurerRows[idx]?.systemName || "";
@@ -2252,6 +2300,8 @@ export function CuwUwPanel({
                       {referralRows.map((row, index) => {
                         const isReinsurer = isCuwReferralKind(referralCodes, row.target, "REINSURER");
                         const isMmtGrievance = isCuwReferralKind(referralCodes, row.target, "MMT_GRIEVANCE");
+                        // MMT Grievance row is offered only once a grievance has been raised
+                        if (isMmtGrievance && grievancesRaised === 0) return null;
                         const isExclusive = isExclusiveReferral(referralCodes, row.target);
                         const isExclusiveSelected = referralRows.some(
                           (r) => isExclusiveReferral(referralCodes, r.target) && r.selected

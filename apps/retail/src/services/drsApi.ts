@@ -54,6 +54,8 @@ import {
   type PivvUwDecisionResult,
   type ReferralDecisionHistoryRow,
   type ReinsurerReferralData,
+  type ReinsurerReferralRequest,
+  type ReinsurerReferralSaveRequest,
   type RetailDrsData,
 } from "./drsService";
 
@@ -76,9 +78,13 @@ const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
 /** `lob` sent to the UW decision fetch API for Retail. */
 const RETAIL_LOB = CUW_LOB;
 
-/** Request of `uw-decision/fetch` (HOD / Sr UW Underwriting Decision History). */
+/** Request of `parallel-decision` GET (HOD / Sr UW Underwriting Decision History). */
 export type CuwUwDecisionHistoryRequest = {
-  applicationNumber: string;
+  appNo?: string;
+  applicationNumber?: string;
+  partyId?: string;
+  screenType?: string;
+  lob?: string;
 };
 
 export type CuwClaimAuditListRequest = {
@@ -420,21 +426,24 @@ export const retailDrsApi = createApi({
     getCuwUwDecisionHistory: build.query<ReferralDecisionHistoryRow[], CuwUwDecisionHistoryRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: mapReferralDecisionHistory(cuwUwDecisionHistoryMock) };
-        const fetchUrl = retailBusinessUrls.uwDecisionFetch;
-        if (fetchUrl.length === 0) {
-          return { error: customError("UW decision fetch API is not configured.") };
+        const parallelDecisionUrl = retailBusinessUrls.parallelDecision;
+        if (parallelDecisionUrl.length === 0) {
+          return { error: customError("Retail parallel decision API is not configured.") };
         }
+
+        const appNo = (arg.appNo ?? arg.applicationNumber ?? "").trim();
+        const params: Record<string, string> = { appNo };
+        if (arg.partyId?.trim()) params.partyId = arg.partyId.trim();
+        if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
+        if (arg.lob?.trim()) params.lob = arg.lob.trim();
+
+        const fetchUrl = parallelDecisionUrl.endsWith("/") ? parallelDecisionUrl : `${parallelDecisionUrl}/`;
 
         const result = await baseQuery({
           url: fetchUrl,
-          method: "POST",
-          body: {
-            applicationNumber: arg.applicationNumber,
-            level: "application",
-            screenType: "CUW",
-            lob: CUW_LOB,
-          },
-          headers: { accept: "*/*", "Content-Type": "application/json" },
+          method: "GET",
+          params,
+          headers: { accept: "*/*" },
         });
         if (result.error) return { error: result.error };
         return { data: mapReferralDecisionHistory(result.data) };
@@ -459,9 +468,9 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Raise Referral > Reinsurer: request is `{ applicationNumber }` only; the UI uses `reinsurerDetails[]` and `documents[]` of the response. */
-    getReinsurerReferral: build.query<ReinsurerReferralData, string>({
-      async queryFn(applicationNumber, _api, _extra, baseQuery) {
+    /** Raise Referral > Reinsurer: request is `{ applicationNumber, lob, partyId }`; the UI uses `reinsurerDetails[]` and `documents[]` of the response. */
+    getReinsurerReferral: build.query<ReinsurerReferralData, ReinsurerReferralRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: mapReinsurerReferral(reinsurerReferralMock) };
         const referralUrl = retailBusinessUrls.reinsurerReferral;
         if (referralUrl.length === 0) {
@@ -471,11 +480,30 @@ export const retailDrsApi = createApi({
         const result = await baseQuery({
           url: referralUrl,
           method: "POST",
-          body: { applicationNumber },
+          body: { applicationNumber: arg.applicationNumber, lob: arg.lob, partyId: arg.partyId },
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
         if (result.error) return { error: result.error };
         return { data: mapReinsurerReferral(result.data) };
+      },
+    }),
+    /** Raise Referral > Reinsurer > Save: reinsurer UW names + assigned documents; the response is not used. */
+    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = retailBusinessUrls.reinsurerReferralSave;
+        if (saveUrl.length === 0) {
+          return { error: customError("Reinsurer referral save API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
       },
     }),
     /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
@@ -509,7 +537,11 @@ export const retailDrsApi = createApi({
           ? arg.map((item) => ({ ...item, userId: item.userId?.trim() || item.createdBy?.trim() || fallbackUserId }))
           : { ...arg, userId: arg.userId?.trim() || arg.createdBy?.trim() || fallbackUserId };
 
-        if (useMock) return { data: mapCuwUwDecisions(cuwUwDecisionMock) };
+        console.log("[getCuwUwDecision] request payload:", payload);
+        if (useMock) {
+          console.log("[getCuwUwDecision] response (mock):", cuwUwDecisionMock);
+          return { data: mapCuwUwDecisions(cuwUwDecisionMock) };
+        }
         const uwDecisionUrl = retailBusinessUrls.uwDecision;
         if (uwDecisionUrl.length === 0) {
           return { error: customError("Retail UW decision API is not configured.") };
@@ -521,7 +553,11 @@ export const retailDrsApi = createApi({
           body: payload,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
-        if (result.error) return { error: result.error };
+        if (result.error) {
+          console.log("[getCuwUwDecision] response error:", result.error);
+          return { error: result.error };
+        }
+        console.log("[getCuwUwDecision] response:", result.data);
 
         try {
           return { data: mapCuwUwDecisions(result.data) };
@@ -591,6 +627,7 @@ export const retailDrsApi = createApi({
           userId: arg.userId?.trim() || fallbackUserId,
         };
 
+        console.log("[saveCuwParallelDecision] request payload:", payload);
         if (useMock) return { data: null };
         const parallelDecisionUrl = retailBusinessUrls.parallelDecision;
         if (parallelDecisionUrl.length === 0) {
@@ -603,7 +640,11 @@ export const retailDrsApi = createApi({
           body: payload,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
-        if (result.error) return { error: result.error };
+        if (result.error) {
+          console.log("[saveCuwParallelDecision] response error:", result.error);
+          return { error: result.error };
+        }
+        console.log("[saveCuwParallelDecision] response:", result.data);
         return { data: result.data };
       },
     }),
@@ -778,6 +819,7 @@ export const {
   useLazyGetCuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useSaveReinsurerReferralMutation,
   useGetCuwUwDecisionMutation,
   useSavePivvUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,

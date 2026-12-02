@@ -504,7 +504,7 @@ export async function searchApplicationApi(
   }
 
   const url = resolveSearchApplicationUrl();
-  if (!url) throw new Error("Search application API is not configured.");
+  if (!url) throw new Error("Search application API not found.");
 
   const headers = new Headers();
   headers.set("Accept", "*/*");
