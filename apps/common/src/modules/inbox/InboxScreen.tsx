@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { drsRoutePath, searchApplicationRoutePath } from "@insurance-poc/routes";
+import { drsRoutePath, searchApplicationRoutePath, tpaMedicalRoutePath } from "@insurance-poc/routes";
 import Box from "@mui/material/Box";
 import { SearchApplicationDialog } from "../../components/SearchApplication/SearchApplicationDialog";
 import Typography from "@mui/material/Typography";
@@ -67,6 +67,8 @@ export function InboxScreen({
   const [casesOpen, setCasesOpen] = useState(true);
   const [selectedTask, setSelectedTask] = useState("ALL_CASES");
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
+  const [tpaDialogOpen, setTpaDialogOpen] = useState(false);
+  const showTpaMedical = businessType === "GROUP";
   const [lastLoginAt] = useState(() => getLastLoginAt());
 
   useEffect(() => {
@@ -180,6 +182,7 @@ export function InboxScreen({
         onToggleCases={() => setCasesOpen((current) => !current)}
         onSelectTask={setSelectedTask}
         onOpenSearch={() => setSearchDialogOpen(true)}
+        onOpenTpaMedical={showTpaMedical ? () => setTpaDialogOpen(true) : undefined}
       />
       <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", overflow: "hidden", p: 2 }}>
         {error.length > 0 ? (
@@ -209,6 +212,21 @@ export function InboxScreen({
           navigate(searchApplicationRoutePath(appNo));
         }}
       />
+      {showTpaMedical ? (
+        <SearchApplicationDialog
+          open={tpaDialogOpen}
+          onClose={() => setTpaDialogOpen(false)}
+          title="TPA Medical Details"
+          titleId="tpaMedicalSearchTitle"
+          inputId="tpaMedicalSearchInput"
+          helpId="tpaMedicalSearchHelp"
+          closeLabel="Close TPA medical details modal"
+          onSubmit={(appNo) => {
+            setTpaDialogOpen(false);
+            navigate(tpaMedicalRoutePath(appNo));
+          }}
+        />
+      ) : null}
     </Box>
   );
 }

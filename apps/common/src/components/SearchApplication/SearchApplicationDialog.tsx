@@ -10,6 +10,12 @@ export interface SearchApplicationDialogProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (applicationNo: string) => void;
+  /** Dialog heading. Search Application leaves this unset. */
+  title?: string;
+  titleId?: string;
+  inputId?: string;
+  helpId?: string;
+  closeLabel?: string;
 }
 
 const APP_NO_PATTERN = /^[A-Za-z0-9]{10}$/;
@@ -18,6 +24,11 @@ export function SearchApplicationDialog({
   open,
   onClose,
   onSubmit,
+  title = "Search an application",
+  titleId = "applicationSearchTitle",
+  inputId = "applicationSearchInput",
+  helpId = "applicationSearchHelp",
+  closeLabel = "Close search modal",
 }: Readonly<SearchApplicationDialogProps>) {
   const [value, setValue] = useState("");
   const [error, setError] = useState(false);
@@ -59,7 +70,7 @@ export function SearchApplicationDialog({
     <Dialog
       open={open}
       onClose={handleClose}
-      aria-labelledby="applicationSearchTitle"
+      aria-labelledby={titleId}
       PaperProps={{
         sx: {
           width: { xs: "90vw", sm: "70vw", md: "640px" },
@@ -86,7 +97,7 @@ export function SearchApplicationDialog({
         }}
       >
         <Typography
-          id="applicationSearchTitle"
+          id={titleId}
           component="h2"
           sx={{
             m: 0,
@@ -95,10 +106,10 @@ export function SearchApplicationDialog({
             fontWeight: 700,
           }}
         >
-          Search an application
+          {title}
         </Typography>
         <IconButton
-          aria-label="Close search modal"
+          aria-label={closeLabel}
           onClick={handleClose}
           sx={{
             width: 40,
@@ -118,7 +129,7 @@ export function SearchApplicationDialog({
         <Box sx={{ position: "relative" }}>
           <Typography
             component="label"
-            htmlFor="applicationSearchInput"
+            htmlFor={inputId}
             sx={{
               position: "absolute",
               top: "-8px",
@@ -134,7 +145,7 @@ export function SearchApplicationDialog({
           </Typography>
           <Box
             component="input"
-            id="applicationSearchInput"
+            id={inputId}
             name="applicationNumber"
             type="text"
             placeholder="Enter application number"
@@ -144,7 +155,7 @@ export function SearchApplicationDialog({
             autoComplete="off"
             spellCheck="false"
             aria-invalid={error}
-            aria-describedby="applicationSearchHelp"
+            aria-describedby={helpId}
             sx={{
               width: "100%",
               height: "56px",
@@ -170,7 +181,7 @@ export function SearchApplicationDialog({
         </Box>
 
         <Typography
-          id="applicationSearchHelp"
+          id={helpId}
           aria-live="polite"
           sx={{
             minHeight: "20px",

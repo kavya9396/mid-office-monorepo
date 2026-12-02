@@ -18,6 +18,8 @@ export type MedicalTpaDrsPanelProps = {
   onSubmit?: (payload: MedicalTpaSubmitPayload) => void | Promise<void>;
   taskId?: string;
   instanceId?: string;
+  /** Inbox TPA error tasks show the failure strip. Application-number search hides it. */
+  showApiFailureReason?: boolean;
 };
 
 export function MedicalTpaDrsPanel({
@@ -29,6 +31,7 @@ export function MedicalTpaDrsPanel({
   onSubmit,
   taskId,
   instanceId,
+  showApiFailureReason = true,
 }: Readonly<MedicalTpaDrsPanelProps>) {
   const theme = useTheme();
 
@@ -100,10 +103,12 @@ export function MedicalTpaDrsPanel({
           >
             Medical TPA Details
           </CustomTypography>
-          <TpaApiFailureStrip
-            reason={record.failureReason}
-            detail={record.failureDetail}
-          />
+          {showApiFailureReason ? (
+            <TpaApiFailureStrip
+              reason={record.failureReason}
+              detail={record.failureDetail}
+            />
+          ) : null}
         </CustomBox>
         <TpaDetailsGrid details={record.details} />
       </CustomBox>

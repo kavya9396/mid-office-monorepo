@@ -275,7 +275,7 @@
         ],
         "sections": [
           {
-            "name": "hoCmoMedicalDecision",
+            "name": "vendorCmoMedicalDecision",
             "label": "Vendor CMO Medical Decision",
             "value": {
               "columns": [

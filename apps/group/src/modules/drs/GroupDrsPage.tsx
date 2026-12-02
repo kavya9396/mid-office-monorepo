@@ -16,6 +16,7 @@ import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
 import DptNmrUser from "./DptNmrUser";
 import DptMrUser from "./DptMrUser";
 import ReinsurerUser from "./ReinsurerUser";
+import { TpaDrsPage } from "./TpaDrsPage";
 import { findGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 
 interface MemberEntryProps {
@@ -70,15 +71,6 @@ function GuwEntry() {
   );
 }
 
-/** MAS: same member entry as the referral DRS, then the MAS decision card. */
-function MasEntry() {
-  return (
-    <MemberEntry memberSelectionPath="/referral/member-selection">
-      <MasDrs />
-    </MemberEntry>
-  );
-}
-
 /** HOD / Sr UW: same member entry as GUW, then the referral DRS (prototype hod-drs / sr-uw-drs). */
 function ReferralEntry({ roleType }: Readonly<{ roleType: string }>) {
   const config = referralConfigForRoleType(roleType);
@@ -104,6 +96,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   VENDOR_CMO: VendorCmoDrs,
   REF_CMO: RefCmoDrsPage,
   HO_CMO: HoCmoDrs,
+  TPA_MEDICAL: () => <TpaDrsPage showApiFailureReason />,
 };
 
 export function GroupDrsPage() {

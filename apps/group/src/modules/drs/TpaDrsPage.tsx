@@ -30,6 +30,7 @@ type TpaDrsReadyPanelProps = {
   taskId?: string;
   instanceId?: string;
   submitting: boolean;
+  showApiFailureReason: boolean;
   onSubmit: (payload: MedicalTpaSubmitPayload) => void | Promise<void>;
 };
 
@@ -38,6 +39,7 @@ function TpaDrsReadyPanel({
   taskId,
   instanceId,
   submitting,
+  showApiFailureReason,
   onSubmit,
 }: TpaDrsReadyPanelProps) {
   const serviceProviderOptions = getMasterList("misc", TPA_MISC_MASTER_TYPE.SERVICE_PROVIDER_NAME)
@@ -63,14 +65,20 @@ function TpaDrsReadyPanel({
         taskId={taskId}
         instanceId={instanceId}
         submitting={submitting}
+        showApiFailureReason={showApiFailureReason}
         onSubmit={onSubmit}
       />
     </CustomBox>
   );
 }
 
-/** AMR Non Medical (Medical TPA) — `/app/:applicationNo/drs`, task ids from session. */
-export function TpaDrsPage() {
+type TpaDrsPageProps = {
+  /** Shown for the TPA_MEDICAL_ERROR_TASK inbox pool. Hidden on TPA Medical Details search. */
+  showApiFailureReason?: boolean;
+};
+
+/** Medical TPA. Inbox `TPA_MEDICAL_ERROR_TASK` keeps the failure reason; application search hides it. */
+export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps) {
   const navigate = useNavigate();
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() ?? "";
@@ -163,6 +171,7 @@ export function TpaDrsPage() {
           taskId={taskId || undefined}
           instanceId={instanceId || undefined}
           submitting={submitting}
+          showApiFailureReason={showApiFailureReason}
           onSubmit={handleSubmit}
         />
       ) : null}

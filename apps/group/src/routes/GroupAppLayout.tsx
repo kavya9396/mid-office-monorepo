@@ -31,6 +31,7 @@ export function GroupAppLayout() {
   const normalizedPath = stripTrailingSlashes(location.pathname);
   const isInbox = normalizedPath.toLowerCase() === INBOX_PATH;
   const pathApplicationNo = parseDrsApplicationNo(normalizedPath);
+  const isTpaMedical = /\/tpa-medical(?:\/|$)/i.test(normalizedPath);
   const sessionApplicationNo = getDrsApplicationNo();
   const applicationNo = isInbox
     ? undefined
@@ -57,6 +58,7 @@ export function GroupAppLayout() {
   const memberCount = getDrsMemberCount();
   const isMemberDrs =
     !isInbox &&
+    !isTpaMedical &&
     memberCount > 1 &&
     (roleType.includes("GUW") || referralConfigForRoleType(roleType) !== null) &&
     (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs");

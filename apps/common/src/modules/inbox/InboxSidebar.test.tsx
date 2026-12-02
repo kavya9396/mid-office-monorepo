@@ -65,9 +65,23 @@ describe("InboxSidebar", () => {
     expect(screen.getByText("GUW")).toBeInTheDocument();
     expect(screen.getByText("DVT Formal")).toBeInTheDocument();
     expect(screen.getByText("Search Applications")).toBeInTheDocument();
+    expect(screen.queryByText("TPA Medical Details")).not.toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText(/Last login:/)).toBeInTheDocument();
+  });
+
+  it("places TPA Medical Details under Search Applications when enabled", async () => {
+    const user = userEvent.setup();
+    const onOpenTpaMedical = vi.fn();
+    renderSidebar({ onOpenTpaMedical });
+
+    const search = screen.getByText("Search Applications");
+    const tpa = screen.getByText("TPA Medical Details");
+    expect(search.compareDocumentPosition(tpa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(tpa);
+    expect(onOpenTpaMedical).toHaveBeenCalledTimes(1);
   });
 
   it("selects a pool tab and All Cases", async () => {

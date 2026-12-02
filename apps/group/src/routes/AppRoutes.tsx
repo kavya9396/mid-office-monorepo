@@ -19,6 +19,7 @@ import { GroupPreviousPolicyPage } from "../modules/previousPolicy/GroupPrevious
 import { GroupRiskDetailsPage } from "../modules/riskDetails/GroupRiskDetailsPage";
 import { MemberSelection } from "../modules/member-selection/MemberSelection";
 import { SearchApplicationDrsPage } from "@insurance-poc/common/search-application";
+import { TpaDrsPage } from "../modules/drs/TpaDrsPage";
 
 export function AppRoutes() {
   return (
@@ -46,6 +47,10 @@ export function AppRoutes() {
           <Route path="/app/:applicationNo/drs" element={<GroupDrsPage />} />
           <Route path="/app/:applicationNo/drs/financial" element={<GroupDrsPage />} />
           <Route path="/app/:applicationNo/drs/medical" element={<GroupDrsPage />} />
+          <Route
+            path="/app/:applicationNo/tpa-medical"
+            element={<TpaDrsPage showApiFailureReason={false} />}
+          />
           <Route path="/app/:applicationNo/search-application" element={<SearchApplicationDrsPage />} />
           <Route path="/app/:applicationNo/search-application/financial" element={<SearchApplicationDrsPage />} />
           <Route path="/app/:applicationNo/search-application/medical" element={<SearchApplicationDrsPage />} />
