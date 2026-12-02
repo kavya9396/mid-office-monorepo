@@ -144,6 +144,13 @@ export const mmtGrievanceUrls = {
   },
 };
 
+/** Retail IT Task application fetch. Request body is `{ applicationNo }` only. Empty when unset — mock mode skips it. */
+export const itApplicationUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_IT_APPLICATION_API);
+  },
+};
+
 /** TPA case-details fetch. Request body is `{ applicationNumber }` only. Empty when unset — mock mode skips it. */
 export const tpaCaseDetailsUrls = {
   get fetch(): string {
