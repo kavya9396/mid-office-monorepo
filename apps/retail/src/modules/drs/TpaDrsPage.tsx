@@ -16,9 +16,24 @@ import {
 type PageState =
   | { kind: "loading" }
   | { kind: "missing-id" }
-  | { kind: "not-found" }
-  | { kind: "error"; message: string }
-  | { kind: "ready"; record: MedicalTpaDrsRecord };
+  | { kind: "ready"; record: MedicalTpaDrsRecord; fetchFailed: boolean };
+
+function readFetchFailureMessage(reason: unknown): string {
+  if (reason instanceof Error && reason.message.trim().length > 0) {
+    return reason.message;
+  }
+  return "Unable to load Medical TPA details.";
+}
+
+/** Fetch failed: keep the screen open so Service Provider Details can still be submitted. */
+function recordAfterFailedFetch(applicationNo: string, message: string): MedicalTpaDrsRecord {
+  return {
+    applicationNo,
+    failureReason: message,
+    failureDetail: "",
+    details: {},
+  };
+}
 
 type SnackbarState = {
   message: string;
@@ -30,6 +45,7 @@ type TpaDrsReadyPanelProps = {
   taskId?: string;
   instanceId?: string;
   submitting: boolean;
+  showApiFailureReason: boolean;
   onSubmit: (payload: MedicalTpaSubmitPayload) => void | Promise<void>;
 };
 
@@ -38,6 +54,7 @@ function TpaDrsReadyPanel({
   taskId,
   instanceId,
   submitting,
+  showApiFailureReason,
   onSubmit,
 }: TpaDrsReadyPanelProps) {
   const serviceProviderOptions = getMasterList("misc", TPA_MISC_MASTER_TYPE.SERVICE_PROVIDER_NAME)
@@ -63,13 +80,19 @@ function TpaDrsReadyPanel({
         taskId={taskId}
         instanceId={instanceId}
         submitting={submitting}
+        showApiFailureReason={showApiFailureReason}
         onSubmit={onSubmit}
       />
     </CustomBox>
   );
 }
 
-export function TpaDrsPage() {
+type TpaDrsPageProps = {
+  /** Hidden on TPA Medical Details search. Inbox MMT / TPA tasks show it when the API sends a reason. */
+  showApiFailureReason?: boolean;
+};
+
+export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps) {
   const navigate = useNavigate();
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() ?? "";
@@ -92,16 +115,25 @@ export function TpaDrsPage() {
     fetchMedicalTpaDrs(applicationNo)
       .then((record) => {
         if (!active) return;
-        setState(record ? { kind: "ready", record } : { kind: "not-found" });
+        if (record) {
+          setState({ kind: "ready", record, fetchFailed: false });
+          return;
+        }
+        setState({
+          kind: "ready",
+          fetchFailed: true,
+          record: recordAfterFailedFetch(
+            applicationNo,
+            `No Medical TPA record was found for application ${applicationNo}.`,
+          ),
+        });
       })
       .catch((reason: unknown) => {
         if (!active) return;
         setState({
-          kind: "error",
-          message:
-            reason instanceof Error
-              ? reason.message
-              : "Unable to load Medical TPA details.",
+          kind: "ready",
+          fetchFailed: true,
+          record: recordAfterFailedFetch(applicationNo, readFetchFailureMessage(reason)),
         });
       });
 
@@ -162,22 +194,13 @@ export function TpaDrsPage() {
           taskId={taskId || undefined}
           instanceId={instanceId || undefined}
           submitting={submitting}
+          showApiFailureReason={showApiFailureReason || state.fetchFailed}
           onSubmit={handleSubmit}
         />
       ) : null}
       {state.kind === "missing-id" ? (
         <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
           Application number is missing.
-        </CustomBox>
-      ) : null}
-      {state.kind === "not-found" ? (
-        <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-          No Medical TPA record was found for application {applicationNo}.
-        </CustomBox>
-      ) : null}
-      {state.kind === "error" ? (
-        <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-          {state.message}
         </CustomBox>
       ) : null}
       <CustomSnackbar

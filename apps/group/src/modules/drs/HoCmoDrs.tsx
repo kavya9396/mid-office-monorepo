@@ -2,20 +2,21 @@ import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
-import { DecisionHistory } from "@insurance-poc/common/cmo";
-import { Medical } from "@insurance-poc/common/medical";
+import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { drsRoutePath } from "@insurance-poc/routes";
 import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
+import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import { readCmoDecisionSection } from "./cmoDecisionSection";
+import { CmoViewMedical } from "./CmoViewMedical";
+import { buildCmoDecisionSaveBody, readCmoDecisionSection } from "./cmoDecisionSection";
 import { buildQuickLinkItems } from "./guwQuickLinks";
-import { useGetCmoDecisionQuery } from "../../services/cmoDecisionApi";
+import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery } from "../../services/drsApi";
+import { useSaveGroupMedicalMutation } from "../../services/medicalApi";
 
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
@@ -72,13 +73,35 @@ export function HoCmoDrs() {
       decisionRequest.applicationNumber.length === 0 ||
       decisionRequest.partyId.length === 0,
   });
+  const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
+  const [saveDecision, saveState] = useSaveCmoDecisionMutation();
+  const [saveMedical] = useSaveGroupMedicalMutation();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
-  const notify = (message: string) => {
+  const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error" | "info">("info");
+  const notify = (message: string, severity: "success" | "error" | "info" = "info") => {
     setSnackbarMessage(message);
+    setSnackbarSeverity(severity);
     setSnackbarOpen(true);
+  };
+  const submitDecision = async () => {
+    if (!record) return;
+    try {
+      const result = await saveDecision(buildCmoDecisionSaveBody({
+        applicationNumber: record.applicationNo,
+        partyId: record.partyId,
+        createdBy: getSessionUser()?.username ?? "",
+        poolName: record.screenType,
+        rows: decisionRows,
+        clearAssignTo: true,
+      })).unwrap();
+      if (result.message.length > 0) notify(result.message, "success");
+      await decision.refetch();
+    } catch (error: unknown) {
+      notify(readApiErrorMessage(error), "error");
+    }
   };
 
   const decisionSection = readCmoDecisionSection(record?.drsData.membersDetails);
@@ -107,15 +130,12 @@ export function HoCmoDrs() {
             rowDetailsOptions={BANNER_OPTIONS}
           />
           {isMedicalRoute ? (
-            <Medical
-              applicants={[
-                {
-                  key: memberId || record.applicantName,
-                  label: memberId || record.applicantName,
-                },
-              ]}
+            <CmoViewMedical
+              applicationNumber={record.applicationNo}
+              partyId={record.partyId}
+              applicantKey={memberId || record.applicantName}
+              applicantLabel={memberId || record.applicantName}
               onBack={() => navigate({ pathname: drsBasePath, search })}
-              onSubmit={(payload) => console.log("Submit medical", payload)}
             />
           ) : (
             <CustomBox sx={{ p: "6px 4px 20px", display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -126,6 +146,15 @@ export function HoCmoDrs() {
                 rows={decision.data}
                 loading={decision.isLoading}
                 statusMessage={decision.isError ? readApiErrorMessage(decision.error) : ""}
+                applicationNumber={record.applicationNo}
+                partyId={record.partyId}
+                onSaveSpecialMedical={async (request) => {
+                  const result = await saveMedical(request).unwrap();
+                  if (!result.error && result.response_code === 200) await decision.refetch();
+                  return result;
+                }}
+                onNotify={notify}
+                onRowsChange={setDecisionRows}
               />
               <CustomBox
                 sx={{
@@ -139,12 +168,10 @@ export function HoCmoDrs() {
               >
                 <CustomButton
                   variant="contained"
+                  disabled={saveState.isLoading}
                   sx={{ borderRadius: "50px" }}
                   onClick={() => {
-                    console.log("Submit CMO", {
-                      roleType,
-                      applicationNo: record.applicationNo || applicationNo,
-                    });
+                    void submitDecision();
                   }}
                 >
                   Submit
@@ -210,7 +237,7 @@ export function HoCmoDrs() {
       <CustomSnackbar
         open={snackbarOpen}
         message={snackbarMessage}
-        severity="info"
+        severity={snackbarSeverity}
         onClose={() => setSnackbarOpen(false)}
         autoHideDuration={2000}
       />

@@ -20,6 +20,7 @@ import {
   userUrls,
 } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../config/drsTaskConfig";
+import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import groupDrsMock from "../modules/drs/mock/groupDrs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
@@ -35,7 +36,6 @@ import type { ReferralSheetRequest } from "@insurance-poc/common/referral-sheet"
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
 import groupDrsApplicantSaveMock from "../modules/drs/mock/groupDrsApplicantSave.json";
 import {
-  GUW_LOB,
   mapGroupDrsPayload,
   mapGuwDrsPayload,
   mapGuwUwDecisions,
@@ -51,6 +51,8 @@ import {
   type GuwUwDecisionResult,
   type ReferralDecisionHistoryRow,
   type ReinsurerReferralData,
+  type ReinsurerReferralRequest,
+  type ReinsurerReferralSaveRequest,
 } from "./drsService";
 
 export type GroupDrsQueryArg =
@@ -63,9 +65,13 @@ export type GroupDrsQueryArg =
       taskType?: string;
     };
 
-/** Request of `uw-decision/fetch` (HOD / Sr UW Underwriting Decision History). */
+/** Request of `parallel-decision` GET (HOD / Sr UW Underwriting Decision History). */
 export type GuwUwDecisionHistoryRequest = {
-  applicationNumber: string;
+  appNo?: string;
+  applicationNumber?: string;
+  partyId?: string;
+  screenType?: string;
+  lob?: string;
 };
 
 export type GuwClaimAuditListRequest = {
@@ -698,21 +704,24 @@ export const groupDrsApi = createApi({
     getGuwUwDecisionHistory: build.query<ReferralDecisionHistoryRow[], GuwUwDecisionHistoryRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: mapReferralDecisionHistory(guwUwDecisionHistoryMock) };
-        const fetchUrl = groupBusinessUrls.uwDecisionFetch;
-        if (fetchUrl.length === 0) {
-          return { error: customError("UW decision fetch API is not configured.") };
+        const parallelDecisionUrl = groupBusinessUrls.parallelDecision;
+        if (parallelDecisionUrl.length === 0) {
+          return { error: customError("Group parallel decision API is not configured.") };
         }
+
+        const appNo = (arg.appNo ?? arg.applicationNumber ?? "").trim();
+        const params: Record<string, string> = { appNo };
+        if (arg.partyId?.trim()) params.partyId = arg.partyId.trim();
+        if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
+        if (arg.lob?.trim()) params.lob = arg.lob.trim();
+
+        const fetchUrl = parallelDecisionUrl.endsWith("/") ? parallelDecisionUrl : `${parallelDecisionUrl}/`;
 
         const result = await baseQuery({
           url: fetchUrl,
-          method: "POST",
-          body: {
-            applicationNumber: arg.applicationNumber,
-            level: "application",
-            screenType: "GUW",
-            lob: GUW_LOB,
-          },
-          headers: { accept: "*/*", "Content-Type": "application/json" },
+          method: "GET",
+          params,
+          headers: { accept: "*/*" },
         });
         if (result.error) return { error: result.error };
         return { data: mapReferralDecisionHistory(result.data) };
@@ -737,9 +746,9 @@ export const groupDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Raise Referral > Reinsurer: request is `{ applicationNumber }` only; the UI uses `reinsurerDetails[]` and `documents[]` of the response. */
-    getReinsurerReferral: build.query<ReinsurerReferralData, string>({
-      async queryFn(applicationNumber, _api, _extra, baseQuery) {
+    /** Raise Referral > Reinsurer: request is `{ applicationNumber, lob, partyId }`; the UI uses `reinsurerDetails[]` and `documents[]` of the response. */
+    getReinsurerReferral: build.query<ReinsurerReferralData, ReinsurerReferralRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: mapReinsurerReferral(reinsurerReferralMock) };
         const referralUrl = groupBusinessUrls.reinsurerReferral;
         if (referralUrl.length === 0) {
@@ -749,11 +758,30 @@ export const groupDrsApi = createApi({
         const result = await baseQuery({
           url: referralUrl,
           method: "POST",
-          body: { applicationNumber },
+          body: { applicationNumber: arg.applicationNumber, lob: arg.lob, partyId: arg.partyId },
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
         if (result.error) return { error: result.error };
         return { data: mapReinsurerReferral(result.data) };
+      },
+    }),
+    /** Raise Referral > Reinsurer > Save: reinsurer UW names + assigned documents; the response is not used. */
+    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = groupBusinessUrls.reinsurerReferralSave;
+        if (saveUrl.length === 0) {
+          return { error: customError("Reinsurer referral save API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
       },
     }),
     /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
@@ -1019,7 +1047,7 @@ export const groupDrsApi = createApi({
       },
     }),
     /** CMO DRS. Body is applicationNo, roleType, screenType, and businessType. Mock follows roleType. */
-    getCmoDrs: build.query<GuwDrsRecord, CmoDrsQueryArg>({
+    getCmoDrs: build.query<GuwDrsRecord & { screenType: string }, CmoDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
         const memberId = arg.memberId?.trim() || undefined;
         const roleType = (arg.roleType ?? getDrsRoleType()).trim();
@@ -1036,7 +1064,7 @@ export const groupDrsApi = createApi({
             if (mock === undefined) {
               return { error: customError(`CMO DRS mock is not configured for ${roleType}.`) };
             }
-            return { data: mapGuwDrsPayload(mock, memberId) };
+            return { data: { ...mapGuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
           }
           const drsDataUrl = groupBusinessUrls.drsData;
           if (drsDataUrl.length === 0) {
@@ -1049,7 +1077,7 @@ export const groupDrsApi = createApi({
             headers: { accept: "*/*", "Content-Type": "application/json" },
           });
           if (result.error) return { error: result.error };
-          return { data: mapGuwDrsPayload(result.data, memberId) };
+          return { data: { ...mapGuwDrsPayload(result.data, memberId), screenType: readDrsScreenType(result.data) } };
         } catch (reason: unknown) {
           return { error: customError(readError(reason)) };
         }
@@ -1066,6 +1094,7 @@ export const {
   useLazyGetGuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useSaveReinsurerReferralMutation,
   useGetGuwUwDecisionMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,

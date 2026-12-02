@@ -1,0 +1,42 @@
+{
+  "response_code": 200,
+  "error": false,
+  "message": "1 special test(s) fetched",
+  "data": {
+    "applicationNumber": "OS90377743",
+    "partyId": "067a1194-7c5a-4f4d-881c-259e655b3200",
+    "specialTests": [
+      {
+        "section": "ecg",
+        "medicalType": "ECG",
+        "testCode": "ECG",
+        "testDtlId": 1002,
+        "fupCode": "ECG",
+        "profile": null,
+        "raisedDate": "2026-09-18",
+        "receivedDate": "2026-09-18",
+        "repeatTestCounter": 0,
+        "currentDecision": {
+          "cmoDecision": "Accepted",
+          "cmoRemarks": "ECG report reviewed.",
+          "userName": "Dr. Alpana Gandhi",
+          "ntid": "IPRU84213",
+          "poolName": "Vendor CMO",
+          "assignTo": "IPRU84213",
+          "updatedOn": "2026-09-20T07:12:30"
+        },
+        "history": [
+          {
+            "userName": "Dr. Alpana Gandhi",
+            "ntid": "IPRU84213",
+            "poolName": "Vendor CMO",
+            "decision": "Accepted",
+            "remarks": "ECG report reviewed.",
+            "assignTo": "IPRU84213",
+            "updatedOn": "2026-09-20T07:12:30"
+          }
+        ]
+      }
+    ]
+  }
+}

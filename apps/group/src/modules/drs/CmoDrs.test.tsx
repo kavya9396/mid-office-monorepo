@@ -11,11 +11,23 @@ import VendorCmoDrs from "./VendorCmoDrs";
 const mocks = vi.hoisted(() => ({
   cmoDrs: vi.fn(),
   cmoDecision: vi.fn(),
-  session: { applicationNo: "", memberId: "", roleType: "", roleLabel: "" },
+  medical: vi.fn(),
+  session: { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" },
 }));
 
-vi.mock("../../services/drsApi", () => ({ useGetCmoDrsQuery: mocks.cmoDrs }));
-vi.mock("../../services/cmoDecisionApi", () => ({ useGetCmoDecisionQuery: mocks.cmoDecision }));
+vi.mock("../../services/drsApi", () => ({
+  useGetCmoDrsQuery: mocks.cmoDrs,
+  useGetUsersByRoleQuery: () => ({ data: [], isLoading: false, isFetching: false, isError: false }),
+}));
+vi.mock("../../services/cmoDecisionApi", () => ({
+  useGetCmoDecisionQuery: mocks.cmoDecision,
+  useSaveCmoDecisionMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("../../services/medicalApi", () => ({
+  useGetGroupMedicalDetailsQuery: mocks.medical,
+  useLazyGetGroupMedicalDetailsQuery: () => [vi.fn(() => ({ unwrap: vi.fn() }))],
+  useSaveGroupMedicalMutation: () => [vi.fn(), { isLoading: false }],
+}));
 vi.mock("@insurance-poc/utils", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/utils")>("@insurance-poc/utils");
   return {
@@ -24,6 +36,7 @@ vi.mock("@insurance-poc/utils", async () => {
     getDrsMemberId: () => mocks.session.memberId,
     getDrsRoleType: () => mocks.session.roleType,
     getDrsRoleLabel: () => mocks.session.roleLabel,
+    getDrsPoolName: () => mocks.session.poolName,
   };
 });
 vi.mock("@insurance-poc/common/applicant-banner", () => ({
@@ -124,13 +137,20 @@ const record = {
 
 const readyState = { data: record, isLoading: false, isUninitialized: false, isError: false };
 
-const screens: { name: string; Page: ComponentType; usesDecision: boolean }[] = [
-  { name: "Vendor CMO", Page: VendorCmoDrs, usesDecision: true },
-  { name: "HO CMO", Page: HoCmoDrs, usesDecision: true },
-  { name: "Ref CMO", Page: RefCmoDrsPage, usesDecision: false },
+const screens: {
+  name: string;
+  Page: ComponentType;
+  roleType: string;
+  screenType: string;
+  businessType: string;
+  vendor: boolean;
+}[] = [
+  { name: "Vendor CMO", Page: VendorCmoDrs, roleType: "VENDOR_CMO_TASK", screenType: "VENDOR_CMO", businessType: "GROUP", vendor: true },
+  { name: "HO CMO", Page: HoCmoDrs, roleType: "HO_CMO_TASK", screenType: "HO_CMO", businessType: "GROUP", vendor: false },
+  { name: "Ref CMO", Page: RefCmoDrsPage, roleType: "REF_CMO_TASK", screenType: "REF_CMO", businessType: "GROUP", vendor: false },
 ];
 
-describe.each(screens)("$name DRS screen", ({ Page, usesDecision }) => {
+describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, businessType, vendor }) => {
   function renderAt(path: string) {
     return renderUi(
       <MemoryRouter initialEntries={[path]}>
@@ -146,9 +166,15 @@ describe.each(screens)("$name DRS screen", ({ Page, usesDecision }) => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.session = { applicationNo: "", memberId: "", roleType: "", roleLabel: "" };
+    mocks.session = { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" };
     mocks.cmoDrs.mockReturnValue(readyState);
     mocks.cmoDecision.mockReturnValue({ data: [], isLoading: false, isError: false, error: undefined });
+    mocks.medical.mockReturnValue({
+      data: { groups: [], sections: [], history: {} },
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    });
   });
 
   it("shows a message when the application number is missing", () => {
@@ -256,6 +282,10 @@ describe.each(screens)("$name DRS screen", ({ Page, usesDecision }) => {
     await user.click(screen.getByRole("button", { name: "View MEDICAL" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/drs/medical");
     expect(await screen.findByTestId("medical")).toBeInTheDocument();
+    expect(mocks.medical).toHaveBeenLastCalledWith(
+      { applicationNumber: "APP-1", partyId: "P-1" },
+      { skip: false },
+    );
   });
 
   it("does not navigate when View is clicked on the Risk Parameters card", async () => {
@@ -264,6 +294,32 @@ describe.each(screens)("$name DRS screen", ({ Page, usesDecision }) => {
     await user.click(screen.getByRole("button", { name: "View RISK_PARAMETERS" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/app/APP-1/drs");
     expect(screen.getByTestId("where")).not.toHaveTextContent("/medical");
+  });
+
+  it("shows a loader while the medical details load", () => {
+    mocks.medical.mockReturnValue({ data: undefined, isLoading: true, isFetching: false, isError: false });
+    renderAt("/app/APP-1/drs/medical");
+    expect(screen.getByText("Loading medical details...")).toBeInTheDocument();
+    expect(screen.queryByTestId("medical")).not.toBeInTheDocument();
+  });
+
+  it("shows the API message when the medical details fail to load", () => {
+    mocks.medical.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isFetching: false,
+      isError: true,
+      error: { data: { message: "Medical service down" } },
+    });
+    renderAt("/app/APP-1/drs/medical");
+    expect(screen.getByText("Medical service down")).toBeInTheDocument();
+  });
+
+  it("shows an explicit message when no medical record exists", () => {
+    mocks.medical.mockReturnValue({ data: null, isLoading: false, isFetching: false, isError: false });
+    renderAt("/app/APP-1/drs/medical");
+    expect(screen.getByText("No medical details found for this applicant.")).toBeInTheDocument();
+    expect(screen.queryByTestId("medical")).not.toBeInTheDocument();
   });
 
   it("returns from the Medical screen to the DRS", async () => {
@@ -275,45 +331,59 @@ describe.each(screens)("$name DRS screen", ({ Page, usesDecision }) => {
     expect(await screen.findByTestId("risk-cards")).toBeInTheDocument();
   });
 
-  it(usesDecision ? "loads the CMO decision using the application and party ids" : "does not load a CMO decision", () => {
+  it("sends this screen's DRS role, screen type, and business type", () => {
+    mocks.session.roleType = roleType;
     renderAt("/app/APP-1/drs");
-    if (usesDecision) {
-      expect(mocks.cmoDecision).toHaveBeenCalledWith(
-        { applicationNumber: "APP-1", partyId: "P-1" },
-        { skip: false },
-      );
-    } else {
-      expect(mocks.cmoDecision).not.toHaveBeenCalled();
-    }
+    expect(mocks.cmoDrs).toHaveBeenCalledWith(
+      expect.objectContaining({ applicationNo: "APP-1", roleType, screenType, businessType }),
+      { skip: false },
+    );
   });
 
-  if (usesDecision) {
-    it("does not load the CMO decision when the party id is empty", () => {
-      mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, partyId: " " } });
-      renderAt("/app/APP-1/drs");
-      expect(mocks.cmoDecision).toHaveBeenCalledWith(expect.anything(), { skip: true });
-    });
+  it("loads the CMO decision using the application and party ids", () => {
+    renderAt("/app/APP-1/drs");
+    expect(mocks.cmoDecision).toHaveBeenCalledWith(
+      vendor
+        ? { applicationNumber: "APP-1", partyId: "P-1", vendorTest: undefined }
+        : { applicationNumber: "APP-1", partyId: "P-1" },
+      { skip: false },
+    );
+  });
 
-    it("passes the decision rows to the decision table", () => {
-      mocks.cmoDecision.mockReturnValue({ data: [{ id: "1" }, { id: "2" }], isLoading: false, isError: false });
+  if (vendor) {
+    it.each([
+      ["VENDOR_CMO_ECG_TASK", "ECG"],
+      ["VENDOR_CMO_TMT_TASK", "TMT"],
+    ] as const)("selects the %s decision fetch", (poolName, vendorTest) => {
+      mocks.session.poolName = poolName;
       renderAt("/app/APP-1/drs");
-      expect(screen.getByTestId("decision-rows")).toHaveTextContent("2");
-    });
-
-    it("shows the API error message when the decision fails to load", () => {
-      mocks.cmoDecision.mockReturnValue({
-        data: undefined,
-        isLoading: false,
-        isError: true,
-        error: { data: { message: "Decision service down" } },
-      });
-      renderAt("/app/APP-1/drs");
-      expect(screen.getByTestId("decision-status").textContent).not.toBe("");
-    });
-  } else {
-    it("shows an empty decision table", () => {
-      renderAt("/app/APP-1/drs");
-      expect(screen.getByTestId("decision-rows")).toHaveTextContent("0");
+      expect(mocks.cmoDecision).toHaveBeenCalledWith(
+        { applicationNumber: "APP-1", partyId: "P-1", vendorTest },
+        { skip: false },
+      );
     });
   }
+
+  it("does not load the CMO decision when the party id is empty", () => {
+    mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, partyId: " " } });
+    renderAt("/app/APP-1/drs");
+    expect(mocks.cmoDecision).toHaveBeenCalledWith(expect.anything(), { skip: true });
+  });
+
+  it("passes the decision rows to the decision table", () => {
+    mocks.cmoDecision.mockReturnValue({ data: [{ id: "1" }, { id: "2" }], isLoading: false, isError: false });
+    renderAt("/app/APP-1/drs");
+    expect(screen.getByTestId("decision-rows")).toHaveTextContent("2");
+  });
+
+  it("shows the API error message when the decision fails to load", () => {
+    mocks.cmoDecision.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: { data: { message: "Decision service down" } },
+    });
+    renderAt("/app/APP-1/drs");
+    expect(screen.getByTestId("decision-status").textContent).not.toBe("");
+  });
 });

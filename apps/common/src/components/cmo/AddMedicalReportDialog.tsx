@@ -1,21 +1,34 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CustomBox,
   CustomButton,
   CustomDialog,
   CustomSelect,
   CustomTextField,
+  CustomTypography,
 } from "@insurance-poc/ui";
-
-import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
+import { MEDICAL_MESSAGES } from "../../modules/Medical/medical.config";
 import {
-  ADDITIONAL_REPORT_FIELDS,
-  EMPTY_ADDITIONAL_REPORT,
-  getAdditionalReportOptions,
-  type AdditionalReportValues,
-} from "./additionalReportOptions";
-import { draftFromSpecialMedical, findSpecialMedicalSection } from "./specialMedicalForm";
+  type MedicalSaveRequest,
+  type MedicalSaveResponse,
+} from "../../modules/Medical/medical.save";
+
+import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
+import type { CmoDecisionDraft } from "./EditSpecialMedicalDialog";
+import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
+import { draftFromSpecialMedical, findSpecialMedicalSection, submitSpecialMedicalSave } from "./specialMedicalForm";
 import { getSpecialMedicalOptions, SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE, SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE } from "./specialMedicalOptions";
+
+const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
+
+function isReferToSecondOpinion(value: string): boolean {
+  return value.trim().toLowerCase().replace(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
+}
+
+export type AddedCmoDecision = CmoDecisionDraft & {
+  medicalTest: string;
+  sectionKey: string;
+};
 
 type MedicalReportDraft = {
   medicalTest: string;
@@ -35,43 +48,58 @@ type AddMedicalReportDialogProps = Readonly<{
   open: boolean;
   onClose: () => void;
   onSave: (draft: MedicalReportDraft) => void;
+  applicationNumber?: string;
+  partyId?: string;
+  /** Saves the selected special-medical form through medical-data/save. */
+  onSaveSpecialMedical?: (request: MedicalSaveRequest) => Promise<MedicalSaveResponse>;
+  onSpecialMedicalSaved?: (message: string, decision?: AddedCmoDecision) => void;
+  /** Vendor CMO only. Shows CMO Remarks, CMO Decision, and Assign To with the test form. */
+  showCmoDecisionFields?: boolean;
+  assignToOptions?: readonly { label: string; value: string }[];
+  assignToLoading?: boolean;
+  assignToMessage?: string;
+  /** Fired while a Vendor decision is selected so Assign To users can load. */
+  onCmoDecisionChange?: (decision: string) => void;
 }>;
 
-const EMPTY_DRAFT: MedicalReportDraft = {
-  medicalTest: "",
-  testDate: "",
-  findings: "",
-  examineeName: "",
-  examineeAge: "",
-  diagnosticCentreName: "",
-  doctorName: "",
-  doctorRegistrationNo: "",
-  remarks: "",
-};
-
-const dialogTitle = (specialMedical: string, additionalReport: string) => {
-  if (additionalReport) return `Add Additional Report - ${additionalReport}`;
+const dialogTitle = (specialMedical: string) => {
   if (specialMedical) return `Add Special Medical Test - ${specialMedical}`;
   return "Add Medical Report";
 };
 
-const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialogProps) => {
+const AddMedicalReportDialog = ({
+  open,
+  onClose,
+  onSave,
+  applicationNumber = "",
+  partyId = "",
+  onSaveSpecialMedical,
+  onSpecialMedicalSaved,
+  showCmoDecisionFields = false,
+  assignToOptions = [],
+  assignToLoading = false,
+  assignToMessage = "",
+  onCmoDecisionChange,
+}: AddMedicalReportDialogProps) => {
   const [specialMedical, setSpecialMedical] = useState("");
-  const [additionalReport, setAdditionalReport] = useState("");
-  const [additionalValues, setAdditionalValues] = useState<AdditionalReportValues>(EMPTY_ADDITIONAL_REPORT);
-  const [additionalErrors, setAdditionalErrors] = useState<Partial<AdditionalReportValues>>({});
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
+  const [remarks, setRemarks] = useState("");
+  const [decision, setDecision] = useState("");
+  const [assignTo, setAssignTo] = useState("");
+  const cmoDecisionOptions = getCmoDecisionOptions();
+  const missingCmoDecisions = cmoDecisionOptions.length === 0;
+  const referToSecondOpinion = isReferToSecondOpinion(decision);
+  const assignToLabel = assignToOptions.find((option) => option.value === assignTo)?.label ?? assignTo;
   const specialMedicalOptions = useMemo(() => (open ? getSpecialMedicalOptions() : []), [open]);
-  const additionalReportOptions = useMemo(() => (open ? getAdditionalReportOptions() : []), [open]);
   const specialSection = useMemo(
     () => findSpecialMedicalSection(specialMedical),
     [specialMedical],
   );
 
-  const medicalTest = specialMedical || additionalReport;
   const missingMasterData = open && specialMedicalOptions.length === 0;
-  const missingAdditionalMaster = open && additionalReportOptions.length === 0;
   const missingMedicalFields = specialMedical.length > 0 && !specialSection;
   const specialMedicalMessage = missingMasterData
     ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
@@ -81,11 +109,59 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
 
   const reset = () => {
     setSpecialMedical("");
-    setAdditionalReport("");
-    setAdditionalValues(EMPTY_ADDITIONAL_REPORT);
-    setAdditionalErrors({});
     setFieldValues({});
     setFieldErrors({});
+    setSaving(false);
+    setSaveMessage("");
+    setRemarks("");
+    setDecision("");
+    setAssignTo("");
+  };
+
+  useEffect(() => {
+    if (!open || !showCmoDecisionFields || !specialSection) return;
+    onCmoDecisionChange?.(decision);
+  }, [open, showCmoDecisionFields, specialSection, decision, onCmoDecisionChange]);
+
+  const saveSpecialMedical = async () => {
+    if (!specialSection) return;
+    const errors = specialMedicalFieldErrors(specialSection, fieldValues);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setSaveMessage(MEDICAL_MESSAGES.validationFailed);
+      return;
+    }
+    if (!onSaveSpecialMedical) {
+      onSave(draftFromSpecialMedical(specialMedical, fieldValues));
+      reset();
+      return;
+    }
+    setSaving(true);
+    setSaveMessage("");
+    const result = await submitSpecialMedicalSave({
+      section: specialSection,
+      fieldValues,
+      applicationNumber,
+      partyId,
+      save: onSaveSpecialMedical,
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setSaveMessage(result.message);
+      return;
+    }
+    const savedMessage = result.message;
+    const savedDecision: AddedCmoDecision | undefined = showCmoDecisionFields
+      ? {
+          medicalTest: specialMedical,
+          sectionKey: specialSection.key,
+          remarks,
+          decision,
+          assignTo,
+        }
+      : undefined;
+    reset();
+    onSpecialMedicalSaved?.(savedMessage, savedDecision);
   };
 
   const close = () => {
@@ -93,48 +169,20 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
     onClose();
   };
 
-  const saveAdditionalReport = () => {
-    if (additionalValues.reportName.trim().length === 0) {
-      setAdditionalErrors({ reportName: "Report Name is required" });
-      return;
-    }
-    onSave({
-      ...EMPTY_DRAFT,
-      medicalTest: additionalReport,
-      testDate: additionalValues.reportDate,
-      findings: additionalValues.findings,
-      remarks: additionalValues.remarks,
-      values: {
-        "Report Name": additionalValues.reportName,
-        "Report Date": additionalValues.reportDate,
-        Findings: additionalValues.findings,
-        Remarks: additionalValues.remarks,
-      },
-    });
-    reset();
-  };
-
   return (
     <CustomDialog
       open={open}
       onClose={close}
-      title={dialogTitle(specialMedical, additionalReport)}
+      title={dialogTitle(specialMedical)}
       maxWidth="md"
       actions={
-        (specialSection || additionalReport) ? (
+        specialSection ? (
           <CustomButton
             variant="contained"
+            disabled={saving}
             sx={{ minWidth: 82, borderRadius: "18px" }}
             onClick={() => {
-              if (specialSection) {
-                const errors = specialMedicalFieldErrors(specialSection, fieldValues);
-                setFieldErrors(errors);
-                if (Object.keys(errors).length > 0) return;
-                onSave(draftFromSpecialMedical(medicalTest, fieldValues));
-                reset();
-                return;
-              }
-              saveAdditionalReport();
+              void saveSpecialMedical();
             }}
           >
             Save
@@ -142,13 +190,7 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
         ) : null
       }
     >
-      <CustomBox
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-          gap: 2,
-        }}
-      >
+      <CustomBox>
         <CustomSelect
           label="Special Medical (Optional)"
           placeholder={missingMasterData ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE : "Select"}
@@ -160,29 +202,12 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
           options={specialMedicalOptions}
           onChange={(value) => {
             setSpecialMedical(value);
-            setAdditionalReport("");
-            setAdditionalValues(EMPTY_ADDITIONAL_REPORT);
-            setAdditionalErrors({});
             setFieldValues({});
             setFieldErrors({});
-          }}
-        />
-        <CustomSelect
-          label="Additional Report (Optional)"
-          placeholder={missingAdditionalMaster ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE : "Select"}
-          fullWidth
-          disabled={missingAdditionalMaster}
-          error={missingAdditionalMaster}
-          helperText={missingAdditionalMaster ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE : undefined}
-          value={additionalReport}
-          options={additionalReportOptions}
-          onChange={(value) => {
-            setAdditionalReport(value);
-            setSpecialMedical("");
-            setAdditionalValues(EMPTY_ADDITIONAL_REPORT);
-            setAdditionalErrors({});
-            setFieldValues({});
-            setFieldErrors({});
+            setSaveMessage("");
+            setRemarks("");
+            setDecision("");
+            setAssignTo("");
           }}
         />
       </CustomBox>
@@ -218,32 +243,55 @@ const AddMedicalReportDialog = ({ open, onClose, onSave }: AddMedicalReportDialo
         </CustomBox>
       ) : null}
 
-      {additionalReport ? (
+      {showCmoDecisionFields && specialSection ? (
         <CustomBox
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+            gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
             gap: 2,
             mt: 2,
           }}
         >
-          {ADDITIONAL_REPORT_FIELDS.map((field) => (
-            <CustomTextField
-              key={field.key}
-              labelText={field.required ? `${field.label} *` : field.label}
-              type={field.type}
+          <CustomTextField
+            labelText="CMO Remarks"
+            fullWidth
+            placeholder="Enter CMO remarks"
+            value={remarks}
+            onChange={(event) => setRemarks(event.target.value)}
+          />
+          <CustomSelect
+            label="CMO Decision"
+            fullWidth
+            placeholder={missingCmoDecisions ? CMO_DECISION_MASTER_EMPTY_MESSAGE : "Select decision"}
+            disabled={missingCmoDecisions}
+            error={missingCmoDecisions}
+            helperText={missingCmoDecisions ? CMO_DECISION_MASTER_EMPTY_MESSAGE : undefined}
+            value={decision}
+            options={cmoDecisionOptions}
+            onChange={setDecision}
+          />
+          {referToSecondOpinion ? (
+            <CustomSelect
+              label="Assign To"
               fullWidth
-              value={additionalValues[field.key]}
-              error={Boolean(additionalErrors[field.key])}
-              helperText={additionalErrors[field.key]}
-              onChange={(event) => {
-                const next = event.target.value;
-                setAdditionalValues((current) => ({ ...current, [field.key]: next }));
-                setAdditionalErrors((current) => ({ ...current, [field.key]: undefined }));
-              }}
+              placeholder={assignToLoading ? "Loading" : "Select"}
+              disabled={assignToLoading}
+              error={assignToMessage.length > 0}
+              helperText={assignToMessage || undefined}
+              value={assignTo}
+              options={[...assignToOptions]}
+              onChange={setAssignTo}
             />
-          ))}
+          ) : (
+            <CustomTextField labelText="Assign To" fullWidth value={assignToLabel} disabled />
+          )}
         </CustomBox>
+      ) : null}
+
+      {saveMessage.length > 0 ? (
+        <CustomTypography sx={{ mt: 2, fontSize: "12px", color: "#9a2529" }}>
+          {saveMessage}
+        </CustomTypography>
       ) : null}
     </CustomDialog>
   );

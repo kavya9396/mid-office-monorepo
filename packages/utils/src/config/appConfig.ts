@@ -124,9 +124,13 @@ export const reinsurerDocUrls = {
 };
 
 /** CMO decision fetch (HO CMO and Vendor CMO). Empty when unset — mock mode skips it. */
+/** CMO decision fetch / save (HO CMO and Vendor CMO). Empty when unset — mock mode skips them. */
 export const cmoDecisionUrls = {
   get fetch(): string {
     return configuredUrl(import.meta.env.VITE_CMO_DECISION_FETCH_API);
+  },
+  get save(): string {
+    return configuredUrl(import.meta.env.VITE_CMO_DECISION_SAVE_API);
   },
 };
 
@@ -158,6 +162,13 @@ export const preIssuanceDvtUrls = {
   },
 };
 
+/** TPA case-details fetch. Request body is `{ applicationNumber }` only. Empty when unset — mock mode skips it. */
+export const tpaCaseDetailsUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_TPA_CASE_DETAILS_FETCH_API);
+  },
+};
+
 /** Full Group DRS / Financial service URLs from .env. Empty when unset — mock mode skips them. */
 export const groupBusinessUrls = {
   get drsData(): string {
@@ -179,7 +190,10 @@ export const groupBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_GROUP_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+  },
+  get reinsurerReferralSave(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
@@ -231,7 +245,10 @@ export const retailBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_RETAIL_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+  },
+  get reinsurerReferralSave(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);

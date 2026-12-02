@@ -7,6 +7,7 @@ export {
   isSearchApplicationRoute,
   parseDrsApplicationNo,
   searchApplicationRoutePath,
+  tpaMedicalRoutePath,
   type DrsRouteSection,
 } from "./drsPaths";
 

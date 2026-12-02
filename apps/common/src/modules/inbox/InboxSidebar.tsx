@@ -23,6 +23,7 @@ type InboxSidebarProps = {
   onToggleCases: () => void;
   onSelectTask: (taskKey: string) => void;
   onOpenSearch?: () => void;
+  onOpenTpaMedical?: () => void;
 };
 
 function activateOnKey(event: KeyboardEvent, action: () => void) {
@@ -212,6 +213,46 @@ function SearchRow({
   );
 }
 
+function TpaMedicalRow({
+  collapsed,
+  onOpenTpaMedical,
+}: Readonly<{ collapsed: boolean; onOpenTpaMedical: () => void }>) {
+  const label = (
+    <Typography noWrap sx={{ fontSize: "11px", fontWeight: 600, width: "100%" }}>
+      TPA Medical Details
+    </Typography>
+  );
+
+  return (
+    <Box
+      role="button"
+      tabIndex={0}
+      aria-label="TPA Medical Details"
+      onClick={onOpenTpaMedical}
+      onKeyDown={(event) => activateOnKey(event, onOpenTpaMedical)}
+      sx={{
+        height: "40px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "flex-start",
+        px: 1.5,
+        cursor: "pointer",
+        borderBottom: "1px solid #eeeeee",
+        color: "#333333",
+        "&:hover": { backgroundColor: "#f8f8f8" },
+      }}
+    >
+      {collapsed ? (
+        <CustomTooltip title="TPA Medical Details" placement="right" arrow>
+          <Box sx={{ minWidth: 0, width: "100%" }}>{label}</Box>
+        </CustomTooltip>
+      ) : (
+        label
+      )}
+    </Box>
+  );
+}
+
 function AllCasesToggle({
   active,
   casesOpen,
@@ -328,6 +369,7 @@ export function InboxSidebar({
   onToggleCases,
   onSelectTask,
   onOpenSearch,
+  onOpenTpaMedical,
 }: Readonly<InboxSidebarProps>) {
   return (
     <Box
@@ -356,6 +398,9 @@ export function InboxSidebar({
           }}
         >
           <SearchRow collapsed={collapsed} onOpenSearch={onOpenSearch} />
+          {onOpenTpaMedical ? (
+            <TpaMedicalRow collapsed={collapsed} onOpenTpaMedical={onOpenTpaMedical} />
+          ) : null}
           <AllCasesRow
             collapsed={collapsed}
             selectedTask={selectedTask}

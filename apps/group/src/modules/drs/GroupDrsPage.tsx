@@ -17,6 +17,7 @@ import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
 import DptNmrUser from "./DptNmrUser";
 import DptMrUser from "./DptMrUser";
 import ReinsurerUser from "./ReinsurerUser";
+import { TpaDrsPage } from "./TpaDrsPage";
 import { findGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 
 interface MemberEntryProps {
@@ -97,6 +98,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   VENDOR_CMO: VendorCmoDrs,
   REF_CMO: RefCmoDrsPage,
   HO_CMO: HoCmoDrs,
+  TPA: () => <TpaDrsPage showApiFailureReason />,
 };
 
 export function GroupDrsPage() {

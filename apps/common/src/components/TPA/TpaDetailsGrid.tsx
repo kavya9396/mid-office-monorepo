@@ -1,5 +1,4 @@
 import { CustomBox, CustomTypography } from "@insurance-poc/ui";
-import { orderedTpaDetailKeys, tpaFieldLabel } from "./tpaFieldLabels";
 import type { MedicalTpaDetails } from "./types";
 
 type TpaDetailsGridProps = {
@@ -51,8 +50,9 @@ function DetailRow({ label, value }: Readonly<{ label: string; value: string }>)
   );
 }
 
+/** Label is the `details` key from the fetch response. Only keys the API returned are shown. */
 export function TpaDetailsGrid({ details }: Readonly<TpaDetailsGridProps>) {
-  const keys = orderedTpaDetailKeys(details);
+  const rows = Object.entries(details);
 
   return (
     <CustomBox
@@ -71,12 +71,8 @@ export function TpaDetailsGrid({ details }: Readonly<TpaDetailsGridProps>) {
         bgcolor: "#fff",
       }}
     >
-      {keys.map((key) => (
-        <DetailRow
-          key={key}
-          label={tpaFieldLabel(key)}
-          value={details[key] ?? ""}
-        />
+      {rows.map(([key, value]) => (
+        <DetailRow key={key} label={key} value={value} />
       ))}
     </CustomBox>
   );

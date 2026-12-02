@@ -110,18 +110,17 @@ export const retailMedicalApi = createApi({
       async queryFn(request, _api, _extra, baseQuery) {
         if (useMock) {
           // Same envelope as `response_example_shape` in mock/medical/medical-data-save.json.
-          return {
+          const mock: MedicalSaveResponse = {
+            response_code: 200,
+            error: false,
+            message: "Medical details saved successfully.",
             data: {
-              response_code: 200,
-              error: false,
-              message: "Medical details saved successfully.",
-              data: {
-                applicationNumber: request.applicationNumber,
-                partyId: request.partyId,
-                sections: request.sections,
-              },
+              applicationNumber: request.applicationNumber,
+              partyId: request.partyId,
+              sections: request.sections,
             },
           };
+          return { data: mock };
         }
         const saveUrl = retailBusinessUrls.medicalSave;
         if (saveUrl.length === 0) {
@@ -142,4 +141,8 @@ export const retailMedicalApi = createApi({
   }),
 });
 
-export const { useGetRetailMedicalDetailsQuery, useSaveRetailMedicalMutation } = retailMedicalApi;
+export const {
+  useGetRetailMedicalDetailsQuery,
+  useLazyGetRetailMedicalDetailsQuery,
+  useSaveRetailMedicalMutation,
+} = retailMedicalApi;

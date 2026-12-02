@@ -13,8 +13,8 @@ const PAGE_LINK_IDS = new Set(["previous-policies", "open-tasks", "risk-details"
 // DVT screens use their own data; every other Group screen reads the GUW DRS payload
 const DVT_ROLE_TYPES = new Set(["DVT_POOL", "GOPS_DVT", "DVT_FORMAL", "DVT_TASK", "DVT USER", "DVT"]);
 
-/** Role-list roleType for the single HO CMO and Vendor CMO screens. */
-const CMO_ROLE_TYPES = new Set(["HO_CMO_TASK", "VENDOR_CMO_TASK"]);
+/** Role-list roleType for the CMO screens that load their own DRS payload. */
+const CMO_ROLE_TYPES = new Set(["HO_CMO_TASK", "VENDOR_CMO_TASK", "REF_CMO_TASK"]);
 
 const isDvtRole = (roleType: string) =>
   DVT_ROLE_TYPES.has(roleType.toUpperCase()) || roleType.toUpperCase().includes("DVT");

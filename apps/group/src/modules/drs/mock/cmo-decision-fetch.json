@@ -15,12 +15,14 @@
         "profile": null,
         "raisedDate": "2026-09-18",
         "receivedDate": "2026-09-18",
+        "repeatTestCounter": 0,
         "currentDecision": {
           "cmoDecision": "Accepted",
           "cmoRemarks": "Echo report reviewed.",
           "userName": "Dr. Alpana Gandhi",
           "ntid": "IPRU84213",
           "poolName": "Vendor CMO",
+          "assignTo": "IPRU84213",
           "updatedOn": "2026-09-20T07:12:30"
         },
         "history": [
@@ -30,6 +32,7 @@
             "poolName": "Vendor CMO",
             "decision": "Accepted",
             "remarks": "Echo report reviewed.",
+            "assignTo": "IPRU84213",
             "updatedOn": "2026-09-20T07:12:30"
           }
         ]

@@ -45,6 +45,7 @@ export function RetailAppLayout() {
       sessionApplicationNo;
   const drsPath = applicationNo ? drsRoutePath(applicationNo) : undefined;
   const pathApplicationNo = parseDrsApplicationNo(normalizedPath);
+  const isTpaMedical = /\/tpa-medical(?:\/|$)/i.test(normalizedPath);
 
   useEffect(() => {
     if (params.toString().length === 0) return;
@@ -64,6 +65,7 @@ export function RetailAppLayout() {
   const memberCount = getDrsMemberCount();
   const isMemberDrs =
     !isInbox &&
+    !isTpaMedical &&
     memberCount > 1 &&
     (roleType.includes("CUW") || referralConfigForRoleType(roleType) !== null) &&
     (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs");
