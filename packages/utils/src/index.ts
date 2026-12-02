@@ -8,6 +8,7 @@ export {
   landingUrls,
   masterUrls,
   mmtGrievanceUrls,
+  tpaCaseDetailsUrls,
   nsdlUrls,
   reinsurerDocUrls,
   retailBusinessUrls,

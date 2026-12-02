@@ -32,9 +32,14 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
     screenType: "DVT_INFORMAL",
     businessType: "GROUP",
   },
+  GRIEVANCE_TASK: {
+    roleType: "GRIEVANCE_TASK",
+    screenType: "MMT",
+    businessType: "GROUP",
+  },
   MMT_TASK: {
     roleType: "MMT_TASK",
-    screenType: "MMT",
+    screenType: "TPA",
     businessType: "GROUP",
   },
   REF_CMO_TASK: {

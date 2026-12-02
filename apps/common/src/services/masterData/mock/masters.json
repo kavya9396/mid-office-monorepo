@@ -2613,8 +2613,9 @@
                     "isActive": "Y",
                     "countryCode": "IND"
                 }
-            ],
-            "bre": [
+            ]
+        },
+        "bre": [
                 {
                     "code": "AGE_CHECK",
                     "description": "Synthetic age eligibility rule",
@@ -12339,4 +12340,3 @@
         },
         "unknownTypes": []
     }
-}

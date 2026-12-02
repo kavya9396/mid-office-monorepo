@@ -30,7 +30,7 @@ export function searchApplicationRoutePath(applicationNo: string, section?: DrsR
   return base;
 }
 
-/** In-app path for the Group TPA Medical Details screen. */
+/** In-app path for the TPA Medical Details screen (Retail and Group). */
 export function tpaMedicalRoutePath(applicationNo: string): string {
   return `/app/${encodeApplicationNo(applicationNo)}/tpa-medical`;
 }

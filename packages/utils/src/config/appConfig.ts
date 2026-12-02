@@ -144,6 +144,13 @@ export const mmtGrievanceUrls = {
   },
 };
 
+/** TPA case-details fetch. Request body is `{ applicationNumber }` only. Empty when unset — mock mode skips it. */
+export const tpaCaseDetailsUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_TPA_CASE_DETAILS_FETCH_API);
+  },
+};
+
 /** Full Group DRS / Financial service URLs from .env. Empty when unset — mock mode skips them. */
 export const groupBusinessUrls = {
   get drsData(): string {

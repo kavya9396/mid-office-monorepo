@@ -96,7 +96,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   VENDOR_CMO: VendorCmoDrs,
   REF_CMO: RefCmoDrsPage,
   HO_CMO: HoCmoDrs,
-  TPA_MEDICAL: () => <TpaDrsPage showApiFailureReason />,
+  TPA: () => <TpaDrsPage showApiFailureReason />,
 };
 
 export function GroupDrsPage() {

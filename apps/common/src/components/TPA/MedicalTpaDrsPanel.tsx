@@ -34,6 +34,8 @@ export function MedicalTpaDrsPanel({
   showApiFailureReason = true,
 }: Readonly<MedicalTpaDrsPanelProps>) {
   const theme = useTheme();
+  const failureMessage = record.failureReason.trim();
+  const hasDetails = Object.keys(record.details).length > 0;
 
   return (
     <CustomBox
@@ -103,14 +105,24 @@ export function MedicalTpaDrsPanel({
           >
             Medical TPA Details
           </CustomTypography>
-          {showApiFailureReason ? (
+          {showApiFailureReason && hasDetails && failureMessage.length > 0 ? (
             <TpaApiFailureStrip
               reason={record.failureReason}
               detail={record.failureDetail}
             />
           ) : null}
         </CustomBox>
-        <TpaDetailsGrid details={record.details} />
+        {hasDetails ? (
+          <TpaDetailsGrid details={record.details} />
+        ) : (
+          <CustomBox role="alert" sx={{ px: 1.75, py: 1.5, overflowY: "auto" }}>
+            <CustomTypography
+              sx={{ m: 0, color: "#a3201a", fontSize: "12px", fontWeight: 700, lineHeight: 1.45 }}
+            >
+              {failureMessage.length > 0 ? failureMessage : "Unable to load Medical TPA details."}
+            </CustomTypography>
+          </CustomBox>
+        )}
       </CustomBox>
 
       <CustomBox sx={{ flex: "0 0 auto", minHeight: 0 }}>

@@ -52,9 +52,14 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "PIVV",
     businessType: "RETAIL",
   },
+  GRIEVANCE_TASK: {
+    roleType: "GRIEVANCE_TASK",
+    screenType: "MMT",
+    businessType: "RETAIL",
+  },
   MMT_TASK: {
     roleType: "MMT_TASK",
-    screenType: "MMT",
+    screenType: "TPA",
     businessType: "RETAIL",
   },
   HO_CMO_TASK: {
