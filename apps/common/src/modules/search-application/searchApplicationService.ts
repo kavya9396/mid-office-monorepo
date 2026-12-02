@@ -1,6 +1,7 @@
 import {
   absoluteApiBaseUrl,
   applyBusinessApiAuthHeaders,
+  getDrsRoleType,
   isApiFailureBody,
   readApiErrorMessage,
   searchApplicationUrls,
@@ -493,11 +494,23 @@ function resolveSearchApplicationUrl(): string {
     : `${absoluteApiBaseUrl}${endpoint}`;
 }
 
-/** Calls the Search Application API (request is `{ applicationNumber }` only). Throws with a user-readable message on failure. */
+/** Request payload of the Search Application API. */
+export interface SearchApplicationRequest {
+  applicationNo: string;
+  roleType: string;
+}
+
+/**
+ * Calls the Search Application API (request is `{ applicationNo, roleType }`).
+ * `roleType` defaults to the role type of the current DRS task context.
+ * Throws with a user-readable message on failure.
+ */
 export async function searchApplicationApi(
   applicationNo: string,
+  roleType: string = getDrsRoleType(),
 ): Promise<SearchApplicationApiResponse> {
   const appNo = applicationNo.trim();
+  const requestBody: SearchApplicationRequest = { applicationNo: appNo, roleType: roleType.trim() };
   if (useMock) {
     await wait(300);
     return { success: true, data: mapSearchApplicationDrs(searchApplicationMock, appNo) };
@@ -513,7 +526,7 @@ export async function searchApplicationApi(
 
   const response = await fetch(url, {
     method: "POST",
-    body: JSON.stringify({ applicationNumber: appNo }),
+    body: JSON.stringify(requestBody),
     headers,
   });
   const payload = parseJsonSafely(await response.text());

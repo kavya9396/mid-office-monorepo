@@ -799,8 +799,18 @@ export function CuwUwPanel({
   const [grievancesRaised, setGrievancesRaised] = useState<number>(
     () => initialSubmittedDecision?.grievancesRaised ?? 0,
   );
-  // When true, the MMT Grievance referral row is pre-selected and its checkbox is locked (cannot be unchecked)
-  const [mmtGrievanceForced, setMmtGrievanceForced] = useState<boolean>(false);
+  // The MMT Grievance referral row exists only once a grievance is raised; then it is always selected (and locked)
+  useEffect(() => {
+    const mmtSelected = grievancesRaised > 0;
+    setReferralRows((prev) =>
+      prev.some((r) => isCuwReferralKind(referralCodes, r.target, "MMT_GRIEVANCE") && r.selected !== mmtSelected)
+        ? prev.map((r) =>
+            isCuwReferralKind(referralCodes, r.target, "MMT_GRIEVANCE") ? { ...r, selected: mmtSelected } : r,
+          )
+        : prev,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- referralCodes is re-read each render
+  }, [grievancesRaised, referralRows]);
   const [reinsurerEditOpen, setReinsurerEditOpen] = useState<boolean>(false);
 
   // When externalGrievanceRaised increments (grievance raised from Quick Links), open the Raise Referral
@@ -808,14 +818,6 @@ export function CuwUwPanel({
   useEffect(() => {
     if (!externalGrievanceRaised || externalGrievanceRaised === 0) return;
     setGrievancesRaised((current) => current + externalGrievanceRaised);
-    setMmtGrievanceForced(true);
-    setReferralRows((prev) =>
-      prev.map((r) =>
-        isCuwReferralKind(referralCodes, r.target, "MMT_GRIEVANCE")
-          ? { ...r, selected: true }
-          : r,
-      ),
-    );
     setDialogDecision("REFERRAL");
     setApproverBaseDecision("");
     setGuidelinesConfirmed(false);
@@ -1638,7 +1640,6 @@ export function CuwUwPanel({
 
   const handleDialogClose = () => {
     setDialogOpen(false);
-    setMmtGrievanceForced(false);
   };
 
   const handleAddEpRow = () => {
@@ -2316,7 +2317,7 @@ export function CuwUwPanel({
                           (r) => isCuwReferralKind(referralCodes, r.target, "VIDEO_MER") && r.selected
                         );
                         const isRowDisabled =
-                          (isMmtGrievance && mmtGrievanceForced) ||
+                          isMmtGrievance ||
                           (isExclusiveSelected && !row.selected) ||
                           (isCuwReferralKind(referralCodes, row.target, "CMO") && isHoCmoSelected) ||
                           (isCuwReferralKind(referralCodes, row.target, "VIDEO_MER") && isTeleMerSelected) ||
@@ -3443,16 +3444,6 @@ export function CuwUwPanel({
           notify={(message) => notify(message, "success")}
           onRaised={(count) => {
             setGrievancesRaised((current) => current + count);
-            // After a grievance is raised successfully from the referral table edit button,
-            // force MMT Grievance pre-selected and locked.
-            setMmtGrievanceForced(true);
-            setReferralRows((prev) =>
-              prev.map((r) =>
-                isCuwReferralKind(referralCodes, r.target, "MMT_GRIEVANCE")
-                  ? { ...r, selected: true }
-                  : r,
-              ),
-            );
             if (!dialogOpen || dialogDecision !== "REFERRAL") {
               setDialogDecision("REFERRAL");
               setApproverBaseDecision("");

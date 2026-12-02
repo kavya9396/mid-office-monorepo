@@ -916,6 +916,7 @@ const GUW_REFERRAL_KIND_BY_MASTER_VALUE: Record<string, GuwReferralKind | undefi
   "tele mer": "TELE_MER",
   "video mer": "VIDEO_MER",
   "mmt grievance": "MMT_GRIEVANCE",
+  mmt: "MMT_GRIEVANCE",
 };
 
 /** One Raise Referral row from the master: `value` is the master code, `label` the master value. */
