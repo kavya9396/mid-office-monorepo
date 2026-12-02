@@ -10,12 +10,23 @@ import {
   readApiMessageFromBody,
   useMock,
 } from "@insurance-poc/utils";
-import { mapCmoDecisionRows } from "../modules/drs/cmoDecisionSection";
+import { buildCmoDecisionSaveBody, mapCmoDecisionRows, type CmoDecisionSaveBody } from "../modules/drs/cmoDecisionSection";
 import cmoDecisionFetchMock from "../modules/drs/mock/cmo-decision-fetch.json";
+import vendorCmoEcgFetchMock from "../modules/drs/mock/vendor-cmo-ecg-decision-fetch.json";
+import vendorCmoTmtFetchMock from "../modules/drs/mock/vendor-cmo-tmt-decision-fetch.json";
+import cmoDecisionSaveMock from "../modules/drs/mock/cmo-decision-save.json";
+
+export type CmoVendorTest = "ECG" | "TMT";
 
 export type CmoDecisionFetchRequest = {
   applicationNumber: string;
   partyId: string;
+  /** Selects the Vendor CMO mock. Not sent on the live fetch body. */
+  vendorTest?: CmoVendorTest;
+};
+
+export type CmoDecisionSaveResult = {
+  message: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -61,8 +72,17 @@ export const cmoDecisionApi = createApi({
   endpoints: (build) => ({
     getCmoDecision: build.query<DecisionHistoryRow[], CmoDecisionFetchRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
+        const request = {
+          applicationNumber: arg.applicationNumber,
+          partyId: arg.partyId,
+        };
         if (useMock) {
-          return { data: mapCmoDecisionRows(cmoDecisionFetchMock) };
+          const mock = arg.vendorTest === "ECG"
+            ? vendorCmoEcgFetchMock
+            : arg.vendorTest === "TMT"
+              ? vendorCmoTmtFetchMock
+              : cmoDecisionFetchMock;
+          return { data: mapCmoDecisionRows(mock) };
         }
 
         const fetchUrl = cmoDecisionUrls.fetch;
@@ -73,10 +93,7 @@ export const cmoDecisionApi = createApi({
         const result = await baseQuery({
           url: fetchUrl,
           method: "POST",
-          body: {
-            applicationNumber: arg.applicationNumber,
-            partyId: arg.partyId,
-          },
+          body: request,
           headers: { accept: "application/json", "Content-Type": "application/json" },
         });
         if (result.error) return { error: failureFrom(result.error) };
@@ -90,7 +107,36 @@ export const cmoDecisionApi = createApi({
         }
       },
     }),
+    /** Saves the decision table, then the screen refetches cmo-decision. */
+    saveCmoDecision: build.mutation<CmoDecisionSaveResult, CmoDecisionSaveBody>({
+      async queryFn(body, _api, _extra, baseQuery) {
+        if (useMock) {
+          const mock = parsedBody(cmoDecisionSaveMock);
+          if (isApiFailureBody(mock)) return { error: failureFrom(mock) };
+          return { data: { message: apiMessage(mock) } };
+        }
+
+        const saveUrl = cmoDecisionUrls.save;
+        if (saveUrl.length === 0) {
+          return { error: customError("CMO decision save API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body,
+          headers: { accept: "application/json", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: failureFrom(result.error) };
+
+        const response = parsedBody(result.data);
+        if (isApiFailureBody(response)) return { error: failureFrom(response) };
+        return { data: { message: apiMessage(response) } };
+      },
+    }),
   }),
 });
 
-export const { useGetCmoDecisionQuery } = cmoDecisionApi;
+export const { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } = cmoDecisionApi;
+
+export { buildCmoDecisionSaveBody };

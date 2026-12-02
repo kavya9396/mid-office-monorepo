@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drsRoutePath, drsUrl, parseDrsApplicationNo } from "@insurance-poc/routes";
+import { drsRoutePath, drsUrl, parseDrsApplicationNo, tpaMedicalRoutePath } from "@insurance-poc/routes";
 
 describe("drsRoutePath", () => {
   it("builds app-scoped DRS paths", () => {
@@ -10,6 +10,8 @@ describe("drsRoutePath", () => {
   it("parses application numbers from pathnames", () => {
     expect(parseDrsApplicationNo("/app/RET-CVT-001/drs")).toBe("RET-CVT-001");
     expect(parseDrsApplicationNo("/app/GRP-DVT-001/drs/financial")).toBe("GRP-DVT-001");
+    expect(tpaMedicalRoutePath("OS31231001")).toBe("/app/OS31231001/tpa-medical");
+    expect(parseDrsApplicationNo("/app/OS31231001/tpa-medical")).toBe("OS31231001");
   });
 });
 

@@ -30,10 +30,15 @@ export function searchApplicationRoutePath(applicationNo: string, section?: DrsR
   return base;
 }
 
+/** In-app path for the TPA Medical Details screen (Retail and Group). */
+export function tpaMedicalRoutePath(applicationNo: string): string {
+  return `/app/${encodeApplicationNo(applicationNo)}/tpa-medical`;
+}
+
 /** Reads `applicationNo` from a pathname that matches the DRS app route pattern. */
 export function parseDrsApplicationNo(pathname: string): string | null {
   const normalized = pathname.replace(/\/+$/, "");
-  const match = normalized.match(/\/app\/([^/]+)\/(?:drs|search-application)(?:\/|$)/i);
+  const match = normalized.match(/\/app\/([^/]+)\/(?:drs|search-application|tpa-medical)(?:\/|$)/i);
   const raw = match?.[1];
   if (!raw) return null;
   try {

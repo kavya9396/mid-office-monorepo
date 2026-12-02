@@ -18,6 +18,7 @@ describe("Group DRS task config - screen routing", () => {
     ["REF_CMO_TASK", "RF_CMO"],
     ["HO_CMO_TASK", "HO_CMO"],
     ["VENDOR_CMO_TASK", "VENDOR_CMO"],
+    ["TPA_MEDICAL_ERROR_TASK", "TPA_MEDICAL"],
     ["REINSURER_TASK", "REINSURER"],
     ["GROUP_DATA_ENTRY_NMR_TASK", "GRP_DE_NMR"],
     ["GROUP_DATA_ENTRY_MR_TASK", "GRP_DE_MR"],

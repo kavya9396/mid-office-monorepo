@@ -62,6 +62,7 @@ function mapHistory(value: unknown): CmoRemarksHistoryEntry[] {
       date: text(entry.updatedOn),
       decision: text(entry.decision),
       remarks: text(entry.remarks),
+      assignTo: text(entry.assignTo),
     }];
   });
 }
@@ -78,6 +79,7 @@ function fieldsFromTest(test: Record<string, unknown>): Record<string, string> {
   }
   fields.cmoRemarks = text(current.cmoRemarks);
   fields.cmoDecision = text(current.cmoDecision);
+  fields.assignTo = text(current.assignTo);
   return fields;
 }
 
@@ -99,4 +101,53 @@ export function mapCmoDecisionRows(payload: unknown): DecisionHistoryRow[] {
   } catch {
     return [];
   }
+}
+
+/** `data.screenType` of the DRS payload. Sent as `poolName` on cmo-decision save. */
+export function readDrsScreenType(payload: unknown): string {
+  const root = parsedBody(payload);
+  const data = isRecord(root) && isRecord(root.data) ? root.data : isRecord(root) ? root : {};
+  return typeof data.screenType === "string" ? data.screenType.trim() : "";
+}
+
+export type CmoDecisionSaveTest = {
+  section: string;
+  cmoDecision: string;
+  cmoRemarks: string;
+  assignTo: string | null;
+};
+
+export type CmoDecisionSaveBody = {
+  applicationNumber: string;
+  partyId: string;
+  createdBy: string;
+  poolName: string;
+  specialTests: CmoDecisionSaveTest[];
+};
+
+/** Decision-table rows into the cmo-decision save body. HO CMO always sends `assignTo: null`. */
+export function buildCmoDecisionSaveBody(input: {
+  applicationNumber: string;
+  partyId: string;
+  createdBy: string;
+  poolName: string;
+  rows: readonly DecisionHistoryRow[];
+  clearAssignTo: boolean;
+}): CmoDecisionSaveBody {
+  return {
+    applicationNumber: input.applicationNumber.trim(),
+    partyId: input.partyId.trim(),
+    createdBy: input.createdBy.trim(),
+    poolName: input.poolName.trim(),
+    specialTests: input.rows.map((row) => {
+      const fields = row.fields ?? {};
+      const assigned = typeof fields.assignTo === "string" ? fields.assignTo.trim() : "";
+      return {
+        section: typeof fields.section === "string" ? fields.section.trim() : "",
+        cmoDecision: typeof fields.cmoDecision === "string" ? fields.cmoDecision.trim() : "",
+        cmoRemarks: typeof fields.cmoRemarks === "string" ? fields.cmoRemarks : "",
+        assignTo: input.clearAssignTo || assigned.length === 0 ? null : assigned,
+      };
+    }),
+  };
 }

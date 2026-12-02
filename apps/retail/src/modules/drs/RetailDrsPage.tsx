@@ -13,6 +13,9 @@ import TpaDrsPage from "./TpaDrsPage";
 import CuwUser from "./CuwUser";
 import PivvUser from "./PivvUser";
 import ReinsurerUser from "./ReinsurerUser";
+import { HoCmoDrs } from "./HoCmoDrs";
+import { VendorCmoDrs } from "./VendorCmoDrs";
+import { RefCmoDrsPage } from "./RefCmoDrsPage";
 import ReinstatementUser from "./ReinstatementUser";
 import { fetchCuwMembers, referralConfigForRoleType } from "../../services/drsService";
 import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
@@ -96,6 +99,9 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   CPT_DE_MR: CptMrUser,
   PIVV: PivvUser,
   REINSURER: ReinsurerUser,
+  HO_CMO: HoCmoDrs,
+  VENDOR_CMO: VendorCmoDrs,
+  REF_CMO: RefCmoDrsPage,
   PRELOGIN: PreLoginUser,
   IT: ITUser,
   RETAIL_REINSTATEMENT: ReinstatementUser,

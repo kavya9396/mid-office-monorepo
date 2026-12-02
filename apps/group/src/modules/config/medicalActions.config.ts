@@ -1,6 +1,6 @@
 import type { MedicalActionsConfig } from "@insurance-poc/common/medical";
 
-export type GroupMedicalScreen = "dvt" | "guw" | "dptNmr" | "dptMr";
+export type GroupMedicalScreen = "dvt" | "guw" | "dptNmr" | "dptMr" | "cmo";
 
 /**
  * Which sections and buttons each Group screen shows on the Medical page.
@@ -35,6 +35,15 @@ export const GROUP_MEDICAL_ACTIONS_CONFIG: Record<GroupMedicalScreen, MedicalAct
       "decision", // Decision
     ],
     defaultMode: "edit",
+    sectionModes: {},
+  },
+  // Same sections as DVT. Fields stay read-only: no Edit / Reset / Save.
+  cmo: {
+    hiddenSectionKeys: [
+      "bre_medical_decision", // BRE Medical Decision
+      "decision", // Decision
+    ],
+    defaultMode: "readOnly",
     sectionModes: {},
   },
   // Same sections as DVT, with the Agree button added next to Edit / Reset / Save.

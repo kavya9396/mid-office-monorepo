@@ -9,6 +9,7 @@ import { LegacyDrsRedirect } from "@insurance-poc/common/legacy-drs-redirect";
 import { RouteScrollReset } from "@insurance-poc/common/route-scroll-reset";
 import { AuthNavigation } from "../app/AuthNavigation";
 import { RetailDrsPage } from "../modules/drs/RetailDrsPage";
+import TpaDrsPage from "../modules/drs/TpaDrsPage";
 import { RetailInboxPage } from "../modules/inbox/RetailInboxPage";
 import { RetailPreviousPolicyPage } from "../modules/previousPolicy/RetailPreviousPolicyPage";
 import { RetailOpenTasksPage } from "../modules/openTasks/RetailOpenTasksPage";
@@ -42,6 +43,10 @@ export function AppRoutes() {
           <Route path="/app/:applicationNo/drs" element={<RetailDrsPage />} />
           <Route path="/app/:applicationNo/drs/financial" element={<RetailDrsPage />} />
           <Route path="/app/:applicationNo/drs/medical" element={<RetailDrsPage />} />
+          <Route
+            path="/app/:applicationNo/tpa-medical"
+            element={<TpaDrsPage showApiFailureReason={false} />}
+          />
           <Route path="/app/:applicationNo/search-application" element={<SearchApplicationDrsPage />} />
           <Route path="/app/:applicationNo/search-application/financial" element={<SearchApplicationDrsPage />} />
           <Route path="/app/:applicationNo/search-application/medical" element={<SearchApplicationDrsPage />} />

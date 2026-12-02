@@ -1,13 +1,15 @@
-import type { MedicalTpaDrsRecord, MedicalTpaSubmitPayload } from "@insurance-poc/common/tpa";
-import medicalTpaDrsMock from "../../../../mock/drs/medical-tpa-drs.json";
-
-const useMock = import.meta.env.VITE_USE_MOCK !== "false";
+import { mapTpaCaseDetailsPayload, type MedicalTpaDrsRecord, type MedicalTpaSubmitPayload } from "@insurance-poc/common/tpa";
+import {
+  applyBusinessApiAuthHeaders,
+  getToken,
+  isApiFailureBody,
+  readApiErrorMessage as readFailureMessage,
+  tpaCaseDetailsUrls,
+  useMock,
+} from "@insurance-poc/utils";
+import tpaCaseDetailsMock from "../../../../mock/drs/tpa-case-details-fetch.json";
 
 const tpaApi = {
-  drs:
-    import.meta.env.VITE_GROUP_MEDICAL_TPA_DRS_URL ??
-    import.meta.env.VITE_MEDICAL_TPA_DRS_URL ??
-    "",
   submit:
     import.meta.env.VITE_GROUP_MEDICAL_TPA_SUBMIT_URL ??
     import.meta.env.VITE_MEDICAL_TPA_SUBMIT_URL ??
@@ -20,83 +22,67 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-function toMedicalTpaRecord(payload: unknown): MedicalTpaDrsRecord | null {
-  if (!payload || typeof payload !== "object") {
+async function readJsonBody(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
     return null;
   }
-  const value = payload as Record<string, unknown>;
-  const details = value.details;
-  if (!details || typeof details !== "object") {
-    return null;
-  }
-  const applicationNo =
-    typeof value.applicationNo === "string" ? value.applicationNo : "";
-  if (!applicationNo) {
-    return null;
-  }
-  return {
-    applicationNo,
-    failureReason:
-      typeof value.failureReason === "string" ? value.failureReason : "",
-    failureDetail:
-      typeof value.failureDetail === "string" ? value.failureDetail : "",
-    details: details as MedicalTpaDrsRecord["details"],
-    defaultServiceProvider:
-      typeof value.defaultServiceProvider === "string"
-        ? value.defaultServiceProvider
-        : undefined,
-  };
 }
 
-async function callMedicalTpaDrsApi(
-  applicationNo: string,
+/** POST `{ applicationNumber }` only. Inbox claim already ran before this screen opens. */
+async function callTpaCaseDetailsApi(
+  applicationNumber: string,
 ): Promise<MedicalTpaDrsRecord | null> {
-  const baseUrl = tpaApi.drs;
-  if (!baseUrl) {
+  const url = tpaCaseDetailsUrls.fetch;
+  if (url.length === 0) {
     throw new Error(
-      "Medical TPA DRS API URL is not configured. Set VITE_GROUP_MEDICAL_TPA_DRS_URL (or VITE_MEDICAL_TPA_DRS_URL) or use mock mode.",
+      "TPA case details API is not configured. Set VITE_TPA_CASE_DETAILS_FETCH_API or use mock mode.",
     );
   }
 
-  const url = new URL(baseUrl, window.location.origin);
-  url.searchParams.set("applicationNo", applicationNo);
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Medical TPA DRS request failed (${response.status}).`);
+  const headers = new Headers({
+    accept: "*/*",
+    "Content-Type": "application/json",
+  });
+  applyBusinessApiAuthHeaders(headers);
+  const loginToken = getToken()?.trim() ?? "";
+  if (loginToken.length > 0) {
+    headers.set(
+      "Authorization",
+      loginToken.startsWith("Bearer ") ? loginToken : `Bearer ${loginToken}`,
+    );
   }
-  return toMedicalTpaRecord(await response.json());
-}
 
-function readMockRecord(applicationNo: string): MedicalTpaDrsRecord | undefined {
-  return medicalTpaDrsMock.records.find(
-    (item) => item.applicationNo === applicationNo,
-  ) as MedicalTpaDrsRecord | undefined;
+  const response = await fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ applicationNumber }),
+  });
+  const body = await readJsonBody(response);
+  if (!response.ok || isApiFailureBody(body)) {
+    throw new Error(
+      readFailureMessage(body, `TPA details request failed (${response.status}).`),
+    );
+  }
+  return mapTpaCaseDetailsPayload(body, applicationNumber);
 }
 
 export async function fetchMedicalTpaDrs(
   applicationNo: string,
 ): Promise<MedicalTpaDrsRecord | null> {
   if (!useMock) {
-    return callMedicalTpaDrsApi(applicationNo);
+    return callTpaCaseDetailsApi(applicationNo);
   }
 
   await wait(250);
-  const matched = readMockRecord(applicationNo);
-  const fallback = medicalTpaDrsMock.records[0] as MedicalTpaDrsRecord | undefined;
-  const record = matched ?? fallback;
-  if (!record) {
-    return null;
-  }
-
-  const details = { ...record.details };
-  if (details.Application_no) {
-    details.Application_no = applicationNo;
-  }
+  const record = mapTpaCaseDetailsPayload(tpaCaseDetailsMock, applicationNo);
+  if (!record) return null;
 
   return {
     ...record,
     applicationNo,
-    details,
+    details: { ...record.details, Application_no: applicationNo },
   };
 }
 

@@ -10,6 +10,7 @@ import { retailFinancialApi } from "../services/financialApi";
 import { retailMedicalApi } from "../services/medicalApi";
 import { retailInboxApi } from "../services/inboxApi";
 import { retailNsdlApi } from "../services/nsdlApi";
+import { retailCmoDecisionApi } from "../services/cmoDecisionApi";
 
 const listenerMiddleware = createListenerMiddleware();
 
@@ -25,6 +26,7 @@ listenerMiddleware.startListening({
     listenerApi.dispatch(retailMedicalApi.util.resetApiState());
     listenerApi.dispatch(retailCvtValidationApi.util.resetApiState());
     listenerApi.dispatch(retailNsdlApi.util.resetApiState());
+    listenerApi.dispatch(retailCmoDecisionApi.util.resetApiState());
   },
 });
 
@@ -41,6 +43,7 @@ export const store = configureStore({
     [retailMedicalApi.reducerPath]: retailMedicalApi.reducer,
     [retailCvtValidationApi.reducerPath]: retailCvtValidationApi.reducer,
     [retailNsdlApi.reducerPath]: retailNsdlApi.reducer,
+    [retailCmoDecisionApi.reducerPath]: retailCmoDecisionApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
@@ -56,6 +59,7 @@ export const store = configureStore({
         retailMedicalApi.middleware,
         retailCvtValidationApi.middleware,
         retailNsdlApi.middleware,
+        retailCmoDecisionApi.middleware,
       ),
 });
 

@@ -32,14 +32,19 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
     screenType: "DVT_INFORMAL",
     businessType: "GROUP",
   },
+  GRIEVANCE_TASK: {
+    roleType: "GRIEVANCE_TASK",
+    screenType: "MMT",
+    businessType: "GROUP",
+  },
   MMT_TASK: {
     roleType: "MMT_TASK",
-    screenType: "MMT",
+    screenType: "TPA",
     businessType: "GROUP",
   },
   REF_CMO_TASK: {
     roleType: "REF_CMO_TASK",
-    screenType: "RF_CMO",
+    screenType: "REF_CMO",
     businessType: "GROUP",
   },
   HO_CMO_TASK: {
@@ -50,6 +55,11 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
   VENDOR_CMO_TASK: {
     roleType: "VENDOR_CMO_TASK",
     screenType: "VENDOR_CMO",
+    businessType: "GROUP",
+  },
+  TPA_MEDICAL_ERROR_TASK: {
+    roleType: "TPA_MEDICAL_ERROR_TASK",
+    screenType: "TPA_MEDICAL",
     businessType: "GROUP",
   },
   REINSURER_TASK: {

@@ -228,6 +228,7 @@ export default function CustomTable<T extends object>({
                       <TableCell
                         key={String(col.key)}
                         sx={{
+                          width: col.width,
                           fontSize: "12px",
                           ...(col.sticky
                             ? {

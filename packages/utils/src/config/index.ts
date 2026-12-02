@@ -5,6 +5,7 @@ export {
   cmoDecisionUrls,
   groupBusinessUrls,
   mmtGrievanceUrls,
+  tpaCaseDetailsUrls,
   landingUrls,
   masterUrls,
   nsdlUrls,

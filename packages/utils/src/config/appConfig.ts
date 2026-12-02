@@ -124,9 +124,13 @@ export const reinsurerDocUrls = {
 };
 
 /** CMO decision fetch (HO CMO and Vendor CMO). Empty when unset — mock mode skips it. */
+/** CMO decision fetch / save (HO CMO and Vendor CMO). Empty when unset — mock mode skips them. */
 export const cmoDecisionUrls = {
   get fetch(): string {
     return configuredUrl(import.meta.env.VITE_CMO_DECISION_FETCH_API);
+  },
+  get save(): string {
+    return configuredUrl(import.meta.env.VITE_CMO_DECISION_SAVE_API);
   },
 };
 
@@ -137,6 +141,13 @@ export const mmtGrievanceUrls = {
   },
   get save(): string {
     return configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_SAVE_API);
+  },
+};
+
+/** TPA case-details fetch. Request body is `{ applicationNumber }` only. Empty when unset — mock mode skips it. */
+export const tpaCaseDetailsUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_TPA_CASE_DETAILS_FETCH_API);
   },
 };
 

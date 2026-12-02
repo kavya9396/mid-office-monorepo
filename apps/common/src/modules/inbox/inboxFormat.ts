@@ -45,6 +45,7 @@ export const MAX_VISIBLE_COLUMNS = 8;
 /** Full UI labels for pool keys (sidebar, table title, DRS role, tooltips). */
 const POOL_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   MMT_TASK: "MMT Task",
+  TPA_MEDICAL_ERROR_TASK: "TPA Medical Error Task",
 };
 
 export function toDisplayLabel(value: string): string {

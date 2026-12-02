@@ -1,4 +1,28 @@
-import { MEDICAL_GROUPS, type MedicalSection } from "../../modules/Medical/medical.config";
+import { getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
+import { MEDICAL_GROUPS, MEDICAL_MESSAGES, type MedicalSection } from "../../modules/Medical/medical.config";
+import {
+  buildMedicalSaveRequest,
+  formatMedicalSaveMessage,
+  type MedicalSaveRequest,
+  type MedicalSaveResponse,
+} from "../../modules/Medical/medical.save";
+
+/** Label-keyed values already mapped from a medical fetch section. */
+export function labelValuesFromSection(section: MedicalSection): Record<string, string> {
+  return Object.fromEntries(section.fields.map(([label, value]) => [label, value ?? ""]));
+}
+
+/** Label-keyed form values in the ids `buildMedicalSaveRequest` reads (`sectionKey-index`). */
+export function specialMedicalStoreValues(
+  section: MedicalSection,
+  values: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const stored: Record<string, string> = {};
+  section.fields.forEach(([label], index) => {
+    stored[`${section.key}-${index}`] = values[label] ?? "";
+  });
+  return stored;
+}
 
 /** Special Medical section whose title matches the master description. */
 export function findSpecialMedicalSection(description: string): MedicalSection | undefined {
@@ -28,4 +52,36 @@ export function draftFromSpecialMedical(
     remarks: firstFilled(values, ["Remarks", "Remark"]),
     values: { ...values },
   };
+}
+
+/** Builds, logs, and sends one special-medical section to medical-data/save. */
+export async function submitSpecialMedicalSave(input: {
+  section: MedicalSection;
+  fieldValues: Readonly<Record<string, string>>;
+  applicationNumber: string;
+  partyId: string;
+  save: (request: MedicalSaveRequest) => Promise<MedicalSaveResponse>;
+}): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const party = input.partyId.trim();
+  if (party.length === 0) return { ok: false, message: MEDICAL_MESSAGES.partyMissing };
+  const createdBy = getSessionUser()?.username.trim() ?? "";
+  if (createdBy.length === 0) return { ok: false, message: MEDICAL_MESSAGES.sessionMissing };
+  const request = buildMedicalSaveRequest({
+    applicationNumber: input.applicationNumber.trim(),
+    partyId: party,
+    createdBy,
+    sections: [input.section],
+    values: specialMedicalStoreValues(input.section, input.fieldValues),
+  });
+  try {
+    const response = await input.save(request);
+    const failed = response.error || response.response_code !== 200;
+    const message = formatMedicalSaveMessage(
+      response,
+      failed ? MEDICAL_MESSAGES.saveFailed : "Medical details saved successfully.",
+    );
+    return failed ? { ok: false, message } : { ok: true, message };
+  } catch (reason: unknown) {
+    return { ok: false, message: readApiErrorMessage(reason) || MEDICAL_MESSAGES.saveFailed };
+  }
 }
