@@ -8,13 +8,7 @@ import {
   useMock,
 } from "@insurance-poc/utils";
 import tpaCaseDetailsMock from "../../../../mock/drs/tpa-case-details-fetch.json";
-
-const tpaApi = {
-  submit:
-    import.meta.env.VITE_GROUP_MEDICAL_TPA_SUBMIT_URL ??
-    import.meta.env.VITE_MEDICAL_TPA_SUBMIT_URL ??
-    "",
-};
+import tpaRealignMock from "../../../../mock/drs/tpa-realign.json";
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -30,17 +24,7 @@ async function readJsonBody(response: Response): Promise<unknown> {
   }
 }
 
-/** POST `{ applicationNumber }` only. Inbox claim already ran before this screen opens. */
-async function callTpaCaseDetailsApi(
-  applicationNumber: string,
-): Promise<MedicalTpaDrsRecord | null> {
-  const url = tpaCaseDetailsUrls.fetch;
-  if (url.length === 0) {
-    throw new Error(
-      "TPA case details API is not configured. Set VITE_TPA_CASE_DETAILS_FETCH_API or use mock mode.",
-    );
-  }
-
+function businessJsonHeaders(): Headers {
   const headers = new Headers({
     accept: "*/*",
     "Content-Type": "application/json",
@@ -53,10 +37,23 @@ async function callTpaCaseDetailsApi(
       loginToken.startsWith("Bearer ") ? loginToken : `Bearer ${loginToken}`,
     );
   }
+  return headers;
+}
+
+/** POST `{ applicationNumber }` only. Inbox claim already ran before this screen opens. */
+async function callTpaCaseDetailsApi(
+  applicationNumber: string,
+): Promise<MedicalTpaDrsRecord | null> {
+  const url = tpaCaseDetailsUrls.fetch;
+  if (url.length === 0) {
+    throw new Error(
+      "TPA case details API is not configured. Set VITE_TPA_CASE_DETAILS_FETCH_API or use mock mode.",
+    );
+  }
 
   const response = await fetch(url, {
     method: "POST",
-    headers,
+    headers: businessJsonHeaders(),
     body: JSON.stringify({ applicationNumber }),
   });
   const body = await readJsonBody(response);
@@ -68,9 +65,7 @@ async function callTpaCaseDetailsApi(
   return mapTpaCaseDetailsPayload(body, applicationNumber);
 }
 
-export async function fetchMedicalTpaDrs(
-  applicationNo: string,
-): Promise<MedicalTpaDrsRecord | null> {
+async function loadMedicalTpaDrs(applicationNo: string): Promise<MedicalTpaDrsRecord | null> {
   if (!useMock) {
     return callTpaCaseDetailsApi(applicationNo);
   }
@@ -86,6 +81,17 @@ export async function fetchMedicalTpaDrs(
   };
 }
 
+/** Group TPA Medical Details search. Always calls the fetch API; the screen fetches again. */
+export async function searchMedicalTpaDrs(applicationNo: string): Promise<void> {
+  await loadMedicalTpaDrs(applicationNo.trim());
+}
+
+export async function fetchMedicalTpaDrs(
+  applicationNo: string,
+): Promise<MedicalTpaDrsRecord | null> {
+  return loadMedicalTpaDrs(applicationNo.trim());
+}
+
 export type MedicalTpaSubmitResult = {
   message: string;
   redirectToInbox: boolean;
@@ -94,82 +100,55 @@ export type MedicalTpaSubmitResult = {
 const DEFAULT_SUBMIT_SUCCESS =
   "Service provider details submitted successfully.";
 
-function readResponseMessage(payload: unknown): string | undefined {
-  if (!payload || typeof payload !== "object") {
-    return undefined;
-  }
-  const record = payload as Record<string, unknown>;
-  for (const key of ["message", "successMessage", "statusMessage"] as const) {
-    const value = record[key];
-    if (typeof value === "string" && value.trim().length > 0) {
-      return value.trim();
+function readSuccessMessage(body: unknown): string {
+  if (body && typeof body === "object" && "message" in body) {
+    const message = (body as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim().length > 0) {
+      return message.trim();
     }
   }
-  const errorValue = record.error;
-  if (typeof errorValue === "string" && errorValue.trim().length > 0) {
-    return errorValue.trim();
-  }
-  if (
-    errorValue &&
-    typeof errorValue === "object" &&
-    typeof (errorValue as Record<string, unknown>).message === "string"
-  ) {
-    const nested = (errorValue as Record<string, unknown>).message as string;
-    if (nested.trim().length > 0) {
-      return nested.trim();
-    }
-  }
-  return undefined;
+  return DEFAULT_SUBMIT_SUCCESS;
 }
 
-async function readApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json();
-    const fromBody = readResponseMessage(payload);
-    if (fromBody) {
-      return fromBody;
-    }
-  } catch {
-    // ignore non-JSON error bodies
+/** Same success and failure reading for the mock envelope and the live realign response. */
+function readRealignResult(body: unknown, httpOk = true): MedicalTpaSubmitResult {
+  if (!httpOk || isApiFailureBody(body)) {
+    throw new Error(readFailureMessage(body, "TPA realign request failed."));
   }
-  return `Medical TPA submit failed (${response.status}).`;
+  return { message: readSuccessMessage(body), redirectToInbox: true };
+}
+
+function realignRequest(payload: MedicalTpaSubmitPayload) {
+  return {
+    applicationNumber: payload.applicationNo,
+    serviceProviderCode: payload.serviceProvider,
+    reason: payload.reason,
+    remarks: payload.remarks,
+  };
 }
 
 export async function submitMedicalTpaServiceProvider(
   payload: MedicalTpaSubmitPayload,
 ): Promise<MedicalTpaSubmitResult> {
+  const request = realignRequest(payload);
+  const url = tpaCaseDetailsUrls.realign;
+
   if (useMock) {
     await wait(200);
-    return {
-      message: DEFAULT_SUBMIT_SUCCESS,
-      redirectToInbox: false,
-    };
+    return readRealignResult(tpaRealignMock);
   }
 
-  const baseUrl = tpaApi.submit;
-  if (!baseUrl) {
+  if (url.length === 0) {
     throw new Error(
-      "Medical TPA submit API URL is not configured. Set VITE_GROUP_MEDICAL_TPA_SUBMIT_URL (or VITE_MEDICAL_TPA_SUBMIT_URL) or use mock mode.",
+      "TPA realign API is not configured. Set VITE_TPA_REALIGN_API or use mock mode.",
     );
   }
 
-  const response = await fetch(baseUrl, {
+  const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", accept: "*/*" },
-    body: JSON.stringify(payload),
+    headers: businessJsonHeaders(),
+    body: JSON.stringify(request),
   });
-
-  if (!response.ok) {
-    throw new Error(await readApiErrorMessage(response));
-  }
-
-  let message = DEFAULT_SUBMIT_SUCCESS;
-  try {
-    const payloadJson: unknown = await response.json();
-    message = readResponseMessage(payloadJson) ?? DEFAULT_SUBMIT_SUCCESS;
-  } catch {
-    // empty or non-JSON success body
-  }
-
-  return { message, redirectToInbox: true };
+  const body = await readJsonBody(response);
+  return readRealignResult(body, response.ok);
 }

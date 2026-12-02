@@ -4,6 +4,7 @@ export {
   breUrls,
   cmoDecisionUrls,
   groupBusinessUrls,
+  itApplicationUrls,
   mmtGrievanceUrls,
   tpaCaseDetailsUrls,
   landingUrls,

@@ -93,7 +93,7 @@ type TpaDrsPageProps = {
 };
 
 /** Medical TPA. Inbox `TPA_MEDICAL_ERROR_TASK` keeps the failure reason; application search hides it. */
-export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps) {
+export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps = {}) {
   const navigate = useNavigate();
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() ?? "";

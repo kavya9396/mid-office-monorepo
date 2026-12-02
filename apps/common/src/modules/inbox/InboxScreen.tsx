@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { drsRoutePath, searchApplicationRoutePath, tpaMedicalRoutePath } from "@insurance-poc/routes";
 import Box from "@mui/material/Box";
 import { SearchApplicationDialog } from "../../components/SearchApplication/SearchApplicationDialog";
+import { TpaMedicalSearchDialog } from "../../components/TPA/TpaMedicalSearchDialog";
 import Typography from "@mui/material/Typography";
 import { CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { clearRequirementMstContext } from "../../components/Requirement Mgmt/requirementMstSession";
@@ -49,6 +50,8 @@ type InboxScreenProps = {
   onLoadColumns?: (poolKey: string) => Promise<string[]>;
   onSaveColumns?: (poolKey: string, selectedFields: string[]) => Promise<string[]>;
   onClaimTask?: (taskId: string) => Promise<ClaimTaskResponse>;
+  /** App-owned TPA details fetch, then that app's TPA route. */
+  onSearchTpaMedical?: (applicationNo: string) => Promise<void>;
 };
 
 export function InboxScreen({
@@ -60,6 +63,7 @@ export function InboxScreen({
   onLoadColumns,
   onSaveColumns,
   onClaimTask,
+  onSearchTpaMedical,
 }: Readonly<InboxScreenProps>) {
   const navigate = useNavigate();
   const [notice, setNotice] = useState("");
@@ -211,17 +215,16 @@ export function InboxScreen({
           navigate(searchApplicationRoutePath(appNo));
         }}
       />
-      <SearchApplicationDialog
+      <TpaMedicalSearchDialog
         open={tpaDialogOpen}
         onClose={() => setTpaDialogOpen(false)}
-        title="TPA Medical Details"
-        titleId="tpaMedicalSearchTitle"
-        inputId="tpaMedicalSearchInput"
-        helpId="tpaMedicalSearchHelp"
-        closeLabel="Close TPA medical details modal"
-        onSubmit={(appNo) => {
+        onSubmit={async (appNo) => {
+          if (onSearchTpaMedical) {
+            await onSearchTpaMedical(appNo);
+          } else {
+            navigate(tpaMedicalRoutePath(appNo));
+          }
           setTpaDialogOpen(false);
-          navigate(tpaMedicalRoutePath(appNo));
         }}
       />
     </Box>

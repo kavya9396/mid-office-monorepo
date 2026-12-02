@@ -5,6 +5,7 @@ import { retailBreRetriggerApi } from "../services/breRetriggerApi";
 import { retailCompleteTaskApi } from "../services/completeTaskApi";
 import { retailCvtValidationApi } from "../services/cvtValidationApi";
 import { retailDrsApi } from "../services/drsApi";
+import { retailItApplicationApi } from "../services/itApplicationApi";
 import { retailMmtGrievanceApi } from "../services/mmtGrievanceService";
 import { retailFinancialApi } from "../services/financialApi";
 import { retailMedicalApi } from "../services/medicalApi";
@@ -27,6 +28,7 @@ listenerMiddleware.startListening({
     listenerApi.dispatch(retailCvtValidationApi.util.resetApiState());
     listenerApi.dispatch(retailNsdlApi.util.resetApiState());
     listenerApi.dispatch(retailCmoDecisionApi.util.resetApiState());
+    listenerApi.dispatch(retailItApplicationApi.util.resetApiState());
   },
 });
 
@@ -44,6 +46,7 @@ export const store = configureStore({
     [retailCvtValidationApi.reducerPath]: retailCvtValidationApi.reducer,
     [retailNsdlApi.reducerPath]: retailNsdlApi.reducer,
     [retailCmoDecisionApi.reducerPath]: retailCmoDecisionApi.reducer,
+    [retailItApplicationApi.reducerPath]: retailItApplicationApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
@@ -60,6 +63,7 @@ export const store = configureStore({
         retailCvtValidationApi.middleware,
         retailNsdlApi.middleware,
         retailCmoDecisionApi.middleware,
+        retailItApplicationApi.middleware,
       ),
 });
 

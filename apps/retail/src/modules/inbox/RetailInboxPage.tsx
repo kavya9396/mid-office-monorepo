@@ -1,5 +1,8 @@
 import { useCallback, useEffect } from "react";
-import { clearInboxNavigationLoading } from "@insurance-poc/utils";
+import { useNavigate } from "react-router-dom";
+import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
+import { tpaMedicalRoutePath } from "@insurance-poc/routes";
+import { clearInboxNavigationLoading, setDrsOpenContext } from "@insurance-poc/utils";
 import { InboxScreen } from "@insurance-poc/common/inbox-screen";
 import {
   useClaimRetailTaskMutation,
@@ -7,6 +10,7 @@ import {
   useLazyFetchRetailPoolColumnsQuery,
   useSaveRetailPoolColumnsMutation,
 } from "../../services/inboxApi";
+import { searchMedicalTpaDrs } from "../../services/tpaService";
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -21,6 +25,7 @@ function readQueryError(error: unknown): string {
 }
 
 export function RetailInboxPage() {
+  const navigate = useNavigate();
   useEffect(() => {
     clearInboxNavigationLoading();
   }, []);
@@ -41,6 +46,27 @@ export function RetailInboxPage() {
     (taskId: string) => claimTask({ taskId }).unwrap(),
     [claimTask],
   );
+  const onSearchTpaMedical = useCallback(
+    async (applicationNo: string) => {
+      try {
+        await searchMedicalTpaDrs(applicationNo);
+      } catch {
+        // The TPA screen calls the fetch API itself and shows that response.
+      }
+      setDrsOpenContext({
+        taskId: "",
+        instanceId: "",
+        roleType: "",
+        roleLabel: TPA_MEDICAL_HEADER_LABEL,
+        applicationNo,
+        poolName: "",
+        memberId: "",
+        memberCount: 0,
+      });
+      navigate(tpaMedicalRoutePath(applicationNo));
+    },
+    [navigate],
+  );
 
   return (
     <InboxScreen
@@ -54,6 +80,7 @@ export function RetailInboxPage() {
       onLoadColumns={onLoadColumns}
       onSaveColumns={onSaveColumns}
       onClaimTask={onClaimTask}
+      onSearchTpaMedical={onSearchTpaMedical}
     />
   );
 }

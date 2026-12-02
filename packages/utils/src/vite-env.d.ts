@@ -50,7 +50,9 @@ interface ImportMetaEnv {
   readonly VITE_RETAIL_CLAIM_AUDIT_LIST_API?: string;
   readonly VITE_MMT_GRIEVANCE_FETCH_API?: string;
   readonly VITE_MMT_GRIEVANCE_SAVE_API?: string;
+  readonly VITE_IT_APPLICATION_API?: string;
   readonly VITE_TPA_CASE_DETAILS_FETCH_API?: string;
+  readonly VITE_TPA_REALIGN_API?: string;
   readonly VITE_MEDICAL_SERVICE?: string;
   readonly VITE_CMO_DECISION_FETCH_API?: string;
   readonly VITE_CMO_DECISION_SAVE_API?: string;

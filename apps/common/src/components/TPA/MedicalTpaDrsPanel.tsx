@@ -135,11 +135,16 @@ export function MedicalTpaDrsPanel({
           onSubmit={
             onSubmit
               ? (fields) => {
+                  const reasonLabel =
+                    reasonOptions.find((option) => option.value === fields.reason)?.label.trim() ??
+                    "";
                   void onSubmit({
                     applicationNo: record.applicationNo,
                     taskId,
                     instanceId,
-                    ...fields,
+                    serviceProvider: fields.serviceProvider,
+                    reason: reasonLabel.length > 0 ? reasonLabel : fields.reason,
+                    remarks: fields.remarks,
                   });
                 }
               : undefined
