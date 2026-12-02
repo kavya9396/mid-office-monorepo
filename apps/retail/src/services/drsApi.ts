@@ -487,6 +487,25 @@ export const retailDrsApi = createApi({
         return { data: mapReinsurerReferral(result.data) };
       },
     }),
+    /** Reinsurer task screen (called after drs-data): request is `{ applicationNumber, lob, partyId }`; the raw response is mapped by the common reinsurer mapper. */
+    getReinsurerFetch: build.query<unknown, ReinsurerReferralRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: reinsurerReferralMock as unknown };
+        const fetchUrl = retailBusinessUrls.reinsurerFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("Reinsurer fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: { applicationNumber: arg.applicationNumber, lob: arg.lob, partyId: arg.partyId },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
     /** Raise Referral > Reinsurer > Save: reinsurer UW names + assigned documents; the response is not used. */
     saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {

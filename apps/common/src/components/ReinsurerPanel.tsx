@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CustomBox,
   CustomButton,
@@ -10,7 +10,8 @@ import {
   CustomTypography,
   type Column,
 } from "@insurance-poc/ui";
-import type { BannerLine } from "./Header/ApplicantBanner";
+import { getMasterList } from "@insurance-poc/utils";
+import type { BannerRowDetail } from "./Header/ApplicantBanner";
 
 /* ------------------------------------------------------------------ */
 /* ReinsurerPanel — prototype: reinsurer-screen-prototype.html          */
@@ -20,12 +21,16 @@ import type { BannerLine } from "./Header/ApplicantBanner";
 
 export type ReinsurerOption = { label: string; value: string };
 
-/** One product row of the Reinsurer Details table. */
+/** One product row of the Reinsurer Details table; the optional fields prefill the reinsurer's inputs. */
 export type ReinsurerDetailRow = {
   id: string;
   productCode: string;
   reinsurerNameSystem: string;
   reinsurerNameUw: string;
+  remarks?: string;
+  decision?: string;
+  decisionId?: string;
+  decisionMatch?: string;
 };
 
 /** One row of Assign Documents; `assignedReinsurers` holds the `reinsurerNameSystem` values it is assigned to. */
@@ -50,24 +55,23 @@ export type BackToCuwValues = { reason: string; remark: string };
 export type ReinsurerDrsRecord = {
   applicationNo: string;
   applicantName: string;
-  /** Pre-composed banner text lines shown under the applicant name. */
-  bannerLines: BannerLine[];
+  /** Banner `rowDetails` of the drs-data response. */
+  rowDetails: BannerRowDetail[];
   reinsurerRows: ReinsurerDetailRow[];
   documents: ReinsurerDocumentRow[];
   remarks: string;
 };
 
-export const REINSURER_DECISION_OPTIONS: ReinsurerOption[] = [
-  { label: "Standard", value: "Standard" },
-  { label: "Non Standard", value: "Non Standard" },
-  { label: "Decline", value: "Decline" },
-  { label: "Postpone", value: "Postpone" },
-];
+/** `misc` master `type` of the Reinsurer Decision dropdown. */
+export const REINSURER_DECISION_MISC_TYPE = "REINSU_DEC";
 
-export const REINSURER_MATCH_OPTIONS: ReinsurerOption[] = [
-  { label: "Yes", value: "Yes" },
-  { label: "No", value: "No" },
-];
+/** `misc` master `type` of the Reinsurer-UW Decision Match dropdown. */
+export const REINSURER_MATCH_MISC_TYPE = "REINSU_DEC_MATCH";
+
+const readMiscOptions = (type: string): ReinsurerOption[] =>
+  getMasterList("misc", type)
+    .filter((entry) => entry.isActive === "Y")
+    .map((entry) => ({ label: entry.description, value: entry.code }));
 
 export const BACK_TO_UW_REASON_OPTIONS: ReinsurerOption[] = [
   { label: "Additional review required", value: "Additional review required" },
@@ -111,14 +115,22 @@ export function ReinsurerPanel({
   documents,
   remarks = "",
   backToLabel = "Back TO CUW",
-  decisionOptions = REINSURER_DECISION_OPTIONS,
-  matchOptions = REINSURER_MATCH_OPTIONS,
+  decisionOptions: decisionOptionsProp,
+  matchOptions: matchOptionsProp,
   backReasonOptions = BACK_TO_UW_REASON_OPTIONS,
   submitting = false,
   onReferralSheet,
   onBackToUw,
   onSaveClose,
 }: Readonly<ReinsurerPanelProps>) {
+  const decisionOptions = useMemo(
+    () => decisionOptionsProp ?? readMiscOptions(REINSURER_DECISION_MISC_TYPE),
+    [decisionOptionsProp],
+  );
+  const matchOptions = useMemo(
+    () => matchOptionsProp ?? readMiscOptions(REINSURER_MATCH_MISC_TYPE),
+    [matchOptionsProp],
+  );
   const [valuesById, setValuesById] = useState<Record<string, DecisionFields>>({});
   const [backOpen, setBackOpen] = useState(false);
   const [backReason, setBackReason] = useState("");
@@ -132,7 +144,18 @@ export function ReinsurerPanel({
       [id]: { ...EMPTY_DECISION, ...previous[id], ...patch },
     }));
 
-  const tableRows: DetailTableRow[] = rows.map((row) => ({ ...EMPTY_DECISION, ...valuesById[row.id], ...row }));
+  const initialDecision = (row: ReinsurerDetailRow): DecisionFields => ({
+    remarks: row.remarks ?? "",
+    decision: row.decision ?? "",
+    decisionId: row.decisionId ?? "",
+    decisionMatch: row.decisionMatch ?? "",
+  });
+
+  const tableRows: DetailTableRow[] = rows.map((row) => ({
+    ...row,
+    ...initialDecision(row),
+    ...valuesById[row.id],
+  }));
 
   const detailColumns: Column<DetailTableRow>[] = [
     {
@@ -219,7 +242,7 @@ export function ReinsurerPanel({
         key,
         header: name,
         render: (_value, row) => (
-          <CustomBox sx={{ display: "flex", justifyContent: "center" }}>
+          <CustomBox sx={{ display: "flex", justifyContent: "flex-start" }}>
             <CustomCheckbox
               checked={row[key] === true}
               disabled
@@ -257,7 +280,7 @@ export function ReinsurerPanel({
 
   const handleSaveClose = () => {
     void onSaveClose(
-      rows.map((row) => ({ productCode: row.productCode, ...EMPTY_DECISION, ...valuesById[row.id] })),
+      rows.map((row) => ({ productCode: row.productCode, ...initialDecision(row), ...valuesById[row.id] })),
     );
   };
 
