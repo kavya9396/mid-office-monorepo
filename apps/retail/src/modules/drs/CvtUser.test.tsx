@@ -149,15 +149,18 @@ vi.mock("@insurance-poc/common/life-assured", async () => {
       applicants,
       onViewMedical,
       onViewFinancial,
+      renderEditDialog,
     }: {
       applicants: { id: string }[];
       onViewMedical: (id: string) => void;
       onViewFinancial: (id: string) => void;
+      renderEditDialog?: (applicant: { id: string }, onClose: () => void) => React.ReactNode;
     }) => (
       <div data-testid="life-assured">
         <span>{applicants.length} applicants</span>
         <button onClick={() => onViewMedical("la2")}>View Medical</button>
         <button onClick={() => onViewFinancial("la2")}>View Financial</button>
+        {renderEditDialog && applicants[0] && renderEditDialog(applicants[0], () => {})}
       </div>
     ),
   };
@@ -185,7 +188,11 @@ vi.mock("@insurance-poc/common/requirement-mgmt", async () => {
     ),
   };
 });
-vi.mock("./CvtEditApplicantDialog", () => ({ CvtEditApplicantDialog: () => <div data-testid="edit-dialog" /> }));
+vi.mock("./CvtEditApplicantDialog", () => ({
+  CvtEditApplicantDialog: ({ isDobGenderDisabled }: { isDobGenderDisabled?: boolean }) => (
+    <div data-testid="edit-dialog" data-dob-gender-disabled={String(isDobGenderDisabled)} />
+  ),
+}));
 
 function Where() {
   const { pathname } = useLocation();
@@ -500,5 +507,69 @@ describe("CVT DRS screen (retail)", () => {
     mocks.cvtValidationState.isLoading = true;
     renderAt("/app/APP-1/drs");
     expect(screen.getByRole("button", { name: "Submit decision" })).toBeDisabled();
+  });
+
+  it("disables DOB and gender fields in edit dialog when product code is in DO_GEN_NOT_ALLOWED (e.g. E38 / E39)", () => {
+    mocks.masterList.mockImplementation((masterType: string, type?: string) => {
+      if (masterType === "misc" && type === "DO_GEN_NOT_ALLOWED") {
+        return [
+          { code: "E38", description: "Accept", isActive: "Y" },
+          { code: "E39", description: "Accept", isActive: "Y" },
+        ];
+      }
+      return [
+        { code: "APPROVE", description: "Approve", isActive: "Y" },
+        { code: "REJECT", description: "Reject", isActive: "Y" },
+      ];
+    });
+
+    mocks.drs.mockReturnValue({
+      ...drsReady,
+      data: {
+        ...drsData,
+        editValues: { la1: { dob: "1990-01-01", gender: "M" } },
+        rowDetails: [
+          {
+            id: 1,
+            fields: [{ name: "Product Name - Product Code", value: "ICICI Pru GIFT Pro - E39" }],
+          },
+        ],
+      },
+    });
+
+    renderAt("/app/APP-1/drs");
+    expect(screen.getByTestId("edit-dialog")).toHaveAttribute("data-dob-gender-disabled", "true");
+  });
+
+  it("enables DOB and gender fields in edit dialog when product code is not restricted", () => {
+    mocks.masterList.mockImplementation((masterType: string, type?: string) => {
+      if (masterType === "misc" && type === "DO_GEN_NOT_ALLOWED") {
+        return [
+          { code: "E38", description: "Accept", isActive: "Y" },
+          { code: "E39", description: "Accept", isActive: "Y" },
+        ];
+      }
+      return [
+        { code: "APPROVE", description: "Approve", isActive: "Y" },
+        { code: "REJECT", description: "Reject", isActive: "Y" },
+      ];
+    });
+
+    mocks.drs.mockReturnValue({
+      ...drsReady,
+      data: {
+        ...drsData,
+        editValues: { la1: { dob: "1990-01-01", gender: "M" } },
+        rowDetails: [
+          {
+            id: 1,
+            fields: [{ name: "Product Name - Product Code", value: "ICICI Pru iProtect Smart - T18" }],
+          },
+        ],
+      },
+    });
+
+    renderAt("/app/APP-1/drs");
+    expect(screen.getByTestId("edit-dialog")).toHaveAttribute("data-dob-gender-disabled", "false");
   });
 });

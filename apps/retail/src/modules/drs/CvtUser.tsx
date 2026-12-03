@@ -32,7 +32,11 @@ import {
   DecisionComparisonTable,
   type ComparisonRow,
 } from "@insurance-poc/common/decision-bar";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import {
+  ApplicantBanner,
+  type BannerRowDetail,
+  type RowDetailsOptions,
+} from "@insurance-poc/common/applicant-banner";
 import { DecisionSection, type DecisionSubmitPayload } from "@insurance-poc/common/decision-section";
 import { ValidationList, type ValidationRow } from "@insurance-poc/common/validation-list";
 import {
@@ -81,10 +85,54 @@ const CVT_QUICK_LINKS: QuickLinkItem[] = [
   { id: "audit-trail", label: "Audit Trail" },
 ];
 
-const CVT_DEFAULT_ROLE_TYPE = "CVT User";
-
 /** `misc` master row type holding the CVT decision options. */
 const CVT_DECISION_MISC_TYPE = "CVT_TERM_DESC";
+
+/** `misc` master row type holding product codes where DOB and Gender editing is restricted. */
+const DO_GEN_NOT_ALLOWED_MISC_TYPE = "DO_GEN_NOT_ALLOWED";
+
+function matchesRestrictedCode(value: string, restrictedCodes: readonly string[]): boolean {
+  const parts = value.split("-");
+  const suffixCode = (parts.at(-1) ?? "").trim();
+  return restrictedCodes.some(
+    (code) =>
+      code === value ||
+      code === suffixCode ||
+      new RegExp(String.raw`\b${code}\b`, "i").test(value),
+  );
+}
+
+function findProductFieldValue(rowDetails: readonly BannerRowDetail[]): string | undefined {
+  for (const row of rowDetails) {
+    const productField = row.fields?.find(
+      (field) =>
+        /product\s*(?:name|code)/i.test(field.name ?? "") &&
+        typeof field.value === "string" &&
+        field.value.trim().length > 0,
+    );
+    if (productField && typeof productField.value === "string") {
+      return productField.value.trim().toUpperCase();
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Checks if DOB and Gender editing should be disabled based on the DRS product code and
+ * `DO_GEN_NOT_ALLOWED` master entries (e.g. E38, E39).
+ */
+export function isDobGenderEditDisabled(rowDetails?: readonly BannerRowDetail[] | null): boolean {
+  if (!rowDetails || rowDetails.length === 0) return false;
+
+  const restrictedCodes = getMasterList("misc", DO_GEN_NOT_ALLOWED_MISC_TYPE)
+    .filter((entry) => entry.isActive === "Y")
+    .map((entry) => entry.code.trim().toUpperCase());
+
+  if (restrictedCodes.length === 0) return false;
+
+  const productValue = findProductFieldValue(rowDetails);
+  return productValue ? matchesRestrictedCode(productValue, restrictedCodes) : false;
+}
 
 /** Requirement save `lob` for Retail (see `resolveBreRetriggerLob` in `apps/common`). */
 const RETAIL_LOB = "R";
@@ -182,6 +230,10 @@ const CvtUser = () => {
   );
   const [decision, setDecision] = useState("");
   const [remarks, setRemarks] = useState("");
+  const isDobGenderDisabled = useMemo(
+    () => isDobGenderEditDisabled(drs.data?.rowDetails),
+    [drs.data?.rowDetails],
+  );
 
   useEffect(() => {
     setBreRetriggerFinals({});
@@ -449,7 +501,7 @@ const CvtUser = () => {
       <QuickLinksModule
         items={withProposalFormLink(CVT_QUICK_LINKS, drs.data.proposalFormLink)}
         applicationNo={applicationNo}
-        roleType={getDrsRoleLabel() || CVT_DEFAULT_ROLE_TYPE}
+        roleType={getDrsRoleLabel()}
         onNavigate={(path) => {
           void navigate(path);
         }}
@@ -514,6 +566,7 @@ const CvtUser = () => {
             <CvtEditApplicantDialog
               key={applicant.id}
               initialValues={initialValues}
+              isDobGenderDisabled={isDobGenderDisabled}
               onClose={onClose}
               onSave={(values) => {
                 void handleSaveEditApplicant(applicant.id, values);
