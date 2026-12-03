@@ -96,6 +96,11 @@ export interface MedicalProps {
   summary?: ReactNode;
   applicationNumber?: string;
   partyId?: string;
+  /**
+   * When false the "Call ME BRE" submit button is hidden entirely.
+   * Defaults to true so existing screens are unaffected.
+   */
+  showBreButton?: boolean;
   applicants?: readonly MedicalApplicantTab[];
   initialApplicantKey?: string;
   groups?: readonly MedicalGroup[];
@@ -120,6 +125,7 @@ export interface MedicalProps {
    */
   history?: Readonly<Record<string, readonly MedicalHistoryEntry[]>>;
   onApplicantChange?: (applicantKey: string) => void;
+  /** @deprecated No longer used: the app header owns the back button. */
   onBack?: () => void;
   onViewDocuments?: () => void;
   onSubmit?: (payload: MedicalSubmitPayload) => void;
@@ -2011,6 +2017,7 @@ export function Medical({
   summary,
   applicationNumber,
   partyId,
+  showBreButton = true,
   applicants = MEDICAL_DEFAULT_APPLICANTS,
   initialApplicantKey,
   groups: allGroups = MEDICAL_GROUPS,
@@ -2790,7 +2797,7 @@ export function Medical({
       >
         {summary}
 
-        {/* Top bar: back button, search/add document, applicant switcher, documents link */}
+        {/* Top bar: search/add document, applicant switcher, documents link (back is handled by the app header) */}
         <Box
           sx={{
             display: "flex",
@@ -2800,15 +2807,20 @@ export function Medical({
             flexWrap: "wrap",
           }}
         >
-          <Box sx={DOCUMENT_SELECT_WRAP_SX}>
-            <CustomSearchSelect
-              placeholder="Search and add new document"
-              options={editableOptions}
-              value=""
-              onChange={openDialog}
-              noOptionsText={MEDICAL_MESSAGES.sectionNotFound}
-            />
-          </Box>
+          {actions?.defaultMode !== "readOnly" ? (
+            <Box sx={DOCUMENT_SELECT_WRAP_SX}>
+              <CustomSearchSelect
+                placeholder="Search and add new document"
+                options={editableOptions}
+                value=""
+                onChange={openDialog}
+                noOptionsText={MEDICAL_MESSAGES.sectionNotFound}
+              />
+            </Box>
+          ) : (
+            // Keeps the applicant tabs centred when the document search is not shown.
+            <Box aria-hidden sx={{ ...DOCUMENT_SELECT_WRAP_SX, height: 0, "@media (max-width: 800px)": { display: "none" } }} />
+          )}
 
           <Box
             sx={{
@@ -2943,29 +2955,31 @@ export function Medical({
         </Box>
 
         {/* Bottom submit button */}
-        <Box
-          sx={{
-            p: 2,
-            display: "flex",
-            justifyContent: "flex-end",
-            borderRadius: "8px",
-            bgcolor: "#fff",
-          }}
-        >
-          <CustomButton
-            onClick={handleSubmit}
+        {showBreButton && (
+          <Box
             sx={{
-              minWidth: 110,
-              minHeight: 28,
-              px: "11px",
-              py: "4px",
-              fontSize: 12,
-              fontWeight: 700,
+              p: 2,
+              display: "flex",
+              justifyContent: "flex-end",
+              borderRadius: "8px",
+              bgcolor: "#fff",
             }}
           >
-            Call ME BRE
-          </CustomButton>
-        </Box>
+            <CustomButton
+              onClick={handleSubmit}
+              sx={{
+                minWidth: 110,
+                minHeight: 28,
+                px: "11px",
+                py: "4px",
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              Call ME BRE
+            </CustomButton>
+          </Box>
+        )}
 
         {/* Dialog for popup editing */}
         <CustomDialog

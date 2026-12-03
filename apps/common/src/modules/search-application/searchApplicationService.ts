@@ -109,9 +109,27 @@ function fieldValue(fields: unknown, label: string): string {
   return match && isRecord(match) ? str(match.value) : "";
 }
 
+/**
+ * Banner rows (same shape as GUW): id 0 = member line, 1 = product, 2 = riders, 3 = sum at risk.
+ * Some payloads send Name / App No. as their own row and the member fields as the next row; fold that
+ * into row 0 and renumber the rest so the banner options (value-only member line, bold product line) line up.
+ */
+function foldMemberRow(rows: BannerRowDetail[]): BannerRowDetail[] {
+  const hasField = (row: BannerRowDetail | undefined, name: string) =>
+    row?.fields.some((f) => f.name === name) ?? false;
+  const [first, second, ...rest] = rows;
+  if (!first || !second || !hasField(first, "Name") || hasField(first, "Member") || !hasField(second, "Member")) {
+    return rows;
+  }
+  return [{ ...first, fields: [...first.fields, ...second.fields] }, ...rest].map((row, index) => ({
+    ...row,
+    id: index,
+  }));
+}
+
 function mapRowDetails(raw: unknown): BannerRowDetail[] {
   if (!Array.isArray(raw)) return [];
-  return raw.map((item, index) => {
+  return foldMemberRow(raw.map((item, index) => {
     const rec = recordOf(item);
     const fields = Array.isArray(rec.fields)
       ? rec.fields.filter(isRecord).map((f) => ({
@@ -123,7 +141,7 @@ function mapRowDetails(raw: unknown): BannerRowDetail[] {
       id: typeof rec.id === "number" || typeof rec.id === "string" ? rec.id : index,
       fields,
     };
-  });
+  }));
 }
 
 const CARD_TONES: Record<string, RiskCardData["tone"]> = {

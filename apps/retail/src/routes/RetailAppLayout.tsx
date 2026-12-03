@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-
 import Box from "@mui/material/Box";
 import { Header } from "@insurance-poc/common/header";
 import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
-import { drsRoutePath, parseDrsApplicationNo } from "@insurance-poc/routes";
+import { drsRoutePath, parseDrsApplicationNo, searchApplicationRoutePath } from "@insurance-poc/routes";
 import {
   absorbDrsQueryFromSearch,
   getDrsApplicationNo,
@@ -78,7 +78,10 @@ export function RetailAppLayout() {
   const isDrsSection =
     /\/drs\/(financial|medical)$/i.test(normalizedPath) ||
     ["/request-history", "/pdr-section"].includes(normalizedPath.toLowerCase());
+  /** On the Search Application financial / medical sub-pages, back returns to that application's Search Application page. */
+  const isSearchApplicationSection = /\/search-application\/(financial|medical)$/i.test(normalizedPath);
   const backPath: string | undefined = (() => {
+    if (isSearchApplicationSection && applicationNo) return searchApplicationRoutePath(applicationNo);
     if (isDrsSection && drsPath) return drsPath;
     if (!isMemberDrs) return undefined;
     return roleType.includes("CUW") ? "/cuw/member-selection" : "/referral/member-selection";

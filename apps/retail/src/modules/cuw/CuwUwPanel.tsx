@@ -197,6 +197,9 @@ interface SubmittedDecision {
 /** "XXE - Counter Offer with Exclusion" -> "XXE" (the code is the part before the first " - "). */
 const codeOfDecisionCodeText = (text: string) => text.split(" - ")[0].trim();
 
+/** Decision code sent to `uw-decision` by the Raise Requirement button. */
+const RAISE_REQUIREMENT_DECISION_CODE = "XS";
+
 /** Case UW Decisions that show the Decision Code dropdown (options from the `uw_decision_mapping` master). */
 const DECISION_CODE_DECISIONS = ["STD", "BOR_STD", "REJ", "DC", "POSTP", "CO", "EP"];
 
@@ -214,14 +217,6 @@ const readReasonOptions = (types: string[]) =>
         const text = entry.value ?? entry.description;
         return { value: text, label: text };
       }),
-  );
-
-/** BSTD Code options: master `misc` BSTD types combined; value and label are the master code. */
-const readBstdCodeOptions = () =>
-  ["CUW_BSD_CODE_MED", "CUW_BSD_CODE_NON_MED", "CUW_BSD_CODE_TELE", "CUW_BSD_CODE_VID"].flatMap((type) =>
-    getMasterList("misc", type)
-      .filter((entry) => entry.isActive === "Y")
-      .map((entry) => ({ value: entry.code, label: entry.code })),
   );
 
 /**
@@ -253,15 +248,20 @@ const TYPE_MASTER_BY_DECISION: Record<string, string | undefined> = {
   CO: "CUW_CO_TYPE",
 };
 
+const STANDARD_TYPE = "Standard";
+
 /**
  * Decision Details "Type" options from master data: Borderline Standard -> CUW_BSTD_TYPE;
  * Extra Premium -> CUW_EP_TYPE; Counter Offer -> CUW_CO_TYPE. "Deny Rider" is offered for rider rows only.
+ * For Borderline Standard, "Standard" is offered for rider rows only (base rows get only "Borderline Standard").
  */
 const readCounterOfferTypeOptions = (decision: string, isRider: boolean) => {
   const masterType = TYPE_MASTER_BY_DECISION[decision];
   if (!masterType) return [];
   return readFirstAvailableMiscOptions([masterType]).filter(
-    (option) => option.value !== DENY_RIDER_TYPE || isRider,
+    (option) =>
+      (option.value !== DENY_RIDER_TYPE || isRider) &&
+      (decision !== "BOR_STD" || option.value !== STANDARD_TYPE || isRider),
   );
 };
 
@@ -663,6 +663,7 @@ export function CuwUwPanel({
   const [partyValidationRows, setPartyValidationRows] = useState<CuwPartyValidationRow[]>([]);
   const [validateCuwDecision] = useValidateCuwDecisionMutation();
   const [getUwDecision] = useGetCuwUwDecisionMutation();
+  const [raisingRequirement, setRaisingRequirement] = useState<boolean>(false);
   const [saveParallelDecision] = useSaveCuwParallelDecisionMutation();
 
   // Decision Code dropdown: options come from the masters `uw_decision_mapping` API, loaded when a Case UW Decision is picked
@@ -688,6 +689,23 @@ export function CuwUwPanel({
       if (decisionCodeRequestRef.current !== requestId) return;
       console.error("[CuwUwPanel] uw_decision_mapping failed:", reason);
       notify("Unable to load Decision Codes. Please try again.", "error");
+    }
+  };
+
+  // BSTD Code dropdown: same masters `uw_decision_mapping` API (BOR_STD), loaded when a row's Type is set to Borderline Standard
+  const [bstdCodeOptions, setBstdCodeOptions] = useState<CuwDecisionCodeOption[]>([]);
+  const bstdCodeLoadingRef = useRef(false);
+
+  const loadBstdCodeOptions = async () => {
+    if (bstdCodeLoadingRef.current || !buildCuwUwDecisionMappingRequest("BOR_STD", caseType)) return;
+    bstdCodeLoadingRef.current = true;
+    try {
+      setBstdCodeOptions(await fetchCuwDecisionCodeOptions("BOR_STD", caseType));
+    } catch (reason: unknown) {
+      console.error("[CuwUwPanel] uw_decision_mapping (BSTD Code) failed:", reason);
+      notify("Unable to load BSTD Codes. Please try again.", "error");
+    } finally {
+      bstdCodeLoadingRef.current = false;
     }
   };
 
@@ -1622,6 +1640,53 @@ export function CuwUwPanel({
     }, 700);
   };
 
+  // Raise Requirement: saves the case through the `uw-decision` API with decisionCode XS
+  const handleRaiseRequirement = async () => {
+    if (raisingRequirement) return;
+    if (!partyId) {
+      notify("Unable to raise requirement: party is missing.", "error");
+      return;
+    }
+    const { taskId, instanceId } = getDrsTaskIds();
+    const currentUsername = getSessionUser()?.username ?? "";
+    const uwDecisionRequest = {
+      ...buildCuwUwDecisionRequest({
+        applicationNo: drsApplicationNo || applicationNo,
+        partyId,
+        roleType: getDrsRoleType(),
+        screenType: CUW_UW_DECISION_SCREEN_TYPE,
+        userId: currentUsername,
+        createdBy: currentUsername,
+        taskId,
+        instanceId,
+        decision: RAISE_REQUIREMENT_DECISION_CODE,
+        decisionCode: RAISE_REQUIREMENT_DECISION_CODE,
+        uwRemarks: remarks,
+        reasons: [],
+        holdReason: "",
+        postponePeriod: "",
+        reconsiderPossible: "",
+        reconsiderAfter: "",
+        reconsiderReqType: "",
+        reconsiderReqDetails: "",
+        rows: [],
+      }),
+    };
+    console.log("[CuwUwPanel] raise requirement uw-decision payload:", uwDecisionRequest);
+    setRaisingRequirement(true);
+    try {
+      const response = await getUwDecision(uwDecisionRequest);
+      if ("error" in response) {
+        console.error("[CuwUwPanel] raise requirement uw-decision failed:", response.error);
+        notify("Unable to raise requirement. Please try again.", "error");
+        return;
+      }
+      notify("Requirement raised successfully", "success");
+    } finally {
+      setRaisingRequirement(false);
+    }
+  };
+
   // Main Submit: final submit of the decision already saved from the dialog
   const handleMainSubmit = () => {
     if (!submittedDecision || !dialogDecision || !selectedDecision) {
@@ -1668,6 +1733,9 @@ export function CuwUwPanel({
   };
 
   const handleRowFieldChange = (id: string, field: keyof CounterOfferRow, value: string) => {
+    if (field === "type" && value === "Borderline Standard" && bstdCodeOptions.length === 0) {
+      void loadBstdCodeOptions();
+    }
     setCounterOfferRows((prev) =>
       prev.map((row) => {
         if (row.id !== id) return row;
@@ -1950,6 +2018,19 @@ export function CuwUwPanel({
               {opt.label}
             </CustomButton>
           ))}
+          <CustomButton
+            variant="outlined"
+            disabled={raisingRequirement}
+            onClick={() => void handleRaiseRequirement()}
+            sx={{
+              borderColor: "#e45f14",
+              color: "#e45f14",
+              fontWeight: "bold",
+              "&:hover": { borderColor: "#c94f0d", background: "rgba(228, 95, 20, 0.06)" },
+            }}
+          >
+            Raise Requirement
+          </CustomButton>
           <CustomButton
             variant="contained"
             onClick={handleMainSubmit}
@@ -3208,7 +3289,7 @@ export function CuwUwPanel({
                               <CustomSelect
                                 value={row.bstdCode}
                                 onChange={(val) => handleRowFieldChange(row.id, "bstdCode", val)}
-                                options={readBstdCodeOptions()}
+                                options={bstdCodeOptions}
                                 placeholder="Select"
                                 fullWidth
                                 disabled={row.type !== "Borderline Standard"}

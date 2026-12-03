@@ -994,6 +994,63 @@
                         }
                     },
                     {
+                        "name": "preIssuanceRequests",
+                        "label": "Pre Issuance Requests",
+                        "value": {
+                            "title": "Pre Issuance Requests",
+                            "columns": [
+                                {
+                                    "label": "Call Log Date"
+                                },
+                                {
+                                    "label": "Service Call ID"
+                                },
+                                {
+                                    "label": "CT"
+                                },
+                                {
+                                    "label": "ST"
+                                },
+                                {
+                                    "label": "Call Details"
+                                },
+                                {
+                                    "label": "User Pool"
+                                },
+                                {
+                                    "label": "Source"
+                                },
+                                {
+                                    "label": "View Change Details"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "id": "SC-PI-10245",
+                                    "callLogDate": "30/09/2026 10:32 AM",
+                                    "serviceCallId": "SC-PI-10245",
+                                    "ct": "Service",
+                                    "st": "Open",
+                                    "callDetails": "Customer requested nominee correction.",
+                                    "userPool": "Pre Issuance CUW",
+                                    "source": "Customer Service",
+                                    "changeDetails": [
+                                        {
+                                            "fieldName": "Nominee Name",
+                                            "oldValue": "Priya Sangha",
+                                            "newValue": "Priya R. Sangha"
+                                        },
+                                        {
+                                            "fieldName": "Nominee Relationship",
+                                            "oldValue": "Spouse",
+                                            "newValue": "Wife"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    {
                         "name": "caseUwDecision",
                         "label": "Case UW Decision",
                         "value": {

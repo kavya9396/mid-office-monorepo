@@ -12,6 +12,7 @@ import {
 } from "@insurance-poc/utils";
 import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
+import type { PreIssuanceRequestRow } from "@insurance-poc/common/pre-issuance-requests";
 import type { DetailAttribute, DetailTable } from "@insurance-poc/common/detail-card";
 import { grievanceColumns } from "@insurance-poc/common/grievance-history";
 import type { LifeAssuredApplicant, RiderEditRow } from "@insurance-poc/common/life-assured";
@@ -1422,6 +1423,13 @@ export interface GuwSpecialRemarksSection {
   rows: SpecialRemarksRow[];
 }
 
+/** `sections[preIssuanceRequests]`: the Pre Issuance Requests table (Pre Issuance screens only). */
+export interface GuwPreIssuanceRequestsSection {
+  title: string;
+  columnHeaders: Partial<Record<keyof PreIssuanceRequestRow, string>>;
+  rows: PreIssuanceRequestRow[];
+}
+
 export interface GuwUwGuidelinesSection {
   title: string;
   rows: UwGuidelineRow[];
@@ -1600,6 +1608,8 @@ export interface GuwDrsRecord {
   breData: GuwBreData;
   /** Data for the Grievance / Claim Audit / Special Remarks / UW Guidelines dialogs. */
   sections: GuwDialogSections;
+  /** Pre Issuance Requests table; undefined when the member's DRS has no `preIssuanceRequests` section. */
+  preIssuanceRequests?: GuwPreIssuanceRequestsSection;
   uwData?: GuwUwData;
   requirements: RequirementItem[];
   /** `data.commonSection` / `data.membersDetails` exactly as returned; sent back when requirements are saved. */
@@ -1953,6 +1963,41 @@ function mapSpecialRemarksSection(value: unknown): GuwSpecialRemarksSection {
   };
 }
 
+/** Column order of `preIssuanceRequests.columns` (the trailing "View Change Details" header is optional). */
+const PRE_ISSUANCE_COLUMN_KEYS = [
+  "callLogDate",
+  "serviceCallId",
+  "ct",
+  "st",
+  "callDetails",
+  "userPool",
+  "source",
+  "changeDetails",
+] as const;
+
+function mapPreIssuanceRequestsSection(value: unknown): GuwPreIssuanceRequestsSection {
+  const section = recordOf(value);
+  return {
+    title: str(section.title) || "Pre Issuance Requests",
+    columnHeaders: headersByKey(PRE_ISSUANCE_COLUMN_KEYS, section.columns),
+    rows: recordList(section.rows).map((r, index) => ({
+      id: str(r.id) || str(r.serviceCallId) || String(index + 1),
+      callLogDate: str(r.callLogDate),
+      serviceCallId: str(r.serviceCallId),
+      ct: str(r.ct),
+      st: str(r.st),
+      callDetails: str(r.callDetails),
+      userPool: str(r.userPool),
+      source: str(r.source),
+      changeDetails: recordList(r.changeDetails).map((c) => ({
+        fieldName: str(c.fieldName),
+        oldValue: str(c.oldValue),
+        newValue: str(c.newValue),
+      })),
+    })),
+  };
+}
+
 function mapUwGuidelinesSection(value: unknown): GuwUwGuidelinesSection {
   const section = recordOf(value);
   const choices = Array.isArray(section.justificationChoices)
@@ -2189,6 +2234,13 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
     sdtRow: mapSdtRow(findSectionValue(sections, "sdtDecision"), dialogSections),
     breData: mapBreData(findSectionValue(commonSection, "latestBreDecision"), rawReqs),
     sections: dialogSections,
+    ...(findSectionEntry(sections, "preIssuanceRequests")
+      ? {
+          preIssuanceRequests: mapPreIssuanceRequestsSection(
+            findSectionValue(sections, "preIssuanceRequests"),
+          ),
+        }
+      : {}),
     requirements,
     drsData: { commonSection: root.commonSection, membersDetails: root.membersDetails },
     memberTypes: readMemberTypes(root.membersDetails),

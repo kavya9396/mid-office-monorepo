@@ -12,6 +12,7 @@ import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
 import type { RiskCardData, RiskCardField } from "@insurance-poc/common/risk-cards";
 import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
+import type { PreIssuanceRequestRow } from "@insurance-poc/common/pre-issuance-requests";
 import {
   applyBusinessApiAuthHeaders,
   formatDateTime,
@@ -276,9 +277,9 @@ function mapPivvRow(row: Record<string, unknown>): PivvRowFields {
   };
 }
 
-/** Requirements the PIVV team raised (they carry a raised remark / date); other requirements are not PIVV rows. */
+/** Requirements the PIVV team raised (they carry a "PIV" FUP code). */
 function isPivvRaised(row: PivvRowFields): boolean {
-  return row.raisedRemark !== "" || row.raisedDate !== "";
+  return row.fupCode.toUpperCase() === "PIV";
 }
 
 /** Reads the PIVV rows from the `requirementManagement` rows of the DRS `commonSection`. */
@@ -1444,6 +1445,13 @@ export interface CuwSpecialRemarksSection {
   rows: SpecialRemarksRow[];
 }
 
+/** `sections[preIssuanceRequests]`: the Pre Issuance Requests table (Pre Issuance screens only). */
+export interface CuwPreIssuanceRequestsSection {
+  title: string;
+  columnHeaders: Partial<Record<keyof PreIssuanceRequestRow, string>>;
+  rows: PreIssuanceRequestRow[];
+}
+
 export interface CuwUwGuidelinesSection {
   title: string;
   rows: UwGuidelineRow[];
@@ -1622,6 +1630,8 @@ export interface CuwDrsRecord {
   breData: CuwBreData;
   /** Data for the Grievance / Claim Audit / Special Remarks / UW Guidelines dialogs. */
   sections: CuwDialogSections;
+  /** Pre Issuance Requests table; undefined when the member's DRS has no `preIssuanceRequests` section. */
+  preIssuanceRequests?: CuwPreIssuanceRequestsSection;
   uwData?: CuwUwData;
   requirements: RequirementItem[];
   /** `data.commonSection` / `data.membersDetails` exactly as returned; sent back when requirements are saved. */
@@ -1953,6 +1963,41 @@ function mapSpecialRemarksSection(value: unknown): CuwSpecialRemarksSection {
   };
 }
 
+/** Column order of `preIssuanceRequests.columns` (the trailing "View Change Details" header is optional). */
+const PRE_ISSUANCE_COLUMN_KEYS = [
+  "callLogDate",
+  "serviceCallId",
+  "ct",
+  "st",
+  "callDetails",
+  "userPool",
+  "source",
+  "changeDetails",
+] as const;
+
+function mapPreIssuanceRequestsSection(value: unknown): CuwPreIssuanceRequestsSection {
+  const section = recordOf(value);
+  return {
+    title: str(section.title) || "Pre Issuance Requests",
+    columnHeaders: headersByKey(PRE_ISSUANCE_COLUMN_KEYS, section.columns),
+    rows: recordList(section.rows).map((r, index) => ({
+      id: str(r.id) || str(r.serviceCallId) || String(index + 1),
+      callLogDate: str(r.callLogDate),
+      serviceCallId: str(r.serviceCallId),
+      ct: str(r.ct),
+      st: str(r.st),
+      callDetails: str(r.callDetails),
+      userPool: str(r.userPool),
+      source: str(r.source),
+      changeDetails: recordList(r.changeDetails).map((c) => ({
+        fieldName: str(c.fieldName),
+        oldValue: str(c.oldValue),
+        newValue: str(c.newValue),
+      })),
+    })),
+  };
+}
+
 function mapUwGuidelinesSection(value: unknown): CuwUwGuidelinesSection {
   const section = recordOf(value);
   const choices = Array.isArray(section.justificationChoices)
@@ -2192,6 +2237,13 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
     sdtRow: mapSdtRow(findSectionValue(sections, "sdtDecision"), dialogSections),
     breData: mapBreData(findSectionValue(commonSection, "latestBreDecision"), rawReqs),
     sections: dialogSections,
+    ...(findSectionEntry(sections, "preIssuanceRequests")
+      ? {
+          preIssuanceRequests: mapPreIssuanceRequestsSection(
+            findSectionValue(sections, "preIssuanceRequests"),
+          ),
+        }
+      : {}),
     requirements,
     drsData: { commonSection: root.commonSection, membersDetails: root.membersDetails },
     memberTypes: readMemberTypes(root.membersDetails),
