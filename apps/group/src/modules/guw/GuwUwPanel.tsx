@@ -197,6 +197,9 @@ interface SubmittedDecision {
 /** "XXE - Counter Offer with Exclusion" -> "XXE" (the code is the part before the first " - "). */
 const codeOfDecisionCodeText = (text: string) => text.split(" - ")[0].trim();
 
+/** Decision code sent to `uw-decision` by the Raise Requirement button. */
+const RAISE_REQUIREMENT_DECISION_CODE = "XS";
+
 /** Case UW Decisions that show the Decision Code dropdown (options from the `uw_decision_mapping` master). */
 const DECISION_CODE_DECISIONS = ["STD", "BOR_STD", "REJ", "DC", "POSTP", "CO", "EP"];
 
@@ -663,6 +666,7 @@ export function GuwUwPanel({
   const [partyValidationRows, setPartyValidationRows] = useState<GuwPartyValidationRow[]>([]);
   const [validateGuwDecision] = useValidateGuwDecisionMutation();
   const [getUwDecision] = useGetGuwUwDecisionMutation();
+  const [raisingRequirement, setRaisingRequirement] = useState<boolean>(false);
   const [saveParallelDecision] = useSaveGuwParallelDecisionMutation();
 
   // Decision Code dropdown: options come from the masters `uw_decision_mapping` API, loaded when a Case UW Decision is picked
@@ -1621,6 +1625,51 @@ export function GuwUwPanel({
     }, 700);
   };
 
+  // Raise Requirement: saves the case through the `uw-decision` API with decisionCode XS
+  const handleRaiseRequirement = async () => {
+    if (raisingRequirement) return;
+    if (!partyId) {
+      notify("Unable to raise requirement: party is missing.", "error");
+      return;
+    }
+    const { taskId, instanceId } = getDrsTaskIds();
+    const currentUsername = getSessionUser()?.username ?? "";
+    const uwDecisionRequest = buildGuwUwDecisionRequest({
+      applicationNo: drsApplicationNo || applicationNo,
+      partyId,
+      roleType: getDrsRoleType(),
+      screenType: GUW_UW_DECISION_SCREEN_TYPE,
+      userId: currentUsername,
+      createdBy: currentUsername,
+      taskId,
+      instanceId,
+      decision: RAISE_REQUIREMENT_DECISION_CODE,
+      decisionCode: RAISE_REQUIREMENT_DECISION_CODE,
+      uwRemarks: remarks,
+      reasons: [],
+      holdReason: "",
+      postponePeriod: "",
+      reconsiderPossible: "",
+      reconsiderAfter: "",
+      reconsiderReqType: "",
+      reconsiderReqDetails: "",
+      rows: [],
+    });
+    console.log("[GuwUwPanel] raise requirement uw-decision payload:", uwDecisionRequest);
+    setRaisingRequirement(true);
+    try {
+      const response = await getUwDecision(uwDecisionRequest);
+      if ("error" in response) {
+        console.error("[GuwUwPanel] raise requirement uw-decision failed:", response.error);
+        notify("Unable to raise requirement. Please try again.", "error");
+        return;
+      }
+      notify("Requirement raised successfully", "success");
+    } finally {
+      setRaisingRequirement(false);
+    }
+  };
+
   // Main Submit: final submit of the decision already saved from the dialog
   const handleMainSubmit = () => {
     if (!submittedDecision || !dialogDecision || !selectedDecision) {
@@ -1949,6 +1998,19 @@ export function GuwUwPanel({
               {opt.label}
             </CustomButton>
           ))}
+          <CustomButton
+            variant="outlined"
+            disabled={raisingRequirement}
+            onClick={() => void handleRaiseRequirement()}
+            sx={{
+              borderColor: "#e45f14",
+              color: "#e45f14",
+              fontWeight: "bold",
+              "&:hover": { borderColor: "#c94f0d", background: "rgba(228, 95, 20, 0.06)" },
+            }}
+          >
+            Raise Requirement
+          </CustomButton>
           <CustomButton
             variant="contained"
             onClick={handleMainSubmit}

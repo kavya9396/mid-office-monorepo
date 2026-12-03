@@ -19,7 +19,9 @@ import {
   CustomDialog,
   CustomLoader,
   CustomSnackbar,
+  CustomTable,
   DeleteIcon,
+  type Column,
 } from "@insurance-poc/ui";
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { useRetriggerRetailBreMutation } from "../../services/breRetriggerApi";
@@ -28,6 +30,7 @@ import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/a
 import { drsRoutePath, retailPaths } from "@insurance-poc/routes";
 import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
+import { PreIssuanceRequests } from "@insurance-poc/common/pre-issuance-requests";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
@@ -47,14 +50,17 @@ import {
   requirementStatusOrder,
 } from "../drs/requirementData";
 import {
+  CUW_LOB,
   fetchCuwDrs,
   cuwMemberDecisionKey,
   loadCuwSubmittedDecision,
   mapClaimAuditListPayload,
   type CuwClaimAuditSection,
   type CuwDrsRecord,
+  type ReferralDecisionHistoryRow,
 } from "../../services/drsService";
 import {
+  useGetCuwUwDecisionHistoryQuery,
   useLazyGetCuwClaimAuditListQuery,
   useSaveRetailDrsRequirementsMutation,
 } from "../../services/drsApi";
@@ -82,6 +88,20 @@ const CUW_BANNER_OPTIONS: RowDetailsOptions = {
   skipFieldNames: ["Name", "App No.", "App No"],
   rowLabels: { 2: "Riders", 3: "Sum at Risk" },
 };
+
+// Underwriting Decision History columns (same as the HOD / Sr UW referral page).
+const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
+  { key: "userName", header: "User Name", width: "12%" },
+  { key: "userRole", header: "User Role", width: "10%" },
+  { key: "firstUwDecision", header: "UW Decision", width: "12%" },
+  { key: "firstUwRemarks", header: "UW Remarks", width: "19%" },
+  { key: "date", header: "Date", width: "11%" },
+  { key: "financialDecision", header: "Financial Decision", width: "12%" },
+  { key: "medicalDecision", header: "Medical Decision", width: "12%" },
+  { key: "smokerStatus", header: "Smoker Status", width: "12%" },
+  { key: "referralReason", header: "Referral Reason", width: "14%" },
+  { key: "referralRemarks", header: "Referral Remarks", width: "18%" },
+];
 
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
@@ -116,6 +136,17 @@ const CuwUser = () => {
   const memberStorageKey = isMultiLife ? cuwMemberDecisionKey(applicationNo, memberId) : undefined;
   const drsTaskConfig = getRetailDrsTaskConfig(roleType);
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
+  // Underwriting Decision History: same `parallel-decision` GET as the HOD / Sr UW page
+  const historyQuery = useGetCuwUwDecisionHistoryQuery(
+    {
+      appNo: applicationNo,
+      partyId: memberId || undefined,
+      screenType: drsTaskConfig.screenType ?? "CUW",
+      lob: CUW_LOB,
+    },
+    { skip: !applicationNo },
+  );
+  const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];
   const [fetchClaimAuditList] = useLazyGetCuwClaimAuditListQuery();
   const [retriggerRetailBre, retriggerRetailBreState] = useRetriggerRetailBreMutation();
   const [saveFinancial] = useSaveRetailFinancialMutation();
@@ -393,6 +424,16 @@ const CuwUser = () => {
                   />
                 </Box>
 
+                {/* Pre Issuance Requests (only when the DRS carries the section) */}
+                {page.record.preIssuanceRequests ? (
+                  <PreIssuanceRequests
+                    title={page.record.preIssuanceRequests.title}
+                    rows={page.record.preIssuanceRequests.rows}
+                    columnHeaders={page.record.preIssuanceRequests.columnHeaders}
+                    onValidate={(row) => notify(`Service call ${row.serviceCallId} validated successfully`)}
+                  />
+                ) : null}
+
                 {/* SDT row: financial/medical decision + action buttons */}
                 <Box sx={{ mt: "7px" }}>
                   <CuwSdtRow
@@ -404,6 +445,15 @@ const CuwUser = () => {
                   />
                 </Box>
               </Box>
+            </Box>
+
+            {/* Underwriting Decision History */}
+            <Box sx={{ p: "4px 12px 0" }}>
+              <CustomTable<ReferralDecisionHistoryRow>
+                title="Underwriting Decision History"
+                columns={DECISION_HISTORY_COLUMNS}
+                data={historyRows}
+              />
             </Box>
 
             {/* UW panel: BRE overall decision + case UW decision */}

@@ -59,6 +59,11 @@
       "import": "./src/components/SpecialRemarks.tsx",
       "default": "./src/components/SpecialRemarks.tsx"
     },
+    "./pre-issuance-requests": {
+      "types": "./src/components/PreIssuanceRequests.tsx",
+      "import": "./src/components/PreIssuanceRequests.tsx",
+      "default": "./src/components/PreIssuanceRequests.tsx"
+    },
     "./uw-guidelines": {
       "types": "./src/components/UwGuidelines.tsx",
       "import": "./src/components/UwGuidelines.tsx",

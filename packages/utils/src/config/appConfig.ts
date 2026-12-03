@@ -203,6 +203,10 @@ export const groupBusinessUrls = {
   get reinsurerReferral(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
   },
+  /** Reinsurer task screen fetch (after drs-data). Request body is `{ applicationNumber, lob, partyId }`. */
+  get reinsurerFetch(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
+  },
   get reinsurerReferralSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
   },
@@ -257,6 +261,10 @@ export const retailBusinessUrls = {
   },
   get reinsurerReferral(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+  },
+  /** Reinsurer task screen fetch (after drs-data). Request body is `{ applicationNumber, lob, partyId }`. */
+  get reinsurerFetch(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
   },
   get reinsurerReferralSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
