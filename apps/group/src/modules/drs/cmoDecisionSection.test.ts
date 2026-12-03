@@ -126,6 +126,7 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision rows", () => {
           medicalType: "ECG",
           raisedDate: "2026-09-18",
           receivedDate: "2026-09-19",
+          repeatTestCounter: 0,
           cmoRemarks: "flat remarks",
           cmoDecision: "Accepted",
           assignedTo: "IPRU84213",
@@ -136,6 +137,7 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision rows", () => {
     expect(rows[0].fields).toMatchObject({
       fupCode: "ECG",
       medicalType: "ECG",
+      repeatTestCounter: "0",
       cmoRemarks: "flat remarks",
       cmoDecision: "Accepted",
       assignTo: "IPRU84213",
@@ -155,6 +157,32 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision rows", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].fields.assignedTo).toBe("N2");
     expect(rows[0].fields.cmoDecision).toBe("Accepted");
+  });
+
+  it("shows assignToName in the Assigned To column and the history dialog", () => {
+    const rows = mapCmoDecisionRows({
+      data: {
+        specialTests: [{
+          testDtlId: 9,
+          section: "ecg",
+          medicalType: "ECG",
+          currentDecision: { assignTo: "IPRU84213", assignToName: "Alpana", cmoDecision: "Accepted", cmoRemarks: "ok" },
+          history: [{ poolName: "Vendor CMO", userName: "Dr A", ntid: "N1", updatedOn: "d1", decision: "Accepted", remarks: "ok", assignTo: "IPRU84213", assignToName: "Alpana" }],
+        }],
+      },
+    });
+    expect(rows[0].fields.assignTo).toBe("IPRU84213");
+    expect(rows[0].fields.assignedTo).toBe("Alpana");
+    expect(rows[0].remarksHistory[0].assignTo).toBe("Alpana");
+    const body = buildCmoDecisionSaveBody({
+      applicationNumber: "OB90262886",
+      partyId: "party-1",
+      createdBy: "UW002",
+      poolName: "VENDOR_CMO",
+      rows,
+      clearAssignTo: false,
+    });
+    expect(body.specialTests[0].assignTo).toBe("IPRU84213");
   });
 
   it("saves the Assigned To column value", () => {

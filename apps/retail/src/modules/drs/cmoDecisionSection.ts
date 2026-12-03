@@ -105,7 +105,7 @@ function historyEntry(entry: unknown): CmoRemarksHistoryEntry | undefined {
     date: text(entry.updatedOn),
     decision: text(entry.decision),
     remarks: text(entry.remarks),
-    assignTo: firstText([entry.assignTo, entry.assignedTo]),
+    assignTo: firstText([entry.assignToName, entry.assignTo, entry.assignedTo]),
   };
 }
 
@@ -149,9 +149,11 @@ function fieldsFromTest(test: Record<string, unknown>): Record<string, string> {
   }
   fields.cmoRemarks = firstText([current.cmoRemarks, fields.cmoRemarks]);
   fields.cmoDecision = firstText([current.cmoDecision, fields.cmoDecision]);
-  const assigned = firstText([current.assignTo, current.assignedTo, fields.assignTo, fields.assignedTo]);
-  fields.assignTo = assigned;
-  fields.assignedTo = assigned;
+  const assignedCode = firstText([current.assignTo, current.assignedTo, fields.assignTo, fields.assignedTo]);
+  const assignedName = firstText([current.assignToName, fields.assignToName]);
+  fields.assignTo = assignedCode;
+  fields.assignToName = assignedName;
+  fields.assignedTo = assignedName || assignedCode;
   return fields;
 }
 

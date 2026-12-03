@@ -1,8 +1,9 @@
 import type { ComponentType } from "react";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readVendorCmoDecisionDrafts, saveVendorCmoDecisionDraft } from "@insurance-poc/utils";
 import { renderUi } from "../../test/renderUi";
 import HoCmoDrs from "./HoCmoDrs";
 import RefCmoDrsPage from "./RefCmoDrsPage";
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   cmoDrs: vi.fn(),
   cmoDecision: vi.fn(),
   medical: vi.fn(),
+  saveDecision: vi.fn(),
   session: { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" },
 }));
 
@@ -21,7 +23,7 @@ vi.mock("../../services/drsApi", () => ({
 }));
 vi.mock("../../services/cmoDecisionApi", () => ({
   useGetCmoDecisionQuery: mocks.cmoDecision,
-  useSaveCmoDecisionMutation: () => [vi.fn(), { isLoading: false }],
+  useSaveCmoDecisionMutation: () => [mocks.saveDecision, { isLoading: false }],
 }));
 vi.mock("../../services/medicalApi", () => ({
   useGetGroupMedicalDetailsQuery: mocks.medical,
@@ -166,6 +168,7 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.dispatchEvent(new Event("pageshow"));
     mocks.session = { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" };
     mocks.cmoDrs.mockReturnValue(readyState);
     mocks.cmoDecision.mockReturnValue({ data: [], isLoading: false, isError: false, error: undefined });
@@ -389,6 +392,73 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
         { applicationNumber: "APP-1", partyId: "P-1", vendorTest },
         { skip: false },
       );
+    });
+
+    const draft = {
+      remarks: "temp",
+      decision: "Accept",
+      assignTo: "NT1",
+      medicalTest: "ECG",
+      sectionKey: "ecg",
+    };
+
+    it("clears the temporary decision draft when leaving the screen", async () => {
+      saveVendorCmoDecisionDraft("row-1", draft);
+      const view = renderAt("/app/APP-1/drs");
+      view.unmount();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(readVendorCmoDecisionDrafts()).toEqual({});
+    });
+
+    it("keeps the temporary decision draft when the page refreshes", async () => {
+      saveVendorCmoDecisionDraft("row-1", draft);
+      window.dispatchEvent(new Event("beforeunload"));
+      const view = renderAt("/app/APP-1/drs");
+      view.unmount();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(readVendorCmoDecisionDrafts()).toEqual({ "row-1": draft });
+      window.dispatchEvent(new Event("pageshow"));
+    });
+
+    it("clears the temporary decision draft after save and fetch succeed", async () => {
+      saveVendorCmoDecisionDraft("row-1", draft);
+      mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, screenType: "VENDOR_CMO" } });
+      const refetch = vi.fn().mockResolvedValue({ data: [] });
+      mocks.cmoDecision.mockReturnValue({ data: [], isLoading: false, isError: false, refetch });
+      mocks.saveDecision.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Saved" }) });
+      const user = userEvent.setup();
+      renderAt("/app/APP-1/drs");
+      await user.click(screen.getByRole("button", { name: "Submit" }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(refetch).toHaveBeenCalled();
+      expect(readVendorCmoDecisionDrafts()).toEqual({});
+    });
+
+    it("keeps the temporary decision draft when the fetch after save fails", async () => {
+      saveVendorCmoDecisionDraft("row-1", draft);
+      mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, screenType: "VENDOR_CMO" } });
+      const refetch = vi.fn().mockResolvedValue({ error: { status: 500 } });
+      mocks.cmoDecision.mockReturnValue({
+        data: [],
+        isLoading: false,
+        isError: false,
+        refetch,
+      });
+      mocks.saveDecision.mockReturnValue({ unwrap: () => Promise.resolve({ message: "" }) });
+      const user = userEvent.setup();
+      renderAt("/app/APP-1/drs");
+      await user.click(screen.getByRole("button", { name: "Submit" }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(refetch).toHaveBeenCalled();
+      expect(readVendorCmoDecisionDrafts()).toEqual({ "row-1": draft });
     });
   }
 

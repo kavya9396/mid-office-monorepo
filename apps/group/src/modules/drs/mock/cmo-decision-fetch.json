@@ -17,6 +17,7 @@
         "receivedDate": "2026-09-18",
         "repeatTestCounter": 0,
         "currentDecision": {
+          "assignToName":"Alpana",
           "cmoDecision": "Accepted",
           "cmoRemarks": "Echo report reviewed.",
           "userName": "Dr. Alpana Gandhi",
@@ -27,6 +28,7 @@
         },
         "history": [
           {
+            "assignToName":"Alpana",
             "userName": "Dr. Alpana Gandhi",
             "ntid": "IPRU84213",
             "poolName": "Vendor CMO",

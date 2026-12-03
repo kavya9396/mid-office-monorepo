@@ -11,7 +11,8 @@ import {
   type MedicalSection,
 } from "./medical.config";
 import { mapMedicalFetchPayload } from "./medical.mapper";
-import { MEDICAL_TIME_12H } from "./medical.schema";
+import { buildMedicalSaveRequest } from "./medical.save";
+import { getMedicalFieldValidator, MEDICAL_TIME_12H } from "./medical.schema";
 
 const mapped = mapMedicalFetchPayload(medicalDataFetchMock);
 
@@ -336,6 +337,50 @@ describe("mapMedicalFetchPayload", () => {
     expect(metsOf(19)).toBe("");
     expect(metsOf(10.5)).toBe("");
     expect(metsOf(null)).toBe("");
+  });
+
+  it("maps personal_report and keeps Report Name required", () => {
+    const source = {
+      data: {
+        sections: {
+          personal_report: {
+            reportName: "Annual health report",
+            testDate: "2026-12-03",
+            findings: "No abnormality",
+            remarks: "Reviewed",
+          },
+        },
+      },
+    };
+    const section = mapMedicalFetchPayload(source)?.sections.find((item) => item.key === "personal_report");
+    const valueOf = (label: string) => section?.fields.find(([name]) => name === label)?.[1];
+    expect(section?.fields.map(([label]) => label)).toEqual(["Report Name", "Test Date", "Findings", "Remarks"]);
+    expect(valueOf("Report Name")).toBe("Annual health report");
+    expect(valueOf("Test Date")).toBe("03/12/2026");
+    expect(valueOf("Findings")).toBe("No abnormality");
+    expect(valueOf("Remarks")).toBe("Reviewed");
+
+    const reportName = getMedicalFieldValidator("personal_report", "Report Name");
+    expect(reportName?.validate("")).toBe("Report Name is required");
+    expect(reportName?.validate("Annual health report")).toBeUndefined();
+    expect(getMedicalFieldValidator("personal_report", "Findings")?.validate("No abnormality")).toBeUndefined();
+
+    const values = Object.fromEntries(
+      (section?.fields ?? []).map(([, value], index) => [`personal_report-${index}`, value]),
+    );
+    const saved = buildMedicalSaveRequest({
+      applicationNumber: "OB1",
+      partyId: "party-1",
+      createdBy: "UW002",
+      sections: section ? [section] : [],
+      values,
+    }).sections.personal_report as Record<string, unknown>;
+    expect(saved).toMatchObject({
+      reportName: "Annual health report",
+      testDate: "2026-12-03",
+      findings: "No abnormality",
+      remarks: "Reviewed",
+    });
   });
 
   it("leaves a dropdown empty when the value is not in the section's list", () => {

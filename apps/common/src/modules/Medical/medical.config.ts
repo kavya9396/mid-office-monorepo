@@ -974,6 +974,22 @@ export const MEDICAL_FUNDOSCOPY_TEST_SECTION: MedicalSection = {
   fields: MEDICAL_FUNDOSCOPY_TEST_FIELDS,
 };
 
+export const MEDICAL_PERSONAL_REPORT_FIELDS: readonly MedicalFieldDef[] = [
+  ["Report Name", "", true],
+  ["Test Date", ""],
+  ["Findings", ""],
+  ["Remarks", ""],
+];
+
+export const MEDICAL_PERSONAL_REPORT_SECTION: MedicalSection = {
+  key: "personal_report",
+  groupKey: "special_medical",
+  title: "Personal_Report",
+  cols: 3,
+  selectPlaceholder: "---SELECT---",
+  fields: MEDICAL_PERSONAL_REPORT_FIELDS,
+};
+
 /* ------------------------------------------------------------------ */
 /* 5. OTHER MEDICAL GROUP SECTIONS                                    */
 /* ------------------------------------------------------------------ */
@@ -1475,6 +1491,7 @@ export const MEDICAL_SECTIONS: readonly MedicalSection[] = [
   MEDICAL_TMT_SECTION,
   MEDICAL_USG_SECTION,
   MEDICAL_FUNDOSCOPY_TEST_SECTION,
+  MEDICAL_PERSONAL_REPORT_SECTION,
   // 5. Other Medical
   MEDICAL_BLOOD_SUGAR_SECTION,
   MEDICAL_CBC_SECTION,
@@ -1549,6 +1566,7 @@ export const MEDICAL_GROUPS: readonly MedicalGroup[] = [
       MEDICAL_TMT_SECTION,
       MEDICAL_USG_SECTION,
       MEDICAL_FUNDOSCOPY_TEST_SECTION,
+      MEDICAL_PERSONAL_REPORT_SECTION,
     ],
   },
   {

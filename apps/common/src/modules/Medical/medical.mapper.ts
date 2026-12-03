@@ -286,6 +286,11 @@ const SPECIAL_MEDICAL_SOURCES: readonly FieldSource[] = [
   }),
   specialSource("usg", "usg", FINDINGS_REMARKS_KEYS),
   specialSource("fundoscopy_test", "fundoscopy_test", FINDINGS_REMARKS_KEYS),
+  specialSource("personal_report", "personal_report", {
+    "Report Name": "reportName",
+    Findings: "findings",
+    Remarks: "remarks",
+  }),
 ];
 
 /**

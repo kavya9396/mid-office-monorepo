@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { readVendorCmoDecisionDrafts, writeVendorCmoDecisionDrafts } from "@insurance-poc/utils";
 import {
   CustomBox,
   CustomButton,
@@ -18,6 +19,12 @@ import type { MedicalSaveRequest, MedicalSaveResponse } from "../../modules/Medi
 import EditSpecialMedicalDialog, { type FetchMedicalDetails } from "./EditSpecialMedicalDialog";
 import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
 import { cmoDecisionFieldKey, type CmoRemarksHistoryEntry, type DecisionHistoryRow } from "./types";
+import {
+  applyVendorCmoDecisionDrafts,
+  persistVendorDraftRows,
+  readVendorDraftForRow,
+  vendorDraftTargetId,
+} from "./vendorCmoDraftRows";
 
 const formatRaisedDate = (isoDate: string) => {
   if (!isoDate) return "-";
@@ -62,6 +69,8 @@ type DecisionHistoryProps = Readonly<{
   onNotify?: (message: string, severity?: "success" | "error" | "info") => void;
   /** First column with an Edit icon. Vendor CMO only. Opens the special-medical form for the row `testCode`. */
   showActionColumn?: boolean;
+  /** Bumped after a successful cmo-decision save and fetch so the table drops the session draft. */
+  draftResetKey?: number;
 }>;
 
 const REMARKS_FIELD = cmoDecisionFieldKey("CMO Remarks");
@@ -71,6 +80,9 @@ const ASSIGN_TO_FIELD = cmoDecisionFieldKey("Assign To");
 const ASSIGNED_TO_FIELD = cmoDecisionFieldKey("Assigned To");
 const MEDICAL_TYPE_FIELD = cmoDecisionFieldKey("Medical Type");
 const RAISED_DATE_FIELD = cmoDecisionFieldKey("Raised Date");
+const RECEIVED_DATE_FIELD = cmoDecisionFieldKey("Received Date");
+const REPEAT_TEST_COUNTER_LABEL = "Repeat Test Counter";
+const REPEAT_TEST_COUNTER_FIELD = cmoDecisionFieldKey(REPEAT_TEST_COUNTER_LABEL);
 const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
 const ACTION_COLUMN_KEY = "action";
 
@@ -104,6 +116,39 @@ function columnWidths(
 
 function isAssignToField(field: string): boolean {
   return field === ASSIGN_TO_FIELD || field === ASSIGNED_TO_FIELD;
+}
+
+/**
+ * The decision fetch sends `repeatTestCounter` before DRS has a column for it.
+ * Insert the same label DRS will use, and leave a column DRS already sent in place.
+ */
+function withRepeatTestCounterColumn(labels: readonly string[]): string[] {
+  if (labels.length === 0 || labels.some((label) => cmoDecisionFieldKey(label) === REPEAT_TEST_COUNTER_FIELD)) {
+    return [...labels];
+  }
+  const next = [...labels];
+  const receivedIndex = next.findIndex((label) => cmoDecisionFieldKey(label) === RECEIVED_DATE_FIELD);
+  const remarksIndex = next.findIndex((label) => cmoDecisionFieldKey(label) === REMARKS_FIELD);
+  const insertAt = receivedIndex >= 0 ? receivedIndex + 1 : remarksIndex >= 0 ? remarksIndex : next.length;
+  next.splice(insertAt, 0, REPEAT_TEST_COUNTER_LABEL);
+  return next;
+}
+
+/** Assign To follows CMO Decision. Remarks History stays the last column. */
+function orderDecisionColumns(labels: readonly string[]): string[] {
+  const history: string[] = [];
+  const assignTo: string[] = [];
+  const rest: string[] = [];
+  for (const label of labels) {
+    const field = cmoDecisionFieldKey(label);
+    if (field === HISTORY_FIELD) history.push(label);
+    else if (isAssignToField(field)) assignTo.push(label);
+    else rest.push(label);
+  }
+  const decisionIndex = rest.findIndex((label) => cmoDecisionFieldKey(label) === DECISION_FIELD);
+  if (decisionIndex >= 0) rest.splice(decisionIndex + 1, 0, ...assignTo);
+  else rest.push(...assignTo);
+  return [...rest, ...history];
 }
 
 function assignToValue(fields: Record<string, string> | undefined): string {
@@ -233,6 +278,7 @@ const DecisionHistory = ({
   onSaveEditedMedical,
   onRefetchMedical,
   onNotify,
+  draftResetKey = 0,
 }: DecisionHistoryProps) => {
   const [items, setItems] = useState<DecisionHistoryRow[]>(() => safeRows(rows));
   const [addOpen, setAddOpen] = useState(false);
@@ -240,13 +286,56 @@ const DecisionHistory = ({
   const [draftDecision, setDraftDecision] = useState("");
   const [addDraftDecision, setAddDraftDecision] = useState("");
   const enteredDecisionsRef = useRef<AddedCmoDecision[]>([]);
+  const pendingDraftIds = useRef<string[]>([]);
   const [historyRow, setHistoryRow] = useState<{ label: string; entries: CmoRemarksHistoryEntry[] } | null>(null);
 
   useEffect(() => {
-    setItems(applyEnteredDecisions(safeRows(rows), enteredDecisionsRef.current));
-  }, [rows]);
+    if (!showActionColumn) {
+      setItems(applyEnteredDecisions(safeRows(rows), enteredDecisionsRef.current));
+      return;
+    }
+    const stored = readVendorCmoDecisionDrafts();
+    const merged = applyVendorCmoDecisionDrafts(safeRows(rows), stored);
+    if (JSON.stringify(merged.drafts) !== JSON.stringify(stored)) {
+      writeVendorCmoDecisionDrafts(merged.drafts);
+    }
+    setItems(merged.rows);
+  }, [rows, showActionColumn, draftResetKey]);
+
+  useEffect(() => {
+    if (!showActionColumn || pendingDraftIds.current.length === 0) return;
+    const ids = pendingDraftIds.current;
+    pendingDraftIds.current = [];
+    persistVendorDraftRows(items, ids);
+  }, [items, showActionColumn]);
 
   const rememberDecision = (decision: AddedCmoDecision) => {
+    if (showActionColumn) {
+      setItems((current) => {
+        const targetId = vendorDraftTargetId(current, decision);
+        const existing = current.some((row) => row.id === targetId);
+        const next = existing
+          ? current.map((row) => (row.id === targetId ? withEnteredDecision(row, decision) : row))
+          : [
+              ...current,
+              withEnteredDecision(
+                {
+                  id: targetId,
+                  fields: {
+                    [MEDICAL_TYPE_FIELD]: decision.medicalTest,
+                    testCode: decision.medicalTest,
+                    section: decision.sectionKey,
+                  },
+                  remarksHistory: [],
+                },
+                decision,
+              ),
+            ];
+        pendingDraftIds.current = [targetId];
+        return next;
+      });
+      return;
+    }
     enteredDecisionsRef.current = rememberEnteredDecision(enteredDecisionsRef.current, decision);
     setItems((current) => applyEnteredDecisions(current, enteredDecisionsRef.current));
   };
@@ -264,29 +353,35 @@ const DecisionHistory = ({
   }, [items, onRowsChange]);
 
   const updateField = (id: string, field: string, value: string) => {
+    if (showActionColumn && (field === REMARKS_FIELD || field === DECISION_FIELD || isAssignToField(field))) {
+      pendingDraftIds.current = [id];
+    }
     setItems((current) =>
       current.map((row) => {
         if (row.id !== id) return row;
-        const fields = isAssignToField(field) ? withAssignTo(row.fields, value) : { ...row.fields, [field]: value };
-        return { ...row, fields };
+        if (!isAssignToField(field)) return { ...row, fields: { ...row.fields, [field]: value } };
+        const label = assignToOptions?.find((option) => option.value === value)?.label ?? "";
+        return {
+          ...row,
+          fields: {
+            ...withAssignTo(row.fields, value),
+            ...(label ? { [ASSIGNED_TO_FIELD]: label, assignToName: label } : {}),
+          },
+        };
       }),
     );
   };
   const cmoDecisionOptions = getCmoDecisionOptions();
   const missingCmoDecisions = cmoDecisionOptions.length === 0;
-  const viewRows: ViewRow[] = items.map((row) => {
-    const fields: ViewRow = { id: row.id, ...(row.fields ?? {}) };
-    if (showActionColumn) {
-      const assigned = assignToValue(fields);
-      const match = assignToOptions?.find((option) => option.value === assigned);
-      if (match) {
-        fields[ASSIGN_TO_FIELD] = match.label;
-        fields[ASSIGNED_TO_FIELD] = match.label;
-      }
-    }
-    return fields;
-  });
-  const columnLabels = Array.isArray(columns) ? columns.filter((label) => label.trim().length > 0) : [];
+  const viewRows: ViewRow[] = items.map((row) => ({ id: row.id, ...(row.fields ?? {}) }));
+  const draftRevision = items
+    .map((row) =>
+      [row.id, row.fields[REMARKS_FIELD] ?? "", row.fields[DECISION_FIELD] ?? "", assignToValue(row.fields)].join("|"),
+    )
+    .join("||");
+  const columnLabels = orderDecisionColumns(
+    withRepeatTestCounterColumn(Array.isArray(columns) ? columns.filter((label) => label.trim().length > 0) : []),
+  );
 
   const editRow = items.find((row) => row.id === editRowId);
   const widths = columnWidths(columnLabels, viewRows, showActionColumn);
@@ -316,9 +411,6 @@ const DecisionHistory = ({
     ...(showActionColumn ? [actionColumn] : []),
     ...columnLabels.map((label): Column<ViewRow> => {
     const field = cmoDecisionFieldKey(label);
-    if (showActionColumn && (field === REMARKS_FIELD || field === DECISION_FIELD || isAssignToField(field))) {
-      return { key: field, header: label, width: widths[field] };
-    }
     if (field === REMARKS_FIELD) {
       return {
         key: field,
@@ -362,8 +454,10 @@ const DecisionHistory = ({
         header: label,
         width: widths[field],
         render: (_value, row) => {
+          const assignedCode = row[ASSIGN_TO_FIELD] || row[field] || "";
           if (!isReferToSecondOpinion(row[DECISION_FIELD] ?? "")) {
-            return row[field] ?? "";
+            const assignedName = row.assignToName || row[field] || "";
+            return assignToOptions.find((option) => option.value === assignedCode)?.label || assignedName;
           }
           return (
             <CustomSelect
@@ -372,9 +466,9 @@ const DecisionHistory = ({
               disabled={readOnly || assignToLoading}
               error={assignToMessage.length > 0}
               helperText={assignToMessage}
-              value={row[field] ?? ""}
+              value={assignedCode}
               options={[...assignToOptions]}
-              onChange={(value) => updateField(row.id, field, value)}
+              onChange={(value) => updateField(row.id, ASSIGN_TO_FIELD, value)}
             />
           );
         },
@@ -451,6 +545,28 @@ const DecisionHistory = ({
         assignToLoading={assignToLoading}
         assignToMessage={assignToMessage}
         onDecisionChange={setDraftDecision}
+        onDraftChange={(decisionDraft) => {
+          if (!editRowId) return;
+          const rowId = editRowId;
+          pendingDraftIds.current = [rowId];
+          setItems((current) =>
+            current.map((row) =>
+              row.id === rowId
+                ? {
+                    ...row,
+                    fields: withAssignTo(
+                      {
+                        ...row.fields,
+                        [REMARKS_FIELD]: decisionDraft.remarks,
+                        [DECISION_FIELD]: decisionDraft.decision,
+                      },
+                      decisionDraft.assignTo,
+                    ),
+                  }
+                : row,
+            ),
+          );
+        }}
         onFetchMedical={onFetchMedical}
         onSaveMedical={onSaveEditedMedical}
         onClose={() => {
@@ -459,32 +575,23 @@ const DecisionHistory = ({
         }}
         onConfirmed={async (decisionDraft, message) => {
           if (!editRowId) return;
-          const medicalTest = editRow?.fields[MEDICAL_TYPE_FIELD] || editRow?.fields.testCode || "";
-          if (medicalTest.trim().length > 0) {
-            enteredDecisionsRef.current = rememberEnteredDecision(enteredDecisionsRef.current, {
-              medicalTest,
-              sectionKey: editRow?.fields.section ?? "",
-              ...decisionDraft,
-            });
-          }
+          const rowId = editRowId;
+          pendingDraftIds.current = [rowId];
           setItems((current) =>
-            applyEnteredDecisions(
-              current.map((row) =>
-                row.id === editRowId
-                  ? {
-                      ...row,
-                      fields: withAssignTo(
-                        {
-                          ...row.fields,
-                          [REMARKS_FIELD]: decisionDraft.remarks,
-                          [DECISION_FIELD]: decisionDraft.decision,
-                        },
-                        decisionDraft.assignTo,
-                      ),
-                    }
-                  : row,
-              ),
-              enteredDecisionsRef.current,
+            current.map((row) =>
+              row.id === rowId
+                ? {
+                    ...row,
+                    fields: withAssignTo(
+                      {
+                        ...row.fields,
+                        [REMARKS_FIELD]: decisionDraft.remarks,
+                        [DECISION_FIELD]: decisionDraft.decision,
+                      },
+                      decisionDraft.assignTo,
+                    ),
+                  }
+                : row,
             ),
           );
           try {
@@ -512,6 +619,9 @@ const DecisionHistory = ({
         assignToLoading={assignToLoading}
         assignToMessage={assignToMessage}
         onCmoDecisionChange={setAddDraftDecision}
+        onCmoDraftChange={rememberDecision}
+        readCmoDraft={(medicalTest, sectionKey) => readVendorDraftForRow(items, medicalTest, sectionKey)}
+        draftRevision={draftRevision}
         onSpecialMedicalSaved={(message, decision) => {
           if (decision) rememberDecision(decision);
           setAddDraftDecision("");

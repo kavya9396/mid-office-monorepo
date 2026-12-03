@@ -57,11 +57,6 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
     screenType: "VENDOR_CMO",
     businessType: "GROUP",
   },
-  TPA_MEDICAL_ERROR_TASK: {
-    roleType: "TPA_MEDICAL_ERROR_TASK",
-    screenType: "TPA_MEDICAL",
-    businessType: "GROUP",
-  },
   REINSURER_TASK: {
     roleType: "REINSURER_TASK",
     screenType: "REINSURER",

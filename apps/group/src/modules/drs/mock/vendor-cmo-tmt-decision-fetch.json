@@ -17,6 +17,7 @@
         "receivedDate": "2026-09-18",
         "repeatTestCounter": 0,
         "currentDecision": {
+          "assignToName": "Alpana",
           "cmoDecision": "Accepted",
           "cmoRemarks": "TMT report reviewed.",
           "userName": "Dr. Alpana Gandhi",
@@ -33,6 +34,7 @@
             "decision": "Accepted",
             "remarks": "TMT report reviewed.",
             "assignTo": "IPRU84213",
+            "assignToName": "Alpana",
             "updatedOn": "2026-09-20T07:12:30"
           }
         ]
