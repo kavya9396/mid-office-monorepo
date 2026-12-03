@@ -76,6 +76,11 @@ export interface FinancialProps {
   partyId?: string;
   /** Optional content rendered above the top bar (e.g. the DRS detail cards). */
   summary?: ReactNode;
+  /**
+   * When false the "Call FE BRE" submit button is hidden entirely.
+   * Defaults to true so existing screens are unaffected.
+   */
+  showBreButton?: boolean;
   /** Applicant tabs (defaults to Life Assured1 / Proposer, like the prototype). */
   applicants?: readonly FinancialApplicantTab[];
   /** Applicant tab selected on first render. */
@@ -85,6 +90,7 @@ export interface FinancialProps {
   /** Which buttons each section shows (Edit / Reset / Save, Agree or none). */
   actions?: FinancialActionsConfig;
   onApplicantChange?: (applicantKey: string) => void;
+  /** @deprecated No longer used: the app header owns the back button. */
   onBack?: () => void;
   onViewDocuments?: () => void;
   /**
@@ -1320,6 +1326,7 @@ export function Financial({
   applicationNumber,
   partyId,
   summary,
+  showBreButton = true,
   applicants = FINANCIAL_DEFAULT_APPLICANTS,
   initialApplicantKey,
   sections: allSections = FINANCIAL_SECTIONS,
@@ -1721,7 +1728,7 @@ export function Financial({
       >
         {summary}
 
-        {/* Top bar: back, applicant switcher, documents link */}
+        {/* Top bar: search/add document, applicant switcher, documents link (back is handled by the app header) */}
         <Box
           sx={{
             display: "flex",
@@ -1731,16 +1738,20 @@ export function Financial({
             flexWrap: "wrap",
           }}
         >
-          <Box sx={DOCUMENT_SELECT_WRAP_SX}>
-            <CustomSearchSelect
-              // label="Editable documents"
-              placeholder="Search and add new document"
-              options={editableOptions}
-              value=""
-              onChange={openDialog}
-              noOptionsText={FINANCIAL_MESSAGES.sectionNotFound}
-            />
-          </Box>
+          {actions?.defaultMode !== "readOnly" ? (
+            <Box sx={DOCUMENT_SELECT_WRAP_SX}>
+              <CustomSearchSelect
+                placeholder="Search and add new document"
+                options={editableOptions}
+                value=""
+                onChange={openDialog}
+                noOptionsText={FINANCIAL_MESSAGES.sectionNotFound}
+              />
+            </Box>
+          ) : (
+            // Keeps the applicant tabs centred when the document search is not shown.
+            <Box aria-hidden sx={{ ...DOCUMENT_SELECT_WRAP_SX, height: 0, "@media (max-width: 800px)": { display: "none" } }} />
+          )}
 
           <Box
             sx={{
@@ -1851,29 +1862,31 @@ export function Financial({
           </Box>
         </Box>
 
-        <Box
-          sx={{
-            p: 2,
-            display: "flex",
-            justifyContent: "flex-end",
-            borderRadius: "8px",
-            bgcolor: "#fff",
-          }}
-        >
-          <CustomButton
-            onClick={handleSubmit}
+        {showBreButton && (
+          <Box
             sx={{
-              minWidth: 110,
-              minHeight: 28,
-              px: "11px",
-              py: "4px",
-              fontSize: 13,
-              fontWeight: 700,
+              p: 2,
+              display: "flex",
+              justifyContent: "flex-end",
+              borderRadius: "8px",
+              bgcolor: "#fff",
             }}
           >
-            Call FE BRE
-          </CustomButton>
-        </Box>
+            <CustomButton
+              onClick={handleSubmit}
+              sx={{
+                minWidth: 110,
+                minHeight: 28,
+                px: "11px",
+                py: "4px",
+                fontSize: 13,
+                fontWeight: 700,
+              }}
+            >
+              Call FE BRE
+            </CustomButton>
+          </Box>
+        )}
 
         <CustomDialog
           open={dialogOpen}
