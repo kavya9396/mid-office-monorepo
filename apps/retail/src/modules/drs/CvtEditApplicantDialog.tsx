@@ -52,6 +52,8 @@ export type CvtEditApplicantDialogProps = {
   onSave: (values: CvtEditApplicantValues) => void;
   /** NSDL PAN validation call behind the Revalidate PAN button. */
   onValidatePan?: (input: PanValidationInput) => Promise<PanValidationResult>;
+  /** When true, disables editing of DOB and Gender fields (e.g. for restricted product codes). */
+  isDobGenderDisabled?: boolean;
 };
 
 const MISC_PROOF_TYPE = {
@@ -204,6 +206,7 @@ export function CvtEditApplicantDialog({
   initialValues,
   onSave,
   onValidatePan,
+  isDobGenderDisabled = false,
 }: Readonly<CvtEditApplicantDialogProps>) {
   const options = useMemo<CvtEditApplicantOptions>(
     () => ({
@@ -334,6 +337,17 @@ export function CvtEditApplicantDialog({
     onSave(pendingSave.values);
   };
 
+  const personalKycFields = useMemo<FieldDef[]>(
+    () =>
+      PERSONAL_KYC_FIELDS.map((field) => {
+        if (isDobGenderDisabled && (field.key === "dob" || field.key === "gender")) {
+          return { ...field, disabled: true };
+        }
+        return field;
+      }),
+    [isDobGenderDisabled],
+  );
+
   const renderField = (field: FieldDef) => {
     const error = errors[field.key];
 
@@ -346,6 +360,7 @@ export function CvtEditApplicantDialog({
             onChange={(date) => changeValue(field.key, date?.isValid() ? date.format(DATE_VALUE_FORMAT) : "")}
             disableTodayAndFuture={false}
             maxDate={dayjs()}
+            disabled={field.disabled}
             error={Boolean(error)}
           />
           {error && <CustomTypography sx={errorSx}>{error}</CustomTypography>}
@@ -361,6 +376,7 @@ export function CvtEditApplicantDialog({
             value={values[field.key]}
             onChange={(value) => changeValue(field.key, value)}
             options={options[field.select]}
+            disabled={field.disabled}
             error={Boolean(error)}
           />
         ) : (
@@ -413,7 +429,7 @@ export function CvtEditApplicantDialog({
         <CustomBox sx={{ backgroundColor: "#F6F6F6", borderRadius: 2, p: 2 }}>
           <CustomBox>
             <CustomTypography sx={sectionTitleSx}>Personal & KYC</CustomTypography>
-            <CustomBox sx={gridSx(1)}>{PERSONAL_KYC_FIELDS.map(renderField)}</CustomBox>
+            <CustomBox sx={gridSx(1)}>{personalKycFields.map(renderField)}</CustomBox>
           </CustomBox>
 
           <CustomBox sx={{ my: 2, borderTop: "1px solid rgba(0, 0, 0, 0.12)" }} />
