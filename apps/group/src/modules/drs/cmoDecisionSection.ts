@@ -86,8 +86,14 @@ function parsedBody(value: unknown): unknown {
 function payloadRecord(payload: unknown): Record<string, unknown> {
   const root = parsedBody(payload);
   if (!isRecord(root)) return {};
-  if (isRecord(root.data)) return root.data;
-  return root;
+  const envelope = isRecord(parsedBody(root.response)) ? parsedBody(root.response) : root;
+  if (!isRecord(envelope)) return root;
+  const data = parsedBody(envelope.data);
+  if (!isRecord(data)) return envelope;
+  if (Array.isArray(data.specialTests)) return data;
+  const nested = parsedBody(data.data);
+  if (isRecord(nested) && Array.isArray(nested.specialTests)) return nested;
+  return data;
 }
 
 function historyEntry(entry: unknown): CmoRemarksHistoryEntry | undefined {
@@ -99,7 +105,7 @@ function historyEntry(entry: unknown): CmoRemarksHistoryEntry | undefined {
     date: text(entry.updatedOn),
     decision: text(entry.decision),
     remarks: text(entry.remarks),
-    assignTo: text(entry.assignTo),
+    assignTo: firstText([entry.assignTo, entry.assignedTo]),
   };
 }
 
@@ -119,6 +125,20 @@ function isNestedField(key: string): boolean {
   return key === "currentDecision" || key === "history";
 }
 
+function firstText(values: readonly unknown[]): string {
+  for (const value of values) {
+    const next = text(value);
+    if (next.length > 0) return next;
+  }
+  return "";
+}
+
+function historyList(test: Record<string, unknown>): unknown {
+  if (Array.isArray(test.history)) return test.history;
+  if (Array.isArray(test.remarksHistory)) return test.remarksHistory;
+  return [];
+}
+
 /** Fetch `specialTests[]` fields, keyed the same way as a DRS column label (`medicalType`, `cmoRemarks`). */
 function fieldsFromTest(test: Record<string, unknown>): Record<string, string> {
   const current = isRecord(test.currentDecision) ? test.currentDecision : {};
@@ -127,9 +147,11 @@ function fieldsFromTest(test: Record<string, unknown>): Record<string, string> {
     if (isNestedField(key) || !isScalarField(value)) continue;
     fields[key] = text(value);
   }
-  fields.cmoRemarks = text(current.cmoRemarks);
-  fields.cmoDecision = text(current.cmoDecision);
-  fields.assignTo = text(current.assignTo);
+  fields.cmoRemarks = firstText([current.cmoRemarks, fields.cmoRemarks]);
+  fields.cmoDecision = firstText([current.cmoDecision, fields.cmoDecision]);
+  const assigned = firstText([current.assignTo, current.assignedTo, fields.assignTo, fields.assignedTo]);
+  fields.assignTo = assigned;
+  fields.assignedTo = assigned;
   return fields;
 }
 
@@ -144,7 +166,7 @@ function rowFromTest(test: unknown, index: number): DecisionHistoryRow | undefin
   return {
     id: rowId(test, index),
     fields: fieldsFromTest(test),
-    remarksHistory: mapHistory(test.history),
+    remarksHistory: mapHistory(historyList(test)),
   };
 }
 
@@ -198,7 +220,7 @@ function remarksField(fields: Record<string, string>): string {
 
 function assignToField(fields: Record<string, string>, clearAssignTo: boolean): string | null {
   if (clearAssignTo) return null;
-  const assigned = trimmedField(fields, "assignTo");
+  const assigned = trimmedField(fields, "assignTo") || trimmedField(fields, "assignedTo");
   if (assigned.length === 0) return null;
   return assigned;
 }

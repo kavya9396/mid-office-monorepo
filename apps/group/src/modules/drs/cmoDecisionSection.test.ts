@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasCmoDecisionSection, mapCmoDecisionRows, readCmoDecisionSection } from "./cmoDecisionSection";
+import { buildCmoDecisionSaveBody, hasCmoDecisionSection, mapCmoDecisionRows, readCmoDecisionSection } from "./cmoDecisionSection";
 
 describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
   const members = [
@@ -112,6 +112,64 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision rows", () => {
 
   it("accepts a JSON string body", () => {
     expect(mapCmoDecisionRows(JSON.stringify(payload))).toHaveLength(2);
+  });
+
+  it("fills the Assigned To column from the fetch row", () => {
+    const rows = mapCmoDecisionRows({
+      response_code: 200,
+      error: false,
+      data: {
+        specialTests: [{
+          testDtlId: 9,
+          fupCode: "ECG",
+          profile: "LA",
+          medicalType: "ECG",
+          raisedDate: "2026-09-18",
+          receivedDate: "2026-09-19",
+          cmoRemarks: "flat remarks",
+          cmoDecision: "Accepted",
+          assignedTo: "IPRU84213",
+          remarksHistory: [{ poolName: "Vendor CMO", userName: "Dr A", ntid: "N1", updatedOn: "d1", decision: "Accepted", remarks: "ok", assignTo: "IPRU84213" }],
+        }],
+      },
+    });
+    expect(rows[0].fields).toMatchObject({
+      fupCode: "ECG",
+      medicalType: "ECG",
+      cmoRemarks: "flat remarks",
+      cmoDecision: "Accepted",
+      assignTo: "IPRU84213",
+      assignedTo: "IPRU84213",
+    });
+    expect(rows[0].remarksHistory[0].assignTo).toBe("IPRU84213");
+  });
+
+  it("reads specialTests when the live body nests them under response.data", () => {
+    const rows = mapCmoDecisionRows({
+      response: {
+        data: {
+          specialTests: [{ testDtlId: 4, medicalType: "TMT", currentDecision: { assignTo: "N2", cmoDecision: "Accepted" } }],
+        },
+      },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].fields.assignedTo).toBe("N2");
+    expect(rows[0].fields.cmoDecision).toBe("Accepted");
+  });
+
+  it("saves the Assigned To column value", () => {
+    const rows = mapCmoDecisionRows({
+      data: { specialTests: [{ testDtlId: 1, section: "ecg", assignedTo: "IPRU84213", cmoDecision: "Accepted", cmoRemarks: "ok" }] },
+    });
+    const body = buildCmoDecisionSaveBody({
+      applicationNumber: "OB90262886",
+      partyId: "party-1",
+      createdBy: "UW002",
+      poolName: "VENDOR_CMO",
+      rows,
+      clearAssignTo: false,
+    });
+    expect(body.specialTests[0].assignTo).toBe("IPRU84213");
   });
 
   it("returns no rows for an unusable or empty payload", () => {
