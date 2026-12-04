@@ -363,9 +363,13 @@ const isExclusiveReferral = (codes: GuwReferralCodes, target: string) =>
 // Assigned To is enabled only for these referral rows (Sr UW Opinion, HOD Opinion)
 const isAssignableReferral = (codes: GuwReferralCodes, target: string) => isKind(codes, target, "HOD", "SR_UW");
 
+// Assigned To dropdown is enabled for the opinion rows and for CMO / HO CMO (optional there)
+const hasAssigneeDropdown = (codes: GuwReferralCodes, target: string) =>
+  isKind(codes, target, "HOD", "SR_UW", "CMO", "HO_CMO");
+
 // Referrals whose Reason dropdown is disabled
 const isReasonDisabledReferral = (codes: GuwReferralCodes, target: string) =>
-  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE");
+  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE", "TELE_MER");
 
 // Rows left alone by "select all": Tele MER / Video MER are mutually exclusive, MMT Grievance opens its own screen
 const isSelectAllSkippedReferral = (codes: GuwReferralCodes, target: string) =>
@@ -572,7 +576,7 @@ function referralRowFlags(
     isReinsurer: isKind(codes, row.target, "REINSURER"),
     isMmtGrievance: isKind(codes, row.target, "MMT_GRIEVANCE"),
     isRowDisabled,
-    canAssign: isAssignableReferral(codes, row.target),
+    canAssign: hasAssigneeDropdown(codes, row.target),
     isReasonDisabled: !row.selected || isRowDisabled || isReasonDisabledReferral(codes, row.target),
     background,
   };
@@ -1326,11 +1330,17 @@ export function GuwUwPanel({
     }
     setReferralSheetOpen(true);
   };
+  const cmoPicked = referralRows.some((r) => isGuwReferralKind(referralCodes, r.target, "CMO") && r.selected);
+  const hoCmoPicked = referralRows.some((r) => isGuwReferralKind(referralCodes, r.target, "HO_CMO") && r.selected);
   const hodUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.HOD, { skip: !hodPicked });
   const srUwUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.SR_UW, { skip: !srUwPicked });
+  const cmoUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.CMO, { skip: !cmoPicked });
+  const hoCmoUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.HO_CMO, { skip: !hoCmoPicked });
   const assigneeOptionsForRole = (role: string): GuwAssigneeOption[] => {
     if (role === GUW_ASSIGNEE_ROLE.HOD) return hodUsers.data ?? [];
     if (role === GUW_ASSIGNEE_ROLE.SR_UW) return srUwUsers.data ?? [];
+    if (role === GUW_ASSIGNEE_ROLE.CMO) return cmoUsers.data ?? [];
+    if (role === GUW_ASSIGNEE_ROLE.HO_CMO) return hoCmoUsers.data ?? [];
     return [];
   };
   // MMT Grievance referral: Raise Grievance screen open state and grievances raised from it

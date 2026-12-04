@@ -7791,6 +7791,22 @@
                 "type": "CUW_REF_TO"
             },
             {
+                "code": "XS",
+                "description": "Raise Requirement",
+                "value": "Raise Requirement",
+                "isActive": "Y",
+                "miscMastId": "1059",
+                "type": "GUW_REF_TO"
+            },
+            {
+                "code": "XS",
+                "description": "Raise Requirement",
+                "value": "Raise Requirement",
+                "isActive": "Y",
+                "miscMastId": "1060",
+                "type": "CUW_REF_TO"
+            },
+            {
                 "code": "1",
                 "description": "system issue",
                 "value": "system issue",
