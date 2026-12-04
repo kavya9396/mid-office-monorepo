@@ -30,7 +30,6 @@ import {
 } from "@insurance-poc/ui";
 import { formatIndianCurrency, getSessionUser } from "@insurance-poc/utils";
 import { retriggerBre } from "../../services/breRetrigger";
-import { useDocumentLink } from "../../hooks/useDocumentLink";
 import dayjs, { type Dayjs } from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import {
@@ -2202,17 +2201,13 @@ export function Medical({
     message: string;
     severity: "success" | "warning" | "error";
   } | null>(null);
-  // UDS viewer link for "View Medical Documents", fetched once the screen has loaded for this application.
-  const documentsLink = useDocumentLink(applicationNumber, "medical");
   const handleViewDocuments = useCallback(() => {
-    if (documentsLink) {
-      window.open(documentsLink, "_blank", "noopener,noreferrer");
-    } else if (onViewDocuments) {
+    if (onViewDocuments) {
       onViewDocuments();
     } else {
       setSnackbar({ message: MEDICAL_MESSAGES.documentsUnavailable, severity: "error" });
     }
-  }, [documentsLink, onViewDocuments]);
+  }, [onViewDocuments]);
 
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
   const navItemRefs = useRef<Record<string, HTMLElement | null>>({});

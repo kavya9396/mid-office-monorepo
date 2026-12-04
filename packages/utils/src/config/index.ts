@@ -10,7 +10,6 @@ export {
   landingUrls,
   masterUrls,
   nsdlUrls,
-  reinsurerDocUrls,
   retailBusinessUrls,
   searchApplicationUrls,
   isApigeeMode,

@@ -52,7 +52,6 @@ import {
   type ReferralDecisionHistoryRow,
   type ReinsurerReferralData,
   type ReinsurerReferralRequest,
-  type ReinsurerReferralSaveRequest,
 } from "./drsService";
 
 export type GroupDrsQueryArg =
@@ -784,25 +783,6 @@ export const groupDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Raise Referral > Reinsurer > Save: reinsurer UW names + assigned documents; the response is not used. */
-    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
-      async queryFn(arg, _api, _extra, baseQuery) {
-        if (useMock) return { data: null };
-        const saveUrl = groupBusinessUrls.reinsurerReferralSave;
-        if (saveUrl.length === 0) {
-          return { error: customError("Reinsurer referral save API is not configured.") };
-        }
-
-        const result = await baseQuery({
-          url: saveUrl,
-          method: "POST",
-          body: arg,
-          headers: { accept: "*/*", "Content-Type": "application/json" },
-        });
-        if (result.error) return { error: result.error };
-        return { data: result.data };
-      },
-    }),
     /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
     saveReferralSheet: build.mutation<unknown, ReferralSheetRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -1113,7 +1093,6 @@ export const {
   useLazyGetGuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
-  useSaveReinsurerReferralMutation,
   useGetGuwUwDecisionMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,
