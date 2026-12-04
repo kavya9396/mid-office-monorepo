@@ -6,7 +6,7 @@ export interface ScreenQuickLinksConfig {
 }
 
 
-export type GroupQuickLinksScreen = "dvt" | "guw" | "dptNmr" | "dptMr" | "refCmo";
+export type GroupQuickLinksScreen = "dvt" | "guw" | "dptNmr" | "dptMr" | "refCmo" | "mas";
 
 /** Which quick links each Group screen shows. Every link opens as a new page. */
 export const GROUP_QUICK_LINKS_CONFIG: Record<
@@ -62,5 +62,15 @@ export const GROUP_QUICK_LINKS_CONFIG: Record<
       { id: "raise-grievance", label: "Raise Grievance" },
     ],
     defaultRoleType: "REF CMO",
+  },
+  mas: {
+    items: [
+      { id: "proposal-documents", label: "Proposal Form & Documents" },
+      { id: "previous-policies", label: "Previous Policies" },
+      { id: "open-tasks", label: "Open Tasks" },
+      { id: "audit-trail", label: "Audit Trail" },
+      { id: "raise-grievance", label: "Raise Grievance" },
+    ],
+    defaultRoleType: "MAS User",
   },
 };

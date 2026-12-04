@@ -18,6 +18,7 @@ import type { MedicalFetchResult } from "../../modules/Medical/medical.mapper";
 import type { MedicalSaveRequest, MedicalSaveResponse } from "../../modules/Medical/medical.save";
 import EditSpecialMedicalDialog, { type FetchMedicalDetails } from "./EditSpecialMedicalDialog";
 import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
+import { resolveSpecialMedicalTestCode } from "./specialMedicalOptions";
 import { cmoDecisionFieldKey, type CmoRemarksHistoryEntry, type DecisionHistoryRow } from "./types";
 import {
   applyVendorCmoDecisionDrafts,
@@ -534,7 +535,8 @@ const DecisionHistory = ({
 
       <EditSpecialMedicalDialog
         open={showActionColumn && editRowId !== null}
-        testCode={editRow?.fields.testCode ?? ""}
+        testCode={resolveSpecialMedicalTestCode(editRow?.fields)}
+        rowFields={editRow?.fields}
         applicationNumber={applicationNumber}
         partyId={partyId}
         decision={{

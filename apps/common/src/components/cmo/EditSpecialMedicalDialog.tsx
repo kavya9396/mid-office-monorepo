@@ -8,7 +8,7 @@ import type { MedicalSaveRequest, MedicalSaveResponse } from "../../modules/Medi
 import { CmoDecisionFields } from "./CmoDecisionFields";
 import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
 import { labelValuesFromSection, submitSpecialMedicalSave } from "./specialMedicalForm";
-import { SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE, SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE, specialMedicalSectionForTestCode } from "./specialMedicalOptions";
+import { resolveSpecialMedicalEditSectionForRow } from "./specialMedicalOptions";
 
 const MEDICAL_LOAD_FAILED = "Unable to load the medical details.";
 const MEDICAL_NOT_FOUND = "No medical details found for this applicant.";
@@ -27,6 +27,8 @@ export type FetchMedicalDetails = (request: {
 type EditSpecialMedicalDialogProps = Readonly<{
   open: boolean;
   testCode: string;
+  /** cmo-decision row fields; used to map section keys such as `personal_report` (not only `testCode`). */
+  rowFields?: Readonly<Record<string, string>>;
   applicationNumber?: string;
   partyId?: string;
   /** Current table values for CMO Remarks, CMO Decision, and Assign To. */
@@ -78,6 +80,7 @@ async function loadSpecialMedicalSection(
 const EditSpecialMedicalDialog = ({
   open,
   testCode,
+  rowFields,
   applicationNumber = "",
   partyId = "",
   decision: initialDecision,
@@ -133,8 +136,13 @@ const EditSpecialMedicalDialog = ({
           setLoadMessage(loaded.message ?? MEDICAL_LOAD_FAILED);
           return;
         }
-        setSection(loaded.section);
-        setFieldValues(labelValuesFromSection(loaded.section));
+        const resolved = resolveSpecialMedicalEditSectionForRow(result, rowFields ?? { testCode });
+        if (!resolved.section) {
+          setLoadMessage(resolved.errorMessage ?? MEDICAL_MESSAGES.sectionNotFound);
+          return;
+        }
+        setSection(resolved.section);
+        setFieldValues(labelValuesFromSection(resolved.section));
       } catch (reason: unknown) {
         if (!cancelled) setLoadMessage(readApiErrorMessage(reason) || MEDICAL_LOAD_FAILED);
       } finally {
@@ -147,7 +155,7 @@ const EditSpecialMedicalDialog = ({
     // Seed the CMO fields once per open. Confirm writes them back onto the row before close,
     // and that write must not start another fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, testCode, applicationNumber, partyId]);
+  }, [open, testCode, rowFields, applicationNumber, partyId]);
 
   useEffect(() => {
     if (!open) return;

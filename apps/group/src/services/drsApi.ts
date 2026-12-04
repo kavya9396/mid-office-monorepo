@@ -25,6 +25,7 @@ import groupDrsMock from "../modules/drs/mock/groupDrs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
 import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
+import masDrsMock from "../modules/drs/mock/mas-drs.json";
 import guwDrsMock from "../../../../mock/drs/guw-informal-drs.json";
 import guwHodDrsMock from "../../../../mock/drs/guw-hod-drs.json";
 import guwSrUwDrsMock from "../../../../mock/drs/guw-sr-uw-drs.json";
@@ -135,6 +136,12 @@ const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
   HO_CMO_TASK: hoCmoDrsMock,
   VENDOR_CMO_TASK: vendorCmoDrsMock,
 };
+
+const MAS_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
+  MAS_TASK: masDrsMock,
+};
+
+export type MasDrsQueryArg = CmoDrsQueryArg;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1065,6 +1072,43 @@ export const groupDrsApi = createApi({
         }
       },
     }),
+    /** MAS DRS. Same request body as CMO; mock follows `roleType`. */
+    getMasDrs: build.query<GuwDrsRecord & { screenType: string }, MasDrsQueryArg>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        const memberId = arg.memberId?.trim() || undefined;
+        const roleType = (arg.roleType ?? getDrsRoleType()).trim();
+        const taskConfig = getGroupDrsTaskConfig(roleType);
+        const requestArg = {
+          applicationNo: arg.applicationNo,
+          roleType: arg.roleType?.trim() || taskConfig.roleType,
+          screenType: arg.screenType?.trim() || taskConfig.screenType,
+          businessType: arg.businessType?.trim() || taskConfig.businessType,
+        };
+        try {
+          if (useMock) {
+            const mock = MAS_DRS_MOCK_BY_ROLE[roleType.toUpperCase()];
+            if (mock === undefined) {
+              return { error: customError(`MAS DRS mock is not configured for ${roleType}.`) };
+            }
+            return { data: { ...mapGuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
+          }
+          const drsDataUrl = groupBusinessUrls.drsData;
+          if (drsDataUrl.length === 0) {
+            return { error: customError("Group DRS data API is not configured.") };
+          }
+          const result = await baseQuery({
+            url: drsDataUrl,
+            method: "POST",
+            body: requestArg,
+            headers: { accept: "*/*", "Content-Type": "application/json" },
+          });
+          if (result.error) return { error: result.error };
+          return { data: { ...mapGuwDrsPayload(result.data, memberId), screenType: readDrsScreenType(result.data) } };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
     /** CMO DRS. Body is applicationNo, roleType, screenType, and businessType. Mock follows roleType. */
     getCmoDrs: build.query<GuwDrsRecord & { screenType: string }, CmoDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -1107,6 +1151,7 @@ export const groupDrsApi = createApi({
 
 export const {
   useGetGroupDrsQuery,
+  useGetMasDrsQuery,
   useGetCmoDrsQuery,
   useGetGuwDrsPayloadQuery,
   useGetGuwUwDecisionHistoryQuery,
