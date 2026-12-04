@@ -102,18 +102,32 @@ function text(value: unknown): string {
   return "";
 }
 
+function cleanDate(value: unknown): string {
+  const s = text(value);
+  if (!s) return "";
+  if (s.includes(" ")) {
+    const [datePart] = s.split(" ");
+    if (datePart && /^\d{4}-\d{2}-\d{2}$/.test(datePart)) return datePart;
+  }
+  if (s.includes("T")) {
+    const [datePart] = s.split("T");
+    if (datePart && /^\d{4}-\d{2}-\d{2}$/.test(datePart)) return datePart;
+  }
+  return s;
+}
+
 function mapParty(value: unknown): ReferralSheetPartyForm {
   const record = isRecord(value) ? value : {};
   return {
     memberLabel: text(record.memberLabel),
     name: text(record.name),
     partyId: text(record.partyId),
-    dateOfBirth: text(record.dateOfBirth),
+    dateOfBirth: cleanDate(record.dateOfBirth || record.dob),
     gender: text(record.gender),
     education: text(record.education),
     occupation: text(record.occupation),
-    annualIncome: text(record.annualIncome),
-    companyName: text(record.companyName),
+    annualIncome: text(record.annualIncome) || text(record.income),
+    companyName: text(record.companyName) || text(record.organisation),
     natureOfDuty: text(record.natureOfDuty),
   };
 }
@@ -127,14 +141,24 @@ export function emptyReferralSheetParty(): ReferralSheetPartyForm {
 export function mapReferralSheetForm(payload: unknown): ReferralSheetForm | null {
   const root = isRecord(payload) && isRecord(payload.data) ? payload.data : payload;
   if (!isRecord(root)) return null;
-  const applicationNumber = text(root.applicationNumber);
+  const applicationNumber = text(root.applicationNumber) || text(root.applicationNo);
   if (!applicationNumber) return null;
   const sheet = isRecord(root.referralSheet) ? root.referralSheet : {};
   const policies = Array.isArray(root.previousPolicies) ? root.previousPolicies : [];
+  const la = isRecord(root.lifeAssured) ? root.lifeAssured : null;
+  const lifeAssureds = Array.isArray(root.lifeAssureds) && root.lifeAssureds.length > 0
+    ? root.lifeAssureds.map(mapParty)
+    : [mapParty(la)];
+
+  const profile =
+    text(root.profile) ||
+    text(la?.profileLine) ||
+    text(root.profileLine) ||
+    [text(la?.gender), text(la?.age), text(la?.occupation)].filter(Boolean).join(", ");
 
   return {
     applicationNumber,
-    scope: text(root.scope),
+    scope: text(root.scope) || "APPLICATION",
     partyId: text(root.partyId),
     uwName: text(root.uwName),
     product: text(root.product),
@@ -145,21 +169,21 @@ export function mapReferralSheetForm(payload: unknown): ReferralSheetForm | null
     reasonForReferral: text(sheet.reasonForReferral) || text(root.reasonForReferral),
     natureOfDuty: text(root.natureOfDuty),
     applicationType: text(root.applicationType),
-    profile: text(root.profile),
-    lifeAssureds: [mapParty(root.lifeAssured)],
+    profile,
+    lifeAssureds,
     proposer: mapParty(root.proposer),
     previousPolicies: policies.flatMap((row): ReferralSheetPolicyRow[] => {
       if (!isRecord(row)) return [];
       return [
         {
-          policyOrApplicationId: text(row.policyOrApplicationId),
+          policyOrApplicationId: text(row.policyOrApplicationId) || text(row.policyNumber) || text(row.applicationNumber),
           contractNo: text(row.contractNo),
           name: text(row.name),
-          product: text(row.product),
+          product: text(row.product) || text(row.productName),
           sumAssured: text(row.sumAssured),
-          premium: text(row.premium),
-          proposalStatus: text(row.proposalStatus),
-          policyDecision: text(row.policyDecision),
+          premium: text(row.premium) || text(row.installmentPremium),
+          proposalStatus: text(row.proposalStatus) || text(row.policyStatus),
+          policyDecision: text(row.policyDecision) || text(row.uwDecision),
           fundValue: text(row.fundValue),
           rcd: text(row.rcd),
           paidToDate: text(row.paidToDate),
@@ -167,8 +191,8 @@ export function mapReferralSheetForm(payload: unknown): ReferralSheetForm | null
       ];
     }),
     socialCheck: text(sheet.socialCheck) || text(root.socialCheck),
-    financials: text(sheet.financials) || text(root.financialsReferral) || text(root.financialsOriginal),
-    medical: text(sheet.medical) || text(root.medicalReferral) || text(root.medicalOriginal),
+    financials: text(sheet.financials) || text(root.financialsReferral) || text(root.financialsOriginal) || text(root.financials),
+    medical: text(sheet.medical) || text(root.medicalReferral) || text(root.medicalOriginal) || text(root.medical),
     caseFacts: text(sheet.caseFacts) || text(root.caseFacts),
     ourRecommendation: text(sheet.ourRecommendation) || text(root.ourRecommendation),
   };

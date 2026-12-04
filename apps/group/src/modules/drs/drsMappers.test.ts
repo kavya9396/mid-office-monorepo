@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { mapGuwDrsPayload } from "../../services/drsService";
 import { mapRiskCards } from "./riskCardsData";
+import masDrsMock from "./mock/mas-drs.json";
 import { mapMembersPreviousPolicy } from "./previousPolicyData";
 import { mapMembersQuickLinks, mapRaiseGrievance } from "./quickLinksData";
 
@@ -155,5 +157,26 @@ describe("DRS - raise grievance", () => {
       { name: "raiseGrievance", value: { columns: [{ label: "Code" }, { label: "Prof" }, { label: "Rem" }], rows: [] } },
     ]);
     expect([data?.fupCodeHeader, data?.profileHeader, data?.remarksHeader]).toEqual(["Code", "Prof", "Rem"]);
+  });
+});
+
+describe("DRS - MAS quick links (mas-drs.json)", () => {
+  const membersDetails = (masDrsMock as { data: { membersDetails: unknown[] } }).data.membersDetails;
+
+  it("maps only sections present in the payload", () => {
+    const links = mapMembersQuickLinks(membersDetails);
+    expect(links.proposalFormLink).toBe("https://uds.example.com/view/OB90318170");
+    expect(links.auditTrail?.length).toBeGreaterThan(0);
+    expect(links.auditTrail?.[0]).toEqual(
+      expect.objectContaining({ userId: "SYSTEM", poolName: "Payment & ATS" }),
+    );
+    expect(links.openTasks).toBeUndefined();
+    expect(links.previousPolicy).toBeUndefined();
+  });
+
+  it("maps raise grievance headers from member subSections via mapGuwDrsPayload", () => {
+    const record = mapGuwDrsPayload(masDrsMock);
+    expect(record.quickLinks.raiseGrievance?.section).toBe("Medical Requirements");
+    expect(record.quickLinks.raiseGrievance?.rows).toEqual([]);
   });
 });

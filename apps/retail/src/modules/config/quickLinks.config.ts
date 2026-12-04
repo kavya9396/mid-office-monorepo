@@ -5,7 +5,7 @@ export interface ScreenQuickLinksConfig {
   defaultRoleType: string;
 }
 
-export type RetailQuickLinksScreen = "cuw" | "cmo" | "reinstatement";
+export type RetailQuickLinksScreen = "cuw" | "cmo" | "reinstatement" | "mas";
 
 
 /** Which quick links each Retail screen shows. Every link opens as a new page. */
@@ -45,5 +45,13 @@ export const RETAIL_QUICK_LINKS_CONFIG: Record<
       { id: "raise-grievance", label: "Raise Grievance" },
     ],
     defaultRoleType: "RETAIL_REINSTATEMENT_TASK",
+  },
+  mas: {
+    items: [
+      { id: "proposal-documents", label: "Proposal Form & Documents" },
+      { id: "audit-trail", label: "Audit Trail" },
+      { id: "raise-grievance", label: "Raise Grievance" },
+    ],
+    defaultRoleType: "MAS User",
   },
 };

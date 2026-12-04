@@ -35,16 +35,19 @@ export function GroupAppLayout() {
   const pathApplicationNo = parseDrsApplicationNo(normalizedPath);
   const isTpaMedical = /\/tpa-medical(?:\/|$)/i.test(normalizedPath);
   const sessionApplicationNo = getDrsApplicationNo();
-  const applicationNo = isInbox
-    ? undefined
-    : pathApplicationNo ??
-      (sessionApplicationNo.length > 0 ? sessionApplicationNo : params.get("applicationNo")?.trim() || undefined);
+  const queryApplicationNo = params.get("applicationNo")?.trim() || undefined;
+  const fallbackApplicationNo = sessionApplicationNo.length > 0 ? sessionApplicationNo : queryApplicationNo;
+  let applicationNo: string | undefined;
+  if (!isInbox) {
+    applicationNo = pathApplicationNo ?? fallbackApplicationNo;
+  }
   const drsPath = applicationNo ? drsRoutePath(applicationNo) : undefined;
-  const role = isInbox
-    ? undefined
-    : isTpaMedical
+  let role: string | undefined;
+  if (!isInbox) {
+    role = isTpaMedical
       ? TPA_MEDICAL_HEADER_LABEL
       : getDrsRoleLabel() || params.get("role")?.trim() || undefined;
+  }
 
   useEffect(() => {
     if (params.toString().length === 0) return;
@@ -52,7 +55,7 @@ export function GroupAppLayout() {
     const onMemberSelection = normalizedPath.toLowerCase().endsWith("/member-selection");
     if (!onDrs && !onMemberSelection) return;
     if (absorbDrsQueryFromSearch(params)) {
-      navigate({ pathname: location.pathname, search: "" }, { replace: true });
+      void navigate({ pathname: location.pathname, search: "" }, { replace: true });
     }
   }, [location.pathname, location.search, navigate, normalizedPath, params, pathApplicationNo]);
 

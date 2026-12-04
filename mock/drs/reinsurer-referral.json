@@ -1,93 +1,87 @@
 {
-  "applicationNumber": "OB90318772",
-  "scope": "PARTY",
-  "partyId": "PTY1",
-  "product": "ICICI Pru ...",
-  "currentApplicationSa": "7000000",
-  "currentPremium": "12000",
-  "totalSumAssured": "10000000",
-  "natureOfDuty": "",
-  "applicationType": "",
-  "uwName": "",
-  "lifeAssured": { "name": "...", "partyId": "..." },
-  "proposer": { "name": "...", "partyId": "..." },
-  "previousPolicies": [
-    {
-      "policyOrApplicationId": "OB...",
-      "name": "...",
-      "product": "...",
-      "sumAssured": "...",
-      "premium": "...",
-      "proposalStatus": "...",
-      "fundValue": "",
-      "rcd": "",
-      "paidToDate": ""
-    }
-  ],
-  "socialCheck": "...",
-  "financialsOriginal": "...",
-  "financialsReferral": "...",
-  "medicalOriginal": "...",
-  "medicalReferral": "...",
-  "caseFacts": "...",
-  "ourRecommendation": "No remarks provided",
-  "reinsuranceRefNo": "...",
-  "reasonForReferral": "...",
-  "referralSheet": {
-    "socialCheck": "...",
-    "financials": "...",
-    "medical": "...",
-    "caseFacts": "...",
-    "ourRecommendation": "...",
-    "reinsuranceRefNo": "...",
-    "reasonForReferral": "..."
-  },
-  "reinsurerDetails": [
-    {
-      "partyId": "PTY1",
-      "code": "ABC",
-      "reinsurerNameSystem": "Munich Re",
-      "reinsurerNameUw": ""
-    }
-  ],
-  "products": [
-    {
-      "partyId": "PTY1",
-      "code": "ABC",
-      "productCode": "ABC",
-      "lineType": "BASE",
-      "productType": "...",
-      "tsar": "7 cr",
-      "loadingType": "",
-      "loadingValue": "",
-      "term": "",
-      "reinsurerIdSystem": "MR",
-      "reinsurerNameSystem": "Munich Re",
-      "reinsurerNameUw": "",
-      "reinsurerRemarks": "",
-      "reinsurerDecision": "",
-      "reinsurerDecisionId": "",
-      "reinsurerUwDecisionMatch": ""
-    }
-  ],
-  "documents": [
-    {
-      "udsUrnNumber": "URN1",
-      "fileName": "Application Form",
-      "url": "https://udsviewer-uat.../split?...",
-      "selected": true
+  "success": true,
+  "data": {
+    "applicationNumber": "OS90396543",
+    "product": "ICICI PRU SUPER PROTECT CREDIT",
+    "currentApplicationSa": "2210000",
+    "currentPremium": "0",
+    "totalSumAssured": "2210000",
+    "natureOfDuty": "",
+    "applicationType": "",
+    "uwName": "ABC UW",
+    "lifeAssured": {
+      "name": "Isha Kumari",
+      "dob": "1980-11-08 00:00:00.0",
+      "age": "46",
+      "gender": "FEMALE",
+      "occupation": "SPVT",
+      "organisation": "",
+      "profileLine": "Isha Kumari, SPVT"
     },
-    {
-      "udsUrnNumber": "URN2",
-      "fileName": "PhotoId11 Proof",
-      "url": "https://udsviewer-uat.../split?...",
-      "selected": false
+    "proposer": {
+      "name": "Nisha Kumari",
+      "dob": "1980-11-08 00:00:00.0",
+      "age": "46",
+      "gender": "FEMALE",
+      "occupation": "SPVT",
+      "organisation": "",
+      "profileLine": "Isha Kumari, SPVT"
     },
-    {
-      "udsUrnNumber": "URN3",
-      "fileName": "Address Proof",
-      "url": "https://udsviewer-uat.../split?...",
-      "selected": false
-    }
-  ]
+    "previousPolicies": [],
+    "socialCheck": "",
+    "financialsOriginal": "",
+    "financialsReferral": "",
+    "medicalOriginal": "",
+    "medicalReferral": "",
+    "caseFacts": "",
+    "ourRecommendation": "",
+    "reinsuranceRefNo": "",
+    "reasonForReferral": "",
+    "scope": "APPLICATION",
+    "partyId": null,
+    "referralSheet": {
+      "socialCheck": "",
+      "financials": "",
+      "medical": "",
+      "caseFacts": "",
+      "ourRecommendation": "",
+      "reinsuranceRefNo": "",
+      "reasonForReferral": ""
+    },
+    "products": [
+      {
+        "partyId": "",
+        "code": "GP1",
+        "productCode": "GP1",
+        "lineType": "BASE",
+        "productType": "base",
+        "tsar": "2210000",
+        "loadingType": "",
+        "loadingValue": "",
+        "term": "49",
+        "reinsurerIdSystem": "",
+        "reinsurerNameSystem": "",
+        "reinsurerNameUw": "",
+        "reinsurerRemarks": "",
+        "reinsurerDecision": "",
+        "reinsurerDecisionId": "",
+        "reinsurerUwDecisionMatch": ""
+      }
+    ],
+    "reinsurerDetails": [
+      {
+        "code": "GP1",
+        "reinsurerNameSystem": "ABC",
+        "reinsurerNameUw": ""
+      }
+    ],
+    "documents": [
+      {
+        "udsUrnNumber": "RTNB016503524638",
+        "fileName": "OS90396543_FMR_041226114851524638.pdf",
+        "url": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=Y1dIT3pIcGRzVHdJaDJLYk4vZmF2QT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6ImpnMWd5QUpxemp5ajVMN3E0N2NTS01vNVRJakoiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTYzNjY3NjYsImlhdCI6MTc5NjM2NDk2NiwianRpIjoiYTRmZWJmODctMjY3My00YzI2LTgwZDgtOGRiNTBmZjY1OGNmIn0.djJvwpL4f2h2Fg4xwS61cssPB5DSax7Ss2nGeQxLO710xucZIPPbJ9zfEIMhJxFZujBd5k_gSNrEebwf__VqD64_49qOfnw70WaoJGSQnjCyqgdpBy-MoldWUOYk7ty_kEnh7Py-oApGMx8EhQEdqR-BeJz3xXmfIkgDlvf2_GhVaio56dzHoBjEwKx375PMW4fNxYijfpAyOcD2B7x5SznMQ37sbPc8mfpd2dBZBVaZD8dyEy-3IQoroYnfoRXVSLrx7mJ9TGmOChmyGyGzBkF6xTi57grUbQTlBDse12Kcj0neUCbY3zi3pqdktS5T10vlEh_736-e8Cj5s5vMReAdcGzYBy2ju35w8TY6a4BwZv25lh8bZXgckuqagE7mzcZZJ0xKFbbP-TrZUFyw1XUCd20ZJ0TXHX7cLGwXUj248T3HVmdHhaLYGcOMxW6jm_QPzSeuxjP4EuRO9hE14_N5PSokuaUynZ3lzJ5l4lnoPSkbOyKzNDoxPkVP0_wRjWuNlcsdKOcMkY3f5rcgWtZCPU1X_nwKrS9Eil2utaJ4LCQdDx59oOoNd5zgWsTF4NngitvRuq2C9Xyw07PmABJ7gTGRlB_O_gQqd1ufJOo1qO8xOvFRLivA4xw88puutDUlxOggHQJT-w6ZHl38x1YBrm2JoBgo_WhDAxWjxkc%22",
+        "selected": false
+      }
+    ]
+  }
 }

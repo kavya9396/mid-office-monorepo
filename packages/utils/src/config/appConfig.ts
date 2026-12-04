@@ -116,13 +116,6 @@ export const searchApplicationUrls = {
   },
 };
 
-/** Reinsurer / UDS document link fetch (Medical "View Medical Documents"). Empty when unset — mock mode skips it. */
-export const reinsurerDocUrls = {
-  get fetch(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_DOC_FETCH_API);
-  },
-};
-
 /** CMO decision fetch (HO CMO and Vendor CMO). Empty when unset — mock mode skips it. */
 /** CMO decision fetch / save (HO CMO and Vendor CMO). Empty when unset — mock mode skips them. */
 export const cmoDecisionUrls = {
@@ -201,14 +194,11 @@ export const groupBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_GROUP_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
   },
   /** Reinsurer task screen fetch (after drs-data). Request body is `{ applicationNumber, lob, partyId }`. */
   get reinsurerFetch(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
-  },
-  get reinsurerReferralSave(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
@@ -260,14 +250,11 @@ export const retailBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_RETAIL_CLAIM_AUDIT_LIST_API);
   },
   get reinsurerReferral(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+    return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
   },
   /** Reinsurer task screen fetch (after drs-data). Request body is `{ applicationNumber, lob, partyId }`. */
   get reinsurerFetch(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
-  },
-  get reinsurerReferralSave(): string {
-    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SAVE_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);

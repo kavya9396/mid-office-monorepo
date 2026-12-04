@@ -56,7 +56,7 @@ function TpaDrsReadyPanel({
   submitting,
   showApiFailureReason,
   onSubmit,
-}: TpaDrsReadyPanelProps) {
+}: Readonly<TpaDrsReadyPanelProps>) {
   const serviceProviderOptions = getMasterList("misc", TPA_MISC_MASTER_TYPE.SERVICE_PROVIDER_NAME)
     .filter((entry) => entry.isActive === "Y")
     .map((entry) => ({ label: entry.description, value: entry.code }));
@@ -167,7 +167,7 @@ export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps = {}
     setSnackbar(null);
     if (redirectToInboxAfterSnackbar.current) {
       redirectToInboxAfterSnackbar.current = false;
-      navigate("/inbox");
+      void navigate("/inbox");
     }
   };
 
