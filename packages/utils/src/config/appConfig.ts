@@ -136,6 +136,24 @@ export const mmtGrievanceUrls = {
     return configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_SAVE_API);
   },
 };
+/** Pre Issuance CVT (Retail) fetch / save. Empty when unset — mock mode skips them. */
+export const preIssuanceCvtUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_RETAIL_PRE_ISSUANCE_SERVICE_FETCH);
+  },
+  get save(): string {
+    return configuredUrl(import.meta.env.VITE_RETAIL_PRE_ISSUANCE_SERVICE_SAVE);
+  },
+};
+/** Pre Issuance DVT (Group) fetch / save. Empty when unset — mock mode skips them. */
+export const preIssuanceDvtUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_GROUP_PRE_ISSUANCE_SERVICE_FETCH);
+  },
+  get save(): string {
+    return configuredUrl(import.meta.env.VITE_GROUP_PRE_ISSUANCE_SERVICE_SAVE);
+  },
+};
 
 /** TPA case-details fetch and realign. One URL each, called by the Retail and Group services. Empty when unset — mock mode skips them. */
 /** Retail IT Task application fetch. Request body is `{ applicationNo }` only. Empty when unset — mock mode skips it. */

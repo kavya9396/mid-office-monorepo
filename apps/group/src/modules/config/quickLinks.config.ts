@@ -6,7 +6,7 @@ export interface ScreenQuickLinksConfig {
 }
 
 
-export type GroupQuickLinksScreen = "dvt" | "guw" | "dptNmr" | "dptMr" | "refCmo" | "mas";
+export type GroupQuickLinksScreen = "dvt" | "guw" | "dptNmr" | "dptMr" | "refCmo" | "mas" | "preIssuanceDVT";
 
 /** Which quick links each Group screen shows. Every link opens as a new page. */
 export const GROUP_QUICK_LINKS_CONFIG: Record<
@@ -40,6 +40,15 @@ export const GROUP_QUICK_LINKS_CONFIG: Record<
     ],
     defaultRoleType: "Group Data Entry MR User",
   },
+//  preIssuanceDVT: {
+//    items: [
+//      { id: "proposal-documents", label: "Proposal Form & Documents" },
+  //    { id: "previous-policies", label: "Previous Policy" },
+  //   { id: "open-tasks", label: "Open Task" },
+  //    { id: "audit-trail", label: "Audit Trail" },
+//    ],
+//    defaultRoleType: "Pre Issuance DVT User",
+//  },
   guw: {
     items: [
       { id: "applicant-profile", label: "Applicant Profile" },
