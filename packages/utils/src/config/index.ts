@@ -12,7 +12,6 @@ export {
   nsdlUrls,
   preIssuanceCvtUrls,
   preIssuanceDvtUrls,
-  reinsurerDocUrls,
   retailBusinessUrls,
   searchApplicationUrls,
   isApigeeMode,
