@@ -31,7 +31,9 @@ describe("Retail CMO decision API", () => {
       cmoDecision: "Accepted",
       cmoRemarks: "Echo report reviewed.",
       assignTo: "IPRU84213",
+      assignedTo: "Alpana",
     });
+    expect(result.data?.[0].remarksHistory[0].assignTo).toBe("Alpana");
   });
 
   it("maps the ECG fetch for Vendor CMO", async () => {

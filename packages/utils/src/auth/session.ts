@@ -20,6 +20,7 @@ import { clearMasterData } from "../masterData/session";
 import { clearBreRetriggerCount } from "./breRetriggerCount";
 import { clearInboxNavigationLoading } from "./inboxNavigationLoading";
 import { removeDrsTaskContext } from "./drsTaskContext";
+import { clearVendorCmoDecisionDrafts } from "./vendorCmoDecisionDraft";
 
 export type SessionBusinessType = "RETAIL" | "GROUP";
 
@@ -73,6 +74,7 @@ export function clearToken(): void {
   removeDrsTaskContext();
   clearBreRetriggerCount();
   clearInboxNavigationLoading();
+  clearVendorCmoDecisionDrafts();
 }
 
 export function setSessionId(sessionId: string): void {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { useSearchApplicationQuickLinks } from "@insurance-poc/common/search-application";
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleType } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { fetchGuwDrs } from "../../services/drsService";
@@ -51,13 +52,24 @@ export interface GuwQuickLinksState {
   data?: QuickLinksSubSections;
 }
 
-/** Loads the DRS `subSections` for the Quick Link pages (`applicationNo` from route or session). */
+/**
+ * Loads the DRS `subSections` for the Quick Link pages (`applicationNo` from route or session).
+ * Pages opened from the Search Application DRS read that payload instead.
+ */
 export function useGuwQuickLinks(): GuwQuickLinksState {
+  const searchApplication = useSearchApplicationQuickLinks();
+  const drs = useDrsQuickLinks(searchApplication.active);
+  return searchApplication.active
+    ? { loading: searchApplication.loading, data: searchApplication.data }
+    : drs;
+}
+
+function useDrsQuickLinks(skip: boolean): GuwQuickLinksState {
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType().trim().toUpperCase();
-  const shouldLoad = applicationNo.length > 0;
+  const shouldLoad = applicationNo.length > 0 && !skip;
   const isDvt = isDvtRole(roleType);
   const isCmo = CMO_ROLE_TYPES.has(roleType);
   const cmoTask = getGroupDrsTaskConfig(roleType);

@@ -427,6 +427,14 @@ export const medicalStoolTestSchema = medicalCxrSchema;
 export const medicalUsgSchema = medicalCxrSchema;
 export const medicalFundoscopyTestSchema = medicalCxrSchema;
 
+/** Personal Report: Report Name is required; the other fields are free text. */
+export const medicalPersonalReportSchema = z.object({
+  reportName: mandatoryText("Report Name"),
+  testDate: optionalDate("Test Date"),
+  findings: optionalText,
+  remarks: optionalText,
+});
+
 /* ------------------------------------------------------------------ */
 /* Section: Special Medical - TMT                                     */
 /* ------------------------------------------------------------------ */
@@ -735,6 +743,7 @@ export const MEDICAL_SECTION_SCHEMAS: Readonly<
   stool_test: () => medicalCxrSchema,
   usg: () => medicalCxrSchema,
   fundoscopy_test: () => medicalCxrSchema,
+  personal_report: () => medicalPersonalReportSchema,
   pft: () => medicalPftSchema,
   tmt: () => medicalTmtSchema,
   blood_sugar_random: () => medicalBloodSugarRandomSchema,
@@ -961,6 +970,12 @@ export const MEDICAL_SECTION_FIELD_KEYS: Readonly<
     "Doctor Name": "doctorName",
     "Doctor Registration No": "doctorRegistrationNo",
     Remarks: "remark",
+  },
+  personal_report: {
+    "Report Name": "reportName",
+    "Test Date": "testDate",
+    Findings: "findings",
+    Remarks: "remarks",
   },
   stool_test: {
     "Medical Type": "medicalType",

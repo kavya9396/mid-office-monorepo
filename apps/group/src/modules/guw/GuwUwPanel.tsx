@@ -219,14 +219,6 @@ const readReasonOptions = (types: string[]) =>
       }),
   );
 
-/** BSTD Code options: master `misc` BSTD types combined; value and label are the master code. */
-const readBstdCodeOptions = () =>
-  ["GUW_BSD_CODE_MED", "GUW_BSD_CODE_NON_MED", "GUW_BSD_CODE_TELE", "GUW_BSD_CODE_VID"].flatMap((type) =>
-    getMasterList("misc", type)
-      .filter((entry) => entry.isActive === "Y")
-      .map((entry) => ({ value: entry.code, label: entry.code })),
-  );
-
 /**
  * Options of the first master `misc` type that has active entries (the master mock still carries the
  * older GUW_RECONS_* names, so they are the fallback for GUW_REJ_RECONS_*).
@@ -256,15 +248,20 @@ const TYPE_MASTER_BY_DECISION: Record<string, string | undefined> = {
   CO: "GUW_CO_TYPE",
 };
 
+const STANDARD_TYPE = "Standard";
+
 /**
  * Decision Details "Type" options from master data: Borderline Standard -> GUW_BSTD_TYPE;
  * Extra Premium -> GUW_EP_TYPE; Counter Offer -> GUW_CO_TYPE. "Deny Rider" is offered for rider rows only.
+ * For Borderline Standard, "Standard" is offered for rider rows only (base rows get only "Borderline Standard").
  */
 const readCounterOfferTypeOptions = (decision: string, isRider: boolean) => {
   const masterType = TYPE_MASTER_BY_DECISION[decision];
   if (!masterType) return [];
   return readFirstAvailableMiscOptions([masterType]).filter(
-    (option) => option.value !== DENY_RIDER_TYPE || isRider,
+    (option) =>
+      (option.value !== DENY_RIDER_TYPE || isRider) &&
+      (decision !== "BOR_STD" || option.value !== STANDARD_TYPE || isRider),
   );
 };
 
@@ -692,6 +689,23 @@ export function GuwUwPanel({
       if (decisionCodeRequestRef.current !== requestId) return;
       console.error("[GuwUwPanel] uw_decision_mapping failed:", reason);
       notify("Unable to load Decision Codes. Please try again.", "error");
+    }
+  };
+
+  // BSTD Code dropdown: same masters `uw_decision_mapping` API (BOR_STD), loaded when a row's Type is set to Borderline Standard
+  const [bstdCodeOptions, setBstdCodeOptions] = useState<GuwDecisionCodeOption[]>([]);
+  const bstdCodeLoadingRef = useRef(false);
+
+  const loadBstdCodeOptions = async () => {
+    if (bstdCodeLoadingRef.current || !buildGuwUwDecisionMappingRequest("BOR_STD", caseType)) return;
+    bstdCodeLoadingRef.current = true;
+    try {
+      setBstdCodeOptions(await fetchGuwDecisionCodeOptions("BOR_STD", caseType));
+    } catch (reason: unknown) {
+      console.error("[GuwUwPanel] uw_decision_mapping (BSTD Code) failed:", reason);
+      notify("Unable to load BSTD Codes. Please try again.", "error");
+    } finally {
+      bstdCodeLoadingRef.current = false;
     }
   };
 
@@ -1716,6 +1730,9 @@ export function GuwUwPanel({
   };
 
   const handleRowFieldChange = (id: string, field: keyof CounterOfferRow, value: string) => {
+    if (field === "type" && value === "Borderline Standard" && bstdCodeOptions.length === 0) {
+      void loadBstdCodeOptions();
+    }
     setCounterOfferRows((prev) =>
       prev.map((row) => {
         if (row.id !== id) return row;
@@ -3283,7 +3300,7 @@ export function GuwUwPanel({
                               <CustomSelect
                                 value={row.bstdCode}
                                 onChange={(val) => handleRowFieldChange(row.id, "bstdCode", val)}
-                                options={readBstdCodeOptions()}
+                                options={bstdCodeOptions}
                                 placeholder="Select"
                                 fullWidth
                                 disabled={row.type !== "Borderline Standard"}

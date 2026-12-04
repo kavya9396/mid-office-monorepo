@@ -23,6 +23,7 @@
           "ntid": "IPRU84213",
           "poolName": "Vendor CMO",
           "assignTo": "IPRU84213",
+          "assignToName": "Alpana",
           "updatedOn": "2026-09-20T07:12:30"
         },
         "history": [
@@ -33,6 +34,7 @@
             "decision": "Accepted",
             "remarks": "ECG report reviewed.",
             "assignTo": "IPRU84213",
+            "assignToName": "Alpana",
             "updatedOn": "2026-09-20T07:12:30"
           }
         ]

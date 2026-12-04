@@ -84,17 +84,6 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "REINSURER",
     businessType: "RETAIL",
   },
-  // Medical TPA tasks open the TPA screen, which loads its own record (no DRS task config needed).
-  AMR_NON_MEDICAL: {
-    roleType: "AMR_NON_MEDICAL",
-    screenType: "TPA",
-    businessType: "RETAIL",
-  },
-  MEDICAL_TPA_ERROR: {
-    roleType: "MEDICAL_TPA_ERROR",
-    screenType: "TPA",
-    businessType: "RETAIL",
-  },
   PRELOGIN_TASK: {
     roleType: "PRELOGIN_TASK",
     screenType: "PRELOGIN",

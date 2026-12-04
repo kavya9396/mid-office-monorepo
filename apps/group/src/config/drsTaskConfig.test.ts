@@ -14,16 +14,19 @@ describe("Group DRS task config - screen routing", () => {
     ["SR_UW_TASK", "GUW_INFORMAL"],
     ["SR_UW", "GUW_INFORMAL"],
     ["DVT_TASK", "DVT_INFORMAL"],
-    ["MMT_TASK", "MMT"],
-    ["REF_CMO_TASK", "RF_CMO"],
+    ["MMT_TASK", "TPA"],
+    ["REF_CMO_TASK", "REF_CMO"],
     ["HO_CMO_TASK", "HO_CMO"],
     ["VENDOR_CMO_TASK", "VENDOR_CMO"],
-    ["TPA_MEDICAL_ERROR_TASK", "TPA_MEDICAL"],
     ["REINSURER_TASK", "REINSURER"],
     ["GROUP_DATA_ENTRY_NMR_TASK", "GRP_DE_NMR"],
     ["GROUP_DATA_ENTRY_MR_TASK", "GRP_DE_MR"],
   ])("opens the %s task on the %s screen", (roleType, screenType) => {
     expect(findGroupDrsTaskConfig(roleType)?.screenType).toBe(screenType);
+  });
+
+  it("does not open TPA_MEDICAL_ERROR_TASK on the TPA screen", () => {
+    expect(findGroupDrsTaskConfig("TPA_MEDICAL_ERROR_TASK")).toBeUndefined();
   });
 
   it("marks every task as a GROUP business type", () => {

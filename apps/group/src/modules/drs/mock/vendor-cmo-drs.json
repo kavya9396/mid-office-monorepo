@@ -296,6 +296,9 @@
                                   "label": "Received Date"
                               },
                               {
+                                "label": "Repeat Test Counter"
+                            },
+                              {
                                   "label": "CMO Remarks"
                               },
                               {
@@ -315,6 +318,7 @@
                                   "medicalType": "",
                                   "raisedDate": "",
                                   "receivedDate": "",
+                                  "repeatTestCounter": "",
                                   "cmoRemarks": "",
                                   "cmoDecision": "",
                                   "remarksHistory": "",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
@@ -6,7 +6,7 @@ import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CustomBox, CustomButton, CustomSnackbar } from "@insurance-poc/ui";
-import { getDrsApplicationNo, getDrsMemberId, getDrsPoolName, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
+import { clearVendorCmoDecisionDrafts, getDrsApplicationNo, getDrsMemberId, getDrsPoolName, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage, retainVendorCmoDecisionDraft } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
@@ -91,6 +91,7 @@ type VendorCmoReadyProps = {
   onSubmit: () => void;
   onNotify: (message: string, severity?: SnackbarSeverity) => void;
   onRowsChange: (rows: DecisionHistoryRow[]) => void;
+  draftResetKey: number;
   applicantProfileOpen: boolean;
   raiseGrievanceOpen: boolean;
   onOpenApplicantProfile: () => void;
@@ -122,6 +123,7 @@ function VendorCmoReady({
   onSubmit,
   onNotify,
   onRowsChange,
+  draftResetKey,
   applicantProfileOpen,
   raiseGrievanceOpen,
   onOpenApplicantProfile,
@@ -159,6 +161,7 @@ function VendorCmoReady({
       }
       onNotify={onNotify}
       showActionColumn={decisionSection.columns.length > 0}
+      draftResetKey={draftResetKey}
     />
   ) : null;
 
@@ -281,6 +284,7 @@ export function VendorCmoDrs() {
   const [referToSecondOpinion, setReferToSecondOpinion] = useState(false);
   const assignees = useGetUsersByRoleQuery(ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
+  const [draftResetKey, setDraftResetKey] = useState(0);
   const [saveDecision, saveState] = useSaveCmoDecisionMutation();
   const [saveMedical] = useSaveGroupMedicalMutation();
   const [fetchMedical] = useLazyGetGroupMedicalDetailsQuery();
@@ -294,6 +298,7 @@ export function VendorCmoDrs() {
     setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
+  useEffect(() => retainVendorCmoDecisionDraft(), []);
   const submitDecision = async () => {
     if (!record || !showDecisionTable) return;
     try {
@@ -306,7 +311,14 @@ export function VendorCmoDrs() {
         clearAssignTo: false,
       })).unwrap();
       if (result.message.length > 0) notify(result.message, "success");
-      await decision.refetch();
+      const refreshed: unknown = await decision.refetch();
+      const fetchFailed = typeof refreshed === "object"
+        && refreshed !== null
+        && "error" in refreshed
+        && Boolean((refreshed as { error?: unknown }).error);
+      if (fetchFailed) return;
+      clearVendorCmoDecisionDrafts();
+      setDraftResetKey((key) => key + 1);
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
     }
@@ -341,6 +353,7 @@ export function VendorCmoDrs() {
           }}
           onNotify={notify}
           onRowsChange={setDecisionRows}
+          draftResetKey={draftResetKey}
           applicantProfileOpen={applicantProfileOpen}
           raiseGrievanceOpen={raiseGrievanceOpen}
           onOpenApplicantProfile={() => setApplicantProfileOpen(true)}

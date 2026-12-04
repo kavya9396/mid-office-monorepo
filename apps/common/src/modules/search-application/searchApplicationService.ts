@@ -11,6 +11,10 @@ import searchApplicationMock from "../../../../../mock/drs/search-application.js
 import type { RiskCardData, RiskCardField } from "../../components/RiskCards";
 import type { RequirementItem } from "../../components/Requirement Mgmt/RequirementMgmt";
 import type { BannerRowDetail } from "../../components/Header/ApplicantBanner";
+import {
+  mapSearchApplicationQuickLinks,
+  type SearchApplicationQuickLinks,
+} from "./searchApplicationQuickLinks";
 
 export interface SearchApplicationRecord {
   applicationNo: string;
@@ -70,14 +74,7 @@ export interface SearchApplicationRecord {
     breOverallRemarks: string;
   };
   requirements: RequirementItem[];
-  quickLinks: {
-    proposalFormLink?: string;
-    applicantProfile?: Record<string, unknown>;
-    previousPolicies?: Record<string, unknown>;
-    riskDetails?: Record<string, unknown>;
-    openTasks?: Record<string, unknown>;
-    auditTrail?: Record<string, unknown>;
-  };
+  quickLinks: SearchApplicationQuickLinks;
 }
 
 function wait(ms: number): Promise<void> {
@@ -109,9 +106,27 @@ function fieldValue(fields: unknown, label: string): string {
   return match && isRecord(match) ? str(match.value) : "";
 }
 
+/**
+ * Banner rows (same shape as GUW): id 0 = member line, 1 = product, 2 = riders, 3 = sum at risk.
+ * Some payloads send Name / App No. as their own row and the member fields as the next row; fold that
+ * into row 0 and renumber the rest so the banner options (value-only member line, bold product line) line up.
+ */
+function foldMemberRow(rows: BannerRowDetail[]): BannerRowDetail[] {
+  const hasField = (row: BannerRowDetail | undefined, name: string) =>
+    row?.fields.some((f) => f.name === name) ?? false;
+  const [first, second, ...rest] = rows;
+  if (!first || !second || !hasField(first, "Name") || hasField(first, "Member") || !hasField(second, "Member")) {
+    return rows;
+  }
+  return [{ ...first, fields: [...first.fields, ...second.fields] }, ...rest].map((row, index) => ({
+    ...row,
+    id: index,
+  }));
+}
+
 function mapRowDetails(raw: unknown): BannerRowDetail[] {
   if (!Array.isArray(raw)) return [];
-  return raw.map((item, index) => {
+  return foldMemberRow(raw.map((item, index) => {
     const rec = recordOf(item);
     const fields = Array.isArray(rec.fields)
       ? rec.fields.filter(isRecord).map((f) => ({
@@ -123,7 +138,7 @@ function mapRowDetails(raw: unknown): BannerRowDetail[] {
       id: typeof rec.id === "number" || typeof rec.id === "string" ? rec.id : index,
       fields,
     };
-  });
+  }));
 }
 
 const CARD_TONES: Record<string, RiskCardData["tone"]> = {
@@ -383,13 +398,9 @@ export function mapSearchApplicationDrs(
   const grievanceHistoryVal = recordOf(grievanceHistorySection?.value);
   const grievanceRows = recordList(grievanceHistoryVal.rows);
 
-  // Subsections for Quick Links
+  // Subsections for Quick Links (applicantProfile, previousPolicies, openOtherTasks, riskDetails, auditTrail)
   const subSections = recordList(data.subSections);
   const applicantProfile = recordOf(subSections.find((s) => s.name === "applicantProfile")?.value);
-  const previousPolicies = recordOf(subSections.find((s) => s.name === "previousPolicies")?.value);
-  const riskDetails = recordOf(subSections.find((s) => s.name === "riskDetails")?.value);
-  const openTasks = recordOf(subSections.find((s) => s.name === "openTasks")?.value);
-  const auditTrail = recordOf(subSections.find((s) => s.name === "auditTrail")?.value);
 
   // UW Decision Summary (Prototype Case UW Decision)
   const caseUwSection = sections.find((s) => isRecord(s) && str(s.name) === "caseUwDecision");
@@ -461,14 +472,7 @@ export function mapSearchApplicationDrs(
       breOverallRemarks: fieldValue(caseUwFields, "BRE Overall Remarks") || "—",
     },
     requirements,
-    quickLinks: {
-      proposalFormLink: str(data.proposalFormLink),
-      applicantProfile,
-      previousPolicies,
-      riskDetails,
-      openTasks,
-      auditTrail,
-    },
+    quickLinks: mapSearchApplicationQuickLinks(data),
   };
 }
 
@@ -548,6 +552,9 @@ export async function searchApplicationAndCache(
   return response.data;
 }
 
+/** Last record shown on the Search Application DRS; the Quick Link pages reuse it instead of calling the API again. */
+let lastRecord: SearchApplicationRecord | null = null;
+
 export async function fetchSearchApplicationDrs(
   applicationNo: string,
 ): Promise<SearchApplicationRecord | null> {
@@ -558,11 +565,22 @@ export async function fetchSearchApplicationDrs(
   if (prefetched && prefetched.applicationNo === appNo) {
     const { record } = prefetched;
     prefetched = null;
+    lastRecord = record;
     return record;
   }
   try {
-    return (await searchApplicationApi(appNo)).data;
+    lastRecord = (await searchApplicationApi(appNo)).data;
+    return lastRecord;
   } catch {
     return null;
   }
+}
+
+/** Record for the Quick Link pages: the one the DRS just showed, otherwise a fresh fetch. */
+export async function loadSearchApplicationRecord(
+  applicationNo: string,
+): Promise<SearchApplicationRecord | null> {
+  const appNo = applicationNo?.trim() ?? "";
+  if (lastRecord && lastRecord.applicationNo === appNo) return lastRecord;
+  return fetchSearchApplicationDrs(appNo);
 }

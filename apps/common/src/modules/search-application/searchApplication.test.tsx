@@ -72,6 +72,22 @@ describe("searchApplicationService", () => {
     expect(record.uwData.decisionCode).toBe("STD");
   });
 
+  it("maps member subSections into the shared Quick Link data", () => {
+    const { quickLinks } = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
+    expect(quickLinks.applicantProfile).toHaveLength(1);
+    expect(quickLinks.applicantProfile?.[0].personalFields[0]).toEqual({
+      label: "Applicant Name",
+      value: "NAVYA KUMARI",
+    });
+    expect(quickLinks.previousPolicy?.members[0].label).toBe("Life Assured 1");
+    expect(quickLinks.previousPolicy?.members[0].ipru.length).toBeGreaterThan(0);
+    expect(quickLinks.auditTrail?.length).toBeGreaterThan(0);
+    expect(quickLinks.auditTrail?.[0].poolName).toBe("ATS");
+    expect(quickLinks.riskDetails?.[0].name).toBe("Lifeassured1");
+    // the payload carries only an empty placeholder row for open tasks
+    expect(quickLinks.openTasks).toEqual([]);
+  });
+
   it("fetches DRS record via searchApplicationApi and fetchSearchApplicationDrs", async () => {
     const apiRes = await searchApplicationApi("OB90390582");
     expect(apiRes.success).toBe(true);

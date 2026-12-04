@@ -17,12 +17,15 @@ describe("Retail DRS task config - screen routing", () => {
     ["CPT_DATA_ENTRY_NMR_TASK", "CPT_DE_NMR"],
     ["CPT_DATA_ENTRY_MR_TASK", "CPT_DE_MR"],
     ["PIVV_TASK", "PIVV"],
-    ["MMT_TASK", "MMT"],
+    ["MMT_TASK", "TPA"],
     ["REINSURER_TASK", "REINSURER"],
-    ["AMR_NON_MEDICAL", "TPA"],
-    ["MEDICAL_TPA_ERROR", "TPA"],
   ])("opens the %s task on the %s screen", (roleType, screenType) => {
     expect(findRetailDrsTaskConfig(roleType)?.screenType).toBe(screenType);
+  });
+
+  it("does not open AMR_NON_MEDICAL or MEDICAL_TPA_ERROR on the TPA screen", () => {
+    expect(findRetailDrsTaskConfig("AMR_NON_MEDICAL")).toBeUndefined();
+    expect(findRetailDrsTaskConfig("MEDICAL_TPA_ERROR")).toBeUndefined();
   });
 
   it("marks every task as a RETAIL business type", () => {

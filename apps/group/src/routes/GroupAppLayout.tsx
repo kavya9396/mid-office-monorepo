@@ -3,7 +3,8 @@ import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-
 import Box from "@mui/material/Box";
 import { Header } from "@insurance-poc/common/header";
 import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
-import { drsRoutePath, parseDrsApplicationNo } from "@insurance-poc/routes";
+import { drsRoutePath, parseDrsApplicationNo, searchApplicationRoutePath } from "@insurance-poc/routes";
+import { SEARCH_APPLICATION_SOURCE, SEARCH_APPLICATION_SOURCE_PARAM } from "@insurance-poc/common/search-application";
 import {
   absorbDrsQueryFromSearch,
   getDrsApplicationNo,
@@ -69,7 +70,16 @@ export function GroupAppLayout() {
     (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs");
   /** On the DRS financial / medical sub-pages, back returns to that application's DRS page. */
   const isDrsSection = /\/drs\/(financial|medical)$/i.test(normalizedPath);
+  /** On the Search Application financial / medical sub-pages, back returns to that application's Search Application page. */
+  const isSearchApplicationSection = /\/search-application\/(financial|medical)$/i.test(normalizedPath);
+  /** Quick Link pages opened from the Search Application DRS go back to that DRS. */
+  const searchApplicationSourceNo =
+    params.get(SEARCH_APPLICATION_SOURCE_PARAM) === SEARCH_APPLICATION_SOURCE
+      ? params.get("applicationNo")?.trim()
+      : undefined;
   const memberSelectionBackPath: string | undefined = (() => {
+    if (searchApplicationSourceNo) return searchApplicationRoutePath(searchApplicationSourceNo);
+    if (isSearchApplicationSection && applicationNo) return searchApplicationRoutePath(applicationNo);
     if (isDrsSection && drsPath) return drsPath;
     if (!isMemberDrs) return undefined;
     return roleType.includes("GUW") ? "/guw/member-selection" : "/referral/member-selection";
