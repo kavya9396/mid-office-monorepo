@@ -281,9 +281,9 @@ function mapPivvRow(row: Record<string, unknown>): PivvRowFields {
   };
 }
 
-/** Requirements the PIVV team raised (they carry a "PIV" FUP code) . */
+/** Requirements the PIVV team raised (they carry a "PIV" FUP code). */
 function isPivvRaised(row: PivvRowFields): boolean {
-  return row.raisedRemark !== "" || row.raisedDate !== "";
+  return row.fupCode.toUpperCase() === "PIV";
 }
 
 /** Reads the PIVV rows from the `requirementManagement` rows of the DRS `commonSection`. */
