@@ -12,6 +12,14 @@ import { retailMedicalApi } from "../services/medicalApi";
 import { retailInboxApi } from "../services/inboxApi";
 import { retailNsdlApi } from "../services/nsdlApi";
 import { retailCmoDecisionApi } from "../services/cmoDecisionApi";
+import {
+  bulkCommentsApi,
+  caseMovementApi,
+  caseReallocationApi,
+  fupCodeClosureApi,
+  masterApi,
+  reinsurerDecisionApi,
+} from "@insurance-poc/common/utility-apis";
 
 const listenerMiddleware = createListenerMiddleware();
 
@@ -47,6 +55,12 @@ export const store = configureStore({
     [retailNsdlApi.reducerPath]: retailNsdlApi.reducer,
     [retailCmoDecisionApi.reducerPath]: retailCmoDecisionApi.reducer,
     [retailItApplicationApi.reducerPath]: retailItApplicationApi.reducer,
+    [masterApi.reducerPath]: masterApi.reducer,
+    [bulkCommentsApi.reducerPath]: bulkCommentsApi.reducer,
+    [reinsurerDecisionApi.reducerPath]: reinsurerDecisionApi.reducer,
+    [caseMovementApi.reducerPath]: caseMovementApi.reducer,
+    [caseReallocationApi.reducerPath]: caseReallocationApi.reducer,
+    [fupCodeClosureApi.reducerPath]: fupCodeClosureApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
@@ -64,6 +78,12 @@ export const store = configureStore({
         retailNsdlApi.middleware,
         retailCmoDecisionApi.middleware,
         retailItApplicationApi.middleware,
+        masterApi.middleware,
+        bulkCommentsApi.middleware,
+        reinsurerDecisionApi.middleware,
+        caseMovementApi.middleware,
+        caseReallocationApi.middleware,
+        fupCodeClosureApi.middleware,
       ),
 });
 

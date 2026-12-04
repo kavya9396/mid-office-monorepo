@@ -1,0 +1,247 @@
+[
+  {
+    "processApp": "RETAIL",
+    "parentKey": "NA",
+    "parentValue": "NA",
+    "childKey": "RETAIL_ACUITY_USER",
+    "childValue": "RETAIL ACUITY USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "NA",
+    "parentValue": "NA",
+    "childKey": "RETAIL_BRANCH_USER",
+    "childValue": "RETAIL BRANCH USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_CLAIM_USER",
+    "childValue": "RETAIL CLAIM USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "COPS",
+    "parentValue": "COPS",
+    "childKey": "RETAIL_COPS_ADMIN",
+    "childValue": "RETAIL COPS ADMIN"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "COPS",
+    "parentValue": "COPS",
+    "childKey": "RETAIL_COPS_USER",
+    "childValue": "RETAIL COPS USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "COPS",
+    "parentValue": "COPS",
+    "childKey": "RETAIL_CPT_USER",
+    "childValue": "RETAIL CPT USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_CUWHOLD_USER",
+    "childValue": "RETAIL CUWHOLD USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_CUW_USER",
+    "childValue": "RETAIL CUW USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "COPS",
+    "parentValue": "COPS",
+    "childKey": "RETAIL_CVT_USER",
+    "childValue": "RETAIL CVT USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "MMT",
+    "parentValue": "MMT",
+    "childKey": "RETAIL_GRIEVANCE_USER",
+    "childValue": "RETAIL GRIEVANCE USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CMO",
+    "parentValue": "CMO",
+    "childKey": "RETAIL_HOCMO_USER",
+    "childValue": "RETAIL HOCMO USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_HOD_USER",
+    "childValue": "RETAIL HOD USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "EXCEPTION",
+    "parentValue": "EXCEPTION",
+    "childKey": "RETAIL_IT_EXCEPTIONAL_USER",
+    "childValue": "RETAIL IT EXCEPTIONAL USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "NA",
+    "parentValue": "NA",
+    "childKey": "RETAIL_IT_SUPER_ADMIN",
+    "childValue": "RETAIL IT SUPER ADMIN"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "EXCEPTION",
+    "parentValue": "EXCEPTION",
+    "childKey": "RETAIL_IT_USER",
+    "childValue": "RETAIL IT USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "COPS",
+    "parentValue": "COPS",
+    "childKey": "RETAIL_MAS_USER",
+    "childValue": "RETAIL MAS USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "COPS",
+    "parentValue": "COPS",
+    "childKey": "RETAIL_MER_USER",
+    "childValue": "RETAIL MER USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "MMT",
+    "parentValue": "MMT",
+    "childKey": "RETAIL_MMT_ADMIN",
+    "childValue": "RETAIL MMT ADMIN"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "MMT",
+    "parentValue": "MMT",
+    "childKey": "RETAIL_MMT_USER",
+    "childValue": "RETAIL MMT USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "COPS",
+    "parentValue": "COPS",
+    "childKey": "RETAIL_PIVV_USER",
+    "childValue": "RETAIL PIVV USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_REINSURER_USER",
+    "childValue": "RETAIL REINSURER USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "NA",
+    "parentValue": "NA",
+    "childKey": "RETAIL_RISK_USER",
+    "childValue": "RETAIL RISK USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "NA",
+    "parentValue": "NA",
+    "childKey": "RETAIL_SEARCH_APPLICATION",
+    "childValue": "RETAIL SEARCH APPLICATION"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_SRUW_USER",
+    "childValue": "RETAIL SRUW USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_SUWCP_USER",
+    "childValue": "RETAIL SUWCP USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_SUW_USER",
+    "childValue": "RETAIL SUW USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CUW",
+    "parentValue": "CUW",
+    "childKey": "RETAIL_UW_ADMIN",
+    "childValue": "RETAIL UW ADMIN"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "NA",
+    "parentValue": "NA",
+    "childKey": "RETAIL_VENDORCMO_USER",
+    "childValue": "RETAIL VENDORCMO USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CMO",
+    "parentValue": "CMO",
+    "childKey": "RETAIL_VENDORCMOECG_USER",
+    "childValue": "RETAIL VENDORCMOECG USER"
+  },
+  {
+    "processApp": "RETAIL",
+    "parentKey": "CMO",
+    "parentValue": "CMO",
+    "childKey": "RETAIL_VENDORCMOTMT_USER",
+    "childValue": "RETAIL VENDORCMOTMT USER"
+  },
+  {
+    "processApp": "GROUP",
+    "parentKey": "DVT",
+    "parentValue": "DVT",
+    "childKey": "GROUP_DVT_ADMIN",
+    "childValue": "GROUP DVT ADMIN"
+  },
+  {
+    "processApp": "GROUP",
+    "parentKey": "DVT",
+    "parentValue": "DVT",
+    "childKey": "GROUP_DVT_USER",
+    "childValue": "GROUP DVT USER"
+  },
+  {
+    "processApp": "GROUP",
+    "parentKey": "GUW",
+    "parentValue": "GUW",
+    "childKey": "GROUP_GUW_USER",
+    "childValue": "GROUP GUW USER"
+  },
+  {
+    "processApp": "GROUP",
+    "parentKey": "MMT",
+    "parentValue": "MMT",
+    "childKey": "GROUP_MMT_USER",
+    "childValue": "GROUP MMT USER"
+  },
+  {
+    "processApp": "GROUP",
+    "parentKey": "NA",
+    "parentValue": "NA",
+    "childKey": "GROUP_IT_SUPER_ADMIN",
+    "childValue": "GROUP IT SUPER ADMIN"
+  }
+]

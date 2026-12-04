@@ -228,6 +228,41 @@
       "types": "./src/modules/search-application/index.ts",
       "import": "./src/modules/search-application/index.ts",
       "default": "./src/modules/search-application/index.ts"
+    },
+    "./case-reallocation": {
+      "types": "./src/modules/caseReallocationUtility/CaseReallocation.tsx",
+      "import": "./src/modules/caseReallocationUtility/CaseReallocation.tsx",
+      "default": "./src/modules/caseReallocationUtility/CaseReallocation.tsx"
+    },
+    "./case-movement": {
+      "types": "./src/modules/caseMovementUtility/CaseMovement.tsx",
+      "import": "./src/modules/caseMovementUtility/CaseMovement.tsx",
+      "default": "./src/modules/caseMovementUtility/CaseMovement.tsx"
+    },
+    "./fup-code-closure": {
+      "types": "./src/modules/fupCodeClosureUtility/FupCodeClosure.tsx",
+      "import": "./src/modules/fupCodeClosureUtility/FupCodeClosure.tsx",
+      "default": "./src/modules/fupCodeClosureUtility/FupCodeClosure.tsx"
+    },
+    "./bulk-comments": {
+      "types": "./src/modules/bulkCommentsUtility/BulkComments.tsx",
+      "import": "./src/modules/bulkCommentsUtility/BulkComments.tsx",
+      "default": "./src/modules/bulkCommentsUtility/BulkComments.tsx"
+    },
+    "./reinsurer-decision": {
+      "types": "./src/modules/reinsurerDecisionUtility/ReinsurerDecision.tsx",
+      "import": "./src/modules/reinsurerDecisionUtility/ReinsurerDecision.tsx",
+      "default": "./src/modules/reinsurerDecisionUtility/ReinsurerDecision.tsx"
+    },
+    "./user-management": {
+      "types": "./src/modules/userManagementUtility/UserManagement.tsx",
+      "import": "./src/modules/userManagementUtility/UserManagement.tsx",
+      "default": "./src/modules/userManagementUtility/UserManagement.tsx"
+    },
+    "./utility-apis": {
+      "types": "./src/services/utilityApis.ts",
+      "import": "./src/services/utilityApis.ts",
+      "default": "./src/services/utilityApis.ts"
     }
   },
   "scripts": {
@@ -251,7 +286,8 @@
     "react-hook-form": "^7.90.0",
     "react-redux": "^9.3.0",
     "react-router-dom": "^7.6.2",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",

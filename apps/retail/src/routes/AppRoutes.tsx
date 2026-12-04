@@ -22,6 +22,10 @@ import { MemberSelection } from "../modules/member-selection/MemberSelection";
 import { SearchApplicationDrsPage } from "@insurance-poc/common/search-application";
 import { RequireSession } from "./RequireSession";
 import { RetailAppLayout } from "./RetailAppLayout";
+import AdminCaseMovementUtility from '@insurance-poc/common/case-movement';
+import BulkComments from '@insurance-poc/common/bulk-comments';
+import FupCodeClosure from '@insurance-poc/common/fup-code-closure';
+import ReinsurerDecision from '@insurance-poc/common/reinsurer-decision';
 
 export function AppRoutes() {
   return (
@@ -59,6 +63,10 @@ export function AppRoutes() {
           <Route path="/risk-details" element={<RetailRiskDetailsPage />} />
           <Route path="/applicant-profile" element={<RetailApplicantProfilePage />} />
           <Route path="/audit-trail" element={<RetailAuditTrailPage />} />
+          <Route path="/admin-case-movement-utility" element={<AdminCaseMovementUtility />} />
+          <Route path="/bulk-comments" element={<BulkComments />} />
+          <Route path="/fup-code-closure" element={<FupCodeClosure />} />
+          <Route path="/reinsurer-decision" element={<ReinsurerDecision />} />
           <Route path="*" element={<Navigate to="/inbox" replace />} />
         </Route>
       </Routes>
