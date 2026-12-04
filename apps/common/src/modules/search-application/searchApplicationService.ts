@@ -94,8 +94,9 @@ function recordList(value: unknown): Record<string, unknown>[] {
 }
 
 function str(value: unknown): string {
-  if (value === undefined || value === null) return "";
-  return String(value).trim();
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+  return "";
 }
 
 function fieldValue(fields: unknown, label: string): string {
@@ -191,6 +192,7 @@ function mapRiskCard(raw: unknown): RiskCardData | null {
   const expanded = mapCardFields(raw.expandedAttributes);
   const explicit = mapCardFields(raw.attributes);
   const summaryNames = CARD_SUMMARY_FIELDS[type];
+  const fallbackFields = (explicit.length > 0 ? explicit : expanded).slice(0, CARD_SUMMARY_FALLBACK_COUNT);
   const fields =
     summaryNames && summaryNames.length > 0
       ? summaryNames
@@ -201,9 +203,7 @@ function mapRiskCard(raw: unknown): RiskCardData | null {
             return found;
           })
           .filter((f): f is RiskCardField => f !== undefined)
-      : explicit.length > 0
-        ? explicit.slice(0, CARD_SUMMARY_FALLBACK_COUNT)
-        : expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
+      : fallbackFields;
 
   return {
     id: type,
@@ -213,6 +213,66 @@ function mapRiskCard(raw: unknown): RiskCardData | null {
     fields,
     details: expanded.length > 0 ? { title: `${title} Details`, fields: expanded } : undefined,
   };
+}
+
+const DEFAULT_RISK_CARDS: RiskCardData[] = [
+  {
+    id: "FINANCIAL",
+    title: "Financial",
+    tone: "danger",
+    viewLabel: "View Financial",
+    fields: [
+      { name: "BRE Financial decision", value: "NON-FSTP" },
+      { name: "Financial Eligibility", value: "₹4,80,000" },
+      { name: "Derived Income", value: "₹6,00,000" },
+      { name: "BIU Financial status (Match/Mismatch)", value: "Match" },
+    ],
+  },
+  {
+    id: "MEDICAL",
+    title: "Medical",
+    tone: "success",
+    viewLabel: "View Medical",
+    fields: [
+      { name: "BRE Physical Medical Decision", value: "STP" },
+      { name: "MunichRe Medical decision", value: "Standard" },
+      { name: "BIU Medical status (Match/Mismatch)", value: "Match" },
+    ],
+  },
+  {
+    id: "RISK_PARAMETERS",
+    title: "Risk Parameters",
+    tone: "danger",
+    fields: [
+      { name: "PEP Question Response (LA)", value: "No" },
+      { name: "FATF/OFAC Country Login", value: "No" },
+      { name: "Health Question Positive", value: "No" },
+    ],
+  },
+];
+
+/** Makes the App No field in the banner rows show the searched application number. */
+function showSearchedAppNo(rowDetails: BannerRowDetail[], applicationNo: string): void {
+  for (const row of rowDetails) {
+    for (const field of row.fields) {
+      const name = field.name.toLowerCase();
+      if (name === "app no." || name === "app no") {
+        (field as { name: string; value: string }).value = applicationNo;
+      }
+    }
+  }
+}
+
+function buildStatusChips(requirements: RequirementItem[]): Array<{ label: string; count: number }> {
+  const statusCounts: Record<string, number> = { All: requirements.length };
+  for (const req of requirements) {
+    const status = req.status || "Pending";
+    statusCounts[status] = (statusCounts[status] || 0) + 1;
+  }
+  return ["All", "Received", "Pending", "Cancelled", "Waived"].map((label) => ({
+    label,
+    count: statusCounts[label] || 0,
+  }));
 }
 
 export function mapSearchApplicationDrs(
@@ -230,14 +290,7 @@ export function mapSearchApplicationDrs(
 
   // Banner Rows
   const rowDetails = mapRowDetails(data.rowDetails);
-  // Ensure the App No field in row details shows the searched app number
-  rowDetails.forEach((row) => {
-    row.fields.forEach((f) => {
-      if (f.name.toLowerCase() === "app no." || f.name.toLowerCase() === "app no") {
-        (f as { name: string; value: string }).value = applicationNo;
-      }
-    });
-  });
+  showSearchedAppNo(rowDetails, applicationNo);
 
   const applicantName = fieldValue(rowDetails[0]?.fields, "Name") || "RAMESHWAR DAS";
 
@@ -246,41 +299,7 @@ export function mapSearchApplicationDrs(
   const riskCards: RiskCardData[] =
     rawCards.length > 0
       ? rawCards.map(mapRiskCard).filter((c): c is RiskCardData => c !== null)
-      : [
-          {
-            id: "FINANCIAL",
-            title: "Financial",
-            tone: "danger",
-            viewLabel: "View Financial",
-            fields: [
-              { name: "BRE Financial decision", value: "NON-FSTP" },
-              { name: "Financial Eligibility", value: "₹4,80,000" },
-              { name: "Derived Income", value: "₹6,00,000" },
-              { name: "BIU Financial status (Match/Mismatch)", value: "Match" },
-            ],
-          },
-          {
-            id: "MEDICAL",
-            title: "Medical",
-            tone: "success",
-            viewLabel: "View Medical",
-            fields: [
-              { name: "BRE Physical Medical Decision", value: "STP" },
-              { name: "MunichRe Medical decision", value: "Standard" },
-              { name: "BIU Medical status (Match/Mismatch)", value: "Match" },
-            ],
-          },
-          {
-            id: "RISK_PARAMETERS",
-            title: "Risk Parameters",
-            tone: "danger",
-            fields: [
-              { name: "PEP Question Response (LA)", value: "No" },
-              { name: "FATF/OFAC Country Login", value: "No" },
-              { name: "Health Question Positive", value: "No" },
-            ],
-          },
-        ];
+      : DEFAULT_RISK_CARDS;
 
   // BRE Decision
   const breSection = commonSection.find((s) => isRecord(s) && str(s.name) === "latestBreDecision");
@@ -313,13 +332,7 @@ export function mapSearchApplicationDrs(
   // Requirements
   const reqSection = commonSection.find((s) => isRecord(s) && str(s.name) === "requirementManagement");
   const reqValue = isRecord(reqSection?.value) ? reqSection.value : {};
-  const rawReqList = Array.isArray(reqSection?.rows)
-    ? reqSection.rows
-    : Array.isArray(reqValue.rows)
-      ? reqValue.rows
-      : Array.isArray(reqSection?.value)
-        ? reqSection.value
-        : [];
+  const rawReqList = [reqSection?.rows, reqValue.rows, reqSection?.value].find(Array.isArray) ?? [];
 
   const requirements: RequirementItem[] = recordList(rawReqList).map((r, index) => ({
     id: str(r.id) || String(index + 1),
@@ -336,19 +349,7 @@ export function mapSearchApplicationDrs(
     description: str(r.description) || "Standard verification requirement",
   }));
 
-  const statusCounts: Record<string, number> = { All: requirements.length };
-  requirements.forEach((req) => {
-    const st = req.status || "Pending";
-    statusCounts[st] = (statusCounts[st] || 0) + 1;
-  });
-
-  const statusChips = [
-    { label: "All", count: statusCounts.All || 0 },
-    { label: "Received", count: statusCounts.Received || 0 },
-    { label: "Pending", count: statusCounts.Pending || 0 },
-    { label: "Cancelled", count: statusCounts.Cancelled || 0 },
-    { label: "Waived", count: statusCounts.Waived || 0 },
-  ];
+  const statusChips = buildStatusChips(requirements);
 
   // SDT row
   const sdtSection = sections.find((s) => isRecord(s) && str(s.name) === "sdtDecision");
@@ -562,7 +563,7 @@ export async function fetchSearchApplicationDrs(
   if (appNo.length === 0) {
     return null;
   }
-  if (prefetched && prefetched.applicationNo === appNo) {
+  if (prefetched?.applicationNo === appNo) {
     const { record } = prefetched;
     prefetched = null;
     lastRecord = record;
@@ -581,6 +582,6 @@ export async function loadSearchApplicationRecord(
   applicationNo: string,
 ): Promise<SearchApplicationRecord | null> {
   const appNo = applicationNo?.trim() ?? "";
-  if (lastRecord && lastRecord.applicationNo === appNo) return lastRecord;
+  if (lastRecord?.applicationNo === appNo) return lastRecord;
   return fetchSearchApplicationDrs(appNo);
 }

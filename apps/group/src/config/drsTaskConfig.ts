@@ -77,6 +77,11 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
     screenType: "PRE_ISSUANCE_DVT",
     businessType: "GROUP",
   },
+  MAS_TASK: {
+    roleType: "MAS_TASK",
+    screenType: "MAS",
+    businessType: "GROUP",
+  },
 };
 
 export const DEFAULT_GROUP_DRS_TASK_CONFIG: GroupDrsTaskConfig = {

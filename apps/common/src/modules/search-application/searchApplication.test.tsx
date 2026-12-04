@@ -60,7 +60,7 @@ describe("searchApplicationService", () => {
     const record = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
     expect(record.applicationNo).toBe("OB90390582");
     expect(record.applicantName).toBeDefined();
-    expect(record.riskCards.length).toBe(3);
+    expect(record.riskCards).toHaveLength(3);
     expect(record.breData.breCode).toBe("RM");
     expect(record.breData.initialDiscrepancy).toContain("GCD");
     expect(record.breData.initialDiscrepancy).toContain("MCF");

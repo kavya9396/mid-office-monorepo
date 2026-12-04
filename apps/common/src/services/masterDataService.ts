@@ -26,12 +26,7 @@ function readMasterEntry(value: unknown): MasterListEntry | null {
   const description = typeof value.description === "string" ? value.description : "";
   const isActive = typeof value.isActive === "string" ? value.isActive : "";
   const rawValue = value.value;
-  let entryValue: string | null = null;
-  if (rawValue === null) {
-    entryValue = null;
-  } else if (typeof rawValue === "string") {
-    entryValue = rawValue;
-  }
+  const entryValue = typeof rawValue === "string" ? rawValue : null;
   const rowType = typeof value.type === "string" ? value.type.trim() : "";
   if (code.length === 0 && description.length === 0) return null;
   return {

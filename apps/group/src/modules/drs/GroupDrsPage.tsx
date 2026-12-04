@@ -18,6 +18,7 @@ import DptNmrUser from "./DptNmrUser";
 import DptMrUser from "./DptMrUser";
 import ReinsurerUser from "./ReinsurerUser";
 import { TpaDrsPage } from "./TpaDrsPage";
+import { MasDrsScreen } from "./MasDrsScreen";
 import { findGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 
 interface MemberEntryProps {
@@ -99,15 +100,14 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   REF_CMO: RefCmoDrsPage,
   HO_CMO: HoCmoDrs,
   TPA: () => <TpaDrsPage showApiFailureReason />,
+  MAS: MasDrsScreen,
 };
 
 export function GroupDrsPage() {
   const roleType = getDrsRoleType();
   if (referralConfigForRoleType(roleType)) return <ReferralEntry roleType={roleType} />;
   const taskConfig = findGroupDrsTaskConfig(roleType);
-  console.log("Screen", taskConfig)
   const Screen = taskConfig ? SCREEN_BY_SCREEN_TYPE[taskConfig.screenType] : undefined;
-  console.log("Screen", Screen)
   if (!Screen) return <div>Page not found</div>;
   return <Screen />;
 }

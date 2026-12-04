@@ -144,6 +144,11 @@
       "import": "./src/components/cmo/index.ts",
       "default": "./src/components/cmo/index.ts"
     },
+    "./mas": {
+      "types": "./src/components/mas/index.ts",
+      "import": "./src/components/mas/index.ts",
+      "default": "./src/components/mas/index.ts"
+    },
     "./life-assured": {
       "types": "./src/components/LifeAssured/LifeAssured.tsx",
       "import": "./src/components/LifeAssured/LifeAssured.tsx",

@@ -14,7 +14,7 @@ import {
 /* Types                                                                      */
 /* -------------------------------------------------------------------------- */
 
-type Row = Record<string, string | number>;
+export type Row = Record<string, string | number>;
 
 type Policy = {
   policyNumber: string;
@@ -23,8 +23,6 @@ type Policy = {
   fundValue: number;
   riders: Row[];
 };
-
-export type PreviousPolicyRow = Row;
 
 /** One IPRU policy row with the riders shown in its "Rider Details" dialog. */
 export type PreviousPolicyIpru = {
@@ -208,25 +206,34 @@ const DEFAULT_DATA: PreviousPolicyData = {
 /* Formatters                                                                 */
 /* -------------------------------------------------------------------------- */
 
-const displayValue = (raw: unknown): string => String(raw ?? "").trim() || "-";
+/** Text for string, number and boolean cells. Objects have no sensible text, so they become "". */
+function primitiveText(raw: unknown): string {
+  if (typeof raw === "string") return raw;
+  if (typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint") return String(raw);
+  return "";
+}
+
+const displayValue = (raw: unknown): string => primitiveText(raw).trim() || "-";
 
 function formatCurrency(raw: unknown): string {
   if (raw === null || raw === undefined || raw === "" || raw === "-") return "";
   return Number.isNaN(Number(raw))
-    ? String(raw)
+    ? primitiveText(raw)
     : `₹ ${Number(raw).toLocaleString("en-IN")}`;
+}
+
+/** Year, month and day strings from `yyyy-mm-dd...` or `dd/mm/yyyy...`, or null when neither matches. */
+function dateParts(value: string): string[] | null {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (iso) return [iso[1], iso[2], iso[3]];
+  const local = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(value);
+  if (local) return [local[3], local[2], local[1]];
+  return null;
 }
 
 function formatDateOnly(raw: unknown): string {
   if (raw === null || raw === undefined || raw === "" || raw === "-") return "";
-  const value = String(raw);
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  const local = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(value);
-  const parts = iso
-    ? [iso[1], iso[2], iso[3]]
-    : local
-      ? [local[3], local[2], local[1]]
-      : null;
+  const parts = dateParts(primitiveText(raw));
   if (!parts) return "";
   const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   return Number.isNaN(date.getTime())

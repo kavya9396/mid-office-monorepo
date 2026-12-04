@@ -34,6 +34,9 @@ export function BusinessTypeTabs({
   surface = "light",
   sx,
 }: Readonly<BusinessTypeTabsProps>) {
+  const singleSx = sx ? [sx] : [];
+  const extraSx = Array.isArray(sx) ? sx : singleSx;
+
   return (
     <Box>
       {showLabel ? (
@@ -44,7 +47,7 @@ export function BusinessTypeTabs({
         value={value}
         onChange={onChange}
         surface={surface}
-        sx={[loginBusinessTabsSx, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
+        sx={[loginBusinessTabsSx, ...extraSx]}
       />
     </Box>
   );

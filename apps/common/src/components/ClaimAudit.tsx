@@ -93,7 +93,7 @@ export function ClaimAudit({
   paginationDisabled = false,
 }: Readonly<ClaimAuditProps>) {
   const { page, setPage, pageCount, pageItems } = usePagination(rows, pageSize);
-  const [localValidatedIds, setValidatedIds] = useState<string[]>([]);
+  const [localValidatedIds, setLocalValidatedIds] = useState<string[]>([]);
   const validatedIds = validatedIdsProp ?? localValidatedIds;
 
   const baseColumns: Column<ClaimAuditRow>[] = defaultColumns.map((column) => ({
@@ -114,7 +114,7 @@ export function ClaimAudit({
                 <CustomButton
                   disabled={validated}
                   onClick={() => {
-                    setValidatedIds((prev) => [...prev, row.id]);
+                    setLocalValidatedIds((prev) => [...prev, row.id]);
                     onValidate?.(row);
                   }}
                   sx={{

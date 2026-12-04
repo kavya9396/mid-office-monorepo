@@ -21,6 +21,7 @@ describe("Group DRS task config - screen routing", () => {
     ["REINSURER_TASK", "REINSURER"],
     ["GROUP_DATA_ENTRY_NMR_TASK", "GRP_DE_NMR"],
     ["GROUP_DATA_ENTRY_MR_TASK", "GRP_DE_MR"],
+    ["MAS_TASK", "MAS"],
   ])("opens the %s task on the %s screen", (roleType, screenType) => {
     expect(findGroupDrsTaskConfig(roleType)?.screenType).toBe(screenType);
   });
