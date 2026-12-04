@@ -7,5 +7,4 @@ dist
 *.tsbuildinfo
 .pnpm-store
 .cursor/
-.env.example
 
