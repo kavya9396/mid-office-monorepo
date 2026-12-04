@@ -75,8 +75,6 @@ export const GROUP_QUICK_LINKS_CONFIG: Record<
   mas: {
     items: [
       { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policies" },
-      { id: "open-tasks", label: "Open Tasks" },
       { id: "audit-trail", label: "Audit Trail" },
       { id: "raise-grievance", label: "Raise Grievance" },
     ],

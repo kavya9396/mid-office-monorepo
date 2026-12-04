@@ -10,7 +10,11 @@ import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
 import type { RiskCardData, RiskCardField } from "@insurance-poc/common/risk-cards";
-import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import {
+  buildReferralSheetFromDrs,
+  mapReferralSheetForm,
+  type ReferralSheetForm,
+} from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
 import type { PreIssuanceRequestRow } from "@insurance-poc/common/pre-issuance-requests";
 import {
@@ -1271,10 +1275,12 @@ export interface ReinsurerReferralRequest {
   partyId: string;
 }
 
-/** What the UI uses of the Reinsurer referral response: `reinsurerDetails[]` and `documents[]`. */
+/** What the UI uses of the Reinsurer referral response: `reinsurerDetails[]`, `documents[]`, and `referralSheet`. */
 export interface ReinsurerReferralData {
   reinsurers: ReinsurerReferralRow[];
   documents: ReinsurerReferralDocument[];
+  referralSheet?: ReferralSheetForm | null;
+  raw?: unknown;
 }
 
 /** One document of the Reinsurer referral response (`documents[]`), listed in Assign Documents. */
@@ -1323,43 +1329,11 @@ export function mapReinsurerReferral(payload: unknown): ReinsurerReferralData {
       },
     ];
   });
-  return { reinsurers, documents: mapReinsurerReferralDocuments(payload) };
-}
-
-/** Request of the Reinsurer referral save API (Raise Referral > Reinsurer > Save). */
-export interface ReinsurerReferralSaveRequest {
-  applicationNumber: string;
-  lob: typeof CUW_LOB;
-  partyId: string;
-  reinsurerDetails: { code: string; reinsurerNameSystem: string; reinsurerNameUw: string }[];
-  documents: { udsUrnNumber: string; fileName: string; selected: boolean }[];
-}
-
-/**
- * Builds the Reinsurer referral save request from the Reinsurer Details rows and the Assign Documents grid
- * (`docChecks[document][reinsurer]`); a document is `selected` when it is assigned to at least one reinsurer.
- */
-export function buildReinsurerReferralSaveRequest(input: {
-  applicationNumber: string;
-  partyId: string;
-  reinsurers: { code: string; systemName: string; uwName: string }[];
-  documents: ReinsurerReferralDocument[];
-  docChecks: boolean[][];
-}): ReinsurerReferralSaveRequest {
   return {
-    applicationNumber: input.applicationNumber,
-    lob: CUW_LOB,
-    partyId: input.partyId,
-    reinsurerDetails: input.reinsurers.map((row) => ({
-      code: row.code,
-      reinsurerNameSystem: row.systemName,
-      reinsurerNameUw: row.uwName,
-    })),
-    documents: input.documents.map((doc, index) => ({
-      udsUrnNumber: doc.udsUrnNumber,
-      fileName: doc.fileName,
-      selected: (input.docChecks[index] ?? []).some(Boolean),
-    })),
+    reinsurers,
+    documents: mapReinsurerReferralDocuments(payload),
+    referralSheet: mapReferralSheetForm(payload),
+    raw: payload,
   };
 }
 

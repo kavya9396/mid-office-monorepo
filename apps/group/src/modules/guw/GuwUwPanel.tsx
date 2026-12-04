@@ -23,7 +23,6 @@ import { ValidationList } from "@insurance-poc/common/validation-list";
 import { ReferralSheetDialog, toReferralSheetRequest, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
 import { getDrsRoleType, getDrsTaskIds, getMasterList, getSessionUser } from "@insurance-poc/utils";
 import {
-  buildReinsurerReferralSaveRequest,
   findPendingValidationMessage,
   readGuwCaseDecisionOptions,
   type GuwRequiredValidations,
@@ -32,7 +31,6 @@ import {
   useGetGuwUwDecisionMutation,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
-  useSaveReinsurerReferralMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,
 } from "../../services/drsApi";
@@ -795,10 +793,10 @@ export function GuwUwPanel({
   );
   const referralDocuments = referralQuery.data?.documents ?? [];
   const [saveReferralSheet] = useSaveReferralSheetMutation();
-  const [saveReinsurerReferral] = useSaveReinsurerReferralMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
+  const activeReferralSheet = referralQuery.data?.referralSheet ?? referralSheet;
   const openReferralSheet = () => {
-    if (!referralSheet) {
+    if (!activeReferralSheet) {
       notify("Referral sheet details are not available.", "error");
       return;
     }
@@ -910,6 +908,13 @@ export function GuwUwPanel({
     const docs = referralQuery.data?.documents;
     if (!docs) return;
     setReinsurerDocChecks(docs.map((doc) => (referralQuery.data?.reinsurers ?? []).map(() => doc.selected)));
+    if (referralQuery.data?.reinsurers) {
+      setReinsurerUwNames((prev) =>
+        prev.length === referralQuery.data!.reinsurers.length
+          ? prev
+          : referralQuery.data!.reinsurers.map((r) => r.uwName || "")
+      );
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to freshly loaded documents
   }, [referralQuery.data]);
 
@@ -1296,7 +1301,7 @@ export function GuwUwPanel({
       }
     }
 
-    // Raise Referral > Reinsurer: save the reinsurer UW names + assigned documents before the popup closes
+    // Raise Referral > Reinsurer: validate the reinsurer UW names + assigned documents before the popup closes
     if (
       dialogDecision === "REFERRAL" &&
       referralRows.some((r) => r.selected && isGuwReferralKind(referralCodes, r.target, "REINSURER"))
@@ -1307,20 +1312,6 @@ export function GuwUwPanel({
       }
       if (!reinsurerDocChecks.some((docRow) => docRow.some(Boolean))) {
         notify("Please select at least one document", "error");
-        return;
-      }
-      const saveResponse = await saveReinsurerReferral(
-        buildReinsurerReferralSaveRequest({
-          applicationNumber: reinsurerReferralApplicationNo,
-          partyId,
-          reinsurers: reinsurerRows,
-          documents: referralDocuments,
-          docChecks: reinsurerDocChecks,
-        }),
-      );
-      if ("error" in saveResponse) {
-        console.error("[GuwUwPanel] reinsurer referral save failed:", saveResponse.error);
-        notify("Unable to save the reinsurer referral. Please try again.", "error");
         return;
       }
     }
@@ -1805,7 +1796,7 @@ export function GuwUwPanel({
   const reinsurerUwOptions = readFirstAvailableMiscOptions(["GUW_REINSU_NM"]);
 
   const getEffectiveReinsurerName = (idx: number) => {
-    return reinsurerUwNames[idx] || reinsurerRows[idx]?.systemName || "";
+    return reinsurerUwNames[idx] || reinsurerRows[idx]?.systemName || reinsurerRows[idx]?.code || `Reinsurer ${idx + 1}`;
   };
 
   // Reasons options for MultiSelect, from master data: Reject = GUW_NON_MED_RSN, every other decision =
@@ -3507,11 +3498,11 @@ export function GuwUwPanel({
       />
 
       {/* Referral Sheet popup (Reinsurer): editable sheet; Save sends the whole form */}
-      {referralSheetOpen && referralSheet && (
+      {referralSheetOpen && activeReferralSheet && (
         <ReferralSheetDialog
           open
           onClose={() => setReferralSheetOpen(false)}
-          initialForm={{ ...referralSheet, uwName: getSessionUser()?.displayName || referralSheet.uwName }}
+          initialForm={{ ...activeReferralSheet, uwName: activeReferralSheet.uwName || getSessionUser()?.displayName || "" }}
           onSave={async (form: ReferralSheetForm) => {
             const result = await saveReferralSheet(toReferralSheetRequest(form));
             if ("error" in result) {

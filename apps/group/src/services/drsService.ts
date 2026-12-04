@@ -10,7 +10,11 @@ import {
   masterUrls,
   useMock,
 } from "@insurance-poc/utils";
-import { buildReferralSheetFromDrs, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import {
+  buildReferralSheetFromDrs,
+  mapReferralSheetForm,
+  type ReferralSheetForm,
+} from "@insurance-poc/common/referral-sheet";
 import type { Column } from "@insurance-poc/ui";
 import type { PreIssuanceRequestRow } from "@insurance-poc/common/pre-issuance-requests";
 import type { DetailAttribute, DetailTable } from "@insurance-poc/common/detail-card";
@@ -378,33 +382,41 @@ export function readMemberTypes(membersDetails: unknown): string[] {
   );
 }
 
+/** Life number of one `membersDetails[]` entry: the applicantProfile's, else the member's own. */
+function readMemberLifeNumber(member: Record<string, unknown>): string {
+  const sections = Array.isArray(member.sections) ? member.sections : [];
+  const subSections = Array.isArray(member.subSections) ? member.subSections : [];
+  const profileSection = [...sections, ...subSections].find(
+    (s): s is Record<string, unknown> => isRecord(s) && s.name === "applicantProfile",
+  );
+  const profileVal = isRecord(profileSection?.value) ? profileSection.value : null;
+  return readText(profileVal?.lifeNumber).trim() || readText(member.lifeNumber).trim();
+}
+
+/** Profile option (label + value) of one `membersDetails[]` entry; undefined when either is empty. */
+function readMemberProfileOption(
+  member: Record<string, unknown>,
+): { label: string; value: string } | undefined {
+  const memberType = typeof member.memberType === "string" ? member.memberType.trim() : "";
+  const lifeNumber = readMemberLifeNumber(member);
+  const label = memberType || (lifeNumber ? `Life ${lifeNumber}` : "");
+  const value = lifeNumber || memberType;
+  return label && value ? { label, value } : undefined;
+}
+
 export function readProfileOptions(membersDetails: unknown): Array<{ label: string; value: string }> {
   if (!Array.isArray(membersDetails)) return [];
   const options: Array<{ label: string; value: string }> = [];
   const seen = new Set<string>();
 
-  for (const m of membersDetails) {
-    if (!isRecord(m)) continue;
-    const memberType = typeof m.memberType === "string" ? m.memberType.trim() : "";
-    const sections = Array.isArray(m.sections) ? m.sections : [];
-    const subSections = Array.isArray(m.subSections) ? m.subSections : [];
-    const allSections = [...sections, ...subSections];
-    const profileSection = allSections.find(
-      (s): s is Record<string, unknown> => isRecord(s) && s.name === "applicantProfile",
-    );
-    const profileVal = isRecord(profileSection?.value) ? profileSection.value : null;
-
-    const lifeNumber =
-      readText(profileVal?.lifeNumber).trim() ||
-      readText(m.lifeNumber).trim();
-
-    const label = memberType || (lifeNumber ? `Life ${lifeNumber}` : "");
-    const value = lifeNumber || memberType;
-
-    if (label && value && !seen.has(`${label}:${value}`)) {
-      seen.add(`${label}:${value}`);
-      options.push({ label, value });
-    }
+  for (const member of membersDetails) {
+    if (!isRecord(member)) continue;
+    const option = readMemberProfileOption(member);
+    if (!option) continue;
+    const key = `${option.label}:${option.value}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push(option);
   }
 
   return options;
@@ -697,8 +709,8 @@ function orNull(value: string): string | null {
   return text.length > 0 ? text : null;
 }
 
-const RECONSIDER_DECISIONS = ["REJ", "DC", "POSTP"];
-const PRODUCT_DECISIONS = ["BOR_STD", "CO", "EP"];
+const RECONSIDER_DECISIONS = new Set(["REJ", "DC", "POSTP"]);
+const PRODUCT_DECISIONS = new Set(["BOR_STD", "CO", "EP"]);
 
 /** Decision Details table rows -> `products` entries (shared by `uw-decision` and the validation request). */
 export function buildGuwUwDecisionProducts(
@@ -731,7 +743,7 @@ export function buildGuwUwDecisionProducts(
 
 /** Decisions that carry the Decision Details table (Borderline Standard / Counter Offer / Extra Premium). */
 export function hasGuwDecisionProducts(decision: string): boolean {
-  return PRODUCT_DECISIONS.includes(decision);
+  return PRODUCT_DECISIONS.has(decision);
 }
 
 /**
@@ -762,16 +774,16 @@ export function buildGuwUwDecisionRequest(input: GuwDecisionFormInput): GuwUwDec
     ...(instanceId ? { instanceId } : {}),
   };
 
-  if (PRODUCT_DECISIONS.includes(decision) || RECONSIDER_DECISIONS.includes(decision)) {
+  if (PRODUCT_DECISIONS.has(decision) || RECONSIDER_DECISIONS.has(decision)) {
     // Always sent as a list, even when only one reason is selected
     if (input.reasons.length > 0) request.reasons = input.reasons;
   }
 
-  if (PRODUCT_DECISIONS.includes(decision)) {
+  if (PRODUCT_DECISIONS.has(decision)) {
     request.products = buildGuwUwDecisionProducts(input.applicationNo, input.partyId, input.createdBy, input.rows);
   }
 
-  if (RECONSIDER_DECISIONS.includes(decision)) {
+  if (RECONSIDER_DECISIONS.has(decision)) {
     if (decision === "POSTP") request.postponePeriod = input.postponePeriod;
     request.recAllowed = input.reconsiderPossible;
     if (input.reconsiderPossible === "Yes") {
@@ -1191,13 +1203,8 @@ export function assigneeRoleForReferralRow(target: string): string {
 export function mapUsersByRole(payload: unknown): GuwAssigneeOption[] {
   if (!isRecord(payload)) return [];
   const root = isRecord(payload.data) ? payload.data : payload;
-  const users = Array.isArray(root.users)
-    ? root.users
-    : Array.isArray(payload.data)
-      ? payload.data
-      : Array.isArray(root.data)
-        ? root.data
-        : [];
+  const candidates: unknown[] = [root.users, payload.data, root.data];
+  const users: unknown[] = candidates.find(Array.isArray) ?? [];
   return users.flatMap((user) => {
     if (!isRecord(user)) return [];
     const fullName =
@@ -1232,10 +1239,12 @@ export interface ReinsurerReferralRequest {
   partyId: string;
 }
 
-/** What the UI uses of the Reinsurer referral response: `reinsurerDetails[]` and `documents[]`. */
+/** What the UI uses of the Reinsurer referral response: `reinsurerDetails[]`, `documents[]`, and `referralSheet`. */
 export interface ReinsurerReferralData {
   reinsurers: ReinsurerReferralRow[];
   documents: ReinsurerReferralDocument[];
+  referralSheet?: ReferralSheetForm | null;
+  raw?: unknown;
 }
 
 /** One document of the Reinsurer referral response (`documents[]`), listed in Assign Documents. */
@@ -1284,43 +1293,11 @@ export function mapReinsurerReferral(payload: unknown): ReinsurerReferralData {
       },
     ];
   });
-  return { reinsurers, documents: mapReinsurerReferralDocuments(payload) };
-}
-
-/** Request of the Reinsurer referral save API (Raise Referral > Reinsurer > Save). */
-export interface ReinsurerReferralSaveRequest {
-  applicationNumber: string;
-  lob: typeof GUW_LOB;
-  partyId: string;
-  reinsurerDetails: { code: string; reinsurerNameSystem: string; reinsurerNameUw: string }[];
-  documents: { udsUrnNumber: string; fileName: string; selected: boolean }[];
-}
-
-/**
- * Builds the Reinsurer referral save request from the Reinsurer Details rows and the Assign Documents grid
- * (`docChecks[document][reinsurer]`); a document is `selected` when it is assigned to at least one reinsurer.
- */
-export function buildReinsurerReferralSaveRequest(input: {
-  applicationNumber: string;
-  partyId: string;
-  reinsurers: { code: string; systemName: string; uwName: string }[];
-  documents: ReinsurerReferralDocument[];
-  docChecks: boolean[][];
-}): ReinsurerReferralSaveRequest {
   return {
-    applicationNumber: input.applicationNumber,
-    lob: GUW_LOB,
-    partyId: input.partyId,
-    reinsurerDetails: input.reinsurers.map((row) => ({
-      code: row.code,
-      reinsurerNameSystem: row.systemName,
-      reinsurerNameUw: row.uwName,
-    })),
-    documents: input.documents.map((doc, index) => ({
-      udsUrnNumber: doc.udsUrnNumber,
-      fileName: doc.fileName,
-      selected: (input.docChecks[index] ?? []).some(Boolean),
-    })),
+    reinsurers,
+    documents: mapReinsurerReferralDocuments(payload),
+    referralSheet: mapReferralSheetForm(payload),
+    raw: payload,
   };
 }
 
@@ -1631,8 +1608,8 @@ export interface GuwDrsRecord {
 
 function str(v: unknown): string {
   if (typeof v === "string") return v;
-  if (v == null) return "";
-  return String(v);
+  if (typeof v === "number" || typeof v === "boolean" || typeof v === "bigint") return String(v);
+  return "";
 }
 
 /** The named entry of a `sections[]` / `commonSection[]` list. */
@@ -1755,14 +1732,16 @@ function mapCard(raw: unknown): RiskCardData | null {
   const expanded = mapCardFields(raw.expandedAttributes);
   const explicit = mapCardFields(raw.attributes);
   const summaryNames = CARD_SUMMARY_FIELDS[type];
-  const fields =
-    explicit.length > 0
-      ? explicit
-      : summaryNames
-        ? summaryNames
-            .map((name) => expanded.find((f) => f.name === name))
-            .filter((f): f is RiskCardField => f !== undefined)
-        : expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
+  let fields: RiskCardField[];
+  if (explicit.length > 0) {
+    fields = explicit;
+  } else if (summaryNames) {
+    fields = summaryNames
+      .map((name) => expanded.find((f) => f.name === name))
+      .filter((f): f is RiskCardField => f !== undefined);
+  } else {
+    fields = expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
+  }
 
   return {
     id: type,
@@ -2221,10 +2200,13 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
     ...riderProducts.filter((rider) => !baseProducts.some((base) => base.name === rider.name)),
   ];
 
+  const memberPartyId = str(data.partyId);
+  const memberLifeNumber = str(data.lifeNumber);
+
   return {
     applicationNo,
-    partyId: str(applicantProfile.partyId),
-    lifeNumber: str(applicantProfile.lifeNumber),
+    partyId: str(applicantProfile.partyId) || memberPartyId,
+    lifeNumber: str(applicantProfile.lifeNumber) || memberLifeNumber,
     transactionId: str(root.transactionId),
     caseType: str(root.caseType),
     applicantName,
@@ -2521,53 +2503,64 @@ function guwDecisionCodeOfLabel(label: string): string {
   return GUW_ACTION_DECISION_CODE_BY_LABEL[key] ?? label;
 }
 
+/** J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons. */
+function readJustificationOptions(
+  item: Record<string, unknown>,
+  typed: GuwValidationType | undefined,
+): GuwJustificationOption[] {
+  if (typed === "J") {
+    return recordList(item.justificationReason).map((o) => ({
+      code: str(o.reasonCode),
+      text: str(o.reasonText),
+    }));
+  }
+  if (typed === "V") return [];
+  return DEFAULT_JUSTIFICATION_REASONS.map((text) => ({ code: text, text }));
+}
+
+/** One `partyValidations[].validations[]` entry -> guideline row. */
+function mapPartyGuidelineRow(item: Record<string, unknown>): GuwValidationRow {
+  const validationType = str(item.validationType).toUpperCase();
+  const typed: GuwValidationType | undefined =
+    validationType === "J" || validationType === "V" ? validationType : undefined;
+  return {
+    validationId: str(item.validationId),
+    category: "justification",
+    validationType: typed,
+    reason: str(item.reason),
+    remark: str(item.remarks),
+    systemAction: str(item.action),
+    justificationOptions: readJustificationOptions(item, typed),
+  };
+}
+
+/**
+ * Guideline rows and the mandatory referral of `partyValidations`. `REFER_TO` of the response limits the
+ * case to that referral (response level first, then per party, then a referral code in a row's action).
+ */
+function readPartyGuidelines(src: Record<string, unknown>): {
+  rows: GuwValidationRow[];
+  mandatoryReferTo: string | undefined;
+} {
+  const rows: GuwValidationRow[] = [];
+  let mandatoryReferTo: string | undefined = str(src.REFER_TO) || undefined;
+
+  for (const party of recordList(src.partyValidations)) {
+    mandatoryReferTo ||= str(party.REFER_TO) || str(party.referTo) || undefined;
+    for (const item of recordList(party.validations)) {
+      const row = mapPartyGuidelineRow(item);
+      rows.push(row);
+      if (isGuwReferralCode(row.systemAction)) mandatoryReferTo ||= row.systemAction;
+    }
+  }
+  return { rows, mandatoryReferTo };
+}
+
 /** DTO -> domain. Unknown fields are dropped; missing lists become empty. */
 export function fromGuwValidationResponse(dto: unknown): GuwValidationResult {
   const src = isRecord(dto) ? dto : {};
 
-  // Extract guidelines and mandatory referral from `partyValidations`
-  const partyGuidelineRows: GuwValidationRow[] = [];
-  const partyValidationsRaw = recordList(src.partyValidations);
-  // `REFER_TO` of the response limits the case to that referral (response level, or per party)
-  let mandatoryReferTo: string | undefined = str(src.REFER_TO) || undefined;
-
-  for (const party of partyValidationsRaw) {
-    const refTo = str(party.REFER_TO) || str(party.referTo);
-    if (refTo && !mandatoryReferTo) {
-      mandatoryReferTo = refTo;
-    }
-    const partyValidationsList = recordList(party.validations);
-    for (const item of partyValidationsList) {
-      const action = str(item.action);
-      const validationType = str(item.validationType).toUpperCase();
-      const typed: GuwValidationType | undefined =
-        validationType === "J" || validationType === "V" ? validationType : undefined;
-      // J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons
-      let justificationOptions: GuwJustificationOption[];
-      if (typed === "J") {
-        justificationOptions = recordList(item.justificationReason).map((o) => ({
-          code: str(o.reasonCode),
-          text: str(o.reasonText),
-        }));
-      } else if (typed === "V") {
-        justificationOptions = [];
-      } else {
-        justificationOptions = DEFAULT_JUSTIFICATION_REASONS.map((text) => ({ code: text, text }));
-      }
-      partyGuidelineRows.push({
-        validationId: str(item.validationId),
-        category: "justification",
-        validationType: typed,
-        reason: str(item.reason),
-        remark: str(item.remarks),
-        systemAction: action,
-        justificationOptions,
-      });
-      if (isGuwReferralCode(action) && !mandatoryReferTo) {
-        mandatoryReferTo = action;
-      }
-    }
-  }
+  const { rows: partyGuidelineRows, mandatoryReferTo } = readPartyGuidelines(src);
 
   const rows = [
     ...partyGuidelineRows,
@@ -2731,15 +2724,14 @@ export function mapGuwDecisionCodeOptions(payload: unknown): GuwDecisionCodeOpti
     });
   }
 
-  return rows
-    .sort((a, b) => a.displayOrder - b.displayOrder)
-    .map((row) => ({
-      value: row.decisionCode,
-      label:
-        row.decisionDescriptionCode.length > 0
-          ? `${row.decisionCode} - ${row.decisionDescriptionCode}`
-          : row.decisionCode,
-    }));
+  rows.sort((a, b) => a.displayOrder - b.displayOrder);
+  return rows.map((row) => ({
+    value: row.decisionCode,
+    label:
+      row.decisionDescriptionCode.length > 0
+        ? `${row.decisionCode} - ${row.decisionDescriptionCode}`
+        : row.decisionCode,
+  }));
 }
 
 function mockResponse(request: GuwUwDecisionMappingRequest): unknown {
@@ -2884,9 +2876,13 @@ function lookup(first: DecisionGroup, next: DecisionGroup): FinalDecisionCode | 
  * (no members, a member still undecided, a decision the grid does not cover, e.g. Referral / Hold).
  * Members are taken in the given order (LA1 first).
  */
-export async function deriveCaseUwDecision(
+export function deriveCaseUwDecision(
   members: readonly GuwMemberDecisionInput[],
 ): Promise<string> {
+  return Promise.resolve(computeCaseUwDecision(members));
+}
+
+function computeCaseUwDecision(members: readonly GuwMemberDecisionInput[]): string {
   if (members.length === 0) return "";
   const decided = members.filter((m) => m.decisionCode);
   if (decided.length === 0) return "";
