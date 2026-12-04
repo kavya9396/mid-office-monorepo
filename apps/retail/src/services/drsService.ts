@@ -281,7 +281,7 @@ function mapPivvRow(row: Record<string, unknown>): PivvRowFields {
   };
 }
 
-/** Requirements the PIVV team raised (they carry a raised remark / date); other requirements are not PIVV rows. */
+/** Requirements the PIVV team raised (they carry a "PIV" FUP code) . */
 function isPivvRaised(row: PivvRowFields): boolean {
   return row.raisedRemark !== "" || row.raisedDate !== "";
 }
