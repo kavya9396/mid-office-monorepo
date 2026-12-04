@@ -92,7 +92,12 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     roleType: "IT_TASK",
     screenType: "IT",
     businessType: "RETAIL",
-  }
+  },
+  MAS_TASK: {
+    roleType: "MAS_TASK",
+    screenType: "MAS",
+    businessType: "RETAIL",
+  },
 };
 
 export const DEFAULT_RETAIL_DRS_TASK_CONFIG: RetailDrsTaskConfig = RETAIL_DRS_TASK_CONFIG.CVT_TASK;

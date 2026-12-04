@@ -23,6 +23,7 @@ import { findRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import RetailDrsRecordPage from "./RetailDrsRecordPage";
 import PreLoginUser from "./PreLoginUser";
 import ITUser from "./ITUser";
+import { MasDrsScreen } from "./MasDrsScreen";
 
 interface MemberEntryProps {
   /** Member selection page opened when the DRS payload holds more than one member. */
@@ -105,6 +106,7 @@ TPA: () => <TpaDrsPage showApiFailureReason />,
   PRELOGIN: PreLoginUser,
   IT: ITUser,
   RETAIL_REINSTATEMENT: ReinstatementUser,
+  MAS: MasDrsScreen,
 };
 
 export function RetailDrsPage() {

@@ -1,5 +1,10 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
+import {
+  buildMasDecisionSavePayload,
+  type MasDecisionFormValues,
+  type MasDecisionSection,
+} from "@insurance-poc/common/mas";
 import type { DecisionHistoryRow } from "@insurance-poc/common/decision-history";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import {
@@ -32,6 +37,7 @@ import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json"
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
 import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
+import masDrsMock from "../modules/drs/mock/mas-drs.json";
 import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import type { CvtEditApplicantValues } from "../modules/drs/CvtEditApplicantDialog";
 import {
@@ -73,6 +79,12 @@ const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
   VENDOR_CMO_TASK: vendorCmoDrsMock,
   REF_CMO_TASK: refCmoDrsMock,
 };
+
+const MAS_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
+  MAS_TASK: masDrsMock,
+};
+
+export type MasDrsQueryArg = CmoDrsQueryArg;
 
 /** `lob` sent to the UW decision fetch API for Retail. */
 const RETAIL_LOB = CUW_LOB;
@@ -136,6 +148,20 @@ export type SaveRetailDrsApplicantArg = {
   businessType?: string;
   userId?: string;
   queryArg: RetailDrsQueryArg;
+};
+
+export type SaveRetailDrsMasDecisionArg = {
+  applicationNo: string;
+  section: MasDecisionSection;
+  values: MasDecisionFormValues;
+  memberType?: string;
+  partyId?: string;
+  lifeNumber?: string;
+  roleType?: string;
+  screenType?: string;
+  businessType?: string;
+  userId?: string;
+  queryArg?: MasDrsQueryArg;
 };
 
 type KeyValueField = { key: string; label: string; value: string };
@@ -341,6 +367,53 @@ export function buildRetailApplicantSavePayload(arg: SaveRetailDrsApplicantArg) 
   };
 
   return { payload, keysSent };
+}
+
+function buildMasDecisionSaveRequest(arg: SaveRetailDrsMasDecisionArg) {
+  const sessionUser = getSessionUser();
+  const userId = arg.userId ?? sessionUser?.username ?? "cvt.user";
+  const taskType = arg.roleType ?? getDrsRoleType();
+  const taskConfig = getRetailDrsTaskConfig(taskType);
+  const roleType = arg.roleType ?? taskConfig.roleType ?? "MAS_TASK";
+  const screenType = arg.screenType ?? taskConfig.screenType ?? "MAS";
+  const businessType = arg.businessType ?? getSessionBusinessType() ?? taskConfig.businessType ?? "RETAIL";
+
+  return buildMasDecisionSavePayload({
+    applicationNo: arg.applicationNo,
+    userId,
+    roleType,
+    screenType,
+    businessType,
+    section: arg.section,
+    values: arg.values,
+    memberType: arg.memberType,
+    partyId: arg.partyId,
+    lifeNumber: arg.lifeNumber,
+  });
+}
+
+function applyMasSaveToMock(saveBody: ReturnType<typeof buildMasDecisionSavePayload>): unknown {
+  const clone = structuredClone(masDrsMock) as {
+    data?: { membersDetails?: Array<Record<string, unknown>> };
+  };
+  const incomingMember = saveBody.data.membersDetails[0];
+  const members = clone.data?.membersDetails;
+  if (!incomingMember || !Array.isArray(members) || members.length === 0) return masDrsMock;
+  const target = members[0];
+  if (incomingMember.memberType) target.memberType = incomingMember.memberType;
+  if (incomingMember.partyId) target.partyId = incomingMember.partyId;
+  if (incomingMember.lifeNumber) target.lifeNumber = incomingMember.lifeNumber;
+  const incomingSections = incomingMember.sections;
+  if (!Array.isArray(incomingSections)) return clone;
+  const sections = Array.isArray(target.sections) ? [...target.sections] : [];
+  const masIdx = sections.findIndex((entry) => isRecord(entry) && entry.name === "masDecision");
+  const masSection = incomingSections.find((entry) => isRecord(entry) && entry.name === "masDecision");
+  if (masSection) {
+    if (masIdx >= 0) sections[masIdx] = masSection;
+    else sections.push(masSection);
+  }
+  target.sections = sections;
+  return clone;
 }
 
 export const retailDrsApi = createApi({
@@ -736,6 +809,88 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
+    saveRetailDrsMasDecision: build.mutation<unknown, SaveRetailDrsMasDecisionArg>({
+      async queryFn(arg, api, _extra, baseQuery) {
+        const body = buildMasDecisionSaveRequest(arg);
+        const memberId = arg.queryArg?.memberId?.trim() || undefined;
+
+        const applyResponseToCache = (responseData: unknown) => {
+          try {
+            const mapped = {
+              ...mapCuwDrsPayload(responseData, memberId),
+              screenType: readDrsScreenType(responseData),
+            };
+            if (arg.queryArg) {
+              api.dispatch(retailDrsApi.util.updateQueryData("getMasDrs", arg.queryArg, () => mapped));
+            }
+          } catch {}
+        };
+
+        if (useMock) {
+          const mockResponse = applyMasSaveToMock(body);
+          applyResponseToCache(mockResponse);
+          return { data: mockResponse };
+        }
+
+        const drsDataUrl = retailBusinessUrls.drsData;
+        if (drsDataUrl.length === 0) {
+          return { error: customError("Retail DRS data API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: drsDataUrl,
+          method: "PUT",
+          body,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+
+        if (result.error) return { error: result.error };
+
+        try {
+          applyResponseToCache(result.data);
+          return { data: result.data };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
+    /** MAS DRS. Same request body as CMO; mock follows `roleType`. */
+    getMasDrs: build.query<CuwDrsRecord & { screenType: string }, MasDrsQueryArg>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        const memberId = arg.memberId?.trim() || undefined;
+        const roleType = (arg.roleType ?? getDrsRoleType()).trim();
+        const taskConfig = getRetailDrsTaskConfig(roleType);
+        const requestArg = {
+          applicationNo: arg.applicationNo,
+          roleType: arg.roleType?.trim() || taskConfig.roleType,
+          screenType: arg.screenType?.trim() || taskConfig.screenType,
+          businessType: arg.businessType?.trim() || taskConfig.businessType,
+        };
+        try {
+          if (useMock) {
+            const mock = MAS_DRS_MOCK_BY_ROLE[roleType.toUpperCase()];
+            if (mock === undefined) {
+              return { error: customError(`MAS DRS mock is not configured for ${roleType}.`) };
+            }
+            return { data: { ...mapCuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
+          }
+          const drsDataUrl = retailBusinessUrls.drsData;
+          if (drsDataUrl.length === 0) {
+            return { error: customError("Retail DRS data API is not configured.") };
+          }
+          const result = await baseQuery({
+            url: drsDataUrl,
+            method: "POST",
+            body: requestArg,
+            headers: { accept: "*/*", "Content-Type": "application/json" },
+          });
+          if (result.error) return { error: result.error };
+          return { data: { ...mapCuwDrsPayload(result.data, memberId), screenType: readDrsScreenType(result.data) } };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
     /** CMO DRS. Body is applicationNo, roleType, screenType, and businessType. Mock follows roleType. */
     getCmoDrs: build.query<CuwDrsRecord & { screenType: string }, CmoDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -825,5 +980,7 @@ export const {
   useSaveRetailDrsRequirementsMutation,
   useSaveRetailDrsApplicantMutation,
   useGetCmoDrsQuery,
+  useGetMasDrsQuery,
+  useSaveRetailDrsMasDecisionMutation,
   useSaveRetailPdrMutation,
 } = retailDrsApi;

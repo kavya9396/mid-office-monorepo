@@ -5,7 +5,7 @@ import { useSearchApplicationQuickLinks } from "@insurance-poc/common/search-app
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleType } from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { fetchCuwDrs } from "../../services/drsService";
-import { useGetCmoDrsQuery } from "../../services/drsApi";
+import { useGetCmoDrsQuery, useGetMasDrsQuery } from "../../services/drsApi";
 import type { QuickLinksSubSections } from "./quickLinksData";
 
 // Quick links that have their own page route (opened as a new page; Header back returns to the DRS)
@@ -18,6 +18,7 @@ const isCuwRole = (roleType: string) => CUW_ROLE_TYPES.has(roleType.toUpperCase(
 
 /** Role-list roleType for the single HO CMO and Vendor CMO screens. */
 const CMO_ROLE_TYPES = new Set(["HO_CMO_TASK", "VENDOR_CMO_TASK", "REF_CMO_TASK"]);
+const MAS_ROLE_TYPES = new Set(["MAS_TASK"]);
 
 /**
  * Links with a page route navigate (no `onClick`); the others only show a message.
@@ -69,8 +70,19 @@ function useDrsQuickLinks(skip: boolean): CuwQuickLinksState {
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType().trim().toUpperCase();
   const isCmo = CMO_ROLE_TYPES.has(roleType);
+  const isMas = MAS_ROLE_TYPES.has(roleType);
   const shouldLoad = applicationNo.length > 0 && isCuwRole(roleType) && !skip;
   const cmoTask = getRetailDrsTaskConfig(roleType);
+  const mas = useGetMasDrsQuery(
+    {
+      applicationNo,
+      roleType: cmoTask.roleType,
+      screenType: cmoTask.screenType,
+      businessType: cmoTask.businessType,
+      memberId: memberId || undefined,
+    },
+    { skip: applicationNo.length === 0 || !isMas || skip },
+  );
   const cmo = useGetCmoDrsQuery(
     {
       applicationNo,
@@ -101,6 +113,9 @@ function useDrsQuickLinks(skip: boolean): CuwQuickLinksState {
 
   if (applicationNo.length > 0 && isCmo) {
     return { loading: cmo.isLoading || cmo.isFetching, data: cmo.data?.quickLinks };
+  }
+  if (applicationNo.length > 0 && isMas) {
+    return { loading: mas.isLoading || mas.isFetching, data: mas.data?.quickLinks };
   }
   return state;
 }

@@ -2200,10 +2200,13 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
     ...riderProducts.filter((rider) => !baseProducts.some((base) => base.name === rider.name)),
   ];
 
+  const memberPartyId = str(data.partyId);
+  const memberLifeNumber = str(data.lifeNumber);
+
   return {
     applicationNo,
-    partyId: str(applicantProfile.partyId),
-    lifeNumber: str(applicantProfile.lifeNumber),
+    partyId: str(applicantProfile.partyId) || memberPartyId,
+    lifeNumber: str(applicantProfile.lifeNumber) || memberLifeNumber,
     transactionId: str(root.transactionId),
     caseType: str(root.caseType),
     applicantName,
