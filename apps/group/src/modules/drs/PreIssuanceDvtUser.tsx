@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { SxProps, Theme } from "@mui/material";
 import {
   clearDrsTaskIds,
-  getDrsRoleLabel,
+  // getDrsRoleLabel,
   getSessionUser,
   setDrsOpenContext,
 } from "@insurance-poc/utils";
@@ -19,7 +19,7 @@ import {
   EyeIcon,
 } from "@insurance-poc/ui";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
-import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+// import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { useCompleteGroupTaskMutation } from "../../services/completeTaskApi";
 import {
   useGetPreIssuanceDvtDrsQuery,
@@ -32,10 +32,10 @@ import type {
   ServicingHistoryRow,
   ServicingRider,
 } from "../../services/preIssuanceDvtService";
-import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
+// import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
+// import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
 
-const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.preIssuanceDVT;
+// const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.preIssuanceDVT;
 
 type ServicingDecision = "Accept" | "Reject";
 
@@ -541,7 +541,7 @@ const PreIssuanceDvtUser = () => {
     );
   }
 
-  const { servicing, history, historyTitle, bannerRows, quickLinks } = drs.data;
+  const { servicing, history, historyTitle, bannerRows /* , quickLinks */ } = drs.data;
 
   return (
     <CustomBox
@@ -671,6 +671,7 @@ const PreIssuanceDvtUser = () => {
         </CustomBox>
       </CustomBox>
 
+      {/* Quick links disabled for Pre Issuance DVT
       <QuickLinksModule
         items={buildQuickLinkItems(
           withProposalFormLink(quickLinksConfig.items, quickLinks.proposalFormLink),
@@ -684,6 +685,7 @@ const PreIssuanceDvtUser = () => {
         onNotify={(message) => notify(message)}
         title="Quick Links"
       />
+      */}
 
       <CustomSnackbar
         open={Boolean(snackbarMessage)}

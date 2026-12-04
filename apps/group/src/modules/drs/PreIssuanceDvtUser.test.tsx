@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor /* , within */ } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "@mui/material/styles";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -373,38 +373,39 @@ describe("PreIssuanceDvtUser", () => {
     expect(api.clearDrsTaskIds).toHaveBeenCalled();
   });
 
-  it("offers the Proposal Form & Documents quick link", async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    await user.click(screen.getByTestId("quick-links-fab"));
-    const panel = await screen.findByTestId("quick-links-panel");
-    expect(within(panel).getByText("Proposal Form & Documents")).toBeInTheDocument();
-    expect(within(panel).getAllByRole("button")).toHaveLength(1);
-  });
-
-  it("opens the Proposal Form & Documents link from the DRS in a new tab", async () => {
-    const user = userEvent.setup();
-    const open = vi.spyOn(window, "open").mockImplementation(() => null);
-    mockQuery({
-      data: mapPreIssuanceDvtDrsPayload({
-        ...preIssuanceDvtDrsMock,
-        membersDetails: [
-          {
-            subSections: [
-              { name: "proposalFormAndDocuments", value: { link: "https://example.com/proposal.pdf" } },
-            ],
-          },
-        ],
-      }),
-    });
-    renderScreen();
-
-    await user.click(screen.getByTestId("quick-links-fab"));
-    const panel = await screen.findByTestId("quick-links-panel");
-    await user.click(within(panel).getByText("Proposal Form & Documents"));
-
-    expect(open).toHaveBeenCalledWith("https://example.com/proposal.pdf", "_blank", "noopener,noreferrer");
-    open.mockRestore();
-  });
+  // Quick links are disabled for Pre Issuance DVT.
+  // it("offers the Proposal Form & Documents quick link", async () => {
+  //   const user = userEvent.setup();
+  //   renderScreen();
+  //
+  //   await user.click(screen.getByTestId("quick-links-fab"));
+  //   const panel = await screen.findByTestId("quick-links-panel");
+  //   expect(within(panel).getByText("Proposal Form & Documents")).toBeInTheDocument();
+  //   expect(within(panel).getAllByRole("button")).toHaveLength(1);
+  // });
+  //
+  // it("opens the Proposal Form & Documents link from the DRS in a new tab", async () => {
+  //   const user = userEvent.setup();
+  //   const open = vi.spyOn(window, "open").mockImplementation(() => null);
+  //   mockQuery({
+  //     data: mapPreIssuanceDvtDrsPayload({
+  //       ...preIssuanceDvtDrsMock,
+  //       membersDetails: [
+  //         {
+  //           subSections: [
+  //             { name: "proposalFormAndDocuments", value: { link: "https://example.com/proposal.pdf" } },
+  //           ],
+  //         },
+  //       ],
+  //     }),
+  //   });
+  //   renderScreen();
+  //
+  //   await user.click(screen.getByTestId("quick-links-fab"));
+  //   const panel = await screen.findByTestId("quick-links-panel");
+  //   await user.click(within(panel).getByText("Proposal Form & Documents"));
+  //
+  //   expect(open).toHaveBeenCalledWith("https://example.com/proposal.pdf", "_blank", "noopener,noreferrer");
+  //   open.mockRestore();
+  // });
 });

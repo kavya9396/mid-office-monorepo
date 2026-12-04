@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor /* , within */ } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "@mui/material/styles";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -344,13 +344,14 @@ describe("PreIssuanceCvtUser", () => {
     expect(api.clearDrsTaskIds).toHaveBeenCalled();
   });
 
-  it("offers the Proposal Form & Documents quick link", async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    await user.click(screen.getByTestId("quick-links-fab"));
-    const panel = await screen.findByTestId("quick-links-panel");
-    expect(within(panel).getByText("Proposal Form & Documents")).toBeInTheDocument();
-    expect(within(panel).getAllByRole("button")).toHaveLength(1);
-  });
+  // Quick links are disabled for Pre Issuance CVT.
+  // it("offers the Proposal Form & Documents quick link", async () => {
+  //   const user = userEvent.setup();
+  //   renderScreen();
+  //
+  //   await user.click(screen.getByTestId("quick-links-fab"));
+  //   const panel = await screen.findByTestId("quick-links-panel");
+  //   expect(within(panel).getByText("Proposal Form & Documents")).toBeInTheDocument();
+  //   expect(within(panel).getAllByRole("button")).toHaveLength(1);
+  // });
 });

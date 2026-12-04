@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { SxProps, Theme } from "@mui/material";
 import {
   clearDrsTaskIds,
-  getDrsRoleLabel,
+  // getDrsRoleLabel,
   getSessionUser,
   setDrsOpenContext,
 } from "@insurance-poc/utils";
@@ -19,7 +19,7 @@ import {
   EyeIcon,
 } from "@insurance-poc/ui";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
-import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
+// import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import {
   useGetPreIssuanceCvtDrsQuery,
@@ -33,14 +33,14 @@ import type {
   ServicingRider,
 } from "../../services/preIssuanceCvtService";
 
-/** Quick links shown on the Pre Issuance CVT DRS (same set as the CVT DRS). */
-const PRE_ISSUANCE_CVT_QUICK_LINKS: QuickLinkItem[] = [
-  { id: "proposal-documents", label: "Proposal Form & Documents" },
-//  { id: "open-tasks", label: "Open Tasks" },
-//  { id: "audit-trail", label: "Audit Trail" },
-];
+// /** Quick links shown on the Pre Issuance CVT DRS (same set as the CVT DRS). */
+// const PRE_ISSUANCE_CVT_QUICK_LINKS: QuickLinkItem[] = [
+//   { id: "proposal-documents", label: "Proposal Form & Documents" },
+//   { id: "open-tasks", label: "Open Tasks" },
+//   { id: "audit-trail", label: "Audit Trail" },
+// ];
 
-const PRE_ISSUANCE_CVT_DEFAULT_ROLE_TYPE = "Pre Issuance CVT User";
+// const PRE_ISSUANCE_CVT_DEFAULT_ROLE_TYPE = "Pre Issuance CVT User";
 
 type ServicingDecision = "Accept" | "Reject";
 
@@ -676,6 +676,7 @@ const PreIssuanceCvtUser = () => {
         </CustomBox>
       </CustomBox>
 
+      {/* Quick links disabled for Pre Issuance CVT
       <QuickLinksModule
         items={PRE_ISSUANCE_CVT_QUICK_LINKS}
         applicationNo={applicationNo}
@@ -688,6 +689,7 @@ const PreIssuanceCvtUser = () => {
         onNotify={(message) => notify(message)}
         title="Quick Links"
       />
+      */}
 
       <CustomSnackbar
         open={Boolean(snackbarMessage)}
