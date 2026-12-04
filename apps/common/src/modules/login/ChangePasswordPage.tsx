@@ -51,7 +51,7 @@ export function ChangePasswordPage() {
       setRedirecting(true);
       window.setTimeout(() => {
         clearSession();
-        navigate(commonPaths.login, { replace: true });
+        void navigate(commonPaths.login, { replace: true });
       }, SUCCESS_REDIRECT_MS);
     } catch (reason: unknown) {
       const message = readApiMessage(reason, "Unable to change the password.");

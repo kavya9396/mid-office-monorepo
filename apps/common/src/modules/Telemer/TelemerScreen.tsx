@@ -351,7 +351,6 @@ export function TelemerScreen({
           catalog={TELEMER_CATALOG}
           history={history}
           onApplicantChange={handleApplicantChange}
-          onBack={onBack}
           onSubmit={handleSectionSubmit}
         />
       </Box>

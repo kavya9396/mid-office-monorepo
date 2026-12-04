@@ -75,17 +75,17 @@ export function SearchApplicationDialog({
       open={open}
       onClose={handleClose}
       aria-labelledby={titleId}
-      PaperProps={{
-        sx: {
-          width: { xs: "90vw", sm: "70vw", md: "640px" },
-          maxWidth: "720px",
-          borderRadius: "12px",
-          p: { xs: 2.5, sm: 4 },
-          boxShadow: "0 16px 48px rgba(0, 0, 0, .28)",
-          backgroundColor: "#ffffff",
-        },
-      }}
       slotProps={{
+        paper: {
+          sx: {
+            width: { xs: "90vw", sm: "70vw", md: "640px" },
+            maxWidth: "720px",
+            borderRadius: "12px",
+            p: { xs: 2.5, sm: 4 },
+            boxShadow: "0 16px 48px rgba(0, 0, 0, .28)",
+            backgroundColor: "#ffffff",
+          },
+        },
         backdrop: {
           sx: { backgroundColor: "rgba(0, 0, 0, 0.5)" },
         },

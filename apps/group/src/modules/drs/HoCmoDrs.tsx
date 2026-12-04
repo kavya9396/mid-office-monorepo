@@ -50,7 +50,6 @@ type HoCmoReadyProps = {
   memberId: string;
   search: string;
   isMedicalRoute: boolean;
-  drsBasePath: string;
   medicalPath: string;
   showDecisionTable: boolean;
   decisionSection: CmoDecisionSection;
@@ -81,7 +80,6 @@ function HoCmoReady({
   memberId,
   search,
   isMedicalRoute,
-  drsBasePath,
   medicalPath,
   showDecisionTable,
   decisionSection,
@@ -99,7 +97,7 @@ function HoCmoReady({
   onOpenRaiseGrievance,
   onCloseApplicantProfile,
   onCloseRaiseGrievance,
-}: HoCmoReadyProps) {
+}: Readonly<HoCmoReadyProps>) {
   const applicantLabel = memberId || record.applicantName;
   const decisionBody = showDecisionTable ? (
     <DecisionHistory
@@ -135,9 +133,6 @@ function HoCmoReady({
           partyId={record.partyId}
           applicantKey={applicantLabel}
           applicantLabel={applicantLabel}
-          onBack={() => {
-            void navigate({ pathname: drsBasePath, search });
-          }}
         />
       ) : (
         <CustomBox sx={{ p: "6px 4px 20px", display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -276,7 +271,6 @@ export function HoCmoDrs() {
           memberId={memberId}
           search={search}
           isMedicalRoute={isMedicalRoute}
-          drsBasePath={cmoDrsPath(applicationNo)}
           medicalPath={cmoDrsPath(applicationNo, "medical")}
           showDecisionTable={showDecisionTable}
           decisionSection={decisionSection}

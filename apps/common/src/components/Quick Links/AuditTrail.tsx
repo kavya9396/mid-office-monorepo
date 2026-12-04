@@ -133,6 +133,13 @@ export const DEFAULT_AUDIT_TRAIL_ITEMS: AuditTrailItem[] = [
 
 const { text, divider, grey } = appTheme.palette;
 
+/** Text for string, number and boolean cells. Objects have no sensible text, so they become "". */
+function cellText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+  return "";
+}
+
 const POOL_COLOR_MAP: Record<string, { bg: string; text: string; badge: string }> = {
   All: { bg: "#f5f3f2", text: "#514A46", badge: "#697780" },
   "Sr UW": { bg: "#eef6ff", text: "#2F668F", badge: "#46799F" },
@@ -140,6 +147,11 @@ const POOL_COLOR_MAP: Record<string, { bg: string; text: string; badge: string }
   UW: { bg: "#fff3e8", text: "#b54a00", badge: "#E45F14" },
   HOD: { bg: "#fdebec", text: "#B3262E", badge: "#B3262E" },
   CMO: { bg: "#f3eeff", text: "#6C4AA0", badge: "#6C4AA0" },
+};
+
+const DECISION_COLOR_MAP: Record<string, string> = {
+  Accept: "#28743C",
+  Reject: "#B3262E",
 };
 
 /* -------------------------------------------------------------------------- */
@@ -153,7 +165,7 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
     width: "8%",
     render: (value) => (
       <Typography component="span" sx={{ fontSize: "11px", color: "#4A4A4A" }}>
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -163,7 +175,7 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
     width: "10%",
     render: (value) => (
       <Typography component="span" sx={{ fontSize: "11px", color: "#4A4A4A" }}>
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -177,10 +189,10 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
         sx={{
           fontSize: "11px",
           fontWeight: 600,
-          color: POOL_COLOR_MAP[String(value)]?.text ?? "#4A4A4A",
+          color: POOL_COLOR_MAP[cellText(value)]?.text ?? "#4A4A4A",
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -190,7 +202,7 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
     width: "9%",
     render: (value) => (
       <Typography component="span" sx={{ fontSize: "11px", color: "#4A4A4A" }}>
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -204,15 +216,10 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
         sx={{
           fontSize: "11px",
           fontWeight: 600,
-          color:
-            value === "Accept"
-              ? "#28743C"
-              : value === "Reject"
-                ? "#B3262E"
-                : "#4A4A4A",
+          color: DECISION_COLOR_MAP[cellText(value)] ?? "#4A4A4A",
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -222,7 +229,7 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
     width: "12%",
     render: (value) => (
       <Typography component="span" sx={{ fontSize: "11px", color: "#4A4A4A" }}>
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -242,7 +249,7 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
           wordBreak: "break-word",
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },

@@ -10,7 +10,7 @@ import type {
   PreviousPolicyData,
   PreviousPolicyIpru,
   PreviousPolicyMember,
-  PreviousPolicyRow,
+  Row,
 } from "../../components/Quick Links/PreviousPolicy";
 import type { OpenTaskItem } from "../../components/Quick Links/OpenTasks";
 import type { AuditTrailItem } from "../../components/Quick Links/AuditTrail";
@@ -84,8 +84,10 @@ const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [
 
 const recordList = (value: unknown): JsonRecord[] => asArray(value).filter(isRecord);
 
-const str = (value: unknown): string =>
-  typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
+const str = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  return typeof value === "number" ? String(value) : "";
+};
 
 const optionalText = (value: unknown): string | undefined => {
   const result = str(value);
@@ -157,14 +159,14 @@ function mapRiskMember(entry: JsonRecord, index: number): RiskMember {
 }
 
 function mapRiskDetails(value: unknown): RiskMember[] {
-  return recordList(value).map(mapRiskMember);
+  return recordList(value).map((entry, index) => mapRiskMember(entry, index));
 }
 
 /* ---- Previous policies ---- */
 
 /** Keeps the string / number cells of an API object; other values are dropped. */
-function toRow(source: JsonRecord, aliases: Record<string, string> = {}): PreviousPolicyRow {
-  const row: PreviousPolicyRow = {};
+function toRow(source: JsonRecord, aliases: Record<string, string> = {}): Row {
+  const row: Row = {};
   for (const [key, value] of Object.entries(source)) {
     if (typeof value === "string" || typeof value === "number") row[aliases[key] ?? key] = value;
   }
@@ -193,7 +195,7 @@ function mapPolicyMember(source: JsonRecord, index: number): PreviousPolicyMembe
     key,
     label: str(source.label) || key,
     dedupePosidex: recordList(source.dedupePosidex).map((item) => toRow(item)),
-    ipru: recordList(source.ipru).map(mapIpru),
+    ipru: recordList(source.ipru).map((item) => mapIpru(item)),
     iibNonIpru: recordList(source.iibNonIpru).map((item) => toRow(item, IIB_ALIASES)),
     applicationForm: recordList(source.applicationFormDetails).map((item) => toRow(item)),
   };
@@ -201,13 +203,10 @@ function mapPolicyMember(source: JsonRecord, index: number): PreviousPolicyMembe
 
 function mapPreviousPolicy(value: unknown): PreviousPolicyData | undefined {
   if (!isRecord(value)) return undefined;
-  const members = Array.isArray(value.members)
-    ? recordList(value.members)
-    : isRecord(value.members)
-      ? [value.members]
-      : [];
+  const singleMember = isRecord(value.members) ? [value.members] : [];
+  const members = Array.isArray(value.members) ? recordList(value.members) : singleMember;
   return {
-    members: members.map(mapPolicyMember),
+    members: members.map((member, index) => mapPolicyMember(member, index)),
     familyPolicies: recordList(value.familyPolicies).map((item) => toRow(item)),
   };
 }

@@ -7,7 +7,7 @@ type CmoPageChromeProps = {
 };
 
 /** Loading and empty states shared by the Group CMO screens. */
-export function CmoPageChrome({ pageKind, applicationNo }: CmoPageChromeProps) {
+export function CmoPageChrome({ pageKind, applicationNo }: Readonly<CmoPageChromeProps>) {
   if (pageKind === "loading") return <CustomLoader message="Loading application" />;
   if (pageKind === "missing-id") {
     return (

@@ -227,6 +227,48 @@ export function RiskDetails({
     setMessage(`${member.name} risk decision submitted.`);
   };
 
+  const editButton = showEdit ? (
+    <CustomButton
+      data-testid="risk-edit"
+      onClick={startEdit}
+      sx={{ px: "14px", py: "7px", borderRadius: "6px", fontSize: "11px", fontWeight: 700 }}
+    >
+      Edit
+    </CustomButton>
+  ) : undefined;
+
+  const editingButtons = (
+    <>
+      <CustomButton
+        variant="outlined"
+        data-testid="risk-reset"
+        onClick={resetAssessment}
+        sx={{
+          px: "14px",
+          py: "7px",
+          borderRadius: "6px",
+          fontSize: "11px",
+          fontWeight: 700,
+          color: "#555555",
+          borderColor: "#d8d8d8",
+          bgcolor: "#FFFFFF",
+          "&:hover": { color: "#555555", bgcolor: "#F5F5F5", borderColor: "#d8d8d8" },
+        }}
+      >
+        Reset
+      </CustomButton>
+      <CustomButton
+        data-testid="risk-save"
+        onClick={saveAssessment}
+        sx={{ px: "14px", py: "7px", borderRadius: "6px", fontSize: "11px", fontWeight: 700 }}
+      >
+        Save
+      </CustomButton>
+    </>
+  );
+
+  const assessmentActions = editing ? editingButtons : editButton;
+
   return (
     <Box
       data-testid="risk-details"
@@ -337,47 +379,7 @@ export function RiskDetails({
       </Box>
 
       <Box sx={{ borderBottom: "1px solid #E3E3E3" }}>
-        <SectionHead
-          actions={
-            editing ? (
-              <>
-                <CustomButton
-                  variant="outlined"
-                  data-testid="risk-reset"
-                  onClick={resetAssessment}
-                  sx={{
-                    px: "14px",
-                    py: "7px",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    color: "#555555",
-                    borderColor: "#d8d8d8",
-                    bgcolor: "#FFFFFF",
-                    "&:hover": { color: "#555555", bgcolor: "#F5F5F5", borderColor: "#d8d8d8" },
-                  }}
-                >
-                  Reset
-                </CustomButton>
-                <CustomButton
-                  data-testid="risk-save"
-                  onClick={saveAssessment}
-                  sx={{ px: "14px", py: "7px", borderRadius: "6px", fontSize: "11px", fontWeight: 700 }}
-                >
-                  Save
-                </CustomButton>
-              </>
-            ) : showEdit ? (
-              <CustomButton
-                data-testid="risk-edit"
-                onClick={startEdit}
-                sx={{ px: "14px", py: "7px", borderRadius: "6px", fontSize: "11px", fontWeight: 700 }}
-              >
-                Edit
-              </CustomButton>
-            ) : undefined
-          }
-        >
+        <SectionHead actions={assessmentActions}>
           Risk Assessment
         </SectionHead>
         <Box sx={{ ...GRID_COLUMNS, columnGap: "22px", rowGap: "6px", px: "14px", py: "10px" }}>

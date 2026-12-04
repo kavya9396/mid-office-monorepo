@@ -44,8 +44,11 @@ const isRecord = (value: unknown): value is JsonRecord =>
 const recordList = (value: unknown): JsonRecord[] =>
   Array.isArray(value) ? value.filter(isRecord) : [];
 
-const str = (value: unknown): string =>
-  typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
+const str = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return "";
+};
 
 /** `value` of the `subSections[]` entry with this name, for every member that has it. */
 const subSectionValues = (members: JsonRecord[], name: string): unknown[] =>
@@ -54,8 +57,11 @@ const subSectionValues = (members: JsonRecord[], name: string): unknown[] =>
     .filter((value) => value !== undefined);
 
 /** Rows of a table section: either a bare list or `{ columns, rows }`. */
-const tableRows = (value: unknown): JsonRecord[] =>
-  Array.isArray(value) ? recordList(value) : isRecord(value) ? recordList(value.rows) : [];
+const tableRows = (value: unknown): JsonRecord[] => {
+  if (Array.isArray(value)) return recordList(value);
+  if (isRecord(value)) return recordList(value.rows);
+  return [];
+};
 
 /**
  * Mapped rows of the first member that has any non-empty row; `[]` when members have the
@@ -68,7 +74,7 @@ function firstFilledRows<T extends object>(
   if (values.length === 0) return undefined;
   const lists = values.map((value) =>
     tableRows(value)
-      .map(mapRow)
+      .map((row, index) => mapRow(row, index))
       .filter((item) => Object.values(item).some((cell) => typeof cell === "string" && cell !== "")),
   );
   return lists.find((list) => list.length > 0) ?? [];
@@ -169,7 +175,7 @@ function mapRiskMember(entry: JsonRecord, index: number): RiskMember {
 
 function mapRiskDetails(values: unknown[]): RiskMember[] | undefined {
   const entries = values.filter(Array.isArray).flatMap(recordList);
-  return entries.length > 0 ? entries.map(mapRiskMember) : undefined;
+  return entries.length > 0 ? entries.map((entry, index) => mapRiskMember(entry, index)) : undefined;
 }
 
 /* ---- Applicant profile (one entry per member) ---- */

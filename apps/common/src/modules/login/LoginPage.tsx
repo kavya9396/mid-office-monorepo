@@ -142,11 +142,8 @@ function CredentialsForm({
   onForgotPassword,
 }: Readonly<CredentialsFormProps>) {
   const passwordLabel = passwordVisible ? "Hide password" : "Show password";
-  const submitLabel = submission.submitting
-    ? submission.loadingMasters
-      ? "Loading reference data..."
-      : "Signing in..."
-    : "Log In";
+  const submittingLabel = submission.loadingMasters ? "Loading reference data..." : "Signing in...";
+  const submitLabel = submission.submitting ? submittingLabel : "Log In";
 
   return (
     <Box
@@ -286,7 +283,7 @@ export function LoginPage() {
     const resetMessage = readResetMessage(location.state);
     if (resetMessage.length === 0) return;
     setSnackbar(authSnackbar(resetMessage, "success"));
-    navigate(commonPaths.login, { replace: true, state: null });
+    void navigate(commonPaths.login, { replace: true, state: null });
   }, [location.state, navigate]);
 
   const showNotify = (message: string, severity: SnackbarSeverity) => {
