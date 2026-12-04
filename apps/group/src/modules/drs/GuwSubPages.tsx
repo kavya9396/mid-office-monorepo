@@ -1,0 +1,114 @@
+import type { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { readApiErrorMessage } from "@insurance-poc/utils";
+import { CustomLoader } from "@insurance-poc/ui";
+import { Financial } from "@insurance-poc/common/financial";
+import { Medical } from "@insurance-poc/common/medical";
+import type { GuwDrsRecord } from "../../services/drsService";
+import {
+  useGetGroupFinancialDetailsQuery,
+  useSaveGroupFinancialMutation,
+} from "../../services/financialApi";
+import {
+  useGetGroupMedicalDetailsQuery,
+  useSaveGroupMedicalMutation,
+} from "../../services/medicalApi";
+import { GROUP_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
+import { GROUP_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
+
+/** Which "View ..." page the route shows on top of the banner; `null` for the main GUW DRS page. */
+export type GuwSubPageKind = "medical" | "financial";
+
+export const readGuwSubPageKind = (pathname: string): GuwSubPageKind | null => {
+  const path = pathname.toLowerCase();
+  if (path.includes("/drs/medical")) return "medical";
+  if (path.includes("/drs/financial")) return "financial";
+  return null;
+};
+
+type GuwSubPageProps = {
+  kind: GuwSubPageKind;
+  record: GuwDrsRecord;
+  applicationNo: string;
+  memberId: string;
+  /** Back to the main DRS page (after submit). */
+  onClose: () => void;
+};
+
+/** A centred message box used for the error and "not found" states. */
+const MessageBox = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <Box sx={{ p: 2 }}>
+    <Typography>{children}</Typography>
+  </Box>
+);
+
+/** The member shown in the Financial / Medical applicant switcher (this page has a single member). */
+const toSingleApplicant = (record: GuwDrsRecord, memberId: string) => {
+  const name = memberId || record.applicantName;
+  return { key: name, label: name };
+};
+
+const GuwMedicalPage = ({ record, applicationNo, memberId, onClose }: Readonly<Omit<GuwSubPageProps, "kind">>) => {
+  const partyId = record.partyId;
+  const [saveMedical] = useSaveGroupMedicalMutation();
+  const medicalQuery = useGetGroupMedicalDetailsQuery(
+    { applicationNumber: applicationNo, partyId },
+    { skip: !applicationNo || !partyId },
+  );
+
+  if (medicalQuery.isLoading || medicalQuery.isFetching) {
+    return <CustomLoader message="Loading medical details" />;
+  }
+  if (medicalQuery.isError) {
+    const message = readApiErrorMessage(medicalQuery.error);
+    return <MessageBox>{message || "Unable to load the medical details."}</MessageBox>;
+  }
+  // `null` means the API found no medical record; show that instead of another record.
+  if (medicalQuery.data === null) {
+    return <MessageBox>No medical details found for this applicant.</MessageBox>;
+  }
+  return (
+    <Medical
+      // A new key per applicant resets the form state held inside Medical.
+      key={partyId}
+      applicationNumber={applicationNo}
+      partyId={partyId || undefined}
+      applicants={[toSingleApplicant(record, memberId)]}
+      groups={medicalQuery.data?.groups}
+      sections={medicalQuery.data?.sections}
+      history={medicalQuery.data?.history}
+      actions={GROUP_MEDICAL_ACTIONS_CONFIG.guw}
+      onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
+      onSubmit={onClose}
+    />
+  );
+};
+
+const GuwFinancialPage = ({ record, applicationNo, memberId, onClose }: Readonly<Omit<GuwSubPageProps, "kind">>) => {
+  const partyId = record.partyId;
+  const [saveFinancial] = useSaveGroupFinancialMutation();
+  const financialQuery = useGetGroupFinancialDetailsQuery(
+    { applicationNumber: applicationNo, partyId },
+    { skip: !applicationNo || !partyId },
+  );
+
+  if (financialQuery.isLoading || financialQuery.isFetching) {
+    return <CustomLoader message="Loading financial details" />;
+  }
+  return (
+    <Financial
+      applicationNumber={applicationNo}
+      partyId={partyId || undefined}
+      applicants={[{ ...toSingleApplicant(record, memberId), partyId: partyId || undefined }]}
+      sections={financialQuery.data}
+      actions={GROUP_FINANCIAL_ACTIONS_CONFIG.guw}
+      onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
+      onSubmit={onClose}
+    />
+  );
+};
+
+/** The View Medical / View Financial page of the GUW DRS. Owns its own data fetch. */
+export const GuwSubPage = ({ kind, ...props }: Readonly<GuwSubPageProps>) =>
+  kind === "medical" ? <GuwMedicalPage {...props} /> : <GuwFinancialPage {...props} />;
