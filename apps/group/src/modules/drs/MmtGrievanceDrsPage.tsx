@@ -62,7 +62,7 @@ export function MmtGrievanceDrsPage() {
     try {
       const result = await saveGrievances({ context: memberContext, rows }).unwrap();
       setSnackbar({ open: true, message: result.message, severity: "success" });
-      navigate(groupPaths.inbox);
+      void navigate(groupPaths.inbox);
     } catch (error: unknown) {
       setSnackbar({
         open: true,

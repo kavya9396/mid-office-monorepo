@@ -70,10 +70,15 @@ import {
   useGetGroupMedicalDetailsQuery,
   useSaveGroupMedicalMutation,
 } from "../../services/medicalApi";
-import type { CardType } from "../../services/drsService";
+import type { BreRow, CardType } from "../../services/drsService";
 import { useFetchDvtValidationMutation } from "../../services/dvtValidationApi";
 import { useValidateNsdlPanMutation } from "../../services/nsdlApi";
-import { createNsdlPanValidateRequest, resolveNsdlOutcome } from "../../services/nsdlService";
+import {
+  createNsdlPanValidateRequest,
+  resolveNsdlOutcome,
+  type NsdlOutcome,
+  type NsdlPanValidateResult,
+} from "../../services/nsdlService";
 import { GROUP_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { GROUP_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
@@ -136,11 +141,55 @@ function readMedicalError(error: unknown): string {
   return message.length > 0 ? message : "Unable to load the medical details.";
 }
 
+/** Loading, error and "not found" states of the medical fetch; `null` when the medical data is ready to render. */
+function renderMedicalStatus(medicalQuery: ReturnType<typeof useGetGroupMedicalDetailsQuery>) {
+  if (medicalQuery.isLoading || medicalQuery.isFetching) {
+    return <CustomLoader message="Loading medical details" />;
+  }
+  if (medicalQuery.isError) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography>{readMedicalError(medicalQuery.error)}</Typography>
+      </Box>
+    );
+  }
+  // `null` means the API found no medical record; show that instead of another record.
+  if (medicalQuery.data === null) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography>No medical details found for this applicant.</Typography>
+      </Box>
+    );
+  }
+  return null;
+}
+
 // Which BRE rows highlight differences between Initial and Final (as in the prototype)
 const BRE_DIFF_BY_ROW_ID: Record<string, ComparisonRow["diff"]> = {
   decision: "value",
   discrepancy: "tokens",
 };
+
+type NsdlValidateResponse = Awaited<ReturnType<ReturnType<typeof useValidateNsdlPanMutation>[0]>>;
+
+/** A failed call is an API error: the message is the API's, or the error text. */
+const readNsdlResult = (response: NsdlValidateResponse): NsdlPanValidateResult =>
+  "data" in response && response.data
+    ? response.data
+    : {
+        apiSuccess: false,
+        panValid: false,
+        message: readApiErrorMessage(response.error),
+        matches: { nameMatching: false, dobMatching: false, aadharSeeding: false },
+      };
+
+const toPanValidationResult = (result: NsdlPanValidateResult, outcome: NsdlOutcome): PanValidationResult => ({
+  apiFailed: !result.apiSuccess,
+  message: result.message,
+  matches: result.matches,
+  panValid: outcome === "apiErrorShowMessage" ? undefined : outcome === "success",
+  raisePendcode: outcome === "apiErrorRaisePendcode",
+});
 
 const readApplicantName = (applicant: LifeAssuredApplicant | undefined): string => {
   const value = applicant?.personalFields.find((field) => field.label === "Applicant Name")?.value;
@@ -149,6 +198,75 @@ const readApplicantName = (applicant: LifeAssuredApplicant | undefined): string 
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
 >;
+
+type MemberDecision = { remarks: string; decision: string };
+
+/** The API's error message, or `fallback` when it has none. */
+const apiMessageOr = (reason: unknown, fallback: string): string => {
+  const message = readApiErrorMessage(reason);
+  return message.length > 0 ? message : fallback;
+};
+
+const isMemberDecisionIncomplete = (value: MemberDecision | undefined): boolean =>
+  !value || value.remarks.trim() === "" || value.decision === "";
+
+/** True when the saved PAN check still matches the PAN and birthdate currently entered. */
+const isSamePanInput = (invalid: PanValidationInput, status: PanStatus): boolean =>
+  invalid.panNumber === status.panNumber && invalid.dob === status.dob;
+
+/** DRS, Financial and Medical page paths; all empty until the application number is known. */
+const buildDrsPaths = (applicationNo: string) => {
+  if (applicationNo.length === 0) return { drsBasePath: "", financialPath: "", medicalPath: "" };
+  return {
+    drsBasePath: drsRoutePath(applicationNo),
+    financialPath: drsRoutePath(applicationNo, "financial"),
+    medicalPath: drsRoutePath(applicationNo, "medical"),
+  };
+};
+
+/** The Financial / Medical fetch runs only on its own route, once the application and party are known. */
+const shouldSkipDetails = (isRoute: boolean, applicationNo: string, partyId: string): boolean =>
+  !isRoute || !applicationNo || !partyId;
+
+const orUndefined = <T,>(list: T[]): T[] | undefined => (list.length > 0 ? list : undefined);
+
+type SubmitBlocker = "memberDecision" | "requirementsUnsaved" | "invalidPan" | "missingApplication";
+
+/** First reason the decision cannot be submitted yet, in the order the user must fix them. */
+const findSubmitBlocker = (state: {
+  memberDecisionMissing: boolean;
+  requirementsDirty: boolean;
+  hasInvalidPan: boolean;
+  appNo: string;
+}): SubmitBlocker | null => {
+  if (state.memberDecisionMissing) return "memberDecision";
+  if (state.requirementsDirty) return "requirementsUnsaved";
+  if (state.hasInvalidPan) return "invalidPan";
+  if (state.appNo.length === 0) return "missingApplication";
+  return null;
+};
+
+const readBreRowFinal = (
+  finals: BreRetriggerFinalOverrides,
+  rowId: string,
+  defaultFinal: string,
+): string => {
+  if (Object.hasOwn(finals, rowId)) {
+    return finals[rowId as keyof BreRetriggerFinalOverrides] ?? "";
+  }
+  return defaultFinal;
+};
+
+const buildBreRows = (rows: BreRow[], finals: BreRetriggerFinalOverrides): ComparisonRow[] =>
+  rows.map((row) => {
+    const finalRaw = readBreRowFinal(finals, row.id, row.final);
+    return {
+      label: row.label,
+      initial: row.id === "timestamp" ? formatDateTime(row.initial) : row.initial,
+      final: row.id === "timestamp" ? formatDateTime(finalRaw) : finalRaw,
+      diff: BRE_DIFF_BY_ROW_ID[row.id],
+    };
+  });
 
 const DvtUser = () => {
   const navigate = useNavigate();
@@ -171,10 +289,7 @@ const DvtUser = () => {
     { skip: requestedApplicationNo.length === 0, refetchOnMountOrArgChange: true },
   );
   const applicationNo = requestedApplicationNo || drs.data?.applicationNo || "";
-  const drsBasePath = applicationNo.length > 0 ? drsRoutePath(applicationNo) : "";
-  const financialPath =
-    applicationNo.length > 0 ? drsRoutePath(applicationNo, "financial") : "";
-  const medicalPath = applicationNo.length > 0 ? drsRoutePath(applicationNo, "medical") : "";
+  const { drsBasePath, financialPath, medicalPath } = buildDrsPaths(applicationNo);
 
   const applicants = drs.data?.applicants ?? [];
   const memberTypes = drs.data?.memberTypes ?? [];
@@ -186,12 +301,12 @@ const DvtUser = () => {
 
   const financialQuery = useGetGroupFinancialDetailsQuery(
     { applicationNumber: applicationNo, partyId: activePartyId },
-    { skip: !isFinancialRoute || !applicationNo || !activePartyId },
+    { skip: shouldSkipDetails(isFinancialRoute, applicationNo, activePartyId) },
   );
   const [saveFinancial] = useSaveGroupFinancialMutation();
   const medicalQuery = useGetGroupMedicalDetailsQuery(
     { applicationNumber: applicationNo, partyId: activePartyId },
-    { skip: !isMedicalRoute || !applicationNo || !activePartyId },
+    { skip: shouldSkipDetails(isMedicalRoute, applicationNo, activePartyId) },
   );
   const [saveMedical] = useSaveGroupMedicalMutation();
   const [saveGroupDrsRequirements] = useSaveGroupDrsRequirementsMutation();
@@ -222,7 +337,7 @@ const DvtUser = () => {
     setPanStatusByApplicant((current) => ({ ...current, [applicantId]: status }));
     setInvalidPanByApplicant((current) => {
       const invalid = current[applicantId];
-      if (!invalid || (invalid.panNumber === status.panNumber && invalid.dob === status.dob)) return current;
+      if (!invalid || isSamePanInput(invalid, status)) return current;
       const { [applicantId]: _removed, ...rest } = current;
       return rest;
     });
@@ -241,16 +356,7 @@ const DvtUser = () => {
     });
     const pendingPanPendcode = hasPendingPanPendcode(drs.data?.requirements ?? []);
     const response = await validateNsdlPan(request);
-    // A failed call is an API error: the message is the API's, or the error text.
-    const result =
-      "data" in response && response.data
-        ? response.data
-        : {
-            apiSuccess: false,
-            panValid: false,
-            message: readApiErrorMessage(response.error),
-            matches: { nameMatching: false, dobMatching: false, aadharSeeding: false },
-          };
+    const result = readNsdlResult(response);
     const outcome = resolveNsdlOutcome(result, pendingPanPendcode);
     if (outcome === "blocked") {
       setInvalidPanByApplicant((current) => ({ ...current, [applicantId]: input }));
@@ -261,13 +367,7 @@ const DvtUser = () => {
         return rest;
       });
     }
-    return {
-      apiFailed: !result.apiSuccess,
-      message: result.message,
-      matches: result.matches,
-      panValid: outcome === "apiErrorShowMessage" ? undefined : outcome === "success",
-      raisePendcode: outcome === "apiErrorRaisePendcode",
-    };
+    return toPanValidationResult(result, outcome);
   };
   const [retriggerGroupBre, retriggerGroupBreState] = useRetriggerGroupBreMutation();
   const [breRetriggerFinals, setBreRetriggerFinals] = useState<BreRetriggerFinalOverrides>({});
@@ -292,9 +392,6 @@ const DvtUser = () => {
   };
   const openMedical = (applicantId: string) => {
     void navigate({ pathname: medicalPath, search }, { state: { applicantId } satisfies ApplicantRouteState });
-  };
-  const closeMedical = () => {
-    void navigate({ pathname: drsBasePath, search });
   };
 
   const handleFinancialApplicantChange = (applicantKey: string) => {
@@ -330,31 +427,32 @@ const DvtUser = () => {
       setBreRetriggerFinals(mapped.rows);
     } catch (reason: unknown) {
       setBreRetriggerFinals((previous) => ({ ...previous, status: "" }));
-      const message = readApiErrorMessage(reason);
-      setSnackbarMessage(message.length > 0 ? message : "Unable to retrigger BRE.");
+      setSnackbarMessage(apiMessageOr(reason, "Unable to retrigger BRE."));
     }
   };
   const handleApplicantAction = (action: string) => (applicantId: string) =>
     console.log(`${action} clicked`, applicantId);
-  const handleMemberDecisionChange = (applicantId: string, value: { remarks: string; decision: string }) =>
+  const handleMemberDecisionChange = (applicantId: string, value: MemberDecision) =>
     setMemberDecisions((current) => ({ ...current, [applicantId]: value }));
-  const isMemberDecisionMissing = applicants.some((applicant) => {
-    const value = memberDecisions[applicant.id];
-    return !value || value.remarks.trim() === "" || value.decision === "";
-  });
+  const isMemberDecisionMissing = applicants.some((applicant) =>
+    isMemberDecisionIncomplete(memberDecisions[applicant.id]),
+  );
+  const submitBlockerActions: Record<SubmitBlocker, () => void> = {
+    memberDecision: () => undefined,
+    requirementsUnsaved: () => setSaveRequirementsNoticeOpen(true),
+    invalidPan: () => setPanBlockedNoticeOpen(true),
+    missingApplication: () => setSnackbarMessage("Application number is missing."),
+  };
   const handleDecisionSubmit = async (payload: DecisionSubmitPayload) => {
-    if (isMemberDecisionMissing) return;
-    if (requirementsDirty) {
-      setSaveRequirementsNoticeOpen(true);
-      return;
-    }
-    if (Object.keys(invalidPanByApplicant).length > 0) {
-      setPanBlockedNoticeOpen(true);
-      return;
-    }
     const appNo = applicationNo.trim();
-    if (appNo.length === 0) {
-      setSnackbarMessage("Application number is missing.");
+    const blocker = findSubmitBlocker({
+      memberDecisionMissing: isMemberDecisionMissing,
+      requirementsDirty,
+      hasInvalidPan: Object.keys(invalidPanByApplicant).length > 0,
+      appNo,
+    });
+    if (blocker) {
+      submitBlockerActions[blocker]();
       return;
     }
     // Validation API first; the complete-task API is called only when it returns no validations.
@@ -381,8 +479,7 @@ const DvtUser = () => {
         return;
       }
     } catch (reason: unknown) {
-      const apiMessage = readApiErrorMessage(reason);
-      setSnackbarMessage(apiMessage.length > 0 ? apiMessage : "Unable to validate the DVT decision.");
+      setSnackbarMessage(apiMessageOr(reason, "Unable to validate the DVT decision."));
       return;
     }
     try {
@@ -510,12 +607,11 @@ const DvtUser = () => {
         applicationNumber={applicationNo}
         partyId={selectedApplicant?.partyId}
         summary={detailCards}
-        applicants={financialApplicants.length > 0 ? financialApplicants : undefined}
+        applicants={orUndefined(financialApplicants)}
         initialApplicantKey={selectedApplicant?.id || undefined}
         sections={financialQuery.data}
         actions={GROUP_FINANCIAL_ACTIONS_CONFIG.dvt}
         onApplicantChange={handleFinancialApplicantChange}
-        onBack={closeFinancial}
         onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
         onSubmit={closeFinancial}
       />
@@ -524,24 +620,8 @@ const DvtUser = () => {
 
   if (isMedicalRoute) {
     const medicalApplicants = applicants.map((applicant) => ({ key: applicant.id, label: applicant.label }));
-    if (medicalQuery.isLoading || medicalQuery.isFetching) {
-      return <CustomLoader message="Loading medical details" />;
-    }
-    if (medicalQuery.isError) {
-      return (
-        <Box sx={{ p: 2 }}>
-          <Typography>{readMedicalError(medicalQuery.error)}</Typography>
-        </Box>
-      );
-    }
-    // `null` means the API found no medical record; show that instead of another record.
-    if (medicalQuery.data === null) {
-      return (
-        <Box sx={{ p: 2 }}>
-          <Typography>No medical details found for this applicant.</Typography>
-        </Box>
-      );
-    }
+    const medicalStatus = renderMedicalStatus(medicalQuery);
+    if (medicalStatus) return medicalStatus;
     return (
       <Medical
         // A new key per applicant resets the form state held inside Medical.
@@ -549,36 +629,20 @@ const DvtUser = () => {
         summary={detailCards}
         applicationNumber={applicationNo}
         partyId={activePartyId}
-        applicants={medicalApplicants.length > 0 ? medicalApplicants : undefined}
+        applicants={orUndefined(medicalApplicants)}
         initialApplicantKey={currentApplicantId}
         groups={medicalQuery.data?.groups}
         sections={medicalQuery.data?.sections}
         history={medicalQuery.data?.history}
         actions={GROUP_MEDICAL_ACTIONS_CONFIG.dvt}
         onApplicantChange={handleMedicalApplicantChange}
-        onBack={closeMedical}
         onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
         onSubmit={(payload) => console.log("Submit medical", payload)}
       />
     );
   }
 
-  const readBreRowFinal = (rowId: string, defaultFinal: string): string => {
-    if (Object.hasOwn(breRetriggerFinals, rowId)) {
-      return breRetriggerFinals[rowId as keyof BreRetriggerFinalOverrides] ?? "";
-    }
-    return defaultFinal;
-  };
-
-  const breRows: ComparisonRow[] = breDecision.rows.map((row) => {
-    const finalRaw = readBreRowFinal(row.id, row.final);
-    return {
-      label: row.label,
-      initial: row.id === "timestamp" ? formatDateTime(row.initial) : row.initial,
-      final: row.id === "timestamp" ? formatDateTime(finalRaw) : finalRaw,
-      diff: BRE_DIFF_BY_ROW_ID[row.id],
-    };
-  });
+  const breRows = buildBreRows(breDecision.rows, breRetriggerFinals);
 
   return (
     <Box sx={{ position: "relative", minHeight: "100%", p:2, display: "flex", gap:2, flexDirection: "column" }}>
@@ -649,7 +713,7 @@ const DvtUser = () => {
         statusOrder={requirementStatusOrder}
         statusVariants={requirementStatusVariants}
         fieldOptions={{
-          profile: profileOptions.length > 0 ? profileOptions : undefined,
+          profile: orUndefined(profileOptions),
         }}
         addButton={{
           label: "+ Add Requirement",

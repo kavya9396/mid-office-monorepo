@@ -68,8 +68,12 @@ export function mapMembersPreviousPolicy(membersDetails: unknown): PreviousPolic
   if (sections.length === 0) return undefined;
 
   const members = sections
-    .flatMap((section) => (Array.isArray(section.members) ? recordList(section.members) : isRecord(section.members) ? [section.members] : []))
-    .map(mapMember);
+    .flatMap((section) => {
+      if (Array.isArray(section.members)) return recordList(section.members);
+      if (isRecord(section.members)) return [section.members];
+      return [];
+    })
+    .map((member, index) => mapMember(member, index));
 
   return {
     members,
