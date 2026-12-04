@@ -49,34 +49,6 @@ type EditSpecialMedicalDialogProps = Readonly<{
   onClose: () => void;
 }>;
 
-type SectionLoadResult = { section?: MedicalSection; message?: string };
-
-async function loadSpecialMedicalSection(
-  fetchMedical: FetchMedicalDetails,
-  applicationNumber: string,
-  partyId: string,
-  testCode: string,
-): Promise<SectionLoadResult> {
-  const result = await fetchMedical({
-    applicationNumber: applicationNumber.trim(),
-    partyId: partyId.trim(),
-  });
-  if (!result) return { message: MEDICAL_NOT_FOUND };
-  const match = specialMedicalSectionForTestCode(testCode);
-  if (!match.section) {
-    return {
-      message:
-        match.description.length === 0
-          ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
-          : SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE,
-    };
-  }
-  const matchedKey = match.section.key;
-  const fetched = result.sections.find((item) => item.key === matchedKey);
-  if (!fetched) return { message: MEDICAL_MESSAGES.sectionNotFound };
-  return { section: fetched };
-}
-
 const EditSpecialMedicalDialog = ({
   open,
   testCode,
@@ -130,13 +102,16 @@ const EditSpecialMedicalDialog = ({
     setLoading(true);
     void (async () => {
       try {
-        const loaded = await loadSpecialMedicalSection(fetchMedical, applicationNumber, partyId, testCode);
+        const fetchResult = await fetchMedical({
+          applicationNumber: applicationNumber.trim(),
+          partyId: partyId.trim(),
+        });
         if (cancelled) return;
-        if (!loaded.section) {
-          setLoadMessage(loaded.message ?? MEDICAL_LOAD_FAILED);
+        if (!fetchResult) {
+          setLoadMessage(MEDICAL_NOT_FOUND);
           return;
         }
-        const resolved = resolveSpecialMedicalEditSectionForRow(result, rowFields ?? { testCode });
+        const resolved = resolveSpecialMedicalEditSectionForRow(fetchResult, rowFields ?? { testCode });
         if (!resolved.section) {
           setLoadMessage(resolved.errorMessage ?? MEDICAL_MESSAGES.sectionNotFound);
           return;

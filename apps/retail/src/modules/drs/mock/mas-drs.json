@@ -1,0 +1,295 @@
+{
+    "success": true,
+    "data": {
+        "applicationNo": "OB90318170",
+        "caseType": "Non_Medical",
+        "screenType": "MAS",
+        "businessType": "RETAIL",
+        "commonSection": [],
+        "membersDetails": [
+            {
+                "memberType": "lifeassured1",
+                "lifeType": "LA",
+                "customerType": "HNI",
+                "partyId": "626eb384-705e-498a-b9a1-6e3506cd9fd7",
+                "jontFlag": false,
+                "lifeNumber": "01",
+                "clientId": "NA",
+                "proposerLaRelation": "Self",
+                "jointLARelation": "",
+                "jointPRRelation": "",
+                "nriFlag": false,
+                "fatfFlag": false,
+                "rowDetails": [
+                    {
+                        "id": 0,
+                        "fields": [
+                            {
+                                "name": "Member",
+                                "value": "31 years / Male / Graduate / ₹16,00,000 p.a. / CHENNAI - TMND - 603203 / India / Indian Resident"
+                            }
+                        ]
+                    },
+                    {
+                        "id": 1,
+                        "fields": [
+                            {
+                                "name": "Product",
+                                "value": "ICICI Pru GIFT Assure - E40"
+                            },
+                            {
+                                "name": "Channel",
+                                "value": "Agency channel"
+                            },
+                            {
+                                "name": "SA",
+                                "value": "5000000"
+                            },
+                            {
+                                "name": "WOP - SA",
+                                "value": ""
+                            },
+                            {
+                                "name": "BTBB - SA",
+                                "value": ""
+                            },
+                            {
+                                "name": "TI Rider - SA",
+                                "value": ""
+                            },
+                            {
+                                "name": "ADBR - SA",
+                                "value": "0"
+                            },
+                            {
+                                "name": "CI Rider - SA",
+                                "value": "0"
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "fields": [
+                            {
+                                "name": "TSA",
+                                "value": "5000000"
+                            },
+                            {
+                                "name": "TRSA",
+                                "value": "5000000"
+                            },
+                            {
+                                "name": "TPSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "TFSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "TSSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "ADBR TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "ATPD TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "CI Rider TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "CI Rider TRSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "WOP TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "BTBB TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "Total Premium",
+                                "value": "500000"
+                            }
+                        ]
+                    }
+                ],
+                "sections": [
+                    {
+                        "name": "masDecision",
+                        "label": "MAS Decision",
+                        "value": {
+                            "masId": 1,
+                            "fields": [
+                                {
+                                    "key": "premiumDebitDate",
+                                    "label": "Date of Premium Debit",
+                                    "value": "",
+                                    "type": "date"
+                                },
+                                {
+                                    "key": "frontlineEmailDate",
+                                    "label": "Date of Email received from Frontline",
+                                    "value": "",
+                                    "type": "date"
+                                },
+                                {
+                                    "key": "eopsReferenceNo",
+                                    "label": "Eops Reference number",
+                                    "value": "EOPS-UPD-1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "masDecision",
+                                    "label": "MAS Decision",
+                                    "value": "",
+                                    "type": "select",
+                                    "options": []
+                                },
+                                {
+                                    "key": "remarks",
+                                    "label": "Remarks",
+                                    "value": "updated by id",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "subSections": [
+                    {
+                        "name": "proposalFormAndDocuments",
+                        "label": "Proposal Form and Document",
+                        "value": {
+                            "link": "https://uds.example.com/view/OB90318170",
+                            "errorMessage": "successful"
+                        }
+                    },
+                    {
+                        "name": "auditTrail",
+                        "label": "Audit Trail",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "User ID"
+                                },
+                                {
+                                    "label": "User Name"
+                                },
+                                {
+                                    "label": "Pool Name"
+                                },
+                                {
+                                    "label": "Case Status"
+                                },
+                                {
+                                    "label": "Decision"
+                                },
+                                {
+                                    "label": "Date Updated On"
+                                },
+                                {
+                                    "label": "Comments/Remarks"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "Payment & ATS",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-08-14T21:03:08",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "AMR Non Medical Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-08-14T21:10:47",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "Sr UW Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-08-20T16:44:34",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "ipru76671",
+                                    "userName": "",
+                                    "poolName": "UW Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-08-17T13:45:06",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "IPRU70432",
+                                    "userName": "",
+                                    "poolName": "SR UW Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-08-19T18:12:44",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "IPRU70432",
+                                    "userName": "",
+                                    "poolName": "CUW Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-08-20T16:43:33",
+                                    "comments": ""
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "raiseGrievance",
+                        "label": "Raise Grievance",
+                        "value": {
+                            "title": "Raise Grievance",
+                            "section": "Medical Requirements",
+                            "columns": [
+                                {
+                                    "label": "FUP Code"
+                                },
+                                {
+                                    "label": "Profile"
+                                },
+                                {
+                                    "label": "Remarks By User"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "fupCode": "",
+                                    "profile": "",
+                                    "Remarks": ""
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "sectionType": [
+                    "Header",
+                    "Section",
+                    "quickLinks"
+                ]
+            }
+        ]
+    }
+}

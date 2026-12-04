@@ -697,8 +697,8 @@ function orNull(value: string): string | null {
   return text.length > 0 ? text : null;
 }
 
-const RECONSIDER_DECISIONS = ["REJ", "DC", "POSTP"];
-const PRODUCT_DECISIONS = ["BOR_STD", "CO", "EP"];
+const RECONSIDER_DECISIONS = new Set(["REJ", "DC", "POSTP"]);
+const PRODUCT_DECISIONS = new Set(["BOR_STD", "CO", "EP"]);
 
 /** Decision Details table rows -> `products` entries (shared by `uw-decision` and the validation request). */
 export function buildGuwUwDecisionProducts(
@@ -731,7 +731,7 @@ export function buildGuwUwDecisionProducts(
 
 /** Decisions that carry the Decision Details table (Borderline Standard / Counter Offer / Extra Premium). */
 export function hasGuwDecisionProducts(decision: string): boolean {
-  return PRODUCT_DECISIONS.includes(decision);
+  return PRODUCT_DECISIONS.has(decision);
 }
 
 /**
@@ -762,16 +762,16 @@ export function buildGuwUwDecisionRequest(input: GuwDecisionFormInput): GuwUwDec
     ...(instanceId ? { instanceId } : {}),
   };
 
-  if (PRODUCT_DECISIONS.includes(decision) || RECONSIDER_DECISIONS.includes(decision)) {
+  if (PRODUCT_DECISIONS.has(decision) || RECONSIDER_DECISIONS.has(decision)) {
     // Always sent as a list, even when only one reason is selected
     if (input.reasons.length > 0) request.reasons = input.reasons;
   }
 
-  if (PRODUCT_DECISIONS.includes(decision)) {
+  if (PRODUCT_DECISIONS.has(decision)) {
     request.products = buildGuwUwDecisionProducts(input.applicationNo, input.partyId, input.createdBy, input.rows);
   }
 
-  if (RECONSIDER_DECISIONS.includes(decision)) {
+  if (RECONSIDER_DECISIONS.has(decision)) {
     if (decision === "POSTP") request.postponePeriod = input.postponePeriod;
     request.recAllowed = input.reconsiderPossible;
     if (input.reconsiderPossible === "Yes") {
@@ -2221,10 +2221,13 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
     ...riderProducts.filter((rider) => !baseProducts.some((base) => base.name === rider.name)),
   ];
 
+  const memberPartyId = str(data.partyId);
+  const memberLifeNumber = str(data.lifeNumber);
+
   return {
     applicationNo,
-    partyId: str(applicantProfile.partyId),
-    lifeNumber: str(applicantProfile.lifeNumber),
+    partyId: str(applicantProfile.partyId) || memberPartyId,
+    lifeNumber: str(applicantProfile.lifeNumber) || memberLifeNumber,
     transactionId: str(root.transactionId),
     caseType: str(root.caseType),
     applicantName,
