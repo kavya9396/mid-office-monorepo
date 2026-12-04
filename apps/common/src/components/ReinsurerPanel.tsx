@@ -241,17 +241,15 @@ export function ReinsurerPanel({
       return {
         key,
         header: name,
-        render: (_value, row) => (
-          <CustomBox sx={{ display: "flex", justifyContent: "flex-start" }}>
-            <CustomCheckbox
-              checked={row[key] === true}
-              disabled
-              inputProps={{
-                "aria-label": `${String(row[ASSIGN_DOCUMENT_KEY])} ${row[key] === true ? "assigned to" : "not assigned to"} ${name}`,
-              }}
-            />
-          </CustomBox>
-        ),
+        render: (_value, row) => {
+          const assigned = row[key] === true;
+          const ariaLabel = `${String(row[ASSIGN_DOCUMENT_KEY])} ${assigned ? "assigned to" : "not assigned to"} ${name}`;
+          return (
+            <CustomBox sx={{ display: "flex", justifyContent: "flex-start" }}>
+              <CustomCheckbox checked={assigned} disabled slotProps={{ input: { "aria-label": ariaLabel } }} />
+            </CustomBox>
+          );
+        },
       };
     }),
   ];

@@ -92,6 +92,13 @@ export const DEFAULT_OPEN_TASKS: OpenTaskItem[] = [
 
 const { text, divider, grey } = appTheme.palette;
 
+/** Text for string, number and boolean cells. Objects have no sensible text, so they become "". */
+function cellText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+  return "";
+}
+
 /* -------------------------------------------------------------------------- */
 /* Columns Definition                                                         */
 /* -------------------------------------------------------------------------- */
@@ -103,7 +110,7 @@ const OPEN_TASKS_COLUMNS: Column<OpenTaskItem>[] = [
     width: "15%",
     render: (value) => (
       <Typography component="span" sx={{ fontSize: "10.5px", color: "#393330" }}>
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -121,7 +128,7 @@ const OPEN_TASKS_COLUMNS: Column<OpenTaskItem>[] = [
           whiteSpace: "nowrap",
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -146,7 +153,7 @@ const OPEN_TASKS_COLUMNS: Column<OpenTaskItem>[] = [
           fontWeight: 800,
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Box>
     ),
   },
@@ -171,7 +178,7 @@ const OPEN_TASKS_COLUMNS: Column<OpenTaskItem>[] = [
           fontWeight: 800,
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Box>
     ),
   },
@@ -188,7 +195,7 @@ const OPEN_TASKS_COLUMNS: Column<OpenTaskItem>[] = [
           color: "#393330",
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },
@@ -213,7 +220,7 @@ const OPEN_TASKS_COLUMNS: Column<OpenTaskItem>[] = [
           whiteSpace: "nowrap",
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Box>
     ),
   },
@@ -230,7 +237,7 @@ const OPEN_TASKS_COLUMNS: Column<OpenTaskItem>[] = [
           color: "#5c5551",
         }}
       >
-        {String(value ?? "")}
+        {cellText(value)}
       </Typography>
     ),
   },

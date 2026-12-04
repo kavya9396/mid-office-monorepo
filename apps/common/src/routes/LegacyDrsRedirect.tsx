@@ -11,11 +11,11 @@ export function LegacyDrsRedirect({ inboxPath = "/inbox" }: Readonly<{ inboxPath
   useEffect(() => {
     const applicationNo = params.get("applicationNo")?.trim() ?? "";
     if (applicationNo.length === 0) {
-      navigate(inboxPath, { replace: true });
+      void navigate(inboxPath, { replace: true });
       return;
     }
 
-    navigate(drsRoutePath(applicationNo), { replace: true });
+    void navigate(drsRoutePath(applicationNo), { replace: true });
   }, [inboxPath, navigate, params]);
 
   return <CustomLoader message="Loading application" />;

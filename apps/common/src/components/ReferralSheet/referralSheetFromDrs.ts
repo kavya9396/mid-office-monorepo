@@ -125,11 +125,8 @@ export function buildReferralSheetFromDrs({
 
   // Previous policies: `previousPolicies.members[].ipru[]` (members is an object or a list)
   const previous = subValue("previousPolicies");
-  const previousMembers = Array.isArray(previous.members)
-    ? recordList(previous.members)
-    : isRecord(previous.members)
-      ? [previous.members]
-      : [];
+  const singlePreviousMember = isRecord(previous.members) ? [previous.members] : [];
+  const previousMembers = Array.isArray(previous.members) ? recordList(previous.members) : singlePreviousMember;
   const previousPolicies = previousMembers
     .flatMap((entry) => recordList(entry.ipru))
     .map(

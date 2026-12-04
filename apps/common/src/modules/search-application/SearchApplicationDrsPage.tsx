@@ -89,7 +89,7 @@ export function SearchApplicationDrsPage() {
   }, [applicationNo]);
 
   const handleBackToInbox = () => {
-    navigate(-1);
+    void navigate(-1);
   };
 
   const openCardPage = (card: RiskCardData) =>
@@ -97,8 +97,6 @@ export function SearchApplicationDrsPage() {
       pathname: card.id === "MEDICAL" ? medicalPath : financialPath,
       search,
     });
-
-  const closeSubPage = () => navigate(-1);
 
   if (page.kind === "loading") {
     return <CustomLoader message="Loading application details..." height="100%" />;
@@ -128,6 +126,25 @@ export function SearchApplicationDrsPage() {
     quickLinks.proposalFormLink,
   );
 
+  const isSubPage = isMedicalRoute || isFinancialRoute;
+  // View Medical sub-page, otherwise View Financial sub-page
+  const subPage = isMedicalRoute ? (
+    <Medical
+      key={record.applicationNo}
+      applicationNumber={record.applicationNo}
+      partyId={record.partyId || undefined}
+      actions={{ defaultMode: "readOnly" }}
+      showBreButton={false}
+    />
+  ) : (
+    <Financial
+      applicationNumber={record.applicationNo}
+      partyId={record.partyId || undefined}
+      actions={{ defaultMode: "readOnly" }}
+      showBreButton={false}
+    />
+  );
+
   return (
     <Box
       data-testid="search-application-drs"
@@ -142,25 +159,8 @@ export function SearchApplicationDrsPage() {
         rowDetailsOptions={BANNER_OPTIONS}
       />
 
-      {/* View Medical sub-page */}
-      {isMedicalRoute ? (
-        <Medical
-          key={record.applicationNo}
-          applicationNumber={record.applicationNo}
-          partyId={record.partyId || undefined}
-          actions={{ defaultMode: "readOnly" }}
-          showBreButton={false}
-          onBack={closeSubPage}
-        />
-      ) : isFinancialRoute ? (
-        /* View Financial sub-page */
-        <Financial
-          applicationNumber={record.applicationNo}
-          partyId={record.partyId || undefined}
-          actions={{ defaultMode: "readOnly" }}
-          showBreButton={false}
-          onBack={closeSubPage}
-        />
+      {isSubPage ? (
+        subPage
       ) : (
         /* Main summary (read-only) */
         <>

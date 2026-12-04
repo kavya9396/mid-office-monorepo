@@ -96,6 +96,27 @@ const QUICK_LINK_PATHS: Record<string, string> = {
   audit: "/audit-trail",
 };
 
+/** Current query string with the application number and role added, or "" when there is none. */
+function buildQueryString(applicationNo?: string, roleType?: string): string {
+  const searchParams = new URLSearchParams(window.location.search);
+  if (applicationNo) {
+    searchParams.set("applicationNo", applicationNo);
+  }
+  if (roleType && !searchParams.has("role")) {
+    searchParams.set("role", roleType);
+  }
+  const query = searchParams.toString();
+  return query ? `?${query}` : "";
+}
+
+function openHref(href: string, target?: string) {
+  if (target === "_blank") {
+    window.open(href, "_blank", "noopener,noreferrer");
+  } else {
+    window.location.href = href;
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* QuickLinksModule Component                                                 */
 /* -------------------------------------------------------------------------- */
@@ -155,55 +176,36 @@ export const QuickLinksModule = ({
     }
   };
 
-  const handleItemClick = (item: QuickLinkItem, index: number) => {
-    if (item.disabled) return;
+  /** Dialog-backed items go to the caller. Other items open their page, or show a notice when they have none. */
+  const routeItem = (item: QuickLinkItem) => {
+    const id = item.id;
 
-    if (item.onClick) {
-      item.onClick();
-    }
-    onItemClick?.(item, index);
-
-    if (item.href) {
-      if (item.target === "_blank") {
-        window.open(item.href, "_blank", "noopener,noreferrer");
-      } else {
-        window.location.href = item.href;
-      }
-      if (closeOnItemClick) setOpen(false);
+    if (id && dialogItemIds?.includes(id) && onDialogItemClick) {
+      onDialogItemClick(item);
       return;
     }
 
-    if (!item.onClick) {
-      const id = item.id;
+    const path = id ? QUICK_LINK_PATHS[id] : undefined;
+    if (path && onNavigate) {
+      onNavigate(`${path}${buildQueryString(applicationNo, roleType)}`);
+    } else if (!path && onNotify) {
+      onNotify(`Navigating to ${item.label}`);
+    }
+  };
 
-      // If this item is configured to open a dialog, delegate to the caller.
-      if (id && dialogItemIds?.includes(id) && onDialogItemClick) {
-        onDialogItemClick(item);
-        if (closeOnItemClick) setOpen(false);
-        return;
-      }
+  const handleItemClick = (item: QuickLinkItem, index: number) => {
+    if (item.disabled) return;
 
-      const searchParams = new URLSearchParams(window.location.search);
-      if (applicationNo) {
-        searchParams.set("applicationNo", applicationNo);
-      }
-      if (roleType && !searchParams.has("role")) {
-        searchParams.set("role", roleType);
-      }
-      const queryString = searchParams.toString() ? `?${searchParams.toString()}` : "";
+    item.onClick?.();
+    onItemClick?.(item, index);
 
-      const path = id ? QUICK_LINK_PATHS[id] : undefined;
-
-      if (path && onNavigate) {
-        onNavigate(`${path}${queryString}`);
-      } else if (!path && onNotify) {
-        onNotify(`Navigating to ${item.label}`);
-      }
+    if (item.href) {
+      openHref(item.href, item.target);
+    } else if (!item.onClick) {
+      routeItem(item);
     }
 
-    if (closeOnItemClick) {
-      setOpen(false);
-    }
+    if (closeOnItemClick) setOpen(false);
   };
 
   useEffect(() => {
@@ -229,222 +231,220 @@ export const QuickLinksModule = ({
   };
 
   return (
-    <>
-      <ClickAwayListener onClickAway={handleClickAway}>
-        <Box sx={{ ...positioningStyles, ...sx }}>
-          {isOpen && (
+    <ClickAwayListener onClickAway={handleClickAway}>
+      <Box sx={{ ...positioningStyles, ...sx }}>
+        {isOpen && (
+          <Box
+            role="region"
+            aria-label={title}
+            data-testid="quick-links-panel"
+            sx={{
+              position: "absolute",
+              bottom: "calc(100% + 16px)",
+              right: 0,
+              width: 276,
+              overflow: "hidden",
+              borderRadius: "8px",
+              bgcolor: "#ffffff",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
+              border: "1px solid #e5e5e5",
+              ...panelSx,
+            }}
+          >
             <Box
-              role="region"
-              aria-label={title}
-              data-testid="quick-links-panel"
               sx={{
-                position: "absolute",
-                bottom: "calc(100% + 16px)",
-                right: 0,
-                width: 276,
-                overflow: "hidden",
-                borderRadius: "8px",
-                bgcolor: "#ffffff",
-                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
-                border: "1px solid #e5e5e5",
-                ...panelSx,
+                p: "12px 16px",
+                bgcolor: "#f5f5f5",
+                borderBottom: "1px solid #e5e5e5",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                ...headerSx,
               }}
             >
-              <Box
+              <Typography
+                component="h2"
                 sx={{
-                  p: "12px 16px",
-                  bgcolor: "#f5f5f5",
-                  borderBottom: "1px solid #e5e5e5",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  ...headerSx,
+                  m: 0,
+                  fontSize: "14px",
+                  fontWeight: 700,
+                  color: "#1e1e1e",
+                  lineHeight: 1.2,
                 }}
               >
-                <Typography
-                  component="h2"
-                  sx={{
-                    m: 0,
-                    fontSize: "14px",
-                    fontWeight: 700,
-                    color: "#1e1e1e",
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {title}
-                </Typography>
-              </Box>
+                {title}
+              </Typography>
+            </Box>
 
-              <Box
-                component="nav"
-                aria-label={title}
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  maxHeight: "360px",
-                  overflowY: "auto",
-                }}
-              >
-                {items.map((item, index) => {
-                  const key = item.id || `${item.label}-${index}`;
-                  return (
+            <Box
+              component="nav"
+              aria-label={title}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                maxHeight: "360px",
+                overflowY: "auto",
+              }}
+            >
+              {items.map((item, index) => {
+                const key = item.id || `${item.label}-${index}`;
+                return (
+                  <Box
+                    key={key}
+                    component="button"
+                    type="button"
+                    disabled={item.disabled}
+                    data-testid={item.dataTestId || `quick-link-item-${index}`}
+                    onClick={() => handleItemClick(item, index)}
+                    onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleItemClick(item, index);
+                      }
+                    }}
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      width: "100%",
+                      p: "12px 16px",
+                      border: 0,
+                      borderTop: index > 0 ? "1px solid #e5e5e5" : "none",
+                      bgcolor: "#ffffff",
+                      color: item.disabled ? "#9e9e9e" : "#444444",
+                      fontSize: "14px",
+                      fontWeight: 500,
+                      textAlign: "left",
+                      cursor: item.disabled ? "not-allowed" : "pointer",
+                      outline: "none",
+                      transition: "background-color 0.15s, color 0.15s",
+                      "&:hover": item.disabled
+                        ? {}
+                        : {
+                            bgcolor: colors.background,
+                            color: colors.primary,
+                          },
+                      "&:focus-visible": {
+                        outline: `2px solid ${colors.primary}`,
+                        outlineOffset: -2,
+                      },
+                      ...itemSx,
+                    }}
+                  >
                     <Box
-                      key={key}
-                      component="button"
-                      type="button"
-                      disabled={item.disabled}
-                      data-testid={item.dataTestId || `quick-link-item-${index}`}
-                      onClick={() => handleItemClick(item, index)}
-                      onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleItemClick(item, index);
-                        }
-                      }}
                       sx={{
                         display: "flex",
-                        justifyContent: "space-between",
                         alignItems: "center",
-                        width: "100%",
-                        p: "12px 16px",
-                        border: 0,
-                        borderTop: index > 0 ? "1px solid #e5e5e5" : "none",
-                        bgcolor: "#ffffff",
-                        color: item.disabled ? "#9e9e9e" : "#444444",
-                        fontSize: "14px",
-                        fontWeight: 500,
-                        textAlign: "left",
-                        cursor: item.disabled ? "not-allowed" : "pointer",
-                        outline: "none",
-                        transition: "background-color 0.15s, color 0.15s",
-                        "&:hover": item.disabled
-                          ? {}
-                          : {
-                              bgcolor: colors.background,
-                              color: colors.primary,
-                            },
-                        "&:focus-visible": {
-                          outline: `2px solid ${colors.primary}`,
-                          outlineOffset: -2,
-                        },
-                        ...itemSx,
+                        gap: 1.25,
+                        minWidth: 0,
                       }}
                     >
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1.25,
-                          minWidth: 0,
-                        }}
-                      >
-                        {item.icon && (
-                          <Box
-                            component="span"
-                            sx={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              color: "inherit",
-                            }}
-                          >
-                            {item.icon}
-                          </Box>
-                        )}
-                        <Typography
-                          component="span"
-                          sx={{
-                            fontSize: "14px",
-                            fontWeight: 500,
-                            color: "inherit",
-                            lineHeight: 1.3,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {item.label}
-                        </Typography>
-                      </Box>
-
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1,
-                          ml: 1,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {item.badge !== undefined && (
-                          <Box
-                            component="span"
-                            sx={{
-                              px: 0.8,
-                              py: 0.2,
-                              borderRadius: "10px",
-                              fontSize: "11px",
-                              fontWeight: 700,
-                              bgcolor: item.badgeColor || colors.highlight,
-                              color: colors.primary,
-                            }}
-                          >
-                            {item.badge}
-                          </Box>
-                        )}
+                      {item.icon && (
                         <Box
                           component="span"
                           sx={{
                             display: "inline-flex",
                             alignItems: "center",
-                            color: "#7b716c",
+                            justifyContent: "center",
+                            color: "inherit",
                           }}
                         >
-                          <KeyRightArrowIcon width={16} height={16} />
+                          {item.icon}
                         </Box>
+                      )}
+                      <Typography
+                        component="span"
+                        sx={{
+                          fontSize: "14px",
+                          fontWeight: 500,
+                          color: "inherit",
+                          lineHeight: 1.3,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {item.label}
+                      </Typography>
+                    </Box>
+
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                        ml: 1,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {item.badge !== undefined && (
+                        <Box
+                          component="span"
+                          sx={{
+                            px: 0.8,
+                            py: 0.2,
+                            borderRadius: "10px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            bgcolor: item.badgeColor || colors.highlight,
+                            color: colors.primary,
+                          }}
+                        >
+                          {item.badge}
+                        </Box>
+                      )}
+                      <Box
+                        component="span"
+                        sx={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          color: "#7b716c",
+                        }}
+                      >
+                        <KeyRightArrowIcon width={16} height={16} />
                       </Box>
                     </Box>
-                  );
-                })}
-              </Box>
+                  </Box>
+                );
+              })}
             </Box>
-          )}
+          </Box>
+        )}
 
-          <IconButton
-            type="button"
-            aria-label={isOpen ? "Close Quick Links" : ariaLabel}
-            title={isOpen ? "Close Quick Links" : ariaLabel}
-            aria-expanded={isOpen}
-            data-testid="quick-links-fab"
-            onClick={handleFabClick}
-            sx={{
-              width: 50,
-              height: 50,
-              minWidth: 50,
-              borderRadius: "50%",
-              bgcolor: colors.primary,
-              color: colors.white,
-              boxShadow: "0 3px 8px rgba(228, 95, 20, 0.35)",
-              transition: "transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s",
-              "&:hover": {
-                bgcolor: "#CE530F",
-              },
-              "&:focus-visible": {
-                outline: `2px solid ${colors.primary}`,
-                outlineOffset: 2,
-              },
-              ...fabSx,
-            }}
-          >
-            {isOpen ? (
-              <CloseIcon width={24} height={24} />
-            ) : (
-              <LinkIcon width={24} height={24} />
-            )}
-          </IconButton>
-        </Box>
-      </ClickAwayListener>
-    </>
+        <IconButton
+          type="button"
+          aria-label={isOpen ? "Close Quick Links" : ariaLabel}
+          title={isOpen ? "Close Quick Links" : ariaLabel}
+          aria-expanded={isOpen}
+          data-testid="quick-links-fab"
+          onClick={handleFabClick}
+          sx={{
+            width: 50,
+            height: 50,
+            minWidth: 50,
+            borderRadius: "50%",
+            bgcolor: colors.primary,
+            color: colors.white,
+            boxShadow: "0 3px 8px rgba(228, 95, 20, 0.35)",
+            transition: "transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s",
+            "&:hover": {
+              bgcolor: "#CE530F",
+            },
+            "&:focus-visible": {
+              outline: `2px solid ${colors.primary}`,
+              outlineOffset: 2,
+            },
+            ...fabSx,
+          }}
+        >
+          {isOpen ? (
+            <CloseIcon width={24} height={24} />
+          ) : (
+            <LinkIcon width={24} height={24} />
+          )}
+        </IconButton>
+      </Box>
+    </ClickAwayListener>
   );
 };
 

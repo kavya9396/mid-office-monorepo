@@ -129,7 +129,8 @@ function withRepeatTestCounterColumn(labels: readonly string[]): string[] {
   const next = [...labels];
   const receivedIndex = next.findIndex((label) => cmoDecisionFieldKey(label) === RECEIVED_DATE_FIELD);
   const remarksIndex = next.findIndex((label) => cmoDecisionFieldKey(label) === REMARKS_FIELD);
-  const insertAt = receivedIndex >= 0 ? receivedIndex + 1 : remarksIndex >= 0 ? remarksIndex : next.length;
+  const fallbackIndex = remarksIndex >= 0 ? remarksIndex : next.length;
+  const insertAt = receivedIndex >= 0 ? receivedIndex + 1 : fallbackIndex;
   next.splice(insertAt, 0, REPEAT_TEST_COUNTER_LABEL);
   return next;
 }
@@ -373,7 +374,7 @@ const DecisionHistory = ({
   };
   const cmoDecisionOptions = getCmoDecisionOptions();
   const missingCmoDecisions = cmoDecisionOptions.length === 0;
-  const viewRows: ViewRow[] = items.map((row) => ({ id: row.id, ...(row.fields ?? {}) }));
+  const viewRows: ViewRow[] = items.map((row) => ({ id: row.id, ...(row.fields) }));
   const draftRevision = items
     .map((row) =>
       [row.id, row.fields[REMARKS_FIELD] ?? "", row.fields[DECISION_FIELD] ?? "", assignToValue(row.fields)].join("|"),

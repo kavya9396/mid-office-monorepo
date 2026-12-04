@@ -150,7 +150,7 @@ export function InboxScreen({
           errorCode === "200" || (response?.success === true && errorCode !== "400");
         if (isSuccess) {
           persistTaskContext();
-          navigate(drsTarget);
+          void navigate(drsTarget);
           return;
         }
         const apiMessage = String(response?.message ?? "").trim();
@@ -164,7 +164,7 @@ export function InboxScreen({
     }
 
     persistTaskContext();
-    navigate(drsTarget);
+    void navigate(drsTarget);
   }
 
   if (loading) {
@@ -212,7 +212,7 @@ export function InboxScreen({
         onClose={() => setSearchDialogOpen(false)}
         onSubmit={(appNo) => {
           setSearchDialogOpen(false);
-          navigate(searchApplicationRoutePath(appNo));
+          void navigate(searchApplicationRoutePath(appNo));
         }}
       />
       <TpaMedicalSearchDialog
@@ -222,7 +222,7 @@ export function InboxScreen({
           if (onSearchTpaMedical) {
             await onSearchTpaMedical(appNo);
           } else {
-            navigate(tpaMedicalRoutePath(appNo));
+           void navigate(tpaMedicalRoutePath(appNo));
           }
           setTpaDialogOpen(false);
         }}

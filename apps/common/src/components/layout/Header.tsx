@@ -619,10 +619,10 @@ export function Header({
   const queryAppNo = searchParams.get("applicationNo")?.trim();
 
   const visibleRole = showTaskIdentity
-    ? presentText(role) || presentText(sessionRole) || (queryRole ? presentText(queryRole) : undefined)
+    ? presentText(role) || presentText(sessionRole) || presentText(queryRole)
     : undefined;
   const visibleApplicationNo = showTaskIdentity
-    ? presentText(applicationNo) || presentText(pathAppNo ?? undefined) || presentText(sessionAppNo) || (queryAppNo ? presentText(queryAppNo) : undefined)
+    ? presentText(applicationNo) || presentText(pathAppNo ?? undefined) || presentText(sessionAppNo) || presentText(queryAppNo)
     : undefined;
   const sessionUser = getSessionUser();
   const username = sessionUser?.username ?? "";
@@ -646,7 +646,7 @@ export function Header({
     }
 
     if (backPath) {
-      navigate(backPath);
+      void navigate(backPath);
       return;
     }
 
@@ -661,7 +661,7 @@ export function Header({
       }
       const queryString = searchParams.toString() ? `?${searchParams.toString()}` : "";
       const destination = drsPath ?? "/drs";
-      navigate(`${destination}${queryString}`);
+      void navigate(`${destination}${queryString}`);
       return;
     }
 
@@ -671,7 +671,7 @@ export function Header({
       return;
     }
     clearDrsTaskIds();
-    navigate(inboxPath);
+    void navigate(inboxPath);
   };
 
   const backAriaLabel = isDrsSubPage ? "Back to DRS" : "Back to Inbox";

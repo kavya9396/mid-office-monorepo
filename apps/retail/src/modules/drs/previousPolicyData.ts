@@ -2,7 +2,7 @@ import type {
   PreviousPolicyData,
   PreviousPolicyIpru,
   PreviousPolicyMember,
-  PreviousPolicyRow,
+  Row,
 } from "@insurance-poc/common/previous-policy";
 
 type JsonRecord = Record<string, unknown>;
@@ -14,8 +14,8 @@ const recordList = (value: unknown): JsonRecord[] =>
   Array.isArray(value) ? value.filter(isRecord) : [];
 
 /** Keeps the string / number cells of an API object; other values are dropped. */
-function toRow(source: JsonRecord, aliases: Record<string, string> = {}): PreviousPolicyRow {
-  const row: PreviousPolicyRow = {};
+function toRow(source: JsonRecord, aliases: Record<string, string> = {}): Row {
+  const row: Row = {};
   for (const [key, value] of Object.entries(source)) {
     if (typeof value === "string" || typeof value === "number") row[aliases[key] ?? key] = value;
   }
