@@ -13,18 +13,21 @@ import { ApplicantBanner, type RowDetailsOptions } from "../../components/Header
 import { RiskCards, type RiskCardData } from "../../components/RiskCards";
 import { BreCard } from "../../components/BreCard";
 import { RequirementMgmt } from "../../components/Requirement Mgmt/RequirementMgmt";
-import { QuickLinksModule, type QuickLinkItem } from "../quick-links/QuickLinksModule";
+import { QuickLinksModule } from "../quick-links/QuickLinksModule";
 import { ApplicantProfile } from "../../components/Quick Links/ApplicantProfile";
-import { PreviousPolicy } from "../../components/Quick Links/PreviousPolicy";
-import { RiskDetails } from "../../components/Quick Links/RiskDetails";
-import { OpenTasks } from "../../components/Quick Links/OpenTasks";
-import { AuditTrail } from "../../components/Quick Links/AuditTrail";
 import Medical from "../Medical/Medical";
 import { Financial } from "../Financial/Financial";
 import {
   fetchSearchApplicationDrs,
   type SearchApplicationRecord,
 } from "./searchApplicationService";
+import {
+  SEARCH_APPLICATION_DIALOG_LINK_IDS,
+  SEARCH_APPLICATION_QUICK_LINKS,
+  SEARCH_APPLICATION_ROLE_LABEL,
+  withProposalFormLink,
+  withSearchApplicationSource,
+} from "./searchApplicationQuickLinks";
 
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
@@ -47,10 +50,6 @@ type DialogKey =
   | "breDetail"
   | "requirements"
   | "applicantProfile"
-  | "previousPolicy"
-  | "riskDetails"
-  | "openTasks"
-  | "auditTrail"
   | null;
 
 export function SearchApplicationDrsPage() {
@@ -123,43 +122,11 @@ export function SearchApplicationDrsPage() {
 
   const { record } = page;
 
-  const quickLinkItems: QuickLinkItem[] = [
-    {
-      id: "applicant-profile",
-      label: "Applicant Profile",
-      onClick: () => setActiveDialog("applicantProfile"),
-    },
-    {
-      id: "previous-policy",
-      label: "Previous Policy Details",
-      onClick: () => setActiveDialog("previousPolicy"),
-    },
-    {
-      id: "risk-details",
-      label: "Risk Details",
-      onClick: () => setActiveDialog("riskDetails"),
-    },
-    {
-      id: "open-tasks",
-      label: "Open Tasks",
-      onClick: () => setActiveDialog("openTasks"),
-    },
-    {
-      id: "audit-trail",
-      label: "Audit Trail",
-      onClick: () => setActiveDialog("auditTrail"),
-    },
-    ...(record.quickLinks.proposalFormLink
-      ? [
-          {
-            id: "proposal-form",
-            label: "Proposal Form",
-            href: record.quickLinks.proposalFormLink,
-            target: "_blank",
-          },
-        ]
-      : []),
-  ];
+  const { quickLinks } = record;
+  const quickLinkItems = withProposalFormLink(
+    SEARCH_APPLICATION_QUICK_LINKS,
+    quickLinks.proposalFormLink,
+  );
 
   return (
     <Box
@@ -363,7 +330,11 @@ export function SearchApplicationDrsPage() {
             items={quickLinkItems}
             title="Quick Links"
             applicationNo={record.applicationNo}
+            roleType={SEARCH_APPLICATION_ROLE_LABEL}
+            onNavigate={(path) => navigate(withSearchApplicationSource(path))}
             onNotify={setNotice}
+            dialogItemIds={SEARCH_APPLICATION_DIALOG_LINK_IDS}
+            onDialogItemClick={() => setActiveDialog("applicantProfile")}
           />
 
           {/* BRE Detail Dialog */}
@@ -429,73 +400,12 @@ export function SearchApplicationDrsPage() {
 
           {/* Quick Links Dialogs */}
           <ApplicantProfile
+            applicants={quickLinks.applicantProfile ?? []}
+            memberTabs
+            variant="guw"
             open={activeDialog === "applicantProfile"}
             onClose={() => setActiveDialog(null)}
-            applicants={[
-              {
-                id: "1",
-                label: record.applicantName,
-                imageRecords: [],
-                personalFields: [],
-                kycFields: [],
-                communicationAddress: [],
-                permanentAddress: [],
-                contactDetails: [],
-                productFields: [],
-                nominees: [],
-                appointees: [],
-                lifestyleFields: [],
-              },
-            ]}
           />
-
-          <CustomDialog
-            open={activeDialog === "previousPolicy"}
-            onClose={() => setActiveDialog(null)}
-            title="Previous Policy Details"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <PreviousPolicy />
-            </Box>
-          </CustomDialog>
-
-          <CustomDialog
-            open={activeDialog === "riskDetails"}
-            onClose={() => setActiveDialog(null)}
-            title="Risk Details"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <RiskDetails showEdit={false} />
-            </Box>
-          </CustomDialog>
-
-          <CustomDialog
-            open={activeDialog === "openTasks"}
-            onClose={() => setActiveDialog(null)}
-            title="Open Tasks"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <OpenTasks />
-            </Box>
-          </CustomDialog>
-
-          <CustomDialog
-            open={activeDialog === "auditTrail"}
-            onClose={() => setActiveDialog(null)}
-            title="Audit Trail"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <AuditTrail />
-            </Box>
-          </CustomDialog>
 
           <CustomSnackbar
             open={notice.length > 0}

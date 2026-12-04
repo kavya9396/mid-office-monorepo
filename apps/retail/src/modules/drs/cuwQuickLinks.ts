@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { useSearchApplicationQuickLinks } from "@insurance-poc/common/search-application";
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleType } from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { fetchCuwDrs } from "../../services/drsService";
@@ -50,14 +51,25 @@ export interface CuwQuickLinksState {
   data?: QuickLinksSubSections;
 }
 
-/** Loads the DRS `subSections` for the Quick Link pages (`applicationNo` from route or session). */
+/**
+ * Loads the DRS `subSections` for the Quick Link pages (`applicationNo` from route or session).
+ * Pages opened from the Search Application DRS read that payload instead.
+ */
 export function useCuwQuickLinks(): CuwQuickLinksState {
+  const searchApplication = useSearchApplicationQuickLinks();
+  const drs = useDrsQuickLinks(searchApplication.active);
+  return searchApplication.active
+    ? { loading: searchApplication.loading, data: searchApplication.data }
+    : drs;
+}
+
+function useDrsQuickLinks(skip: boolean): CuwQuickLinksState {
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType().trim().toUpperCase();
   const isCmo = CMO_ROLE_TYPES.has(roleType);
-  const shouldLoad = applicationNo.length > 0 && isCuwRole(roleType);
+  const shouldLoad = applicationNo.length > 0 && isCuwRole(roleType) && !skip;
   const cmoTask = getRetailDrsTaskConfig(roleType);
   const cmo = useGetCmoDrsQuery(
     {
@@ -67,7 +79,7 @@ export function useCuwQuickLinks(): CuwQuickLinksState {
       businessType: cmoTask.businessType,
       memberId: memberId || undefined,
     },
-    { skip: applicationNo.length === 0 || !isCmo },
+    { skip: applicationNo.length === 0 || !isCmo || skip },
   );
   const [state, setState] = useState<CuwQuickLinksState>({ loading: shouldLoad });
 
