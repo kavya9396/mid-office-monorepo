@@ -12,7 +12,18 @@ import { searchApplicationRoutePath } from "@insurance-poc/routes";
 import { ApplicantBanner, type RowDetailsOptions } from "../../components/Header/ApplicantBanner";
 import { RiskCards, type RiskCardData } from "../../components/RiskCards";
 import { BreCard } from "../../components/BreCard";
-import { RequirementMgmt } from "../../components/Requirement Mgmt/RequirementMgmt";
+import { DecisionComparisonTable } from "../../components/DecisionBar";
+import { PreIssuanceRequests } from "../../components/PreIssuanceRequests";
+import { SdtDecisionRow } from "../../components/SdtDecisionRow";
+import {
+  SearchApplicationSectionDialogs,
+  type SearchApplicationSectionDialogKey,
+} from "./SearchApplicationSectionDialogs";
+import {
+  RequirementMgmt,
+  requirementStatusOrder,
+  requirementStatusVariants,
+} from "../../components/Requirement Mgmt/RequirementMgmt";
 import { QuickLinksModule } from "../quick-links/QuickLinksModule";
 import { ApplicantProfile } from "../../components/Quick Links/ApplicantProfile";
 import Medical from "../Medical/Medical";
@@ -69,6 +80,7 @@ export function SearchApplicationDrsPage() {
 
   const [page, setPage] = useState<PageState>({ kind: "loading" });
   const [activeDialog, setActiveDialog] = useState<DialogKey>(null);
+  const [sectionDialog, setSectionDialog] = useState<SearchApplicationSectionDialogKey | null>(null);
   const [requirementStatus, setRequirementStatus] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -209,35 +221,22 @@ export function SearchApplicationDrsPage() {
                 />
               </Box>
 
-              {/* SDT Row — decisions only, no action buttons */}
-              <Box
-                sx={{
-                  mt: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 2,
-                  bgcolor: "#fff",
-                  border: "1px solid #e8e1de",
-                  borderRadius: "6px",
-                  p: "4px 8px",
-                }}
-              >
-                <Box>
-                  <Typography sx={{ fontSize: "9px", fontWeight: 700, color: "#8b807b", textTransform: "uppercase" }}>
-                    Financial Decision
-                  </Typography>
-                  <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#302a27" }}>
-                    {record.sdtRow.financialDecision || "Non-FSTP"}
-                  </Typography>
-                </Box>
-                <Box sx={{ borderLeft: "1px solid #e8e1de", pl: 2 }}>
-                  <Typography sx={{ fontSize: "9px", fontWeight: 700, color: "#8b807b", textTransform: "uppercase" }}>
-                    Medical Decision
-                  </Typography>
-                  <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#302a27" }}>
-                    {record.sdtRow.medicalDecision || "STP"}
-                  </Typography>
-                </Box>
+              {record.preIssuanceRequests && record.preIssuanceRequests.rows.length > 0 ? (
+                <PreIssuanceRequests
+                  title={record.preIssuanceRequests.title}
+                  rows={record.preIssuanceRequests.rows}
+                  columnHeaders={record.preIssuanceRequests.columnHeaders}
+                />
+              ) : null}
+
+              <Box sx={{ mt: "7px" }}>
+                <SdtDecisionRow
+                  data={record.sdtRow}
+                  onGrievanceHistory={() => setSectionDialog("grievanceHistory")}
+                  onClaimAudit={() => setSectionDialog("claimAudit")}
+                  onUwGuidelines={() => setSectionDialog("uwGuidelines")}
+                  onSpecialRemarks={() => setSectionDialog("specialRemarks")}
+                />
               </Box>
             </Box>
 
@@ -256,10 +255,6 @@ export function SearchApplicationDrsPage() {
               >
                 <Box
                   sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 1.5,
                     p: "11px 16px",
                     bgcolor: "#fff7f0",
                     borderBottom: "1px solid #eee2d8",
@@ -274,9 +269,6 @@ export function SearchApplicationDrsPage() {
                     <Typography component="span" sx={{ color: "#a44712", fontWeight: 700 }}>
                       {record.uwData.decisionLabel}
                     </Typography>
-                  </Typography>
-                  <Typography component="span" sx={{ fontSize: "11px", fontWeight: 700, color: "#88776c" }}>
-                    Read Only
                   </Typography>
                 </Box>
 
@@ -337,47 +329,22 @@ export function SearchApplicationDrsPage() {
             onDialogItemClick={() => setActiveDialog("applicantProfile")}
           />
 
-          {/* BRE Detail Dialog */}
+          {/* BRE Detail Dialog — same shell + table as CUW / GUW DRS */}
           <CustomDialog
             open={activeDialog === "breDetail"}
             onClose={() => setActiveDialog(null)}
-            title="BRE Decision Details"
-            maxWidth="md"
-            fullWidth
+            title={
+              <Typography component="span" sx={{ fontSize: 12, fontWeight: 800 }}>
+                BRE Decision
+              </Typography>
+            }
+            maxWidth="lg"
+            contentSx={{ p: { xs: 1, sm: 1.5 } }}
           >
-            <Box sx={{ p: 2 }}>
-              <Box
-                component="table"
-                sx={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  "& th, & td": {
-                    p: 1.25,
-                    borderBottom: "1px solid #e8e1de",
-                    textAlign: "left",
-                    fontSize: "12px",
-                  },
-                  "& th": { bgcolor: "#fbf6f2", fontWeight: 700, color: "#4a3025" },
-                }}
-              >
-                <thead>
-                  <tr>
-                    <th>BRE</th>
-                    <th>Initial BRE</th>
-                    <th>Final BRE</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.breData.rows?.map((row) => (
-                    <tr key={row.id}>
-                      <td><b>{row.label}</b></td>
-                      <td>{row.initial}</td>
-                      <td>{row.final}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Box>
-            </Box>
+            <DecisionComparisonTable
+              headers={record.breData.detailHeaders}
+              rows={record.breData.detailRows}
+            />
           </CustomDialog>
 
           {/* Requirement Management Dialog */}
@@ -390,10 +357,13 @@ export function SearchApplicationDrsPage() {
           >
             <Box sx={{ p: 1 }}>
               <RequirementMgmt
+                applicationKey={applicationNo}
                 requirements={record.requirements}
                 readOnly
-                initialStatus={requirementStatus}
-                onSave={() => Promise.resolve()}
+                filter={{ enabled: true }}
+                statusVariants={requirementStatusVariants}
+                statusOrder={requirementStatusOrder}
+                initialStatus={requirementStatus || undefined}
               />
             </Box>
           </CustomDialog>
@@ -405,6 +375,12 @@ export function SearchApplicationDrsPage() {
             variant="guw"
             open={activeDialog === "applicantProfile"}
             onClose={() => setActiveDialog(null)}
+          />
+
+          <SearchApplicationSectionDialogs
+            sections={record.sections}
+            open={sectionDialog}
+            onClose={() => setSectionDialog(null)}
           />
 
           <CustomSnackbar

@@ -43,6 +43,11 @@ import type {
 
 export * from "./types";
 export { defaultRequirementColumns, defaultRequirementFilterFields } from "./defaults";
+export {
+  normalizeRequirementStatus,
+  requirementStatusOrder,
+  requirementStatusVariants,
+} from "./requirementStatusData";
 export { createEmptyRequirement, isNewRequirement, useRequirementRows } from "./useRequirementRows";
 
 const EMPTY_BADGE_VARIANTS = {};

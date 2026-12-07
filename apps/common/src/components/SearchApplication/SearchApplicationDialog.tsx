@@ -1,9 +1,6 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import Box from "@mui/material/Box";
-import Dialog from "@mui/material/Dialog";
-import IconButton from "@mui/material/IconButton";
-import Typography from "@mui/material/Typography";
-import { CloseIcon, CustomButton } from "@insurance-poc/ui";
+import { CustomButton, CustomDialog, CustomTextField } from "@insurance-poc/ui";
 import { searchApplicationAndCache } from "../../modules/search-application/searchApplicationService";
 
 export interface SearchApplicationDialogProps {
@@ -34,6 +31,12 @@ export function SearchApplicationDialog({
   const [error, setError] = useState(false);
   const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const helpMessage =
+    apiError ||
+    (error
+      ? "Enter exactly 10 letters or numbers, without spaces or special characters."
+      : "Enter exactly 10 letters or numbers.");
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -71,137 +74,57 @@ export function SearchApplicationDialog({
   };
 
   return (
-    <Dialog
+    <CustomDialog
       open={open}
       onClose={handleClose}
+      title={<span id={titleId}>{title}</span>}
+      closeIconAriaLabel={closeLabel}
       aria-labelledby={titleId}
-      slotProps={{
-        paper: {
-          sx: {
-            width: { xs: "90vw", sm: "70vw", md: "640px" },
-            maxWidth: "720px",
-            borderRadius: "12px",
-            p: { xs: 2.5, sm: 4 },
-            boxShadow: "0 16px 48px rgba(0, 0, 0, .28)",
-            backgroundColor: "#ffffff",
-          },
-        },
-        backdrop: {
-          sx: { backgroundColor: "rgba(0, 0, 0, 0.5)" },
-        },
+      maxWidth="sm"
+      fullWidth
+      paperSx={{
+        width: { xs: "90vw", sm: "70vw", md: "640px" },
+        maxWidth: "720px",
       }}
+      backdropSx={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}
+      contentSx={{ m: 2, pr: 3 }}
     >
       <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-          mb: 3.5,
-        }}
+        component="form"
+        id="search-application-form"
+        onSubmit={handleSubmit}
+        noValidate
       >
-        <Typography
-          id={titleId}
-          component="h2"
-          sx={{
-            m: 0,
-            color: "#9A2529",
-            fontSize: { xs: "18px", sm: "22px" },
-            fontWeight: 700,
-          }}
-        >
-          {title}
-        </Typography>
-        <IconButton
-          aria-label={closeLabel}
-          onClick={handleClose}
-          sx={{
-            width: 40,
-            height: 40,
-            color: "#666666",
-            "&:hover": {
-              backgroundColor: "#fff3ee",
-              color: "#9A2529",
+        <CustomTextField
+          fullWidth
+          id={inputId}
+          name="applicationNumber"
+          labelText="Application number"
+          placeholder="Enter application number"
+          value={value}
+          onChange={handleChange}
+          autoFocus
+          autoComplete="off"
+          error={error || Boolean(apiError)}
+          helperText={helpMessage}
+          slotProps={{
+            htmlInput: {
+              spellCheck: "false",
+              "aria-invalid": error,
+              "aria-describedby": helpId,
+            },
+            formHelperText: {
+              id: helpId,
+              "aria-live": "polite",
+              sx: {
+                minHeight: "20px",
+                mx: 0,
+                fontSize: "12px",
+                lineHeight: 1.6,
+              },
             },
           }}
-        >
-          <CloseIcon width={24} height={24} />
-        </IconButton>
-      </Box>
-
-      <Box component="form" onSubmit={handleSubmit} noValidate>
-        <Box sx={{ position: "relative" }}>
-          <Typography
-            component="label"
-            htmlFor={inputId}
-            sx={{
-              position: "absolute",
-              top: "-8px",
-              left: "12px",
-              px: "5px",
-              backgroundColor: "#ffffff",
-              color: error || apiError ? "#b3261e" : "#666666",
-              fontSize: "12px",
-              zIndex: 1,
-            }}
-          >
-            Application number
-          </Typography>
-          <Box
-            component="input"
-            id={inputId}
-            name="applicationNumber"
-            type="text"
-            placeholder="Enter application number"
-            value={value}
-            onChange={handleChange}
-            autoFocus
-            autoComplete="off"
-            spellCheck="false"
-            aria-invalid={error}
-            aria-describedby={helpId}
-            sx={{
-              width: "100%",
-              height: "56px",
-              px: "16px",
-              py: "15px",
-              border: error ? "1px solid #b3261e" : "1px solid #bfc5cb",
-              borderRadius: "6px",
-              backgroundColor: "#ffffff",
-              color: "#333333",
-              fontSize: "14px",
-              boxSizing: "border-box",
-              outline: "none",
-              "&:hover": {
-                borderColor: error ? "#b3261e" : "#555555",
-              },
-              "&:focus": {
-                borderColor: error ? "#b3261e" : "#9A2529",
-                outline: error ? "1px solid #b3261e" : "1px solid #9A2529",
-                outlineOffset: 0,
-              },
-            }}
-          />
-        </Box>
-
-        <Typography
-          id={helpId}
-          aria-live="polite"
-          sx={{
-            minHeight: "20px",
-            mt: 1,
-            mx: 2,
-            color: error || apiError ? "#b3261e" : "#666666",
-            fontSize: "12px",
-            lineHeight: 1.6,
-          }}
-        >
-          {apiError ||
-            (error
-              ? "Enter exactly 10 letters or numbers, without spaces or special characters."
-              : "Enter exactly 10 letters or numbers.")}
-        </Typography>
-
+        />
         <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3.5 }}>
           <CustomButton
             type="submit"
@@ -215,9 +138,9 @@ export function SearchApplicationDialog({
               borderRadius: "6px",
               fontSize: "14px",
               fontWeight: 700,
-              backgroundColor: "#e45f14",
+              bgcolor: "primary.main",
               "&:hover": {
-                backgroundColor: "#c94f0d",
+                bgcolor: "#c94f0d",
               },
             }}
           >
@@ -225,6 +148,6 @@ export function SearchApplicationDialog({
           </CustomButton>
         </Box>
       </Box>
-    </Dialog>
+    </CustomDialog>
   );
 }

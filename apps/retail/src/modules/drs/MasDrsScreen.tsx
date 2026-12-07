@@ -10,7 +10,7 @@ import {
   type MasDecisionFormValues,
 } from "@insurance-poc/common/mas";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { CustomBox, CustomSnackbar } from "@insurance-poc/ui";
+import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import {
   clearDrsTaskIds,
   getDrsApplicationNo,
@@ -122,6 +122,7 @@ export function MasDrsScreen() {
 
   return (
     <CustomBox component="main" sx={{ minHeight: "100%", background: "#fff8f3" }}>
+      {submitting ? <CustomLoader message="Submitting decision" fullScreen /> : null}
       <CmoPageChrome pageKind={pageKind} applicationNo={applicationNo} />
       {pageKind === "ready" && record && masSection ? (
         <>
