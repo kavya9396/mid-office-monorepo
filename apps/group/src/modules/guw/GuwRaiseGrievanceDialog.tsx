@@ -39,6 +39,27 @@ const MEDICALS_CATEGORY = "medicals";
 const rowKey = (fupCode: string, profile: string) =>
   `${fupCode.trim().toLowerCase()}|${profile.trim().toLowerCase()}`;
 
+type SelectAllCheckboxProps = {
+  checked: boolean;
+  disabled: boolean;
+  onToggle: (checked: boolean) => void;
+};
+
+function SelectAllCheckbox({ checked, disabled, onToggle }: Readonly<SelectAllCheckboxProps>) {
+  return (
+    <CustomCheckbox
+      checked={checked}
+      disabled={disabled}
+      onChange={(event) => onToggle(event.target.checked)}
+      slotProps={{ input: { "aria-label": "Select all requirements" } }}
+    />
+  );
+}
+
+/** Builds the table `headerRender` at module level so no JSX is created inside the parent component. */
+const selectAllHeaderRender =
+  (props: SelectAllCheckboxProps) => () => <SelectAllCheckbox {...props} />;
+
 /**
  * Quick Links -> Raise Grievance (guw-drs-screen-prototype.html `openRaiseGrievance`).
  * On open it calls the MMT grievance fetch API (`VITE_MMT_GRIEVANCE_FETCH_API`, same request as the
@@ -162,14 +183,11 @@ export function GuwRaiseGrievanceDialog({
     {
       key: "id",
       width: "6%",
-      headerRender: () => (
-        <CustomCheckbox
-          checked={allSelected}
-          disabled={rows.length === 0}
-          onChange={(event) => toggleAll(event.target.checked)}
-          slotProps={{ input: { "aria-label": "Select all requirements" } }}
-        />
-      ),
+      headerRender: selectAllHeaderRender({
+        checked: allSelected,
+        disabled: rows.length === 0,
+        onToggle: toggleAll,
+      }),
       render: (_value, row) => (
         <CustomCheckbox
           checked={selected.has(row.id)}

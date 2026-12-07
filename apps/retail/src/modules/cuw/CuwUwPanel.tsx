@@ -369,9 +369,13 @@ const isExclusiveReferral = (codes: CuwReferralCodes, target: string) =>
 // Assigned To is enabled only for these referral rows (Sr UW Opinion, HOD Opinion)
 const isAssignableReferral = (codes: CuwReferralCodes, target: string) => isKind(codes, target, "HOD", "SR_UW");
 
+// Assigned To dropdown is enabled for the opinion rows and for CMO / HO CMO (optional there)
+const hasAssigneeDropdown = (codes: CuwReferralCodes, target: string) =>
+  isKind(codes, target, "HOD", "SR_UW", "CMO", "HO_CMO");
+
 // Referrals whose Reason dropdown is disabled
 const isReasonDisabledReferral = (codes: CuwReferralCodes, target: string) =>
-  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE");
+  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE", "TELE_MER");
 
 // Rows left alone by "select all": Tele MER / Video MER are mutually exclusive, MMT Grievance opens its own screen
 const isSelectAllSkippedReferral = (codes: CuwReferralCodes, target: string) =>
@@ -803,11 +807,17 @@ export function CuwUwPanel({
     setReferralSheetOpen(true);
   };
 
+  const cmoPicked = referralRows.some((r) => isCuwReferralKind(referralCodes, r.target, "CMO") && r.selected);
+  const hoCmoPicked = referralRows.some((r) => isCuwReferralKind(referralCodes, r.target, "HO_CMO") && r.selected);
   const hodUsers = useGetUsersByRoleQuery(CUW_ASSIGNEE_ROLE.HOD, { skip: !hodPicked });
   const srUwUsers = useGetUsersByRoleQuery(CUW_ASSIGNEE_ROLE.SR_UW, { skip: !srUwPicked });
+  const cmoUsers = useGetUsersByRoleQuery(CUW_ASSIGNEE_ROLE.CMO, { skip: !cmoPicked });
+  const hoCmoUsers = useGetUsersByRoleQuery(CUW_ASSIGNEE_ROLE.HO_CMO, { skip: !hoCmoPicked });
   const assigneeOptionsForRole = (role: string): CuwAssigneeOption[] => {
     if (role === CUW_ASSIGNEE_ROLE.HOD) return hodUsers.data ?? [];
     if (role === CUW_ASSIGNEE_ROLE.SR_UW) return srUwUsers.data ?? [];
+    if (role === CUW_ASSIGNEE_ROLE.CMO) return cmoUsers.data ?? [];
+    if (role === CUW_ASSIGNEE_ROLE.HO_CMO) return hoCmoUsers.data ?? [];
     return [];
   };
   // MMT Grievance referral: Raise Grievance screen open state and grievances raised from it
@@ -2395,7 +2405,7 @@ export function CuwUwPanel({
                           (isCuwReferralKind(referralCodes, row.target, "VIDEO_MER") && isTeleMerSelected) ||
                           (isCuwReferralKind(referralCodes, row.target, "TELE_MER") && isVideoMerSelected) ||
                           (lockedReferTo !== undefined && !referralRowMatches(row, lockedReferTo));
-                        const canAssign = isAssignableReferral(referralCodes, row.target);
+                        const canAssign = hasAssigneeDropdown(referralCodes, row.target);
                         const isReasonDisabled =
                           !row.selected || isRowDisabled || isReasonDisabledReferral(referralCodes, row.target);
                         const reasonOptions = readReferralReasonOptions(referralCodes, row.target);

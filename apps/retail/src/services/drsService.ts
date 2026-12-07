@@ -508,7 +508,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   const membersDetails = Array.isArray(data.membersDetails) ? data.membersDetails : [];
   const primaryMember = membersDetails.find(isRecord) ?? null;
   const { applicants, editValues } = mapCvtApplicants(membersDetails);
-  const rowDetails = readRowDetails(primaryMember?.rowDetails ?? data.rowDetails);
+  const rowDetails = foldMemberRowDetails(readRowDetails(primaryMember?.rowDetails ?? data.rowDetails));
   const nameRow = rowDetails.find((row) => row.id === 0);
   const historySection = findNamedSection(data.commonSection, "grievanceHistory");
   const tpaSection = findNamedSection(data.commonSection, "tpaGrievanceDetails");
@@ -1212,6 +1212,8 @@ export interface CuwAssigneeOption {
 export const CUW_ASSIGNEE_ROLE = {
   HOD: "HOD",
   SR_UW: "SRUW",
+  CMO: "CMO",
+  HO_CMO: "HOCMO",
 } as const;
 
 /** Role whose users are listed for a Counter Sign "Refer To" value ("HOD" / "Sr UW"); "" when none. */
@@ -1227,6 +1229,8 @@ export function assigneeRoleForReferralRow(target: string): string {
   const codes = readCuwReferralCodes();
   if (isCuwReferralKind(codes, target, "HOD")) return CUW_ASSIGNEE_ROLE.HOD;
   if (isCuwReferralKind(codes, target, "SR_UW")) return CUW_ASSIGNEE_ROLE.SR_UW;
+  if (isCuwReferralKind(codes, target, "CMO")) return CUW_ASSIGNEE_ROLE.CMO;
+  if (isCuwReferralKind(codes, target, "HO_CMO")) return CUW_ASSIGNEE_ROLE.HO_CMO;
   return "";
 }
 
@@ -1655,6 +1659,34 @@ function mapRowDetails(rowDetails: unknown): BannerRowDetail[] {
   }));
 }
 
+/**
+ * CUW rows: id 0 = member line (Name, App No., Member, demographics), 1 = product, 2 = riders, 3 = sum at risk.
+ * Some payloads send Name / App No. as their own row and the member fields as the next row; fold that
+ * into row 0 and renumber the rest so the product and rider rows keep their expected ids.
+ */
+function foldMemberRowDetails(rows: BannerRowDetail[]): BannerRowDetail[] {
+  const hasField = (row: BannerRowDetail | undefined, ...names: string[]) =>
+    row?.fields.some((f) => names.includes(f.name)) ?? false;
+  const [first, second, ...rest] = rows;
+  if (
+    !first ||
+    !second ||
+    !hasField(first, "Name") ||
+    hasField(first, "Member", "Profile") ||
+    !hasField(second, "Member", "Profile")
+  ) {
+    return rows;
+  }
+  return [{ ...first, fields: [...first.fields, ...second.fields] }, ...rest].map((row, index) => ({
+    ...row,
+    id: index,
+  }));
+}
+
+function mapCuwRowDetails(rowDetails: unknown): BannerRowDetail[] {
+  return foldMemberRowDetails(mapRowDetails(rowDetails));
+}
+
 /** Display text of a mock cell that may be a string or a list of strings. */
 function textOf(v: unknown): string {
   return Array.isArray(v) ? v.map(str).join(", ") : str(v);
@@ -2031,14 +2063,14 @@ function memberRecords(payload: unknown): Record<string, unknown>[] {
 
 /** Member id of one `membersDetails[]` object: the "Member" field of `rowDetails` id 0 (e.g. "Life Assured 1"). */
 function memberIdOf(member: Record<string, unknown>, index: number): string {
-  const memberFields = mapRowDetails(member.rowDetails).find((r) => r.id === 0)?.fields;
+  const memberFields = mapCuwRowDetails(member.rowDetails).find((r) => r.id === 0)?.fields;
   return fieldValueOf(memberFields, "Member") || `Life Assured ${index + 1}`;
 }
 
 /** Member rows for the member selection screen, from `rowDetails` id 0 (name, member and demographics). */
 export function mapCuwMembers(payload: unknown): CuwMemberSummary[] {
   return memberRecords(payload).map((data, index) => {
-    const rows = mapRowDetails(data.rowDetails);
+    const rows = mapCuwRowDetails(data.rowDetails);
     const memberFields = rows.find((r) => r.id === 0)?.fields;
     const detail = (name: string) => fieldValueOf(memberFields, name);
     const age = fieldValueOf(memberFields, "Age");
@@ -2093,7 +2125,7 @@ export async function fetchCuwMembers(applicationNo: string, roleType?: string):
 /** Product (id 1) and rider (id 2) rows of the first `membersDetails[]` object, for the member selection banner. */
 export function mapCuwProductRowDetails(payload: unknown): BannerRowDetail[] {
   const firstMember = memberRecords(payload)[0];
-  return mapRowDetails(firstMember?.rowDetails).filter((row) => row.id === 1 || row.id === 2);
+  return mapCuwRowDetails(firstMember?.rowDetails).filter((row) => row.id === 1 || row.id === 2);
 }
 
 export async function fetchCuwProductRowDetails(applicationNo: string, roleType?: string): Promise<BannerRowDetail[]> {
@@ -2131,7 +2163,7 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
   );
   const requirements: RequirementItem[] = mapRawRequirementRows(rawReqs);
 
-  const rowDetails = mapRowDetails(data.rowDetails);
+  const rowDetails = mapCuwRowDetails(data.rowDetails);
   const applicantName = fieldValueOf(rowDetails[0]?.fields, "Name");
 
   const riskCards: RiskCardData[] = Array.isArray(data.cardDetails)

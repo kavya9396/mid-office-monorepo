@@ -19,6 +19,7 @@ import type { GrievanceHistoryRow } from "@insurance-poc/common/grievance-histor
 
 const MMT_BANNER_OPTIONS: RowDetailsOptions = {
   emphasisRowIds: [1],
+  valueOnlyRowIds: [0],
   skipFieldNames: ["Name", "App No.", "App No"],
   rowLabels: { 2: "Riders" },
 };

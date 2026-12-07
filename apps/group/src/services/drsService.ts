@@ -1181,6 +1181,8 @@ export interface GuwAssigneeOption {
 export const GUW_ASSIGNEE_ROLE = {
   HOD: "HOD",
   SR_UW: "SRUW",
+  CMO: "CMO",
+  HO_CMO: "HOCMO",
 } as const;
 
 /** Role whose users are listed for a Counter Sign "Refer To" value ("HOD" / "Sr UW"); "" when none. */
@@ -1196,6 +1198,8 @@ export function assigneeRoleForReferralRow(target: string): string {
   const codes = readGuwReferralCodes();
   if (isGuwReferralKind(codes, target, "HOD")) return GUW_ASSIGNEE_ROLE.HOD;
   if (isGuwReferralKind(codes, target, "SR_UW")) return GUW_ASSIGNEE_ROLE.SR_UW;
+  if (isGuwReferralKind(codes, target, "CMO")) return GUW_ASSIGNEE_ROLE.CMO;
+  if (isGuwReferralKind(codes, target, "HO_CMO")) return GUW_ASSIGNEE_ROLE.HO_CMO;
   return "";
 }
 
