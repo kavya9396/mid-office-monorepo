@@ -11,6 +11,8 @@ export {
   mmtGrievanceUrls,
   tpaCaseDetailsUrls,
   nsdlUrls,
+  preIssuanceCvtUrls,
+  preIssuanceDvtUrls,
   retailBusinessUrls,
   searchApplicationUrls,
   useMock,

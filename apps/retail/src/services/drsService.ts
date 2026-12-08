@@ -281,7 +281,7 @@ function mapPivvRow(row: Record<string, unknown>): PivvRowFields {
   };
 }
 
-/** Requirements the PIVV team raised (they carry a "PIV" FUP code) . */
+/** Requirements the PIVV team raised (they carry a "PIV" FUP code). */
 function isPivvRaised(row: PivvRowFields): boolean {
   return row.fupCode.toUpperCase() === "PIV";
 }

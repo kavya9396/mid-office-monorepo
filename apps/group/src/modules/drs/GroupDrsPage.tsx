@@ -7,6 +7,7 @@ import {
 } from "@insurance-poc/utils";
 import { MmtGrievanceDrsPage } from "./MmtGrievanceDrsPage";
 import DvtUser from "./DvtUser";
+import PreIssuanceDvtUser from "./PreIssuanceDvtUser";
 import GuwUser from "./GuwUser";
 import { RefCmoDrsPage } from "./RefCmoDrsPage";
 import { HoCmoDrs } from "./HoCmoDrs";
@@ -17,7 +18,6 @@ import DptNmrUser from "./DptNmrUser";
 import DptMrUser from "./DptMrUser";
 import ReinsurerUser from "./ReinsurerUser";
 import { TpaDrsPage } from "./TpaDrsPage";
-import { MasDrsScreen } from "./MasDrsScreen";
 import { findGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 
 interface MemberEntryProps {
@@ -90,6 +90,7 @@ function ReferralEntry({ roleType }: Readonly<{ roleType: string }>) {
 const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   GUW_INFORMAL: GuwEntry,
   DVT_INFORMAL: DvtUser,
+  PRE_ISSUANCE_DVT: PreIssuanceDvtUser,
   MMT: MmtGrievanceDrsPage,
   GRP_DE_NMR: DptNmrUser,
   GRP_DE_MR: DptMrUser,
@@ -98,14 +99,15 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   REF_CMO: RefCmoDrsPage,
   HO_CMO: HoCmoDrs,
   TPA: () => <TpaDrsPage showApiFailureReason />,
-  MAS: MasDrsScreen,
 };
 
 export function GroupDrsPage() {
   const roleType = getDrsRoleType();
   if (referralConfigForRoleType(roleType)) return <ReferralEntry roleType={roleType} />;
   const taskConfig = findGroupDrsTaskConfig(roleType);
+  console.log("Screen", taskConfig)
   const Screen = taskConfig ? SCREEN_BY_SCREEN_TYPE[taskConfig.screenType] : undefined;
+  console.log("Screen", Screen)
   if (!Screen) return <div>Page not found</div>;
   return <Screen />;
 }
