@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
@@ -15,14 +15,14 @@ import Typography from "@mui/material/Typography";
 import { DecisionComparisonTable } from "@insurance-poc/common/decision-bar";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { BreCard } from "@insurance-poc/common/bre-card";
-import { RiskCards } from "@insurance-poc/common/risk-cards";
+import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { buildQuickLinkItems, withProposalFormLink } from "../drs/cuwQuickLinks";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
-import { retailPaths, replaceUrl } from "@insurance-poc/routes";
+import { drsRoutePath, retailPaths, replaceUrl } from "@insurance-poc/routes";
 import {
   CustomButton,
   CustomDialog,
@@ -63,6 +63,7 @@ import {
 import { useReferralCompleteTask } from "./useReferralCompleteTask";
 import { ReferralDecisionSection } from "./ReferralDecisionSection";
 import { REFERRAL_PROFILE_IMAGE_URL } from "./profileImage";
+import { ReferralSubPage, readReferralSubPageKind } from "./ReferralSubPages";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
 // Underwriting Decision History columns (prototype `Mxe`).
@@ -109,8 +110,13 @@ export interface ReferralDrsPageProps {
  */
 export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
+  const subPageKind = readReferralSubPageKind(pathname);
+  const drsBasePath = applicationNo ? drsRoutePath(applicationNo) : "";
+  const financialPath = applicationNo ? drsRoutePath(applicationNo, "financial") : "";
+  const medicalPath = applicationNo ? drsRoutePath(applicationNo, "medical") : "";
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType();
   const roleLabel = getDrsRoleLabel();
@@ -192,6 +198,10 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   };
 
   const referralCompleteTask = useReferralCompleteTask(applicationNo, notify);
+
+  const openCardPage = (card: RiskCardData) =>
+    navigate({ pathname: card.id === "MEDICAL" ? medicalPath : financialPath, search });
+  const closeSubPage = () => navigate({ pathname: drsBasePath, search });
 
   const goToInbox = () => {
     clearBreRetriggerCount();
@@ -276,6 +286,17 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
               rowDetails={page.record.rowDetails}
             />
 
+            {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
+            {subPageKind ? (
+              <ReferralSubPage
+                kind={subPageKind}
+                record={page.record}
+                applicationNo={applicationNo}
+                memberId={memberId}
+                onClose={closeSubPage}
+              />
+            ) : (
+            <>
             {/* Summary wrap: risk cards + BRE card + SDT row */}
             <Box sx={{ p: "6px 4px 0" }}>
               <Box
@@ -297,7 +318,11 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
                     alignItems: "stretch",
                   }}
                 >
-                  <RiskCards cards={page.record.riskCards} />
+                  <RiskCards
+                    cards={page.record.riskCards}
+                    onView={openCardPage}
+                    viewCardIds={["FINANCIAL", "MEDICAL"]}
+                  />
 
                   <BreCard
                     decision={breRetriggerBarDecision ?? page.record.breData.breCode}
@@ -465,6 +490,8 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
               open={applicantProfileOpen}
               onClose={() => setApplicantProfileOpen(false)}
             />
+            </>
+            )}
           </>
         ) : null}
 
