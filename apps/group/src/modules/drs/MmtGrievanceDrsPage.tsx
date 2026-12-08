@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ApplicantBanner,
-  type RowDetailsOptions,
 } from "@insurance-poc/common/applicant-banner";
 import { GrievanceHistory } from "@insurance-poc/common/grievance-history";
 import { MmtGrievanceDecision } from "@insurance-poc/common/mmt-grievance-decision";
@@ -21,13 +20,6 @@ import {
   useSaveMmtGrievancesMutation,
 } from "../../services/mmtGrievanceApi";
 import type { GrievanceHistoryRow } from "@insurance-poc/common/grievance-history";
-
-const MMT_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders" },
-};
 
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
@@ -149,7 +141,6 @@ export function MmtGrievanceDrsPage() {
             photoUrl={PROFILE_IMAGE_URL}
             applicationNo={drs.data.applicationNo}
             rowDetails={drs.data.rowDetails}
-            rowDetailsOptions={MMT_BANNER_OPTIONS}
           />
           <CustomBox sx={{ px: 0.5, pb: 1.5, display: "grid", gap: 1.25 }}>
             <GrievanceHistory

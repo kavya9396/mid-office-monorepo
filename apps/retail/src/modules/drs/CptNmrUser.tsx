@@ -11,10 +11,11 @@ import {
 import { drsRoutePath } from "@insurance-poc/routes";
 import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
 import { Financial } from "@insurance-poc/common/financial";
-import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import {
   RequirementMgmt,
   isNewRequirement,
@@ -31,11 +32,6 @@ import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.conf
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
 /** Row 0 is the product / loan line, row 1 the policy / agent line, row 2 the rider sums assured. */
-const CPT_NMR_BANNER_OPTIONS: RowDetailsOptions = {
-  valueOnlyRowIds: [0],
-  rowLabels: { 2: "Riders" },
-};
-
 const CPT_NMR_ROLE_TYPE = "CPT_DATA_ENTRY_NMR_TASK";
 
 const CPT_NMR_DEFAULT_ROLE_LABEL = "CPT Data Entry NMR User";
@@ -44,7 +40,7 @@ const CPT_NMR_DEFAULT_ROLE_LABEL = "CPT Data Entry NMR User";
 const CPT_NMR_SUBMIT_DECISION = "CLS_TASK";
 
 /** Only Applicant Profile is shown in Quick Links on the CPT NMR DRS. */
-const CPT_NMR_QUICK_LINKS: QuickLinkItem[] = [{ id: "applicant-profile", label: "Applicant Profile" }];
+const CPT_NMR_QUICK_LINK_IDS = ["applicant-profile"];
 
 /** Applicant Profile popup tabs (same set as the CVT DRS life assured profile). */
 const CPT_NMR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
@@ -159,7 +155,6 @@ const CptNmrUser = () => {
       sticky={false}
       applicationNo={applicationNo}
       rowDetails={drs.data.rowDetails}
-      rowDetailsOptions={CPT_NMR_BANNER_OPTIONS}
     />
   );
 
@@ -207,7 +202,7 @@ const CptNmrUser = () => {
       {applicantBanner}
 
       <QuickLinksModule
-        items={CPT_NMR_QUICK_LINKS}
+        items={pickQuickLinks(drs.data.quickLinkItems, CPT_NMR_QUICK_LINK_IDS)}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || CPT_NMR_DEFAULT_ROLE_LABEL}
         onNavigate={(path) => {

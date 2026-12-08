@@ -26,12 +26,13 @@ import {
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { useRetriggerRetailBreMutation } from "../../services/breRetriggerApi";
 import { formatBreTimestamp, splitDiscrepancies } from "./breFormat";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { drsRoutePath, retailPaths } from "@insurance-poc/routes";
 import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
 import { PreIssuanceRequests } from "@insurance-poc/common/pre-issuance-requests";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { buildQuickLinkItems, withProposalFormLink } from "./cuwQuickLinks";
@@ -82,13 +83,6 @@ const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
 )}`;
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-const CUW_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
 // Underwriting Decision History columns (same as the HOD / Sr UW referral page).
 const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
   { key: "userName", header: "User Name", width: "12%" },
@@ -310,7 +304,6 @@ const CuwUser = () => {
               photoUrl={PROFILE_IMAGE_URL}
               applicationNo={page.record.applicationNo}
               rowDetails={page.record.rowDetails}
-              rowDetailsOptions={CUW_BANNER_OPTIONS}
             />
 
             {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
@@ -499,7 +492,7 @@ const CuwUser = () => {
             {/* Quick Links */}
             <QuickLinksModule
               items={buildQuickLinkItems(
-                withProposalFormLink(quickLinksConfig.items, page.record.quickLinks.proposalFormLink),
+                withProposalFormLink(filterQuickLinks(page.record.quickLinks.items, ["applicant-profile", "raise-grievance"]), page.record.quickLinks.proposalFormLink),
                 notify,
                 ["applicant-profile", "raise-grievance"],
               )}

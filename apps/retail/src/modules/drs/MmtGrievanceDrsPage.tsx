@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { GrievanceHistory, type GrievanceHistoryRow } from "@insurance-poc/common/grievance-history";
 import { MmtGrievanceDecision } from "@insurance-poc/common/mmt-grievance-decision";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
@@ -17,13 +17,6 @@ import {
   useGetRetailMmtGrievancesQuery,
   useSaveRetailMmtGrievancesMutation,
 } from "../../services/mmtGrievanceService";
-
-const MMT_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders" },
-};
 
 /** MMT Grievance DRS — DRS POST for the shell, then grievance fetch and save. */
 export function MmtGrievanceDrsPage() {
@@ -138,7 +131,6 @@ export function MmtGrievanceDrsPage() {
             name={drs.data.applicantName}
             applicationNo={drs.data.applicationNo}
             rowDetails={drs.data.rowDetails}
-            rowDetailsOptions={MMT_BANNER_OPTIONS}
           />
           <CustomBox sx={{ px: 0.5, pb: 1.5, display: "grid", gap: 1.25 }}>
             <GrievanceHistory

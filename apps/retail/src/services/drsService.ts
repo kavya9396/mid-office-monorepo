@@ -6,6 +6,7 @@ import {
   type GrievanceHistoryRow,
 } from "@insurance-poc/common/grievance-history";
 import type { FieldData, LifeAssuredApplicant } from "@insurance-poc/common/life-assured";
+import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
 import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
@@ -116,6 +117,8 @@ export type RetailDrsData = {
   pivvDetails: PivvDetailRow[];
   /** `proposalFormAndDocuments.value.link` of the members' `subSections`; opened in a new tab. */
   proposalFormLink?: string;
+  /** Quick links built from the members' `subSections` (`name` -> link, `label` -> text). */
+  quickLinkItems?: QuickLinkItem[];
   applicants: LifeAssuredApplicant[];
   profileOptions: Array<{ label: string; value: string }>;
   /** Edit Applicant dialog initial values per applicant id. */
@@ -513,6 +516,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   const historySection = findNamedSection(data.commonSection, "grievanceHistory");
   const tpaSection = findNamedSection(data.commonSection, "tpaGrievanceDetails");
   const subSections = mapApplicantSubSection(primaryMember);
+  const memberQuickLinks = mapMembersQuickLinks(membersDetails);
   const partyId = subSections.partyId.trim();
   const lifeNumber = subSections.lifeNumber.trim();
 
@@ -523,7 +527,8 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     breDecision: readBre(findSection(data.commonSection, "latestBreDecision")),
     requirements: mapRawRequirementRows(findSection(data.commonSection, "requirementManagement")),
     pivvDetails: readPivvDetails(data.commonSection),
-    proposalFormLink: mapMembersQuickLinks(membersDetails).proposalFormLink,
+    proposalFormLink: memberQuickLinks.proposalFormLink,
+    quickLinkItems: memberQuickLinks.items,
     applicants,
     profileOptions: readProfileOptions(membersDetails),
     editValues,

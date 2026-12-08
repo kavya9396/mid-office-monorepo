@@ -5,6 +5,7 @@ import {
   clearBreRetriggerCount,
   getDrsApplicationNo,
   getDrsMemberId,
+  getDrsRoleLabel,
   getDrsRoleType,
   readApiErrorMessage,
   setBreRetriggerCount,
@@ -12,11 +13,15 @@ import {
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { DecisionComparisonTable } from "@insurance-poc/common/decision-bar";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { RiskCards } from "@insurance-poc/common/risk-cards";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { buildQuickLinkItems } from "../drs/cuwQuickLinks";
+import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
+import { buildQuickLinkItems, withProposalFormLink } from "../drs/cuwQuickLinks";
+import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
+import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import { retailPaths, replaceUrl } from "@insurance-poc/routes";
 import {
   CustomButton,
@@ -60,13 +65,6 @@ import { ReferralDecisionSection } from "./ReferralDecisionSection";
 import { REFERRAL_PROFILE_IMAGE_URL } from "./profileImage";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-const REFERRAL_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
 // Underwriting Decision History columns (prototype `Mxe`).
 const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
   { key: "userName", header: "User Name", width: "12%" },
@@ -81,15 +79,10 @@ const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
   { key: "referralRemarks", header: "Referral Remarks", width: "18%" },
 ];
 
-const QUICK_ITEMS = [
-  { id: "applicant-profile", label: "Applicant Profile" },
-  { id: "proposal-documents", label: "Proposal Form & Documents" },
-  { id: "previous-policies", label: "Previous Policies" },
-  { id: "open-tasks", label: "Open Tasks" },
-  { id: "risk-details", label: "Risk Details" },
-  { id: "audit-trail", label: "Audit Trail" },
-  { id: "raise-grievance", label: "Raise Grievance" },
-];
+// Same Quick Links as the CUW screen.
+const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cuw;
+
+const DIALOG_ITEM_IDS = ["applicant-profile", "raise-grievance"];
 
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
@@ -120,6 +113,7 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType();
+  const roleLabel = getDrsRoleLabel();
 
   const drsTaskConfig = getRetailDrsTaskConfig(roleType);
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
@@ -144,6 +138,8 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [sectionDialog, setSectionDialog] = useState<CuwSectionDialogKey | null>(null);
   // Claim Audit rows from the claim-audit list API; null = use the rows that came with the DRS.
   const [claimAuditOverride, setClaimAuditOverride] = useState<CuwClaimAuditSection | null>(null);
+  const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
+  const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [breDetailOpen, setBreDetailOpen] = useState(false);
   const [requirementOpen, setRequirementOpen] = useState(false);
   // Status of the BRE card chip that opened the Requirement Management dialog ("" = All).
@@ -278,7 +274,6 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
               photoUrl={REFERRAL_PROFILE_IMAGE_URL}
               applicationNo={page.record.applicationNo}
               rowDetails={page.record.rowDetails}
-              rowDetailsOptions={REFERRAL_BANNER_OPTIONS}
             />
 
             {/* Summary wrap: risk cards + BRE card + SDT row */}
@@ -432,11 +427,43 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
             </Box>
 
             <QuickLinksModule
-              items={buildQuickLinkItems(QUICK_ITEMS, notify)}
+              items={buildQuickLinkItems(
+                withProposalFormLink(filterQuickLinks(page.record.quickLinks.items, DIALOG_ITEM_IDS), page.record.quickLinks.proposalFormLink),
+                notify,
+                DIALOG_ITEM_IDS,
+              )}
               title="Quick Links"
               applicationNo={applicationNo}
+              roleType={roleLabel || quickLinksConfig.defaultRoleType}
               onNavigate={(path) => navigate(path)}
               onNotify={notify}
+              dialogItemIds={DIALOG_ITEM_IDS}
+              onDialogItemClick={(item) => {
+                if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
+                else setApplicantProfileOpen(true);
+              }}
+            />
+
+            <CuwRaiseGrievanceDialog
+              open={raiseGrievanceOpen}
+              onClose={() => setRaiseGrievanceOpen(false)}
+              data={page.record.quickLinks.raiseGrievance}
+              context={{
+                applicationNo: page.record.applicationNo || applicationNo,
+                partyId: page.record.partyId || undefined,
+                lifeNumber: page.record.lifeNumber || undefined,
+                transactionId: page.record.transactionId || null,
+              }}
+              requirements={page.record.requirements}
+              notify={notify}
+            />
+
+            <ApplicantProfile
+              applicants={page.record.quickLinks.applicantProfile ?? []}
+              memberTabs
+              variant="guw"
+              open={applicantProfileOpen}
+              onClose={() => setApplicantProfileOpen(false)}
             />
           </>
         ) : null}

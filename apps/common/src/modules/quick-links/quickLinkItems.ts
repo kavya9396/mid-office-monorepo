@@ -1,0 +1,74 @@
+import type { QuickLinkItem } from "./QuickLinksModule";
+
+/** DRS `subSections[].name` -> Quick Link id, in the order the links are shown. */
+const SUB_SECTION_QUICK_LINK_IDS: ReadonlyArray<readonly [name: string, id: string]> = [
+  ["applicantProfile", "applicant-profile"],
+  ["proposalFormAndDocuments", "proposal-documents"],
+  ["previousPolicies", "previous-policies"],
+  ["openOtherTasks", "open-tasks"],
+  ["riskDetails", "risk-details"],
+  ["auditTrail", "audit-trail"],
+  ["raiseGrievance", "raise-grievance"],
+  ["pdrDetails", "pdr-section"],
+];
+
+type JsonRecord = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is JsonRecord =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const recordList = (value: unknown): JsonRecord[] =>
+  Array.isArray(value) ? value.filter(isRecord) : [];
+
+/**
+ * Quick links read from the DRS `membersDetails[].subSections[]`: one link per known sub-section
+ * (`name` -> link id), labelled with the sub-section's own `label`. A link is present when any member
+ * carries that sub-section.
+ */
+export function mapSubSectionsToQuickLinks(membersDetails: unknown): QuickLinkItem[] {
+  const labels = new Map<string, string>();
+  for (const member of recordList(membersDetails)) {
+    for (const section of recordList(member.subSections)) {
+      const name = typeof section.name === "string" ? section.name : "";
+      if (name === "" || labels.has(name)) continue;
+      const label = typeof section.label === "string" ? section.label.trim() : "";
+      labels.set(name, label || name);
+    }
+  }
+  return SUB_SECTION_QUICK_LINK_IDS.flatMap(([name, id]) => {
+    const label = labels.get(name);
+    return label === undefined ? [] : [{ id, label }];
+  });
+}
+
+/** Links that open their own page (or, for Proposal Form & Documents, the DRS link in a new tab). */
+const PAGE_QUICK_LINK_IDS: ReadonlyArray<string> = [
+  "proposal-documents",
+  "previous-policies",
+  "open-tasks",
+  "risk-details",
+  "audit-trail",
+];
+
+/**
+ * Keeps the DRS-driven links the screen can open: every page link plus the dialog links
+ * (`dialogLinkIds`) the screen handles itself. Presence and label still come from the DRS `subSections`.
+ */
+export function filterQuickLinks(
+  items: ReadonlyArray<QuickLinkItem> | undefined,
+  dialogLinkIds: ReadonlyArray<string> = [],
+): QuickLinkItem[] {
+  return (items ?? []).filter(
+    (item) =>
+      item.id !== undefined &&
+      (PAGE_QUICK_LINK_IDS.includes(item.id) || dialogLinkIds.includes(item.id)),
+  );
+}
+
+/** Keeps only the DRS-driven links whose id is in `linkIds` (for screens that open a fixed set of links). */
+export function pickQuickLinks(
+  items: ReadonlyArray<QuickLinkItem> | undefined,
+  linkIds: ReadonlyArray<string>,
+): QuickLinkItem[] {
+  return (items ?? []).filter((item) => item.id !== undefined && linkIds.includes(item.id));
+}
