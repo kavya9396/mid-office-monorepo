@@ -6,13 +6,13 @@ export interface RetailDrsTaskConfig {
 
 const HOD_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "HOD_TASK",
-  screenType: "CUW",
+  screenType: "HOD",
   businessType: "RETAIL",
 };
 
 const SR_UW_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "SR_UW_TASK",
-  screenType: "CUW",
+  screenType: "SR_UW",
   businessType: "RETAIL",
 };
 
@@ -30,7 +30,7 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
 
   RETAIL_REINSTATEMENT_TASK: {
     roleType: "RETAIL_REINSTATEMENT_TASK",
-    screenType: "RETAIL_REINSTATEMENT",
+    screenType: "REINSTATEMENT",
     businessType: "RETAIL",
   },
   CVT_TASK: {

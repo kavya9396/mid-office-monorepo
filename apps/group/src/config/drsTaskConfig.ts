@@ -6,13 +6,13 @@ export interface GroupDrsTaskConfig {
 
 const HOD_TASK_CONFIG: GroupDrsTaskConfig = {
   roleType: "HOD_TASK",
-  screenType: "GUW_INFORMAL",
+  screenType: "HOD",
   businessType: "GROUP",
 };
 
 const SR_UW_TASK_CONFIG: GroupDrsTaskConfig = {
   roleType: "SR_UW_TASK",
-  screenType: "GUW_INFORMAL",
+  screenType: "SR_UW",
   businessType: "GROUP",
 };
 
