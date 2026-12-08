@@ -287,7 +287,7 @@ const CONTACT_LABELS = [
   "Negative Pincode",
 ] as const;
 
-const normalizeLabel = (label: string) => label.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+const normalizeLabel = (label: string) => label.trim().toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 
 const MOBILE_ALIASES = new Set(["mobileno", "mobilenumber", "mobile"]);
 const PINCODE_ALIASES = new Set(["pincode", "zipcode", "postalcode"]);

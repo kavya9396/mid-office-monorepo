@@ -5,7 +5,7 @@ import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoD
 const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
 
 function isReferToSecondOpinion(value: string): boolean {
-  return value.trim().toLowerCase().replace(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
+  return value.trim().toLowerCase().replaceAll(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
 }
 
 type CmoDecisionFieldsProps = Readonly<{
@@ -32,7 +32,7 @@ export function CmoDecisionFields({
   onRemarksChange,
   onDecisionSelect,
   onAssignToSelect,
-}: CmoDecisionFieldsProps) {
+}: Readonly<CmoDecisionFieldsProps>) {
   const cmoDecisionOptions = getCmoDecisionOptions();
   const missingCmoDecisions = cmoDecisionOptions.length === 0;
   const referToSecondOpinion = isReferToSecondOpinion(decision);

@@ -32,9 +32,9 @@ export function normalizeSpecialMedicalToken(value: string): string {
   return value
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
+    .replaceAll(/[^a-z0-9]+/g, "_")
+    .replaceAll(/_+/g, "_")
+    .replaceAll(/^_|_$/g, "");
 }
 
 /** Special Medical section for a master description or API section / FUP / medical-type label. */

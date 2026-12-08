@@ -83,7 +83,7 @@ export function MasDecisionFormSection({
   section,
   submitting = false,
   onSubmit,
-}: MasDecisionFormSectionProps) {
+}: Readonly<MasDecisionFormSectionProps>) {
   const initial = useMemo(() => {
     const masDecisionOptions = getMasDecisionOptions();
     const mappedFields = section.fields.map((field) => {

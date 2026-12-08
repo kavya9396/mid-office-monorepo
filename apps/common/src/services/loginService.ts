@@ -386,7 +386,7 @@ async function unwrapLoginPayload(payload: unknown): Promise<unknown> {
   if (!isApigeeMode() || !isRecord(payload)) return payload;
   const encrypted = payload.encryptedResponse;
   if (typeof encrypted !== "string") return payload;
-  const ciphertext = encrypted.replace(/\s+/g, "");
+  const ciphertext = encrypted.replaceAll(/\s+/g, "");
   if (ciphertext.length === 0) return payload;
   return decryptPayload(ciphertext);
 }
