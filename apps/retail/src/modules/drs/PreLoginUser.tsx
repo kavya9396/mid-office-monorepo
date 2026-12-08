@@ -14,6 +14,7 @@ import {
   type TabItem,
 } from "@insurance-poc/ui";
 import {
+  clearDrsTaskIds,
   getDrsRoleLabel,
   getMasterList,
   readApiErrorMessage,
@@ -30,6 +31,7 @@ import {
   type RequirementItem,
 } from "@insurance-poc/common/requirement-mgmt";
 import { FieldCard } from "@insurance-poc/common/field-card";
+import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import {
   useGetPreLoginDrsQuery,
   useSavePreLoginDecisionMutation,
@@ -85,6 +87,9 @@ const PRELOGIN_TABS: TabItem<PreLoginTab>[] = [
   { key: "personal", label: "Personal" },
   { key: "medical", label: "Medical" },
 ];
+
+/** Decision sent to the complete-task API once the PreLogin decision is saved. */
+const PRELOGIN_SUBMIT_DECISION = "CLS_TASK";
 
 /** `misc` master `type` holding the PreLogin decision options. */
 const PRELOGIN_DECISION_MISC_TYPE = "PRELOGIN_TERM_DESC";
@@ -165,6 +170,7 @@ const PreLoginUser = () => {
   const preLoginId = findRowDetailValue(drs.data?.rowDetails, PRELOGIN_ID_FIELD);
   const [savePreLoginRequirements] = useSavePreLoginRequirementsMutation();
   const [savePreLoginDecision, { isLoading: isSavingDecision }] = useSavePreLoginDecisionMutation();
+  const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
 
   const handleSaveRequirements = async (updatedRequirements: RequirementItem[]) => {
     if (!activeMember) return;
@@ -225,6 +231,7 @@ const PreLoginUser = () => {
   };
 
   const handleSubmitDecision = async () => {
+    if (isSavingDecision || completeRetailTaskState.isLoading) return;
     const customerDetailId = activeMember.customerDetailId;
     const errors = validateDecision(decision);
     setDecisionErrors(errors);
@@ -236,9 +243,22 @@ const PreLoginUser = () => {
         const { [customerDetailId]: _saved, ...rest } = current;
         return rest;
       });
-      setSnackbarMessage("Decision submitted successfully.");
     } catch (reason: unknown) {
       setSnackbarMessage(readApiErrorMessage(reason) || "Failed to submit decision.");
+      return;
+    }
+
+    // The decision is saved; now close the task (the Pre Login ID is the `appNo`) and go back to the inbox.
+    try {
+      await completeRetailTask({
+        appNo: applicationNo,
+        decision: PRELOGIN_SUBMIT_DECISION,
+        remarks: decision.uwRemarks.trim(),
+      }).unwrap();
+      clearDrsTaskIds();
+      void navigate("/inbox", { replace: true });
+    } catch (reason: unknown) {
+      setSnackbarMessage(readApiErrorMessage(reason) || "Unable to complete the task.");
     }
   };
 
@@ -392,7 +412,10 @@ const PreLoginUser = () => {
         </DecisionField>
 
         <CustomBox sx={{ px: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <CustomButton disabled={isSavingDecision} onClick={() => void handleSubmitDecision()}>
+          <CustomButton
+            disabled={isSavingDecision || completeRetailTaskState.isLoading}
+            onClick={() => void handleSubmitDecision()}
+          >
             Submit
           </CustomButton>
         </CustomBox>
