@@ -64,6 +64,11 @@
       "import": "./src/components/PreIssuanceRequests.tsx",
       "default": "./src/components/PreIssuanceRequests.tsx"
     },
+    "./underwriting-decision-history": {
+      "types": "./src/components/UnderwritingDecisionHistory.tsx",
+      "import": "./src/components/UnderwritingDecisionHistory.tsx",
+      "default": "./src/components/UnderwritingDecisionHistory.tsx"
+    },
     "./uw-guidelines": {
       "types": "./src/components/UwGuidelines.tsx",
       "import": "./src/components/UwGuidelines.tsx",

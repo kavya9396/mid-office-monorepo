@@ -143,6 +143,7 @@ const GuwUser = () => {
                   }
                   onOpenSection={setSectionDialog}
                   onClaimAudit={() => void claimAudit.open(readyRecord)}
+                  historyRows={historyRows}
                 />
                 <GuwDecisionSection
                   record={readyRecord}
@@ -150,7 +151,6 @@ const GuwUser = () => {
                   memberStorageKey={memberStorageKey}
                   postSubmitUrl={postSubmitUrl}
                   roleLabel={roleLabel}
-                  historyRows={historyRows}
                   claimAuditOverride={claimAudit.override}
                   notify={notify}
                   onNavigate={(path) => navigate(path)}

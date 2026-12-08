@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
@@ -6,7 +6,22 @@ import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { clearVendorCmoDecisionDrafts, getDrsApplicationNo, getDrsMemberId, getDrsPoolName, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage, retainVendorCmoDecisionDraft } from "@insurance-poc/utils";
+import {
+  resolveCompleteTaskContext,
+  resolveMmtCloseTaskDecisionCode,
+} from "@insurance-poc/common/complete-task";
+import {
+  clearDrsTaskIds,
+  clearVendorCmoDecisionDrafts,
+  getDrsApplicationNo,
+  getDrsMemberId,
+  getDrsPoolName,
+  getDrsRoleLabel,
+  getDrsRoleType,
+  getSessionUser,
+  readApiErrorMessage,
+  retainVendorCmoDecisionDraft,
+} from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
@@ -18,6 +33,7 @@ import { cmoDrsPath, cmoPageKind, cmoRiskCards, queryStatusMessage, skipCmoDecis
 import { buildQuickLinkItems } from "./guwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation, type CmoVendorTest } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery, useGetUsersByRoleQuery } from "../../services/drsApi";
+import { useCompleteGroupTaskMutation } from "../../services/completeTaskApi";
 import { useLazyGetGroupMedicalDetailsQuery, useSaveGroupMedicalMutation } from "../../services/medicalApi";
 
 const ASSIGN_TO_ROLE = "CMO";
@@ -279,8 +295,9 @@ export function VendorCmoDrs() {
   const [referToSecondOpinion, setReferToSecondOpinion] = useState(false);
   const assignees = useGetUsersByRoleQuery(readGuwReferralCodes().CMO || ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
-  const [draftResetKey, setDraftResetKey] = useState(0);
+  const draftResetKey = 0;
   const [saveDecision] = useSaveCmoDecisionMutation();
+  const [completeGroupTask] = useCompleteGroupTaskMutation();
   const [saveMedical] = useSaveGroupMedicalMutation();
   const [fetchMedical] = useLazyGetGroupMedicalDetailsQuery();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
@@ -294,28 +311,50 @@ export function VendorCmoDrs() {
     setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
+  const redirectToInboxAfterSnackbar = useRef(false);
+  const handleSnackbarClose = () => {
+    setSnackbarOpen(false);
+    if (redirectToInboxAfterSnackbar.current) {
+      redirectToInboxAfterSnackbar.current = false;
+      void navigate("/inbox");
+    }
+  };
   useEffect(() => retainVendorCmoDecisionDraft(), []);
   const submitDecision = async () => {
     if (!record || !showDecisionTable || submitting) return;
     setSubmitting(true);
+    const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+    if (typeof closeTaskDecision !== "string") {
+      notify(closeTaskDecision.error, "error");
+      setSubmitting(false);
+      return;
+    }
     try {
       const result = await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
         partyId: record.partyId,
         createdBy: getSessionUser()?.username ?? "",
-        poolName: record.screenType,
+        poolName: record.screenType ?? "",
         rows: decisionRows,
         clearAssignTo: false,
       })).unwrap();
-      if (result.message.length > 0) notify(result.message, "success");
-      const refreshed: unknown = await decision.refetch();
-      const fetchFailed = typeof refreshed === "object"
-        && refreshed !== null
-        && "error" in refreshed
-        && Boolean((refreshed as { error?: unknown }).error);
-      if (fetchFailed) return;
       clearVendorCmoDecisionDrafts();
-      setDraftResetKey((key) => key + 1);
+      const completeInput = {
+        appNo: record.applicationNo,
+        decision: closeTaskDecision,
+        remarks: "",
+      };
+      const resolved = resolveCompleteTaskContext(completeInput);
+      if ("error" in resolved) {
+        notify(resolved.error, "error");
+        return;
+      }
+      const completeResult = await completeGroupTask(completeInput).unwrap();
+      clearDrsTaskIds();
+      const saveMessage = (result.message ?? "").trim();
+      const completeMessage = (completeResult.message ?? "").trim();
+      redirectToInboxAfterSnackbar.current = true;
+      notify(saveMessage.length > 0 ? saveMessage : completeMessage || "Task completed successfully.", "success");
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
     } finally {
@@ -365,7 +404,7 @@ export function VendorCmoDrs() {
         open={snackbarOpen}
         message={snackbarMessage}
         severity={snackbarSeverity}
-        onClose={() => setSnackbarOpen(false)}
+        onClose={handleSnackbarClose}
         autoHideDuration={2000}
       />
     </CustomBox>

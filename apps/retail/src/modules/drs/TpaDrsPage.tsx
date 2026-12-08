@@ -7,8 +7,8 @@ import {
   type MedicalTpaSubmitPayload,
 } from "@insurance-poc/common/tpa";
 import {
-  MMT_TASK_COMPLETE_DECISION,
   resolveCompleteTaskContext,
+  resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
 import { clearDrsTaskIds, getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
@@ -164,9 +164,14 @@ export function TpaDrsPage({
         setSnackbar({ message: result.message, severity: "success" });
         return;
       }
+      const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+      if (typeof closeTaskDecision !== "string") {
+        setSnackbar({ message: closeTaskDecision.error, severity: "error" });
+        return;
+      }
       const completeInput = {
         appNo: applicationNo,
-        decision: MMT_TASK_COMPLETE_DECISION,
+        decision: closeTaskDecision,
         remarks: payload.remarks.trim(),
       };
       const resolved = resolveCompleteTaskContext(completeInput);

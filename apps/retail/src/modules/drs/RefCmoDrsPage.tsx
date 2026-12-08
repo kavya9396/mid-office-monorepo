@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
 import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
@@ -6,7 +6,19 @@ import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
+import {
+  resolveCompleteTaskContext,
+  resolveMmtCloseTaskDecisionCode,
+} from "@insurance-poc/common/complete-task";
+import {
+  clearDrsTaskIds,
+  getDrsApplicationNo,
+  getDrsMemberId,
+  getDrsRoleLabel,
+  getDrsRoleType,
+  getSessionUser,
+  readApiErrorMessage,
+} from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
@@ -18,6 +30,7 @@ import { cmoDrsPath, cmoPageKind, cmoRiskCards, queryStatusMessage, skipCmoDecis
 import { buildQuickLinkItems } from "./cuwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery } from "../../services/drsApi";
+import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useSaveRetailMedicalMutation } from "../../services/medicalApi";
 
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -237,6 +250,7 @@ export function RefCmoDrsPage() {
   });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [saveDecision] = useSaveCmoDecisionMutation();
+  const [completeRetailTask] = useCompleteRetailTaskMutation();
   const [saveMedical] = useSaveRetailMedicalMutation();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
@@ -249,20 +263,48 @@ export function RefCmoDrsPage() {
     setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
+  const redirectToInboxAfterSnackbar = useRef(false);
+  const handleSnackbarClose = () => {
+    setSnackbarOpen(false);
+    if (redirectToInboxAfterSnackbar.current) {
+      redirectToInboxAfterSnackbar.current = false;
+      void navigate("/inbox");
+    }
+  };
   const submitDecision = async () => {
     if (!record || !showDecisionTable || submitting) return;
     setSubmitting(true);
+    const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+    if (typeof closeTaskDecision !== "string") {
+      notify(closeTaskDecision.error, "error");
+      setSubmitting(false);
+      return;
+    }
     try {
       const result = await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
         partyId: record.partyId,
         createdBy: getSessionUser()?.username ?? "",
-        poolName: record.screenType,
+        poolName: record.screenType ?? "",
         rows: decisionRows,
         clearAssignTo: true,
       })).unwrap();
-      if (result.message.length > 0) notify(result.message, "success");
-      await decision.refetch();
+      const completeInput = {
+        appNo: record.applicationNo,
+        decision: closeTaskDecision,
+        remarks: "",
+      };
+      const resolved = resolveCompleteTaskContext(completeInput);
+      if ("error" in resolved) {
+        notify(resolved.error, "error");
+        return;
+      }
+      const completeResult = await completeRetailTask(completeInput).unwrap();
+      clearDrsTaskIds();
+      const saveMessage = (result.message ?? "").trim();
+      const completeMessage = (completeResult.message ?? "").trim();
+      redirectToInboxAfterSnackbar.current = true;
+      notify(saveMessage.length > 0 ? saveMessage : completeMessage || "Task completed successfully.", "success");
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
     } finally {
@@ -307,7 +349,7 @@ export function RefCmoDrsPage() {
         open={snackbarOpen}
         message={snackbarMessage}
         severity={snackbarSeverity}
-        onClose={() => setSnackbarOpen(false)}
+        onClose={handleSnackbarClose}
         autoHideDuration={2000}
       />
     </CustomBox>

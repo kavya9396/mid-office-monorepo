@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ApplicantBanner,
@@ -9,8 +9,8 @@ import { MmtGrievanceDecision } from "@insurance-poc/common/mmt-grievance-decisi
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { groupPaths } from "@insurance-poc/routes";
 import {
-  MMT_TASK_COMPLETE_DECISION,
   resolveCompleteTaskContext,
+  resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
 import { clearDrsTaskIds, getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
@@ -63,12 +63,27 @@ export function MmtGrievanceDrsPage() {
     message: string;
     severity: "success" | "error";
   }>({ open: false, message: "", severity: "success" });
+  const redirectToInboxAfterSnackbar = useRef(false);
+
+  const handleSnackbarClose = () => {
+    setSnackbar((current) => ({ ...current, open: false }));
+    if (redirectToInboxAfterSnackbar.current) {
+      redirectToInboxAfterSnackbar.current = false;
+      void navigate(groupPaths.inbox);
+    }
+  };
 
   async function handleSubmit(rows: GrievanceHistoryRow[]): Promise<void> {
     if (!memberContext) {
       return;
     }
     if (saveState.isLoading || completeGroupTaskState.isLoading) return;
+
+    const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+    if (typeof closeTaskDecision !== "string") {
+      setSnackbar({ open: true, message: closeTaskDecision.error, severity: "error" });
+      return;
+    }
 
     try {
       const result = await saveGrievances({ context: memberContext, rows }).unwrap();
@@ -78,7 +93,7 @@ export function MmtGrievanceDrsPage() {
         .join("; ");
       const completeInput = {
         appNo: applicationNo,
-        decision: MMT_TASK_COMPLETE_DECISION,
+        decision: closeTaskDecision,
         remarks,
       };
       const resolved = resolveCompleteTaskContext(completeInput);
@@ -89,12 +104,12 @@ export function MmtGrievanceDrsPage() {
       try {
         const completeResult = await completeGroupTask(completeInput).unwrap();
         clearDrsTaskIds();
+        redirectToInboxAfterSnackbar.current = true;
         setSnackbar({
           open: true,
           message: completeResult.message || result.message,
           severity: "success",
         });
-        void navigate(groupPaths.inbox);
       } catch (error: unknown) {
         setSnackbar({
           open: true,
@@ -131,7 +146,7 @@ export function MmtGrievanceDrsPage() {
         open={snackbar.open}
         message={snackbar.message}
         severity={snackbar.severity}
-        onClose={() => setSnackbar((current) => ({ ...current, open: false }))}
+        onClose={handleSnackbarClose}
       />
 
       {applicationNo.length === 0 ? (
