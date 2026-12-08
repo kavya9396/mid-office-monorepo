@@ -143,12 +143,16 @@ function formatFieldValue(value: ReactNode): ReactNode {
 function RowContent({ row }: Readonly<{ row: BannerRow }>) {
   return (
     <>
-      {row.label && <Box component="strong">{row.label}: </Box>}
+      {row.label && (
+        <Box component="strong" sx={{ fontWeight: 700 }}>
+          {row.label}:{" "}
+        </Box>
+      )}
       {row.fields.map((field, index) => (
         <Box component="span" key={field.id}>
           {index > 0 && (row.separator ?? " / ")}
           {field.label && (
-            <Box component="strong">
+            <Box component="strong" sx={{ fontWeight: 700 }}>
               {field.label}
               {field.labelSeparator ?? ": "}
             </Box>
@@ -351,9 +355,9 @@ export function ApplicantBanner({
             <Box
               key={row.id}
               sx={{
-                mt: "2px",
+                mt: "0.5em",
                 overflowWrap: "anywhere",
-                fontWeight: row.emphasis ? 700 : undefined,
+                fontWeight: 400,
               }}
             >
               <RowContent row={row} />

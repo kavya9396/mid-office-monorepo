@@ -64,7 +64,6 @@ import {
   type FinancialSaveResponse,
 } from "./financialSavePayload";
 import { retriggerBre } from "../../services/breRetrigger";
-import { useDocumentLink } from "../../hooks/useDocumentLink";
 
 export * from "./financial.config";
 export * from "./financialSavePayload";
@@ -1362,17 +1361,13 @@ export function Financial({
     message: string;
     severity: "success" | "warning" | "error";
   } | null>(null);
-  // UDS viewer link for "View Financial Documents", fetched once the screen has loaded for this application.
-  const documentsLink = useDocumentLink(applicationNumber, "finance");
   const handleViewDocuments = useCallback(() => {
-    if (documentsLink) {
-      window.open(documentsLink, "_blank", "noopener,noreferrer");
-    } else if (onViewDocuments) {
+    if (onViewDocuments) {
       onViewDocuments();
     } else {
       setSnackbar({ message: FINANCIAL_MESSAGES.documentsUnavailable, severity: "error" });
     }
-  }, [documentsLink, onViewDocuments]);
+  }, [onViewDocuments]);
 
   // Reload values and clear edit / review state only when the sections themselves change
   // (not when the highlighted section changes while scrolling).

@@ -7,6 +7,7 @@ import {
 } from "@insurance-poc/utils";
 import { MmtGrievanceDrsPage } from "./MmtGrievanceDrsPage";
 import DvtUser from "./DvtUser";
+import PreIssuanceDvtUser from "./PreIssuanceDvtUser";
 import GuwUser from "./GuwUser";
 import { RefCmoDrsPage } from "./RefCmoDrsPage";
 import { HoCmoDrs } from "./HoCmoDrs";
@@ -89,6 +90,7 @@ function ReferralEntry({ roleType }: Readonly<{ roleType: string }>) {
 const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   GUW_INFORMAL: GuwEntry,
   DVT_INFORMAL: DvtUser,
+  PRE_ISSUANCE_DVT: PreIssuanceDvtUser,
   MMT: MmtGrievanceDrsPage,
   GRP_DE_NMR: DptNmrUser,
   GRP_DE_MR: DptMrUser,

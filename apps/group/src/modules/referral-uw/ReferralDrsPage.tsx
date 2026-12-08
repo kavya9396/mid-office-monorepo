@@ -40,21 +40,19 @@ import { GuwSdtRow } from "../guw/GuwSdtRow";
 import { GuwSectionDialogs, type GuwSectionDialogKey } from "../guw/GuwSectionDialogs";
 import {
   fetchGuwDrs,
+  GUW_LOB,
   mapClaimAuditListPayload,
+  readReferralDecisionOptions,
   type GuwClaimAuditSection,
   type GuwDrsRecord,
+  type ReferralDecisionHistoryRow,
+  type ReferralRoleConfig,
 } from "../../services/drsService";
 import {
   useGetGuwUwDecisionHistoryQuery,
   useLazyGetGuwClaimAuditListQuery,
   useSaveGroupDrsRequirementsMutation,
 } from "../../services/drsApi";
-import {
-  GUW_LOB,
-  readReferralDecisionOptions,
-  type ReferralDecisionHistoryRow,
-  type ReferralRoleConfig,
-} from "../../services/drsService";
 import { useReferralCompleteTask } from "./useReferralCompleteTask";
 import { ReferralDecisionSection } from "./ReferralDecisionSection";
 import { REFERRAL_PROFILE_IMAGE_URL } from "./profileImage";
@@ -62,6 +60,7 @@ import { REFERRAL_PROFILE_IMAGE_URL } from "./profileImage";
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
 const REFERRAL_BANNER_OPTIONS: RowDetailsOptions = {
   emphasisRowIds: [1],
+  valueOnlyRowIds: [0],
   skipFieldNames: ["Name", "App No.", "App No"],
   rowLabels: { 2: "Riders", 3: "Sum at Risk" },
 };
@@ -99,6 +98,17 @@ type PageState =
   | { kind: "missing-id" }
   | { kind: "not-found" }
   | { kind: "ready"; record: GuwDrsRecord };
+
+/** Profile dropdown options: the record's own options, else its member types, else none. */
+function resolveProfileOptions(
+  record: GuwDrsRecord,
+): Array<{ label: string; value: string }> | undefined {
+  if ((record.profileOptions?.length ?? 0) > 0) return record.profileOptions;
+  if (record.memberTypes.length > 0) {
+    return record.memberTypes.map((type) => ({ label: type, value: type }));
+  }
+  return undefined;
+}
 
 export interface ReferralDrsPageProps {
   /** HOD or Sr UW — drives the decision card labels and options. */
@@ -202,7 +212,7 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
 
   const goToInbox = () => {
     clearBreRetriggerCount();
-    navigate(groupPaths.inbox, { replace: true });
+    void navigate(groupPaths.inbox, { replace: true });
   };
 
   const handleBreRetrigger = async () => {
@@ -473,14 +483,7 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
               statusVariants={requirementStatusVariants}
               statusOrder={requirementStatusOrder}
               initialStatus={requirementStatus || undefined}
-              fieldOptions={{
-                profile:
-                  (page.record.profileOptions?.length ?? 0) > 0
-                    ? page.record.profileOptions
-                    : page.record.memberTypes.length > 0
-                      ? page.record.memberTypes.map((type) => ({ label: type, value: type }))
-                      : undefined,
-              }}
+              fieldOptions={{ profile: resolveProfileOptions(page.record) }}
               addButton={{
                 label: "+ Add Requirement",
                 onClick: () => console.log("Add Requirement clicked"),

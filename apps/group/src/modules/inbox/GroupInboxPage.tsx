@@ -64,7 +64,7 @@ export function GroupInboxPage() {
         memberId: "",
         memberCount: 0,
       });
-      navigate(tpaMedicalRoutePath(applicationNo));
+      void navigate(tpaMedicalRoutePath(applicationNo));
     },
     [navigate],
   );

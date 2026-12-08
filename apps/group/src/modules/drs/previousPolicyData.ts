@@ -2,7 +2,7 @@ import type {
   PreviousPolicyData,
   PreviousPolicyIpru,
   PreviousPolicyMember,
-  PreviousPolicyRow,
+  Row,
 } from "@insurance-poc/common/previous-policy";
 
 type JsonRecord = Record<string, unknown>;
@@ -14,8 +14,8 @@ const recordList = (value: unknown): JsonRecord[] =>
   Array.isArray(value) ? value.filter(isRecord) : [];
 
 /** Keeps the string / number cells of an API object; other values are dropped. */
-function toRow(source: JsonRecord, aliases: Record<string, string> = {}): PreviousPolicyRow {
-  const row: PreviousPolicyRow = {};
+function toRow(source: JsonRecord, aliases: Record<string, string> = {}): Row {
+  const row: Row = {};
   for (const [key, value] of Object.entries(source)) {
     if (typeof value === "string" || typeof value === "number") row[aliases[key] ?? key] = value;
   }
@@ -68,8 +68,12 @@ export function mapMembersPreviousPolicy(membersDetails: unknown): PreviousPolic
   if (sections.length === 0) return undefined;
 
   const members = sections
-    .flatMap((section) => (Array.isArray(section.members) ? recordList(section.members) : isRecord(section.members) ? [section.members] : []))
-    .map(mapMember);
+    .flatMap((section) => {
+      if (Array.isArray(section.members)) return recordList(section.members);
+      if (isRecord(section.members)) return [section.members];
+      return [];
+    })
+    .map((member, index) => mapMember(member, index));
 
   return {
     members,

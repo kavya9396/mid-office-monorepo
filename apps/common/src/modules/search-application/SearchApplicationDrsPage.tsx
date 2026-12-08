@@ -12,19 +12,33 @@ import { searchApplicationRoutePath } from "@insurance-poc/routes";
 import { ApplicantBanner, type RowDetailsOptions } from "../../components/Header/ApplicantBanner";
 import { RiskCards, type RiskCardData } from "../../components/RiskCards";
 import { BreCard } from "../../components/BreCard";
-import { RequirementMgmt } from "../../components/Requirement Mgmt/RequirementMgmt";
-import { QuickLinksModule, type QuickLinkItem } from "../quick-links/QuickLinksModule";
+import { DecisionComparisonTable } from "../../components/DecisionBar";
+import { PreIssuanceRequests } from "../../components/PreIssuanceRequests";
+import { SdtDecisionRow } from "../../components/SdtDecisionRow";
+import {
+  SearchApplicationSectionDialogs,
+  type SearchApplicationSectionDialogKey,
+} from "./SearchApplicationSectionDialogs";
+import {
+  RequirementMgmt,
+  requirementStatusOrder,
+  requirementStatusVariants,
+} from "../../components/Requirement Mgmt/RequirementMgmt";
+import { QuickLinksModule } from "../quick-links/QuickLinksModule";
 import { ApplicantProfile } from "../../components/Quick Links/ApplicantProfile";
-import { PreviousPolicy } from "../../components/Quick Links/PreviousPolicy";
-import { RiskDetails } from "../../components/Quick Links/RiskDetails";
-import { OpenTasks } from "../../components/Quick Links/OpenTasks";
-import { AuditTrail } from "../../components/Quick Links/AuditTrail";
 import Medical from "../Medical/Medical";
 import { Financial } from "../Financial/Financial";
 import {
   fetchSearchApplicationDrs,
   type SearchApplicationRecord,
 } from "./searchApplicationService";
+import {
+  SEARCH_APPLICATION_DIALOG_LINK_IDS,
+  SEARCH_APPLICATION_QUICK_LINKS,
+  SEARCH_APPLICATION_ROLE_LABEL,
+  withProposalFormLink,
+  withSearchApplicationSource,
+} from "./searchApplicationQuickLinks";
 
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
@@ -47,10 +61,6 @@ type DialogKey =
   | "breDetail"
   | "requirements"
   | "applicantProfile"
-  | "previousPolicy"
-  | "riskDetails"
-  | "openTasks"
-  | "auditTrail"
   | null;
 
 export function SearchApplicationDrsPage() {
@@ -70,6 +80,7 @@ export function SearchApplicationDrsPage() {
 
   const [page, setPage] = useState<PageState>({ kind: "loading" });
   const [activeDialog, setActiveDialog] = useState<DialogKey>(null);
+  const [sectionDialog, setSectionDialog] = useState<SearchApplicationSectionDialogKey | null>(null);
   const [requirementStatus, setRequirementStatus] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -90,7 +101,7 @@ export function SearchApplicationDrsPage() {
   }, [applicationNo]);
 
   const handleBackToInbox = () => {
-    navigate(-1);
+    void navigate(-1);
   };
 
   const openCardPage = (card: RiskCardData) =>
@@ -98,8 +109,6 @@ export function SearchApplicationDrsPage() {
       pathname: card.id === "MEDICAL" ? medicalPath : financialPath,
       search,
     });
-
-  const closeSubPage = () => navigate(-1);
 
   if (page.kind === "loading") {
     return <CustomLoader message="Loading application details..." height="100%" />;
@@ -123,43 +132,30 @@ export function SearchApplicationDrsPage() {
 
   const { record } = page;
 
-  const quickLinkItems: QuickLinkItem[] = [
-    {
-      id: "applicant-profile",
-      label: "Applicant Profile",
-      onClick: () => setActiveDialog("applicantProfile"),
-    },
-    {
-      id: "previous-policy",
-      label: "Previous Policy Details",
-      onClick: () => setActiveDialog("previousPolicy"),
-    },
-    {
-      id: "risk-details",
-      label: "Risk Details",
-      onClick: () => setActiveDialog("riskDetails"),
-    },
-    {
-      id: "open-tasks",
-      label: "Open Tasks",
-      onClick: () => setActiveDialog("openTasks"),
-    },
-    {
-      id: "audit-trail",
-      label: "Audit Trail",
-      onClick: () => setActiveDialog("auditTrail"),
-    },
-    ...(record.quickLinks.proposalFormLink
-      ? [
-          {
-            id: "proposal-form",
-            label: "Proposal Form",
-            href: record.quickLinks.proposalFormLink,
-            target: "_blank",
-          },
-        ]
-      : []),
-  ];
+  const { quickLinks } = record;
+  const quickLinkItems = withProposalFormLink(
+    SEARCH_APPLICATION_QUICK_LINKS,
+    quickLinks.proposalFormLink,
+  );
+
+  const isSubPage = isMedicalRoute || isFinancialRoute;
+  // View Medical sub-page, otherwise View Financial sub-page
+  const subPage = isMedicalRoute ? (
+    <Medical
+      key={record.applicationNo}
+      applicationNumber={record.applicationNo}
+      partyId={record.partyId || undefined}
+      actions={{ defaultMode: "readOnly" }}
+      showBreButton={false}
+    />
+  ) : (
+    <Financial
+      applicationNumber={record.applicationNo}
+      partyId={record.partyId || undefined}
+      actions={{ defaultMode: "readOnly" }}
+      showBreButton={false}
+    />
+  );
 
   return (
     <Box
@@ -175,25 +171,8 @@ export function SearchApplicationDrsPage() {
         rowDetailsOptions={BANNER_OPTIONS}
       />
 
-      {/* View Medical sub-page */}
-      {isMedicalRoute ? (
-        <Medical
-          key={record.applicationNo}
-          applicationNumber={record.applicationNo}
-          partyId={record.partyId || undefined}
-          actions={{ defaultMode: "readOnly" }}
-          showBreButton={false}
-          onBack={closeSubPage}
-        />
-      ) : isFinancialRoute ? (
-        /* View Financial sub-page */
-        <Financial
-          applicationNumber={record.applicationNo}
-          partyId={record.partyId || undefined}
-          actions={{ defaultMode: "readOnly" }}
-          showBreButton={false}
-          onBack={closeSubPage}
-        />
+      {isSubPage ? (
+        subPage
       ) : (
         /* Main summary (read-only) */
         <>
@@ -242,35 +221,22 @@ export function SearchApplicationDrsPage() {
                 />
               </Box>
 
-              {/* SDT Row — decisions only, no action buttons */}
-              <Box
-                sx={{
-                  mt: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 2,
-                  bgcolor: "#fff",
-                  border: "1px solid #e8e1de",
-                  borderRadius: "6px",
-                  p: "4px 8px",
-                }}
-              >
-                <Box>
-                  <Typography sx={{ fontSize: "9px", fontWeight: 700, color: "#8b807b", textTransform: "uppercase" }}>
-                    Financial Decision
-                  </Typography>
-                  <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#302a27" }}>
-                    {record.sdtRow.financialDecision || "Non-FSTP"}
-                  </Typography>
-                </Box>
-                <Box sx={{ borderLeft: "1px solid #e8e1de", pl: 2 }}>
-                  <Typography sx={{ fontSize: "9px", fontWeight: 700, color: "#8b807b", textTransform: "uppercase" }}>
-                    Medical Decision
-                  </Typography>
-                  <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#302a27" }}>
-                    {record.sdtRow.medicalDecision || "STP"}
-                  </Typography>
-                </Box>
+              {record.preIssuanceRequests && record.preIssuanceRequests.rows.length > 0 ? (
+                <PreIssuanceRequests
+                  title={record.preIssuanceRequests.title}
+                  rows={record.preIssuanceRequests.rows}
+                  columnHeaders={record.preIssuanceRequests.columnHeaders}
+                />
+              ) : null}
+
+              <Box sx={{ mt: "7px" }}>
+                <SdtDecisionRow
+                  data={record.sdtRow}
+                  onGrievanceHistory={() => setSectionDialog("grievanceHistory")}
+                  onClaimAudit={() => setSectionDialog("claimAudit")}
+                  onUwGuidelines={() => setSectionDialog("uwGuidelines")}
+                  onSpecialRemarks={() => setSectionDialog("specialRemarks")}
+                />
               </Box>
             </Box>
 
@@ -289,10 +255,6 @@ export function SearchApplicationDrsPage() {
               >
                 <Box
                   sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 1.5,
                     p: "11px 16px",
                     bgcolor: "#fff7f0",
                     borderBottom: "1px solid #eee2d8",
@@ -307,9 +269,6 @@ export function SearchApplicationDrsPage() {
                     <Typography component="span" sx={{ color: "#a44712", fontWeight: 700 }}>
                       {record.uwData.decisionLabel}
                     </Typography>
-                  </Typography>
-                  <Typography component="span" sx={{ fontSize: "11px", fontWeight: 700, color: "#88776c" }}>
-                    Read Only
                   </Typography>
                 </Box>
 
@@ -363,50 +322,29 @@ export function SearchApplicationDrsPage() {
             items={quickLinkItems}
             title="Quick Links"
             applicationNo={record.applicationNo}
+            roleType={SEARCH_APPLICATION_ROLE_LABEL}
+            onNavigate={(path) => navigate(withSearchApplicationSource(path))}
             onNotify={setNotice}
+            dialogItemIds={SEARCH_APPLICATION_DIALOG_LINK_IDS}
+            onDialogItemClick={() => setActiveDialog("applicantProfile")}
           />
 
-          {/* BRE Detail Dialog */}
+          {/* BRE Detail Dialog — same shell + table as CUW / GUW DRS */}
           <CustomDialog
             open={activeDialog === "breDetail"}
             onClose={() => setActiveDialog(null)}
-            title="BRE Decision Details"
-            maxWidth="md"
-            fullWidth
+            title={
+              <Typography component="span" sx={{ fontSize: 12, fontWeight: 800 }}>
+                BRE Decision
+              </Typography>
+            }
+            maxWidth="lg"
+            contentSx={{ p: { xs: 1, sm: 1.5 } }}
           >
-            <Box sx={{ p: 2 }}>
-              <Box
-                component="table"
-                sx={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  "& th, & td": {
-                    p: 1.25,
-                    borderBottom: "1px solid #e8e1de",
-                    textAlign: "left",
-                    fontSize: "12px",
-                  },
-                  "& th": { bgcolor: "#fbf6f2", fontWeight: 700, color: "#4a3025" },
-                }}
-              >
-                <thead>
-                  <tr>
-                    <th>BRE</th>
-                    <th>Initial BRE</th>
-                    <th>Final BRE</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.breData.rows?.map((row) => (
-                    <tr key={row.id}>
-                      <td><b>{row.label}</b></td>
-                      <td>{row.initial}</td>
-                      <td>{row.final}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Box>
-            </Box>
+            <DecisionComparisonTable
+              headers={record.breData.detailHeaders}
+              rows={record.breData.detailRows}
+            />
           </CustomDialog>
 
           {/* Requirement Management Dialog */}
@@ -419,83 +357,31 @@ export function SearchApplicationDrsPage() {
           >
             <Box sx={{ p: 1 }}>
               <RequirementMgmt
+                applicationKey={applicationNo}
                 requirements={record.requirements}
                 readOnly
-                initialStatus={requirementStatus}
-                onSave={() => Promise.resolve()}
+                filter={{ enabled: true }}
+                statusVariants={requirementStatusVariants}
+                statusOrder={requirementStatusOrder}
+                initialStatus={requirementStatus || undefined}
               />
             </Box>
           </CustomDialog>
 
           {/* Quick Links Dialogs */}
           <ApplicantProfile
+            applicants={quickLinks.applicantProfile ?? []}
+            memberTabs
+            variant="guw"
             open={activeDialog === "applicantProfile"}
             onClose={() => setActiveDialog(null)}
-            applicants={[
-              {
-                id: "1",
-                label: record.applicantName,
-                imageRecords: [],
-                personalFields: [],
-                kycFields: [],
-                communicationAddress: [],
-                permanentAddress: [],
-                contactDetails: [],
-                productFields: [],
-                nominees: [],
-                appointees: [],
-                lifestyleFields: [],
-              },
-            ]}
           />
 
-          <CustomDialog
-            open={activeDialog === "previousPolicy"}
-            onClose={() => setActiveDialog(null)}
-            title="Previous Policy Details"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <PreviousPolicy />
-            </Box>
-          </CustomDialog>
-
-          <CustomDialog
-            open={activeDialog === "riskDetails"}
-            onClose={() => setActiveDialog(null)}
-            title="Risk Details"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <RiskDetails showEdit={false} />
-            </Box>
-          </CustomDialog>
-
-          <CustomDialog
-            open={activeDialog === "openTasks"}
-            onClose={() => setActiveDialog(null)}
-            title="Open Tasks"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <OpenTasks />
-            </Box>
-          </CustomDialog>
-
-          <CustomDialog
-            open={activeDialog === "auditTrail"}
-            onClose={() => setActiveDialog(null)}
-            title="Audit Trail"
-            maxWidth="lg"
-            fullWidth
-          >
-            <Box sx={{ p: 2 }}>
-              <AuditTrail />
-            </Box>
-          </CustomDialog>
+          <SearchApplicationSectionDialogs
+            sections={record.sections}
+            open={sectionDialog}
+            onClose={() => setSectionDialog(null)}
+          />
 
           <CustomSnackbar
             open={notice.length > 0}

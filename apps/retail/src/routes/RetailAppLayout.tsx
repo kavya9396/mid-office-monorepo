@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { Header } from "@insurance-poc/common/header";
 import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
 import { drsRoutePath, parseDrsApplicationNo, searchApplicationRoutePath } from "@insurance-poc/routes";
+import { SEARCH_APPLICATION_SOURCE, SEARCH_APPLICATION_SOURCE_PARAM } from "@insurance-poc/common/search-application";
 import {
   absorbDrsQueryFromSearch,
   getDrsApplicationNo,
@@ -80,7 +81,13 @@ export function RetailAppLayout() {
     ["/request-history", "/pdr-section"].includes(normalizedPath.toLowerCase());
   /** On the Search Application financial / medical sub-pages, back returns to that application's Search Application page. */
   const isSearchApplicationSection = /\/search-application\/(financial|medical)$/i.test(normalizedPath);
+  /** Quick Link pages opened from the Search Application DRS go back to that DRS. */
+  const searchApplicationSourceNo =
+    params.get(SEARCH_APPLICATION_SOURCE_PARAM) === SEARCH_APPLICATION_SOURCE
+      ? readQueryValue(params.get("applicationNo"))
+      : undefined;
   const backPath: string | undefined = (() => {
+    if (searchApplicationSourceNo) return searchApplicationRoutePath(searchApplicationSourceNo);
     if (isSearchApplicationSection && applicationNo) return searchApplicationRoutePath(applicationNo);
     if (isDrsSection && drsPath) return drsPath;
     if (!isMemberDrs) return undefined;

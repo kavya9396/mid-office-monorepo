@@ -171,6 +171,31 @@
         "roleType": "GRIEVANCE_TASK"
       }
     ],
+    "PRE_ISSUANCE_CVT_TASK": [
+      {
+        "id": 10,
+        "applicationNo": "OB90322247",
+        "productCode": "GP1",
+        "masterPlanNo": 49,
+        "poolTAT": null,
+        "productType": "base",
+        "product": "ICICI PRU SUPER PROTECT CREDIT",
+        "sumAssured": 1068000,
+        "caseReceivedDate": "2026-09-30",
+        "channelCode": "CABR",
+        "channel": null,
+        "breDecision": "ST",
+        "dateAndTimeStamp": "2026-09-30T10:32:00.000000",
+        "taskId": "1401",
+        "instanceId": "311",
+        "dueDate": "2026-10-02T12:00:00Z",
+        "startTime": "2026-09-30T05:02:00Z",
+        "atRiskTime": "2026-10-01T22:52:19Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_CVT_USER",
+        "roleType": "PRE_ISSUANCE_CVT_TASK"
+      }
+    ],
     "PIVV_TASK": [
       {
         "id": 9,
@@ -209,6 +234,26 @@
         "businessType": "RETAIL",
         "role": "RETAIL_PRELOGIN_USER",
         "roleType": "PRELOGIN_TASK"
+      }
+    ],
+    "MAS_TASK": [
+      {
+        "id": 9,
+        "applicationNo": "OS90414710",
+        "nameOfProposer": "MANOJ GANTA",
+        "nameOfLifeAssured": "DFGG NA",
+        "productOpted": "T74",
+        "plan": null,
+        "medicalRaisedDate": null,
+        "dateAndTimeStamp": "2026-11-02T17:22:13.382022",
+        "taskId": "292",
+        "instanceId": "171",
+        "dueDate": "2026-11-03T12:00:00Z",
+        "startTime": "2026-11-02T17:02:33Z",
+        "atRiskTime": "2026-11-03T10:06:15Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_MAS_USER",
+        "roleType": "MAS_TASK"
       }
     ],
     "IT_TASK": [
@@ -390,6 +435,30 @@
         "businessType": "RETAIL",
         "role": "RETAIL_REINSTATEMENT_USER",
         "roleType": "RETAIL_REINSTATEMENT_TASK"
+      }
+    ],"TELE_MER_TASK": [
+      {
+        "id": 11,
+        "applicationNo": "OB90377122",
+        "productCode": "GP1",
+        "masterPlanNo": 49,
+        "poolTAT": null,
+        "productType": "base",
+        "product": "ICICI Pru GIFT Pro",
+        "sumAssured": 2210000,
+        "caseReceivedDate": "2026-11-08",
+        "channelCode": "CABR",
+        "channel": null,
+        "breDecision": "ST",
+        "dateAndTimeStamp": "2026-11-14T11:44:56.998813",
+        "taskId": "1360",
+        "instanceId": "310",
+        "dueDate": "2026-11-16T12:00:00Z",
+        "startTime": "2026-11-14T07:06:37Z",
+        "atRiskTime": "2026-11-16T06:42:40Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_REINSTATEMENT_USER",
+        "roleType": "TELE_MER_TASK"
       }
     ]
   }

@@ -18,6 +18,7 @@ import type { MedicalFetchResult } from "../../modules/Medical/medical.mapper";
 import type { MedicalSaveRequest, MedicalSaveResponse } from "../../modules/Medical/medical.save";
 import EditSpecialMedicalDialog, { type FetchMedicalDetails } from "./EditSpecialMedicalDialog";
 import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
+import { resolveSpecialMedicalTestCode } from "./specialMedicalOptions";
 import { cmoDecisionFieldKey, type CmoRemarksHistoryEntry, type DecisionHistoryRow } from "./types";
 import {
   applyVendorCmoDecisionDrafts,
@@ -129,7 +130,8 @@ function withRepeatTestCounterColumn(labels: readonly string[]): string[] {
   const next = [...labels];
   const receivedIndex = next.findIndex((label) => cmoDecisionFieldKey(label) === RECEIVED_DATE_FIELD);
   const remarksIndex = next.findIndex((label) => cmoDecisionFieldKey(label) === REMARKS_FIELD);
-  const insertAt = receivedIndex >= 0 ? receivedIndex + 1 : remarksIndex >= 0 ? remarksIndex : next.length;
+  const fallbackIndex = remarksIndex >= 0 ? remarksIndex : next.length;
+  const insertAt = receivedIndex >= 0 ? receivedIndex + 1 : fallbackIndex;
   next.splice(insertAt, 0, REPEAT_TEST_COUNTER_LABEL);
   return next;
 }
@@ -160,7 +162,7 @@ function withAssignTo(fields: Record<string, string>, value: string): Record<str
 }
 
 function isReferToSecondOpinion(value: string): boolean {
-  return value.trim().toLowerCase().replace(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
+  return value.trim().toLowerCase().replaceAll(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
 }
 
 function decisionMatchKeys(decision: AddedCmoDecision): string[] {
@@ -279,7 +281,7 @@ const DecisionHistory = ({
   onRefetchMedical,
   onNotify,
   draftResetKey = 0,
-}: DecisionHistoryProps) => {
+}: Readonly<DecisionHistoryProps>) => {
   const [items, setItems] = useState<DecisionHistoryRow[]>(() => safeRows(rows));
   const [addOpen, setAddOpen] = useState(false);
   const [editRowId, setEditRowId] = useState<string | null>(null);
@@ -373,7 +375,7 @@ const DecisionHistory = ({
   };
   const cmoDecisionOptions = getCmoDecisionOptions();
   const missingCmoDecisions = cmoDecisionOptions.length === 0;
-  const viewRows: ViewRow[] = items.map((row) => ({ id: row.id, ...(row.fields ?? {}) }));
+  const viewRows: ViewRow[] = items.map((row) => ({ id: row.id, ...(row.fields) }));
   const draftRevision = items
     .map((row) =>
       [row.id, row.fields[REMARKS_FIELD] ?? "", row.fields[DECISION_FIELD] ?? "", assignToValue(row.fields)].join("|"),
@@ -533,7 +535,8 @@ const DecisionHistory = ({
 
       <EditSpecialMedicalDialog
         open={showActionColumn && editRowId !== null}
-        testCode={editRow?.fields.testCode ?? ""}
+        testCode={resolveSpecialMedicalTestCode(editRow?.fields)}
+        rowFields={editRow?.fields}
         applicationNumber={applicationNumber}
         partyId={partyId}
         decision={{

@@ -200,7 +200,7 @@ describe("logout mutation", () => {
 
     clearSession();
 
-    expect(sessionStorage.length).toBe(0);
+    expect(sessionStorage).toHaveLength(0);
     expect(sessionStorage.getItem("token")).toBeNull();
     expect(sessionStorage.getItem("refreshToken")).toBeNull();
     expect(sessionStorage.getItem("username")).toBeNull();

@@ -155,8 +155,8 @@ const PROFILE_FIELDS: FieldConfig[] = [
 
 // Prototype input sanitising (T handler)
 const sanitize = (field: FieldConfig, value: string) => {
-  if (field.name === "panNumber") return value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
-  if (field.numeric) return value.replace(/\D/g, "").slice(0, field.maxLength);
+  if (field.name === "panNumber") return value.toUpperCase().replaceAll(/[^A-Z0-9]/g, "").slice(0, 10);
+  if (field.numeric) return value.replaceAll(/\D/g, "").slice(0, field.maxLength);
   return value;
 };
 

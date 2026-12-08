@@ -22,6 +22,8 @@ interface CustomDialogProps extends Omit<DialogProps, "title"> {
   severity?: CustomDialogSeverity;
 
   showCloseIcon?: boolean;
+  /** Overrides the default "Close dialog" label on the header close button. */
+  closeIconAriaLabel?: string;
   onClose: () => void;
 
   contentSx?: SxProps<Theme>;
@@ -39,6 +41,7 @@ const CustomDialog = ({
   actions,
   severity = "default",
   showCloseIcon = true,
+  closeIconAriaLabel,
   contentSx,
   paperSx,
   backdropSx,
@@ -76,7 +79,7 @@ const CustomDialog = ({
     >
       {showCloseIcon && (
         <IconButton
-          aria-label="Close dialog"
+          aria-label={closeIconAriaLabel ?? "Close dialog"}
           onClick={onClose}
           sx={{
             position: "absolute",

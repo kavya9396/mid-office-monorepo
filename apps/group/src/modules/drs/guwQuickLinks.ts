@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { useSearchApplicationQuickLinks } from "@insurance-poc/common/search-application";
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleType } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { fetchGuwDrs } from "../../services/drsService";
-import { useGetCmoDrsQuery, useGetGroupDrsQuery } from "../../services/drsApi";
+import { useGetCmoDrsQuery, useGetGroupDrsQuery, useGetMasDrsQuery } from "../../services/drsApi";
 import type { QuickLinksSubSections } from "./quickLinksData";
 
 // Quick links that have their own page route (opened as a new page; Header back returns to the DRS)
@@ -15,6 +16,7 @@ const DVT_ROLE_TYPES = new Set(["DVT_POOL", "GOPS_DVT", "DVT_FORMAL", "DVT_TASK"
 
 /** Role-list roleType for the CMO screens that load their own DRS payload. */
 const CMO_ROLE_TYPES = new Set(["HO_CMO_TASK", "VENDOR_CMO_TASK", "REF_CMO_TASK"]);
+const MAS_ROLE_TYPES = new Set(["MAS_TASK"]);
 
 const isDvtRole = (roleType: string) =>
   DVT_ROLE_TYPES.has(roleType.toUpperCase()) || roleType.toUpperCase().includes("DVT");
@@ -51,15 +53,27 @@ export interface GuwQuickLinksState {
   data?: QuickLinksSubSections;
 }
 
-/** Loads the DRS `subSections` for the Quick Link pages (`applicationNo` from route or session). */
+/**
+ * Loads the DRS `subSections` for the Quick Link pages (`applicationNo` from route or session).
+ * Pages opened from the Search Application DRS read that payload instead.
+ */
 export function useGuwQuickLinks(): GuwQuickLinksState {
+  const searchApplication = useSearchApplicationQuickLinks();
+  const drs = useDrsQuickLinks(searchApplication.active);
+  return searchApplication.active
+    ? { loading: searchApplication.loading, data: searchApplication.data }
+    : drs;
+}
+
+function useDrsQuickLinks(skip: boolean): GuwQuickLinksState {
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType().trim().toUpperCase();
-  const shouldLoad = applicationNo.length > 0;
+  const shouldLoad = applicationNo.length > 0 && !skip;
   const isDvt = isDvtRole(roleType);
   const isCmo = CMO_ROLE_TYPES.has(roleType);
+  const isMas = MAS_ROLE_TYPES.has(roleType);
   const cmoTask = getGroupDrsTaskConfig(roleType);
   const [state, setState] = useState<GuwQuickLinksState>({ loading: shouldLoad });
   const dvt = useGetGroupDrsQuery(applicationNo, { skip: !shouldLoad || !isDvt });
@@ -73,9 +87,19 @@ export function useGuwQuickLinks(): GuwQuickLinksState {
     },
     { skip: !shouldLoad || !isCmo },
   );
+  const mas = useGetMasDrsQuery(
+    {
+      applicationNo,
+      roleType: cmoTask.roleType,
+      screenType: cmoTask.screenType,
+      businessType: cmoTask.businessType,
+      memberId: memberId || undefined,
+    },
+    { skip: !shouldLoad || !isMas },
+  );
 
   useEffect(() => {
-    if (!shouldLoad || isDvt || isCmo) {
+    if (!shouldLoad || isDvt || isCmo || isMas) {
       setState({ loading: false });
       return;
     }
@@ -88,13 +112,16 @@ export function useGuwQuickLinks(): GuwQuickLinksState {
     return () => {
       active = false;
     };
-  }, [applicationNo, memberId, roleType, isDvt, isCmo, shouldLoad]);
+  }, [applicationNo, memberId, roleType, isDvt, isCmo, isMas, shouldLoad]);
 
   if (shouldLoad && isDvt) {
     return { loading: dvt.isLoading || dvt.isFetching, data: dvt.data?.quickLinks };
   }
   if (shouldLoad && isCmo) {
     return { loading: cmo.isLoading || cmo.isFetching, data: cmo.data?.quickLinks };
+  }
+  if (shouldLoad && isMas) {
+    return { loading: mas.isLoading || mas.isFetching, data: mas.data?.quickLinks };
   }
   return state;
 }

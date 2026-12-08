@@ -1,29 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  CustomBox,
-  CustomButton,
-  CustomDialog,
-  CustomSelect,
-  CustomTextField,
-  CustomTypography,
-} from "@insurance-poc/ui";
+import { CustomBox, CustomButton, CustomDialog, CustomSelect, CustomTypography } from "@insurance-poc/ui";
 import { MEDICAL_MESSAGES } from "../../modules/Medical/medical.config";
 import {
   type MedicalSaveRequest,
   type MedicalSaveResponse,
 } from "../../modules/Medical/medical.save";
 
-import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
+import { CmoDecisionFields } from "./CmoDecisionFields";
 import type { CmoDecisionDraft } from "./EditSpecialMedicalDialog";
 import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
 import { draftFromSpecialMedical, findSpecialMedicalSection, submitSpecialMedicalSave } from "./specialMedicalForm";
 import { getSpecialMedicalOptions, SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE, SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE } from "./specialMedicalOptions";
-
-const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
-
-function isReferToSecondOpinion(value: string): boolean {
-  return value.trim().toLowerCase().replace(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
-}
 
 export type AddedCmoDecision = CmoDecisionDraft & {
   medicalTest: string;
@@ -89,7 +76,7 @@ const AddMedicalReportDialog = ({
   onCmoDraftChange,
   readCmoDraft,
   draftRevision = "",
-}: AddMedicalReportDialogProps) => {
+}: Readonly<AddMedicalReportDialogProps>) => {
   const [specialMedical, setSpecialMedical] = useState("");
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -98,9 +85,6 @@ const AddMedicalReportDialog = ({
   const [remarks, setRemarks] = useState("");
   const [decision, setDecision] = useState("");
   const [assignTo, setAssignTo] = useState("");
-  const cmoDecisionOptions = getCmoDecisionOptions();
-  const missingCmoDecisions = cmoDecisionOptions.length === 0;
-  const referToSecondOpinion = isReferToSecondOpinion(decision);
   const assignToLabel = assignToOptions.find((option) => option.value === assignTo)?.label ?? assignTo;
   const readCmoDraftRef = useRef(readCmoDraft);
   readCmoDraftRef.current = readCmoDraft;
@@ -112,11 +96,8 @@ const AddMedicalReportDialog = ({
 
   const missingMasterData = open && specialMedicalOptions.length === 0;
   const missingMedicalFields = specialMedical.length > 0 && !specialSection;
-  const specialMedicalMessage = missingMasterData
-    ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
-    : missingMedicalFields
-      ? SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE
-      : undefined;
+  const missingFieldsMessage = missingMedicalFields ? SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE : undefined;
+  const specialMedicalMessage = missingMasterData ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE : missingFieldsMessage;
 
   const reset = () => {
     setSpecialMedical("");
@@ -275,60 +256,28 @@ const AddMedicalReportDialog = ({
       ) : null}
 
       {showCmoDecisionFields && specialSection ? (
-        <CustomBox
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
-            gap: 2,
-            mt: 2,
+        <CmoDecisionFields
+          remarks={remarks}
+          decision={decision}
+          assignTo={assignTo}
+          assignToLabel={assignToLabel}
+          assignToOptions={assignToOptions}
+          assignToLoading={assignToLoading}
+          assignToMessage={assignToMessage}
+          onRemarksChange={(next) => {
+            setRemarks(next);
+            publishDraft({ remarks: next, decision, assignTo });
           }}
-        >
-          <CustomTextField
-            labelText="CMO Remarks"
-            fullWidth
-            placeholder="Enter CMO remarks"
-            value={remarks}
-            onChange={(event) => {
-              const next = event.target.value;
-              setRemarks(next);
-              publishDraft({ remarks: next, decision, assignTo });
-            }}
-          />
-          <CustomSelect
-            label="CMO Decision"
-            fullWidth
-            placeholder={missingCmoDecisions ? CMO_DECISION_MASTER_EMPTY_MESSAGE : "Select decision"}
-            disabled={missingCmoDecisions}
-            error={missingCmoDecisions}
-            helperText={missingCmoDecisions ? CMO_DECISION_MASTER_EMPTY_MESSAGE : undefined}
-            value={decision}
-            options={cmoDecisionOptions}
-            onChange={(value) => {
-              setDecision(value);
-              publishDraft({ remarks, decision: value, assignTo });
-            }}
-          />
-          {referToSecondOpinion ? (
-            <CustomSelect
-              label="Assign To"
-              fullWidth
-              placeholder={assignToLoading ? "Loading" : "Select"}
-              disabled={assignToLoading}
-              error={assignToMessage.length > 0}
-              helperText={assignToMessage || undefined}
-              value={assignTo}
-              options={[...assignToOptions]}
-              onChange={(value) => {
-                setAssignTo(value);
-                publishDraft({ remarks, decision, assignTo: value });
-              }}
-            />
-          ) : (
-            <CustomTextField labelText="Assign To" fullWidth value={assignToLabel} disabled />
-          )}
-        </CustomBox>
+          onDecisionSelect={(value) => {
+            setDecision(value);
+            publishDraft({ remarks, decision: value, assignTo });
+          }}
+          onAssignToSelect={(value) => {
+            setAssignTo(value);
+            publishDraft({ remarks, decision, assignTo: value });
+          }}
+        />
       ) : null}
-
       {saveMessage.length > 0 ? (
         <CustomTypography sx={{ mt: 2, fontSize: "12px", color: "#9a2529" }}>
           {saveMessage}

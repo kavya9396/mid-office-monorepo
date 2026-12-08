@@ -395,15 +395,15 @@ describe("login module", () => {
         },
       };
       const ciphertext = (await encryptPayload(envelope)).replace(/(.{40})/g, "$1\n");
-      expect(ciphertext.includes("\n")).toBe(true);
+      expect(ciphertext).toContain("\n");
       await expect(decryptPayload(ciphertext)).rejects.toThrow(
         "Encrypted payload must be standard Base64 ciphertext.",
       );
 
       const wrapper = { statusCode: "200", encryptedResponse: ciphertext };
       const wrapperText = JSON.stringify(wrapper);
-      expect(wrapperText.includes(innerToken)).toBe(false);
-      expect(wrapperText.includes("decrypted-user")).toBe(false);
+      expect(wrapperText).not.toContain(innerToken);
+      expect(wrapperText).not.toContain("decrypted-user");
 
       const decrypted = await decryptPayload<Record<string, unknown>>(ciphertext.replace(/\s+/g, ""));
       const decryptedData = asRecord(decrypted.data);

@@ -10,7 +10,7 @@ import {
   readApiMessageFromBody,
   useMock,
 } from "@insurance-poc/utils";
-import { buildCmoDecisionSaveBody, mapCmoDecisionRows, type CmoDecisionSaveBody } from "../modules/drs/cmoDecisionSection";
+import { mapCmoDecisionRows, type CmoDecisionSaveBody } from "../modules/drs/cmoDecisionSection";
 import cmoDecisionFetchMock from "../modules/drs/mock/cmo-decision-fetch.json";
 import vendorCmoEcgFetchMock from "../modules/drs/mock/vendor-cmo-ecg-decision-fetch.json";
 import vendorCmoTmtFetchMock from "../modules/drs/mock/vendor-cmo-tmt-decision-fetch.json";
@@ -77,11 +77,9 @@ export const cmoDecisionApi = createApi({
           partyId: arg.partyId,
         };
         if (useMock) {
-          const mock = arg.vendorTest === "ECG"
-            ? vendorCmoEcgFetchMock
-            : arg.vendorTest === "TMT"
-              ? vendorCmoTmtFetchMock
-              : cmoDecisionFetchMock;
+          let mock = cmoDecisionFetchMock;
+          if (arg.vendorTest === "ECG") mock = vendorCmoEcgFetchMock;
+          else if (arg.vendorTest === "TMT") mock = vendorCmoTmtFetchMock;
           return { data: mapCmoDecisionRows(mock) };
         }
 
@@ -139,4 +137,4 @@ export const cmoDecisionApi = createApi({
 
 export const { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } = cmoDecisionApi;
 
-export { buildCmoDecisionSaveBody };
+export { buildCmoDecisionSaveBody } from "../modules/drs/cmoDecisionSection";

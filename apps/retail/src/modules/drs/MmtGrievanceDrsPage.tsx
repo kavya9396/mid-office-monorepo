@@ -5,8 +5,13 @@ import { GrievanceHistory, type GrievanceHistoryRow } from "@insurance-poc/commo
 import { MmtGrievanceDecision } from "@insurance-poc/common/mmt-grievance-decision";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { retailPaths } from "@insurance-poc/routes";
-import { getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
+import {
+  MMT_TASK_COMPLETE_DECISION,
+  resolveCompleteTaskContext,
+} from "@insurance-poc/common/complete-task";
+import { clearDrsTaskIds, getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
+import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useGetRetailDrsQuery } from "../../services/drsApi";
 import {
   useGetRetailMmtGrievancesQuery,
@@ -15,6 +20,7 @@ import {
 
 const MMT_BANNER_OPTIONS: RowDetailsOptions = {
   emphasisRowIds: [1],
+  valueOnlyRowIds: [0],
   skipFieldNames: ["Name", "App No.", "App No"],
   rowLabels: { 2: "Riders" },
 };
@@ -43,6 +49,7 @@ export function MmtGrievanceDrsPage() {
   });
 
   const [saveGrievances, saveState] = useSaveRetailMmtGrievancesMutation();
+  const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -50,11 +57,43 @@ export function MmtGrievanceDrsPage() {
   }>({ open: false, message: "", severity: "success" });
 
   async function handleSubmit(rows: GrievanceHistoryRow[]): Promise<void> {
-    if (!memberContext) return;
+    if (!memberContext) {
+      return;
+    }
+    if (saveState.isLoading || completeRetailTaskState.isLoading) return;
+
     try {
       const result = await saveGrievances({ context: memberContext, rows }).unwrap();
-      setSnackbar({ open: true, message: result.message, severity: "success" });
-      navigate(retailPaths.inbox);
+      const remarks = rows
+        .map((row) => (row.tpaRemark ?? "").trim())
+        .filter((remark) => remark.length > 0)
+        .join("; ");
+      const completeInput = {
+        appNo: applicationNo,
+        decision: MMT_TASK_COMPLETE_DECISION,
+        remarks,
+      };
+      const resolved = resolveCompleteTaskContext(completeInput);
+      if ("error" in resolved) {
+        setSnackbar({ open: true, message: resolved.error, severity: "error" });
+        return;
+      }
+      try {
+        const completeResult = await completeRetailTask(completeInput).unwrap();
+        clearDrsTaskIds();
+        setSnackbar({
+          open: true,
+          message: completeResult.message || result.message,
+          severity: "success",
+        });
+        navigate(retailPaths.inbox);
+      } catch (error: unknown) {
+        setSnackbar({
+          open: true,
+          message: readApiErrorMessage(error, "Unable to complete the task."),
+          severity: "error",
+        });
+      }
     } catch (error: unknown) {
       setSnackbar({
         open: true,
@@ -111,7 +150,7 @@ export function MmtGrievanceDrsPage() {
               title={drs.data.tpaGrievanceTitle}
               columns={drs.data.tpaGrievanceColumns}
               rows={grievances.data?.openGrievances ?? []}
-              submitting={saveState.isLoading}
+              submitting={saveState.isLoading || completeRetailTaskState.isLoading}
               onSubmit={(rows) => {
                 void handleSubmit(rows);
               }}

@@ -174,7 +174,7 @@ describe("omitHiddenMedicalSections", () => {
     expect(result.sections.some((section) => hidden.includes(section.key))).toBe(false);
     expect(result.groups.flatMap((group) => group.sections).some((s) => hidden.includes(s.key))).toBe(false);
     expect(result.groups.every((group) => group.sections.length > 0)).toBe(true);
-    expect(result.sections.length).toBe(MEDICAL_SECTIONS.length - 2);
+    expect(result.sections).toHaveLength(MEDICAL_SECTIONS.length - 2);
   });
 });
 

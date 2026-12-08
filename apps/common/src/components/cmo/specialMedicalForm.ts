@@ -24,12 +24,29 @@ export function specialMedicalStoreValues(
   return stored;
 }
 
-/** Special Medical section whose title matches the master description. */
+/**
+ * Normalizes master / row / API labels so different casing (`PERSONAL_REPORT`) still matches
+ * `medical.config` title or section key (`personal_report`).
+ */
+export function normalizeSpecialMedicalToken(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "_")
+    .replaceAll(/_+/g, "_")
+    .replaceAll(/^_|_$/g, "");
+}
+
+/** Special Medical section for a master description or API section / FUP / medical-type label. */
 export function findSpecialMedicalSection(description: string): MedicalSection | undefined {
-  const title = description.trim().toLowerCase();
-  if (title.length === 0) return undefined;
+  const token = normalizeSpecialMedicalToken(description);
+  if (token.length === 0) return undefined;
   const group = MEDICAL_GROUPS.find((item) => item.key === "special_medical");
-  return group?.sections.find((section) => section.title.trim().toLowerCase() === title);
+  return group?.sections.find(
+    (section) =>
+      normalizeSpecialMedicalToken(section.title) === token ||
+      normalizeSpecialMedicalToken(section.key) === token,
+  );
 }
 
 const firstFilled = (values: Readonly<Record<string, string>>, labels: readonly string[]) =>

@@ -9,8 +9,27 @@ import {
 } from "@insurance-poc/utils";
 import searchApplicationMock from "../../../../../mock/drs/search-application.json";
 import type { RiskCardData, RiskCardField } from "../../components/RiskCards";
-import type { RequirementItem } from "../../components/Requirement Mgmt/RequirementMgmt";
+import {
+  normalizeRequirementStatus,
+  type RequirementItem,
+} from "../../components/Requirement Mgmt/RequirementMgmt";
 import type { BannerRowDetail } from "../../components/Header/ApplicantBanner";
+import type { ComparisonRow } from "../../components/DecisionBar";
+import {
+  mapSearchApplicationQuickLinks,
+  type SearchApplicationQuickLinks,
+} from "./searchApplicationQuickLinks";
+import { mapSearchApplicationBreDetail } from "./breFormat";
+import {
+  mapPreIssuanceRequestsSection,
+  type SearchApplicationPreIssuanceRequests,
+} from "./mapPreIssuanceRequests";
+import {
+  mapSearchApplicationDialogSections,
+  mapSearchApplicationSdtRow,
+  type SearchApplicationDialogSections,
+} from "./mapDialogSections";
+import type { SdtDecisionRowData } from "../../components/SdtDecisionRow";
 
 export interface SearchApplicationRecord {
   applicationNo: string;
@@ -25,41 +44,11 @@ export interface SearchApplicationRecord {
     initialDiscrepancy: string[];
     finalDiscrepancy: string[];
     statusChips: Array<{ label: string; count: number }>;
-    rows?: Array<{ id: string; label: string; initial: string; final: string }>;
+    detailHeaders: { label: string; initial: string; final: string };
+    detailRows: ComparisonRow[];
   };
-  sdtRow: {
-    financialDecision?: string;
-    medicalDecision?: string;
-    grievanceHistoryCount: number;
-    claimAuditCount: number;
-    uwGuidelinesCount: number;
-    specialRemarksCount: number;
-  };
-  sections: {
-    claimAudit: {
-      title: string;
-      rows: Array<Record<string, unknown> & { id: string }>;
-    };
-    specialRemarks: {
-      title: string;
-      rows: Array<{ id: string; comments: string; updatedDate: string; updatedBy: string }>;
-    };
-    uwGuidelines: {
-      title: string;
-      rows: Array<{
-        reason: string;
-        remark: string;
-        systemAction: string;
-        justificationReason?: string;
-        justificationRemark?: string;
-      }>;
-    };
-    grievanceHistory: {
-      title: string;
-      columns: string[];
-      rows: Array<Record<string, unknown>>;
-    };
-  };
+  sdtRow: SdtDecisionRowData;
+  sections: SearchApplicationDialogSections;
   uwData: {
     decisionLabel: string;
     decisionCode: string;
@@ -70,14 +59,9 @@ export interface SearchApplicationRecord {
     breOverallRemarks: string;
   };
   requirements: RequirementItem[];
-  quickLinks: {
-    proposalFormLink?: string;
-    applicantProfile?: Record<string, unknown>;
-    previousPolicies?: Record<string, unknown>;
-    riskDetails?: Record<string, unknown>;
-    openTasks?: Record<string, unknown>;
-    auditTrail?: Record<string, unknown>;
-  };
+  quickLinks: SearchApplicationQuickLinks;
+  /** Present only when the DRS section has at least one request row. */
+  preIssuanceRequests?: SearchApplicationPreIssuanceRequests;
 }
 
 function wait(ms: number): Promise<void> {
@@ -97,8 +81,9 @@ function recordList(value: unknown): Record<string, unknown>[] {
 }
 
 function str(value: unknown): string {
-  if (value === undefined || value === null) return "";
-  return String(value).trim();
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+  return "";
 }
 
 function fieldValue(fields: unknown, label: string): string {
@@ -194,6 +179,7 @@ function mapRiskCard(raw: unknown): RiskCardData | null {
   const expanded = mapCardFields(raw.expandedAttributes);
   const explicit = mapCardFields(raw.attributes);
   const summaryNames = CARD_SUMMARY_FIELDS[type];
+  const fallbackFields = (explicit.length > 0 ? explicit : expanded).slice(0, CARD_SUMMARY_FALLBACK_COUNT);
   const fields =
     summaryNames && summaryNames.length > 0
       ? summaryNames
@@ -204,9 +190,7 @@ function mapRiskCard(raw: unknown): RiskCardData | null {
             return found;
           })
           .filter((f): f is RiskCardField => f !== undefined)
-      : explicit.length > 0
-        ? explicit.slice(0, CARD_SUMMARY_FALLBACK_COUNT)
-        : expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
+      : fallbackFields;
 
   return {
     id: type,
@@ -216,6 +200,66 @@ function mapRiskCard(raw: unknown): RiskCardData | null {
     fields,
     details: expanded.length > 0 ? { title: `${title} Details`, fields: expanded } : undefined,
   };
+}
+
+const DEFAULT_RISK_CARDS: RiskCardData[] = [
+  {
+    id: "FINANCIAL",
+    title: "Financial",
+    tone: "danger",
+    viewLabel: "View Financial",
+    fields: [
+      { name: "BRE Financial decision", value: "NON-FSTP" },
+      { name: "Financial Eligibility", value: "₹4,80,000" },
+      { name: "Derived Income", value: "₹6,00,000" },
+      { name: "BIU Financial status (Match/Mismatch)", value: "Match" },
+    ],
+  },
+  {
+    id: "MEDICAL",
+    title: "Medical",
+    tone: "success",
+    viewLabel: "View Medical",
+    fields: [
+      { name: "BRE Physical Medical Decision", value: "STP" },
+      { name: "MunichRe Medical decision", value: "Standard" },
+      { name: "BIU Medical status (Match/Mismatch)", value: "Match" },
+    ],
+  },
+  {
+    id: "RISK_PARAMETERS",
+    title: "Risk Parameters",
+    tone: "danger",
+    fields: [
+      { name: "PEP Question Response (LA)", value: "No" },
+      { name: "FATF/OFAC Country Login", value: "No" },
+      { name: "Health Question Positive", value: "No" },
+    ],
+  },
+];
+
+/** Makes the App No field in the banner rows show the searched application number. */
+function showSearchedAppNo(rowDetails: BannerRowDetail[], applicationNo: string): void {
+  for (const row of rowDetails) {
+    for (const field of row.fields) {
+      const name = field.name.toLowerCase();
+      if (name === "app no." || name === "app no") {
+        (field as { name: string; value: string }).value = applicationNo;
+      }
+    }
+  }
+}
+
+function buildStatusChips(requirements: RequirementItem[]): Array<{ label: string; count: number }> {
+  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
+  return [
+    { label: "All", count: requirements.length },
+    ...statuses.map((label) => ({
+      label,
+      count: requirements.filter((req) => (req.status || "Pending").toLowerCase() === label.toLowerCase())
+        .length,
+    })),
+  ];
 }
 
 export function mapSearchApplicationDrs(
@@ -233,14 +277,7 @@ export function mapSearchApplicationDrs(
 
   // Banner Rows
   const rowDetails = mapRowDetails(data.rowDetails);
-  // Ensure the App No field in row details shows the searched app number
-  rowDetails.forEach((row) => {
-    row.fields.forEach((f) => {
-      if (f.name.toLowerCase() === "app no." || f.name.toLowerCase() === "app no") {
-        (f as { name: string; value: string }).value = applicationNo;
-      }
-    });
-  });
+  showSearchedAppNo(rowDetails, applicationNo);
 
   const applicantName = fieldValue(rowDetails[0]?.fields, "Name") || "RAMESHWAR DAS";
 
@@ -249,41 +286,7 @@ export function mapSearchApplicationDrs(
   const riskCards: RiskCardData[] =
     rawCards.length > 0
       ? rawCards.map(mapRiskCard).filter((c): c is RiskCardData => c !== null)
-      : [
-          {
-            id: "FINANCIAL",
-            title: "Financial",
-            tone: "danger",
-            viewLabel: "View Financial",
-            fields: [
-              { name: "BRE Financial decision", value: "NON-FSTP" },
-              { name: "Financial Eligibility", value: "₹4,80,000" },
-              { name: "Derived Income", value: "₹6,00,000" },
-              { name: "BIU Financial status (Match/Mismatch)", value: "Match" },
-            ],
-          },
-          {
-            id: "MEDICAL",
-            title: "Medical",
-            tone: "success",
-            viewLabel: "View Medical",
-            fields: [
-              { name: "BRE Physical Medical Decision", value: "STP" },
-              { name: "MunichRe Medical decision", value: "Standard" },
-              { name: "BIU Medical status (Match/Mismatch)", value: "Match" },
-            ],
-          },
-          {
-            id: "RISK_PARAMETERS",
-            title: "Risk Parameters",
-            tone: "danger",
-            fields: [
-              { name: "PEP Question Response (LA)", value: "No" },
-              { name: "FATF/OFAC Country Login", value: "No" },
-              { name: "Health Question Positive", value: "No" },
-            ],
-          },
-        ];
+      : DEFAULT_RISK_CARDS;
 
   // BRE Decision
   const breSection = commonSection.find((s) => isRecord(s) && str(s.name) === "latestBreDecision");
@@ -295,6 +298,7 @@ export function mapSearchApplicationDrs(
     initial: str(r.initial),
     final: str(r.final),
   }));
+  const { detailHeaders, detailRows } = mapSearchApplicationBreDetail(breValue);
 
   const splitDiscrepancies = (value?: string): string[] => {
     if (!value) return [];
@@ -316,17 +320,11 @@ export function mapSearchApplicationDrs(
   // Requirements
   const reqSection = commonSection.find((s) => isRecord(s) && str(s.name) === "requirementManagement");
   const reqValue = isRecord(reqSection?.value) ? reqSection.value : {};
-  const rawReqList = Array.isArray(reqSection?.rows)
-    ? reqSection.rows
-    : Array.isArray(reqValue.rows)
-      ? reqValue.rows
-      : Array.isArray(reqSection?.value)
-        ? reqSection.value
-        : [];
+  const rawReqList = [reqSection?.rows, reqValue.rows, reqSection?.value].find(Array.isArray) ?? [];
 
   const requirements: RequirementItem[] = recordList(rawReqList).map((r, index) => ({
     id: str(r.id) || String(index + 1),
-    status: str(r.status || r.requirementStatus) || "Pending",
+    status: normalizeRequirementStatus(str(r.status || r.requirementStatus) || "Pending"),
     ocrStatus: str(r.ocrStatus) || "—",
     team: str(r.team) || "UW",
     profile: str(r.profile || r.memberType) || "Primary Life Assured",
@@ -339,75 +337,14 @@ export function mapSearchApplicationDrs(
     description: str(r.description) || "Standard verification requirement",
   }));
 
-  const statusCounts: Record<string, number> = { All: requirements.length };
-  requirements.forEach((req) => {
-    const st = req.status || "Pending";
-    statusCounts[st] = (statusCounts[st] || 0) + 1;
-  });
+  const statusChips = buildStatusChips(requirements);
 
-  const statusChips = [
-    { label: "All", count: statusCounts.All || 0 },
-    { label: "Received", count: statusCounts.Received || 0 },
-    { label: "Pending", count: statusCounts.Pending || 0 },
-    { label: "Cancelled", count: statusCounts.Cancelled || 0 },
-    { label: "Waived", count: statusCounts.Waived || 0 },
-  ];
+  const dialogSections = mapSearchApplicationDialogSections(sections);
+  const sdtRow = mapSearchApplicationSdtRow(sections, dialogSections);
 
-  // SDT row
-  const sdtSection = sections.find((s) => isRecord(s) && str(s.name) === "sdtDecision");
-  const sdtFields = recordOf(sdtSection?.value).fields;
-  const financialDecision = fieldValue(sdtFields, "Financial Decision") || "Non-FSTP";
-  const medicalDecision = fieldValue(sdtFields, "Medical Decision") || "STP";
-
-  // Section dialogs
-  const claimAuditSection = sections.find((s) => isRecord(s) && str(s.name) === "claimAudit");
-  const claimAuditVal = recordOf(claimAuditSection?.value);
-  const claimAuditRows = recordList(claimAuditVal.rows).map((r, i) => ({
-    id: str(r.id) || String(i + 1),
-    policyNumber: str(r.policyNumber) || "09823412",
-    productCode: str(r.productCode) || "GIFT PRO",
-    claimKey: str(r.claimKey) || "CLM-001",
-    canonicalId: str(r.canonicalId) || "CN-890",
-    patientName: str(r.patientName) || applicantName,
-    ailmentForCommunication: str(r.ailmentForCommunication) || "None",
-    claimType: str(r.claimType) || "Death",
-    subtype: str(r.subtype) || "Normal",
-    intimationDate: str(r.intimationDate) || "12/04/2026",
-    doa: str(r.doa) || "—",
-    dod: str(r.dod) || "—",
-    decisionStatus: str(r.decisionStatus) || "Approved",
-  }));
-
-  const specialRemarksSection = sections.find((s) => isRecord(s) && str(s.name) === "specialRemarks");
-  const specialRemarksVal = recordOf(specialRemarksSection?.value);
-  const specialRemarksRows = recordList(specialRemarksVal.rows).map((r, i) => ({
-    id: str(r.id) || String(i + 1),
-    comments: str(r.comments) || "Verified documentation with credit bureau.",
-    updatedDate: str(r.updatedDate) || "2026-08-05 11:30",
-    updatedBy: str(r.updatedBy) || "UW001",
-  }));
-
-  const uwGuidelinesSection = sections.find((s) => isRecord(s) && str(s.name) === "uwGuidelines");
-  const uwGuidelinesVal = recordOf(uwGuidelinesSection?.value);
-  const uwGuidelinesRows = recordList(uwGuidelinesVal.reasons || uwGuidelinesVal.rows).map((r) => ({
-    reason: str(r.reason),
-    remark: str(r.remark),
-    systemAction: str(r.systemAction),
-    justificationReason: str(r.justificationReason || "Standard acceptance"),
-    justificationRemark: str(r.justificationRemark || r.justificationRemarks || "Approved under guidelines"),
-  }));
-
-  const grievanceHistorySection = sections.find((s) => isRecord(s) && str(s.name) === "grievanceHistory");
-  const grievanceHistoryVal = recordOf(grievanceHistorySection?.value);
-  const grievanceRows = recordList(grievanceHistoryVal.rows);
-
-  // Subsections for Quick Links
+  // Subsections for Quick Links (applicantProfile, previousPolicies, openOtherTasks, riskDetails, auditTrail)
   const subSections = recordList(data.subSections);
   const applicantProfile = recordOf(subSections.find((s) => s.name === "applicantProfile")?.value);
-  const previousPolicies = recordOf(subSections.find((s) => s.name === "previousPolicies")?.value);
-  const riskDetails = recordOf(subSections.find((s) => s.name === "riskDetails")?.value);
-  const openTasks = recordOf(subSections.find((s) => s.name === "openTasks")?.value);
-  const auditTrail = recordOf(subSections.find((s) => s.name === "auditTrail")?.value);
 
   // UW Decision Summary (Prototype Case UW Decision)
   const caseUwSection = sections.find((s) => isRecord(s) && str(s.name) === "caseUwDecision");
@@ -420,6 +357,14 @@ export function mapSearchApplicationDrs(
     fieldValue(caseUwFields, "Case UW Remarks") ||
     fieldValue(caseUwFields, "Remarks") ||
     "Medical and financial assessment completed. Case accepted at standard terms.";
+
+  // Pool DRS shape: `data.membersDetails[].sections[]` where `name` is `preIssuanceRequests`.
+  const preIssuanceSection = sections.find(
+    (section) => isRecord(section) && str(section.name) === "preIssuanceRequests",
+  );
+  const preIssuanceRequests = mapPreIssuanceRequestsSection(
+    isRecord(preIssuanceSection) ? preIssuanceSection.value : undefined,
+  );
 
   return {
     applicationNo,
@@ -440,35 +385,11 @@ export function mapSearchApplicationDrs(
           ? finalDiscrepancies
           : ["GCD", "MCF", "ACY", "OID", "MER", "TMT", "RUA", "S12", "HV1", "AUS", "CBC", "H1C", "2TR", "LDL", "CAM"],
       statusChips,
-      rows: breRows,
+      detailHeaders,
+      detailRows,
     },
-    sdtRow: {
-      financialDecision,
-      medicalDecision,
-      claimAuditCount: claimAuditRows.length,
-      specialRemarksCount: specialRemarksRows.length,
-      uwGuidelinesCount: uwGuidelinesRows.length,
-      grievanceHistoryCount: grievanceRows.length,
-    },
-    sections: {
-      claimAudit: {
-        title: str(claimAuditVal.title) || "Claim Audit",
-        rows: claimAuditRows,
-      },
-      specialRemarks: {
-        title: str(specialRemarksVal.title) || "Special Remarks",
-        rows: specialRemarksRows,
-      },
-      uwGuidelines: {
-        title: str(uwGuidelinesVal.title) || "UW Guidelines",
-        rows: uwGuidelinesRows,
-      },
-      grievanceHistory: {
-        title: str(grievanceHistoryVal.title) || "Grievance History",
-        columns: ["Grievance ID", "Type", "Status", "Raised Date", "Remarks"],
-        rows: grievanceRows,
-      },
-    },
+    sdtRow,
+    sections: dialogSections,
     uwData: {
       decisionLabel,
       decisionCode: "STD",
@@ -479,14 +400,8 @@ export function mapSearchApplicationDrs(
       breOverallRemarks: fieldValue(caseUwFields, "BRE Overall Remarks") || "—",
     },
     requirements,
-    quickLinks: {
-      proposalFormLink: str(data.proposalFormLink),
-      applicantProfile,
-      previousPolicies,
-      riskDetails,
-      openTasks,
-      auditTrail,
-    },
+    quickLinks: mapSearchApplicationQuickLinks(data),
+    ...(preIssuanceRequests ? { preIssuanceRequests } : {}),
   };
 }
 
@@ -566,6 +481,9 @@ export async function searchApplicationAndCache(
   return response.data;
 }
 
+/** Last record shown on the Search Application DRS; the Quick Link pages reuse it instead of calling the API again. */
+let lastRecord: SearchApplicationRecord | null = null;
+
 export async function fetchSearchApplicationDrs(
   applicationNo: string,
 ): Promise<SearchApplicationRecord | null> {
@@ -573,14 +491,25 @@ export async function fetchSearchApplicationDrs(
   if (appNo.length === 0) {
     return null;
   }
-  if (prefetched && prefetched.applicationNo === appNo) {
+  if (prefetched?.applicationNo === appNo) {
     const { record } = prefetched;
     prefetched = null;
+    lastRecord = record;
     return record;
   }
   try {
-    return (await searchApplicationApi(appNo)).data;
+    lastRecord = (await searchApplicationApi(appNo)).data;
+    return lastRecord;
   } catch {
     return null;
   }
+}
+
+/** Record for the Quick Link pages: the one the DRS just showed, otherwise a fresh fetch. */
+export async function loadSearchApplicationRecord(
+  applicationNo: string,
+): Promise<SearchApplicationRecord | null> {
+  const appNo = applicationNo?.trim() ?? "";
+  if (lastRecord?.applicationNo === appNo) return lastRecord;
+  return fetchSearchApplicationDrs(appNo);
 }

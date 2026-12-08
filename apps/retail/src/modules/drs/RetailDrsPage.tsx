@@ -9,6 +9,7 @@ import { MmtGrievanceDrsPage } from "./MmtGrievanceDrsPage";
 import CvtUser from "./CvtUser";
 import CptNmrUser from "./CptNmrUser";
 import CptMrUser from "./CptMrUser";
+import PreIssuanceCvtUser from "./PreIssuanceCvtUser";
 import TpaDrsPage from "./TpaDrsPage";
 import CuwUser from "./CuwUser";
 import PivvUser from "./PivvUser";
@@ -23,6 +24,8 @@ import { findRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import RetailDrsRecordPage from "./RetailDrsRecordPage";
 import PreLoginUser from "./PreLoginUser";
 import ITUser from "./ITUser";
+import { MasDrsScreen } from "./MasDrsScreen";
+import { TelemerDrsPage } from "./TelemerDrsPage";
 
 interface MemberEntryProps {
   /** Member selection page opened when the DRS payload holds more than one member. */
@@ -98,6 +101,7 @@ TPA: () => <TpaDrsPage showApiFailureReason />,
   CPT_DE_NMR: CptNmrUser,
   CPT_DE_MR: CptMrUser,
   PIVV: PivvUser,
+  PRE_ISSUANCE_CVT: PreIssuanceCvtUser,
   REINSURER: ReinsurerUser,
   HO_CMO: HoCmoDrs,
   VENDOR_CMO: VendorCmoDrs,
@@ -105,6 +109,8 @@ TPA: () => <TpaDrsPage showApiFailureReason />,
   PRELOGIN: PreLoginUser,
   IT: ITUser,
   RETAIL_REINSTATEMENT: ReinstatementUser,
+  MAS: MasDrsScreen,
+  TELE_MER: TelemerDrsPage,
 };
 
 export function RetailDrsPage() {

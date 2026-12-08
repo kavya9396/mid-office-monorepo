@@ -5,12 +5,12 @@ import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
-import { CustomBox, CustomButton, CustomSnackbar } from "@insurance-poc/ui";
+import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { clearVendorCmoDecisionDrafts, getDrsApplicationNo, getDrsMemberId, getDrsPoolName, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage, retainVendorCmoDecisionDraft } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import type { GuwDrsRecord } from "../../services/drsService";
+import { readGuwReferralCodes, type GuwDrsRecord } from "../../services/drsService";
 import { CmoPageChrome } from "./CmoPageChrome";
 import { CmoViewMedical } from "./CmoViewMedical";
 import { buildCmoDecisionSaveBody, hasCmoDecisionSection, readCmoDecisionSection, type CmoDecisionSection } from "./cmoDecisionSection";
@@ -74,7 +74,6 @@ type VendorCmoReadyProps = {
   memberId: string;
   search: string;
   isMedicalRoute: boolean;
-  drsBasePath: string;
   medicalPath: string;
   showDecisionTable: boolean;
   decisionSection: CmoDecisionSection;
@@ -106,7 +105,6 @@ function VendorCmoReady({
   memberId,
   search,
   isMedicalRoute,
-  drsBasePath,
   medicalPath,
   showDecisionTable,
   decisionSection,
@@ -130,7 +128,7 @@ function VendorCmoReady({
   onOpenRaiseGrievance,
   onCloseApplicantProfile,
   onCloseRaiseGrievance,
-}: VendorCmoReadyProps) {
+}: Readonly<VendorCmoReadyProps>) {
   const applicantLabel = memberId || record.applicantName;
   const decisionBody = showDecisionTable ? (
     <DecisionHistory
@@ -180,9 +178,6 @@ function VendorCmoReady({
           partyId={record.partyId}
           applicantKey={applicantLabel}
           applicantLabel={applicantLabel}
-          onBack={() => {
-            void navigate({ pathname: drsBasePath, search });
-          }}
         />
       ) : (
         <CustomBox sx={{ p: "6px 4px 20px", display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -282,10 +277,10 @@ export function VendorCmoDrs() {
     skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber, decisionRequest.partyId),
   });
   const [referToSecondOpinion, setReferToSecondOpinion] = useState(false);
-  const assignees = useGetUsersByRoleQuery(ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
+  const assignees = useGetUsersByRoleQuery(readGuwReferralCodes().CMO || ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [draftResetKey, setDraftResetKey] = useState(0);
-  const [saveDecision, saveState] = useSaveCmoDecisionMutation();
+  const [saveDecision] = useSaveCmoDecisionMutation();
   const [saveMedical] = useSaveGroupMedicalMutation();
   const [fetchMedical] = useLazyGetGroupMedicalDetailsQuery();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
@@ -293,6 +288,7 @@ export function VendorCmoDrs() {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<SnackbarSeverity>("info");
+  const [submitting, setSubmitting] = useState(false);
   const notify = (message: string, severity: SnackbarSeverity = "info") => {
     setSnackbarMessage(message);
     setSnackbarSeverity(severity);
@@ -300,7 +296,8 @@ export function VendorCmoDrs() {
   };
   useEffect(() => retainVendorCmoDecisionDraft(), []);
   const submitDecision = async () => {
-    if (!record || !showDecisionTable) return;
+    if (!record || !showDecisionTable || submitting) return;
+    setSubmitting(true);
     try {
       const result = await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
@@ -321,11 +318,14 @@ export function VendorCmoDrs() {
       setDraftResetKey((key) => key + 1);
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <CustomBox component="main" sx={{ minHeight: "100%", background: "#fff8f3" }}>
+      {submitting ? <CustomLoader message="Saving decision" fullScreen /> : null}
       <CmoPageChrome pageKind={pageKind} applicationNo={applicationNo} />
       {pageKind === "ready" && record ? (
         <VendorCmoReady
@@ -334,13 +334,12 @@ export function VendorCmoDrs() {
           memberId={memberId}
           search={search}
           isMedicalRoute={isMedicalRoute}
-          drsBasePath={cmoDrsPath(applicationNo)}
           medicalPath={cmoDrsPath(applicationNo, "medical")}
           showDecisionTable={showDecisionTable}
           decisionSection={decisionSection}
           decision={decision}
           riskCards={cmoRiskCards(pageKind, record.riskCards)}
-          saveDisabled={saveState.isLoading || !showDecisionTable}
+          saveDisabled={submitting || !showDecisionTable}
           navigate={navigate}
           saveMedical={saveMedical}
           fetchMedical={fetchMedical}

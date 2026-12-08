@@ -29,6 +29,7 @@ import { requirementStatusOrder, requirementStatusVariants } from "./requirement
 
 /** Row 0 is the product / loan line, row 1 the policy / agent line, row 2 the rider sums assured. */
 const CPT_MR_BANNER_OPTIONS: RowDetailsOptions = {
+  valueOnlyRowIds: [0],
   rowLabels: { 2: "Riders" },
 };
 

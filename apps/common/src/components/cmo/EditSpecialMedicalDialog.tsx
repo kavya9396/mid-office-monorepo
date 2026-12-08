@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { CustomBox, CustomButton, CustomDialog, CustomSelect, CustomTextField, CustomTypography } from "@insurance-poc/ui";
+import { CustomBox, CustomButton, CustomDialog, CustomTypography } from "@insurance-poc/ui";
 import { readApiErrorMessage } from "@insurance-poc/utils";
 
 import { MEDICAL_MESSAGES, type MedicalSection } from "../../modules/Medical/medical.config";
 import type { MedicalFetchResult } from "../../modules/Medical/medical.mapper";
 import type { MedicalSaveRequest, MedicalSaveResponse } from "../../modules/Medical/medical.save";
-import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
+import { CmoDecisionFields } from "./CmoDecisionFields";
 import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
 import { labelValuesFromSection, submitSpecialMedicalSave } from "./specialMedicalForm";
-import { SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE, SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE, specialMedicalSectionForTestCode } from "./specialMedicalOptions";
+import { resolveSpecialMedicalEditSectionForRow } from "./specialMedicalOptions";
 
-const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
 const MEDICAL_LOAD_FAILED = "Unable to load the medical details.";
 const MEDICAL_NOT_FOUND = "No medical details found for this applicant.";
 
@@ -28,6 +27,8 @@ export type FetchMedicalDetails = (request: {
 type EditSpecialMedicalDialogProps = Readonly<{
   open: boolean;
   testCode: string;
+  /** cmo-decision row fields; used to map section keys such as `personal_report` (not only `testCode`). */
+  rowFields?: Readonly<Record<string, string>>;
   applicationNumber?: string;
   partyId?: string;
   /** Current table values for CMO Remarks, CMO Decision, and Assign To. */
@@ -48,13 +49,10 @@ type EditSpecialMedicalDialogProps = Readonly<{
   onClose: () => void;
 }>;
 
-function isReferToSecondOpinion(value: string): boolean {
-  return value.trim().toLowerCase().replace(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
-}
-
 const EditSpecialMedicalDialog = ({
   open,
   testCode,
+  rowFields,
   applicationNumber = "",
   partyId = "",
   decision: initialDecision,
@@ -67,7 +65,7 @@ const EditSpecialMedicalDialog = ({
   onSaveMedical,
   onConfirmed,
   onClose,
-}: EditSpecialMedicalDialogProps) => {
+}: Readonly<EditSpecialMedicalDialogProps>) => {
   const storedDecision = JSON.stringify(initialDecision ?? { remarks: "", decision: "", assignTo: "" });
   const fetchMedicalRef = useRef(onFetchMedical);
   fetchMedicalRef.current = onFetchMedical;
@@ -81,9 +79,6 @@ const EditSpecialMedicalDialog = ({
   const [remarks, setRemarks] = useState("");
   const [decision, setDecision] = useState("");
   const [assignTo, setAssignTo] = useState("");
-  const cmoDecisionOptions = getCmoDecisionOptions();
-  const missingCmoDecisions = cmoDecisionOptions.length === 0;
-  const referToSecondOpinion = isReferToSecondOpinion(decision);
   const assignToLabel = assignToOptions.find((option) => option.value === assignTo)?.label ?? assignTo;
 
   useEffect(() => {
@@ -107,31 +102,22 @@ const EditSpecialMedicalDialog = ({
     setLoading(true);
     void (async () => {
       try {
-        const result = await fetchMedical({
+        const fetchResult = await fetchMedical({
           applicationNumber: applicationNumber.trim(),
           partyId: partyId.trim(),
         });
         if (cancelled) return;
-        if (!result) {
+        if (!fetchResult) {
           setLoadMessage(MEDICAL_NOT_FOUND);
           return;
         }
-        const match = specialMedicalSectionForTestCode(testCode);
-        if (!match.section) {
-          setLoadMessage(
-            match.description.length === 0
-              ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
-              : SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE,
-          );
+        const resolved = resolveSpecialMedicalEditSectionForRow(fetchResult, rowFields ?? { testCode });
+        if (!resolved.section) {
+          setLoadMessage(resolved.errorMessage ?? MEDICAL_MESSAGES.sectionNotFound);
           return;
         }
-        const fetched = result.sections.find((item) => item.key === match.section?.key);
-        if (!fetched) {
-          setLoadMessage(MEDICAL_MESSAGES.sectionNotFound);
-          return;
-        }
-        setSection(fetched);
-        setFieldValues(labelValuesFromSection(fetched));
+        setSection(resolved.section);
+        setFieldValues(labelValuesFromSection(resolved.section));
       } catch (reason: unknown) {
         if (!cancelled) setLoadMessage(readApiErrorMessage(reason) || MEDICAL_LOAD_FAILED);
       } finally {
@@ -144,7 +130,7 @@ const EditSpecialMedicalDialog = ({
     // Seed the CMO fields once per open. Confirm writes them back onto the row before close,
     // and that write must not start another fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, testCode, applicationNumber, partyId]);
+  }, [open, testCode, rowFields, applicationNumber, partyId]);
 
   useEffect(() => {
     if (!open) return;
@@ -243,58 +229,27 @@ const EditSpecialMedicalDialog = ({
         </CustomBox>
       ) : null}
       {section ? (
-        <CustomBox
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
-            gap: 2,
-            mt: 2,
+        <CmoDecisionFields
+          remarks={remarks}
+          decision={decision}
+          assignTo={assignTo}
+          assignToLabel={assignToLabel}
+          assignToOptions={assignToOptions}
+          assignToLoading={assignToLoading}
+          assignToMessage={assignToMessage}
+          onRemarksChange={(next) => {
+            setRemarks(next);
+            onDraftChange?.({ remarks: next, decision, assignTo });
           }}
-        >
-          <CustomTextField
-            labelText="CMO Remarks"
-            fullWidth
-            placeholder="Enter CMO remarks"
-            value={remarks}
-            onChange={(event) => {
-              const next = event.target.value;
-              setRemarks(next);
-              onDraftChange?.({ remarks: next, decision, assignTo });
-            }}
-          />
-          <CustomSelect
-            label="CMO Decision"
-            fullWidth
-            placeholder={missingCmoDecisions ? CMO_DECISION_MASTER_EMPTY_MESSAGE : "Select decision"}
-            disabled={missingCmoDecisions}
-            error={missingCmoDecisions}
-            helperText={missingCmoDecisions ? CMO_DECISION_MASTER_EMPTY_MESSAGE : undefined}
-            value={decision}
-            options={cmoDecisionOptions}
-            onChange={(value) => {
-              setDecision(value);
-              onDraftChange?.({ remarks, decision: value, assignTo });
-            }}
-          />
-          {referToSecondOpinion ? (
-            <CustomSelect
-              label="Assign To"
-              fullWidth
-              placeholder={assignToLoading ? "Loading" : "Select"}
-              disabled={assignToLoading}
-              error={assignToMessage.length > 0}
-              helperText={assignToMessage || undefined}
-              value={assignTo}
-              options={[...assignToOptions]}
-              onChange={(value) => {
-                setAssignTo(value);
-                onDraftChange?.({ remarks, decision, assignTo: value });
-              }}
-            />
-          ) : (
-            <CustomTextField labelText="Assign To" fullWidth value={assignToLabel} disabled />
-          )}
-        </CustomBox>
+          onDecisionSelect={(value) => {
+            setDecision(value);
+            onDraftChange?.({ remarks, decision: value, assignTo });
+          }}
+          onAssignToSelect={(value) => {
+            setAssignTo(value);
+            onDraftChange?.({ remarks, decision, assignTo: value });
+          }}
+        />
       ) : null}
       {saveMessage.length > 0 ? (
         <CustomTypography sx={{ mt: 2, fontSize: "12px", color: "#9a2529" }}>{saveMessage}</CustomTypography>

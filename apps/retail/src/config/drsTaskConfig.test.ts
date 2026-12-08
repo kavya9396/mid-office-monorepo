@@ -19,6 +19,9 @@ describe("Retail DRS task config - screen routing", () => {
     ["PIVV_TASK", "PIVV"],
     ["MMT_TASK", "TPA"],
     ["REINSURER_TASK", "REINSURER"],
+    ["MAS_TASK", "MAS"],
+    ["TELE_MER_TASK", "TELE_MER"],
+    ["TELE_MER", "TELE_MER"],
   ])("opens the %s task on the %s screen", (roleType, screenType) => {
     expect(findRetailDrsTaskConfig(roleType)?.screenType).toBe(screenType);
   });

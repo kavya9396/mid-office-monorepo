@@ -1,6 +1,11 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
+import {
+  buildMasDecisionSavePayload,
+  type MasDecisionFormValues,
+  type MasDecisionSection,
+} from "@insurance-poc/common/mas";
 import type {
   EditApplicantValues,
   LoanEditValues,
@@ -25,6 +30,7 @@ import groupDrsMock from "../modules/drs/mock/groupDrs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
 import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
+import masDrsMock from "../modules/drs/mock/mas-drs.json";
 import guwDrsMock from "../../../../mock/drs/guw-informal-drs.json";
 import guwHodDrsMock from "../../../../mock/drs/guw-hod-drs.json";
 import guwSrUwDrsMock from "../../../../mock/drs/guw-sr-uw-drs.json";
@@ -52,7 +58,6 @@ import {
   type ReferralDecisionHistoryRow,
   type ReinsurerReferralData,
   type ReinsurerReferralRequest,
-  type ReinsurerReferralSaveRequest,
 } from "./drsService";
 
 export type GroupDrsQueryArg =
@@ -120,6 +125,20 @@ export type SaveGroupDrsApplicantArg = {
   queryArg?: GroupDrsQueryArg;
 };
 
+export type SaveGroupDrsMasDecisionArg = {
+  applicationNo: string;
+  section: MasDecisionSection;
+  values: MasDecisionFormValues;
+  memberType?: string;
+  partyId?: string;
+  lifeNumber?: string;
+  roleType?: string;
+  screenType?: string;
+  businessType?: string;
+  userId?: string;
+  queryArg?: MasDrsQueryArg;
+};
+
 /** CMO DRS request. `memberId` selects one member locally; it is not sent on the DRS body. */
 export type CmoDrsQueryArg = {
   applicationNo: string;
@@ -135,6 +154,12 @@ const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
   HO_CMO_TASK: hoCmoDrsMock,
   VENDOR_CMO_TASK: vendorCmoDrsMock,
 };
+
+const MAS_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
+  MAS_TASK: masDrsMock,
+};
+
+export type MasDrsQueryArg = CmoDrsQueryArg;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -576,6 +601,53 @@ export function buildApplicantSavePayload(arg: SaveGroupDrsApplicantArg) {
   return { payload, keysSent };
 }
 
+function buildMasDecisionSaveRequest(arg: SaveGroupDrsMasDecisionArg) {
+  const sessionUser = getSessionUser();
+  const userId = arg.userId ?? sessionUser?.username ?? "dvt.user";
+  const taskType = arg.roleType ?? getDrsRoleType();
+  const taskConfig = getGroupDrsTaskConfig(taskType);
+  const roleType = arg.roleType ?? taskConfig.roleType ?? "MAS_TASK";
+  const screenType = arg.screenType ?? taskConfig.screenType ?? "MAS";
+  const businessType = arg.businessType ?? getSessionBusinessType() ?? taskConfig.businessType ?? "GROUP";
+
+  return buildMasDecisionSavePayload({
+    applicationNo: arg.applicationNo,
+    userId,
+    roleType,
+    screenType,
+    businessType,
+    section: arg.section,
+    values: arg.values,
+    memberType: arg.memberType,
+    partyId: arg.partyId,
+    lifeNumber: arg.lifeNumber,
+  });
+}
+
+function applyMasSaveToMock(saveBody: ReturnType<typeof buildMasDecisionSavePayload>): unknown {
+  const clone = structuredClone(masDrsMock) as {
+    data?: { membersDetails?: Array<Record<string, unknown>> };
+  };
+  const incomingMember = saveBody.data.membersDetails[0];
+  const members = clone.data?.membersDetails;
+  if (!incomingMember || !Array.isArray(members) || members.length === 0) return masDrsMock;
+  const target = members[0];
+  if (incomingMember.memberType) target.memberType = incomingMember.memberType;
+  if (incomingMember.partyId) target.partyId = incomingMember.partyId;
+  if (incomingMember.lifeNumber) target.lifeNumber = incomingMember.lifeNumber;
+  const incomingSections = incomingMember.sections;
+  if (!Array.isArray(incomingSections)) return clone;
+  const sections = Array.isArray(target.sections) ? [...target.sections] : [];
+  const masIdx = sections.findIndex((entry) => isRecord(entry) && entry.name === "masDecision");
+  const masSection = incomingSections.find((entry) => isRecord(entry) && entry.name === "masDecision");
+  if (masSection) {
+    if (masIdx >= 0) sections[masIdx] = masSection;
+    else sections.push(masSection);
+  }
+  target.sections = sections;
+  return clone;
+}
+
 function updateFieldValues(
   fields: Array<{ label: string; value?: string | number | null }> | undefined,
   valueMap: Record<string, string | undefined>,
@@ -784,25 +856,6 @@ export const groupDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Raise Referral > Reinsurer > Save: reinsurer UW names + assigned documents; the response is not used. */
-    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
-      async queryFn(arg, _api, _extra, baseQuery) {
-        if (useMock) return { data: null };
-        const saveUrl = groupBusinessUrls.reinsurerReferralSave;
-        if (saveUrl.length === 0) {
-          return { error: customError("Reinsurer referral save API is not configured.") };
-        }
-
-        const result = await baseQuery({
-          url: saveUrl,
-          method: "POST",
-          body: arg,
-          headers: { accept: "*/*", "Content-Type": "application/json" },
-        });
-        if (result.error) return { error: result.error };
-        return { data: result.data };
-      },
-    }),
     /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
     saveReferralSheet: build.mutation<unknown, ReferralSheetRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -879,8 +932,10 @@ export const groupDrsApi = createApi({
           return { error: customError(readError(reason)) };
         }
 
+        const usersByRoleUrl = `${baseUrl}/${encodeURIComponent(roleName)}`;
+        console.log("[getUsersByRole] request url:", usersByRoleUrl);
         const result = await baseQuery({
-          url: `${baseUrl}/${encodeURIComponent(roleName)}`,
+          url: usersByRoleUrl,
           method: "GET",
           headers,
         });
@@ -1065,6 +1120,88 @@ export const groupDrsApi = createApi({
         }
       },
     }),
+  saveGroupDrsMasDecision: build.mutation<unknown, SaveGroupDrsMasDecisionArg>({
+      async queryFn(arg, api, _extra, baseQuery) {
+        const body = buildMasDecisionSaveRequest(arg);
+        const memberId = arg.queryArg?.memberId?.trim() || undefined;
+
+        const applyResponseToCache = (responseData: unknown) => {
+          try {
+            const mapped = {
+              ...mapGuwDrsPayload(responseData, memberId),
+              screenType: readDrsScreenType(responseData),
+            };
+            if (arg.queryArg) {
+              api.dispatch(groupDrsApi.util.updateQueryData("getMasDrs", arg.queryArg, () => mapped));
+            }
+          } catch {}
+        };
+
+        if (useMock) {
+          const mockResponse = applyMasSaveToMock(body);
+          applyResponseToCache(mockResponse);
+          return { data: mockResponse };
+        }
+
+        const drsDataUrl = groupBusinessUrls.drsData;
+        if (drsDataUrl.length === 0) {
+          return { error: customError("Group DRS data API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: drsDataUrl,
+          method: "PUT",
+          body,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+
+        if (result.error) return { error: result.error };
+
+        try {
+          applyResponseToCache(result.data);
+          return { data: result.data };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
+    /** MAS DRS. Same request body as CMO; mock follows `roleType`. */
+    getMasDrs: build.query<GuwDrsRecord & { screenType: string }, MasDrsQueryArg>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        const memberId = arg.memberId?.trim() || undefined;
+        const roleType = (arg.roleType ?? getDrsRoleType()).trim();
+        const taskConfig = getGroupDrsTaskConfig(roleType);
+        const requestArg = {
+          applicationNo: arg.applicationNo,
+          roleType: arg.roleType?.trim() || taskConfig.roleType,
+          screenType: arg.screenType?.trim() || taskConfig.screenType,
+          businessType: arg.businessType?.trim() || taskConfig.businessType,
+        };
+        try {
+          if (useMock) {
+            const mock = MAS_DRS_MOCK_BY_ROLE[roleType.toUpperCase()];
+            if (mock === undefined) {
+              return { error: customError(`MAS DRS mock is not configured for ${roleType}.`) };
+            }
+            return { data: { ...mapGuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
+          }
+          const drsDataUrl = groupBusinessUrls.drsData;
+          if (drsDataUrl.length === 0) {
+            return { error: customError("Group DRS data API is not configured.") };
+          }
+          const result = await baseQuery({
+            url: drsDataUrl,
+            method: "POST",
+            body: requestArg,
+            headers: { accept: "*/*", "Content-Type": "application/json" },
+          });
+          if (result.error) return { error: result.error };
+          return { data: { ...mapGuwDrsPayload(result.data, memberId), screenType: readDrsScreenType(result.data) } };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
     /** CMO DRS. Body is applicationNo, roleType, screenType, and businessType. Mock follows roleType. */
     getCmoDrs: build.query<GuwDrsRecord & { screenType: string }, CmoDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -1107,16 +1244,17 @@ export const groupDrsApi = createApi({
 
 export const {
   useGetGroupDrsQuery,
+  useGetMasDrsQuery,
   useGetCmoDrsQuery,
   useGetGuwDrsPayloadQuery,
   useGetGuwUwDecisionHistoryQuery,
   useLazyGetGuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
-  useSaveReinsurerReferralMutation,
   useGetGuwUwDecisionMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,
   useSaveGroupDrsRequirementsMutation,
   useSaveGroupDrsApplicantMutation,
+  useSaveGroupDrsMasDecisionMutation,
 } = groupDrsApi;

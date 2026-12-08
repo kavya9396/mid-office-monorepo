@@ -60,6 +60,30 @@ function readQueryError(error: unknown): string {
   return "Unable to load the Group DRS.";
 }
 
+/** Loading, error and "not found" states of the medical fetch; `null` when the medical data is ready to render. */
+function renderMedicalStatus(medicalQuery: ReturnType<typeof useGetGroupMedicalDetailsQuery>) {
+  if (medicalQuery.isLoading || medicalQuery.isFetching) {
+    return <CustomLoader message="Loading medical details" />;
+  }
+  if (medicalQuery.isError) {
+    const message = readApiErrorMessage(medicalQuery.error);
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography>{message.length > 0 ? message : "Unable to load the medical details."}</Typography>
+      </Box>
+    );
+  }
+  // `null` means the API found no medical record; show that instead of another record.
+  if (medicalQuery.data === null) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography>No medical details found for this applicant.</Typography>
+      </Box>
+    );
+  }
+  return null;
+}
+
 /** Group DRS for `roleType` `GROUP_DATA_ENTRY_MR_TASK`. */
 const DptMrUser = () => {
   const { applicationNo: applicationNoParam } = useParams();
@@ -158,25 +182,8 @@ const DptMrUser = () => {
 
   if (isMedicalRoute) {
     const medicalApplicants = applicants.map((applicant) => ({ key: applicant.id, label: applicant.label }));
-    if (medicalQuery.isLoading || medicalQuery.isFetching) {
-      return <CustomLoader message="Loading medical details" />;
-    }
-    if (medicalQuery.isError) {
-      const message = readApiErrorMessage(medicalQuery.error);
-      return (
-        <Box sx={{ p: 2 }}>
-          <Typography>{message.length > 0 ? message : "Unable to load the medical details."}</Typography>
-        </Box>
-      );
-    }
-    // `null` means the API found no medical record; show that instead of another record.
-    if (medicalQuery.data === null) {
-      return (
-        <Box sx={{ p: 2 }}>
-          <Typography>No medical details found for this applicant.</Typography>
-        </Box>
-      );
-    }
+    const medicalStatus = renderMedicalStatus(medicalQuery);
+    if (medicalStatus) return medicalStatus;
     return (
       <Medical
         // A new key per applicant resets the form state held inside Medical.
@@ -196,7 +203,6 @@ const DptMrUser = () => {
             { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
           );
         }}
-        onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
         onSubmit={closeSubPage}
       />
