@@ -6,8 +6,13 @@ import {
   type MedicalTpaDrsRecord,
   type MedicalTpaSubmitPayload,
 } from "@insurance-poc/common/tpa";
-import { getDrsTaskIds, getMasterList } from "@insurance-poc/utils";
+import {
+  MMT_TASK_COMPLETE_DECISION,
+  resolveCompleteTaskContext,
+} from "@insurance-poc/common/complete-task";
+import { clearDrsTaskIds, getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
+import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import {
   fetchMedicalTpaDrs,
   submitMedicalTpaServiceProvider,
@@ -90,9 +95,14 @@ function TpaDrsReadyPanel({
 type TpaDrsPageProps = {
   /** Hidden on TPA Medical Details search. Inbox MMT / TPA tasks show it when the API sends a reason. */
   showApiFailureReason?: boolean;
+  /** Inbox `MMT_TASK` → TPA: realign then complete task. TPA Medical Details search: realign only. */
+  completeTaskOnSubmit?: boolean;
 };
 
-export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps = {}) {
+export function TpaDrsPage({
+  showApiFailureReason = true,
+  completeTaskOnSubmit = true,
+}: TpaDrsPageProps = {}) {
   const navigate = useNavigate();
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() ?? "";
@@ -101,6 +111,7 @@ export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps = {}
     applicationNo ? { kind: "loading" } : { kind: "missing-id" },
   );
   const [submitting, setSubmitting] = useState(false);
+  const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const redirectToInboxAfterSnackbar = useRef(false);
 
@@ -143,12 +154,41 @@ export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps = {}
   }, [applicationNo]);
 
   const handleSubmit = async (payload: MedicalTpaSubmitPayload) => {
+    if (submitting || completeRetailTaskState.isLoading) return;
     setSubmitting(true);
     redirectToInboxAfterSnackbar.current = false;
     try {
       const result = await submitMedicalTpaServiceProvider(payload);
-      redirectToInboxAfterSnackbar.current = result.redirectToInbox;
-      setSnackbar({ message: result.message, severity: "success" });
+      if (!completeTaskOnSubmit) {
+        redirectToInboxAfterSnackbar.current = result.redirectToInbox;
+        setSnackbar({ message: result.message, severity: "success" });
+        return;
+      }
+      const completeInput = {
+        appNo: applicationNo,
+        decision: MMT_TASK_COMPLETE_DECISION,
+        remarks: payload.remarks.trim(),
+      };
+      const resolved = resolveCompleteTaskContext(completeInput);
+      if ("error" in resolved) {
+        redirectToInboxAfterSnackbar.current = result.redirectToInbox;
+        setSnackbar({ message: result.message, severity: "success" });
+        return;
+      }
+      try {
+        const completeResult = await completeRetailTask(completeInput).unwrap();
+        clearDrsTaskIds();
+        redirectToInboxAfterSnackbar.current = true;
+        setSnackbar({
+          message: completeResult.message || result.message,
+          severity: "success",
+        });
+      } catch (reason: unknown) {
+        setSnackbar({
+          message: readApiErrorMessage(reason, "Unable to complete the task."),
+          severity: "error",
+        });
+      }
     } catch (reason: unknown) {
       setSnackbar({
         message:
@@ -191,9 +231,9 @@ export function TpaDrsPage({ showApiFailureReason = true }: TpaDrsPageProps = {}
       {state.kind === "ready" ? (
         <TpaDrsReadyPanel
           record={state.record}
-          taskId={taskId || undefined}
-          instanceId={instanceId || undefined}
-          submitting={submitting}
+          taskId={completeTaskOnSubmit ? taskId || undefined : undefined}
+          instanceId={completeTaskOnSubmit ? instanceId || undefined : undefined}
+          submitting={submitting || completeRetailTaskState.isLoading}
           showApiFailureReason={showApiFailureReason || state.fetchFailed}
           onSubmit={handleSubmit}
         />

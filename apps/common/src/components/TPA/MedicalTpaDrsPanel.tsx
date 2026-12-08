@@ -36,6 +36,8 @@ export function MedicalTpaDrsPanel({
   const theme = useTheme();
   const failureMessage = record.failureReason.trim();
   const hasDetails = Object.keys(record.details).length > 0;
+  const showFailureStrip =
+    showApiFailureReason && hasDetails && failureMessage.length > 0;
 
   return (
     <CustomBox
@@ -71,7 +73,7 @@ export function MedicalTpaDrsPanel({
           component="h1"
           sx={{ m: 0, fontSize: "16px", fontWeight: 700, letterSpacing: "0.1px" }}
         >
-          Application No: {record.applicationNo}
+          Medical TPA Details
         </CustomTypography>
       </CustomBox>
 
@@ -80,38 +82,32 @@ export function MedicalTpaDrsPanel({
           flex: 1,
           minHeight: 0,
           display: "grid",
-          gridTemplateRows: "auto minmax(0, 1fr)",
+          gridTemplateRows: showFailureStrip ? "auto minmax(0, 1fr)" : "minmax(0, 1fr)",
           overflow: "hidden",
           borderBottom: "1px solid #E3E3E3",
         }}
       >
-        <CustomBox
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-start",
-            flexWrap: "wrap",
-            gap: 1.5,
-            px: 1.5,
-            py: 0.75,
-            minHeight: 34,
-            bgcolor: "#fff1e6",
-            borderBottom: "1px solid #F1D4BF",
-          }}
-        >
-          <CustomTypography
-            component="span"
-            sx={{ fontSize: "12.5px", fontWeight: 700, color: "#263238" }}
+        {showFailureStrip ? (
+          <CustomBox
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-start",
+              flexWrap: "wrap",
+              gap: 1.5,
+              px: 1.5,
+              py: 0.75,
+              minHeight: 34,
+              bgcolor: "#fff1e6",
+              borderBottom: "1px solid #F1D4BF",
+            }}
           >
-            Medical TPA Details
-          </CustomTypography>
-          {showApiFailureReason && hasDetails && failureMessage.length > 0 ? (
             <TpaApiFailureStrip
               reason={record.failureReason}
               detail={record.failureDetail}
             />
-          ) : null}
-        </CustomBox>
+          </CustomBox>
+        ) : null}
         {hasDetails ? (
           <TpaDetailsGrid details={record.details} />
         ) : (
