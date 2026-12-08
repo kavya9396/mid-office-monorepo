@@ -31,6 +31,9 @@ export type CompleteTaskInput = {
   remarks: string;
 };
 
+/** MMT / TPA inbox tasks close with this decision after grievance save or TPA realign (no UW decision on screen). */
+export const MMT_TASK_COMPLETE_DECISION = "CLS_TASK";
+
 export type CompleteTaskResult = {
   message: string;
 };
@@ -110,10 +113,12 @@ export async function mutateCompleteTask(
     return { error: customError("Complete task API is not configured.") };
   }
 
+  const requestBody = buildCompleteTaskRequestBody(resolved);
+
   const result = await baseQuery({
     url: completeTaskUrl,
     method: "POST",
-    body: buildCompleteTaskRequestBody(resolved),
+    body: requestBody,
     headers: { accept: "*/*", "Content-Type": "application/json" },
     encryptRequest: false,
     decryptResponse: false,

@@ -105,19 +105,10 @@ export function MmtGrievanceDecision({
       <CustomBox sx={{ display: "flex", justifyContent: "center", pt: 0.35 }}>
         <CustomButton
           type="button"
+          variant="contained"
           disabled={!allRemarksFilled || submitting}
           onClick={handleSubmit}
-          sx={{
-            minWidth: 175,
-            minHeight: 32,
-            borderRadius: "18px",
-            bgcolor: "#B3262E",
-            color: "#FFFFFF",
-            fontSize: "12px",
-            fontWeight: 700,
-            "&:hover": { bgcolor: "#941F26" },
-            "&.Mui-disabled": { bgcolor: "#d4a5a8", color: "#FFFFFF" },
-          }}
+          sx={{ minWidth: 175, minHeight: 32, fontSize: "12px", fontWeight: 700 }}
         >
           Submit
         </CustomButton>
