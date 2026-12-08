@@ -25,6 +25,7 @@ import RetailDrsRecordPage from "./RetailDrsRecordPage";
 import PreLoginUser from "./PreLoginUser";
 import ITUser from "./ITUser";
 import { MasDrsScreen } from "./MasDrsScreen";
+import { TelemerDrsPage } from "./TelemerDrsPage";
 
 interface MemberEntryProps {
   /** Member selection page opened when the DRS payload holds more than one member. */
@@ -109,6 +110,7 @@ TPA: () => <TpaDrsPage showApiFailureReason />,
   IT: ITUser,
   RETAIL_REINSTATEMENT: ReinstatementUser,
   MAS: MasDrsScreen,
+  TELE_MER: TelemerDrsPage,
 };
 
 export function RetailDrsPage() {

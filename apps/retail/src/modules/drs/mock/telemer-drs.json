@@ -1,0 +1,264 @@
+{
+  "success": true,
+  "data": {
+    "applicationNo": "OB90377122",
+    "caseType": "Tele-MER",
+    "screenType": "TELE_MER",
+    "businessType": "RETAIL",
+    "roleType": "TELE_MER_TASK",
+    "commonSection": [],
+    "membersDetails": [
+      {
+        "memberType": "lifeassured1",
+        "lifeType": "LA",
+        "customerType": "SHNI",
+        "partyId": "PARTY-001",
+        "jointFlag": false,
+        "lifeNumber": "01",
+        "clientId": "CLI-88219",
+        "applicantName": "ARYA YAN",
+        "photoUrl": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021c0-4.2%203.6-7%208-7s8%202.8%208%207z%22%2F%3E%3C%2Fsvg%3E",
+        "rowDetails": [
+          {
+            "id": 0,
+            "fields": [
+              {
+                "name": "Name",
+                "value": "ARYA YAN"
+              },
+              {
+                "name": "App No.",
+                "value": "OB90377122"
+              }
+            ]
+          },
+          {
+            "id": 1,
+            "fields": [
+              {
+                "name": "Member",
+                "value": "Life Assured 1"
+              },
+              {
+                "name": "Gender",
+                "value": "Female"
+              },
+              {
+                "name": "Age",
+                "value": "68 Yrs (01/01/1956)"
+              },
+              {
+                "name": "Education",
+                "value": "Post Graduate"
+              },
+              {
+                "name": "Occupation",
+                "value": "Salaried"
+              },
+              {
+                "name": "Declared income",
+                "value": "₹20,00,000"
+              },
+              {
+                "name": "City, State",
+                "value": "Mumbai, Maharashtra"
+              },
+              {
+                "name": "Residence Status",
+                "value": "Indian"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "fields": [
+              {
+                "name": "Product Name - Product Code",
+                "value": "iProtect Smart - 101N123V01"
+              },
+              {
+                "name": "Channel",
+                "value": "CABR"
+              },
+              {
+                "name": "Base Sum Assured",
+                "value": "₹1,00,00,000"
+              },
+              {
+                "name": "CI Rider",
+                "value": "₹25,00,000"
+              },
+              {
+                "name": "WOP",
+                "value": "Active"
+              },
+              {
+                "name": "Annual Premium",
+                "value": "₹1,25,000"
+              }
+            ]
+          }
+        ],
+        "subSections": {}
+      },
+      {
+        "memberType": "lifeassured2",
+        "lifeType": "LA",
+        "customerType": "INDIVIDUAL",
+        "partyId": "PARTY-002",
+        "jointFlag": true,
+        "lifeNumber": "02",
+        "clientId": "CLI-88220",
+        "applicantName": "ANANYA YAN",
+        "photoUrl": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021c0-4.2%203.6-7%208-7s8%202.8%208%207z%22%2F%3E%3C%2Fsvg%3E",
+        "rowDetails": [
+          {
+            "id": 0,
+            "fields": [
+              {
+                "name": "Name",
+                "value": "ANANYA YAN"
+              },
+              {
+                "name": "App No.",
+                "value": "OB90377122"
+              }
+            ]
+          },
+          {
+            "id": 1,
+            "fields": [
+              {
+                "name": "Member",
+                "value": "Life Assured 2"
+              },
+              {
+                "name": "Gender",
+                "value": "Female"
+              },
+              {
+                "name": "Age",
+                "value": "38 Yrs (14/08/1988)"
+              },
+              {
+                "name": "Education",
+                "value": "Post Graduate"
+              },
+              {
+                "name": "Occupation",
+                "value": "Salaried"
+              },
+              {
+                "name": "Declared income",
+                "value": "₹12,00,000"
+              },
+              {
+                "name": "City, State",
+                "value": "Mumbai, Maharashtra"
+              },
+              {
+                "name": "Residence Status",
+                "value": "Indian"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "fields": [
+              {
+                "name": "Product Name - Product Code",
+                "value": "iProtect Smart - 101N123V01"
+              },
+              {
+                "name": "Base Sum Assured",
+                "value": "₹50,00,000"
+              },
+              {
+                "name": "CI Rider",
+                "value": "₹10,00,000"
+              }
+            ]
+          }
+        ],
+        "subSections": {}
+      },
+      {
+        "memberType": "proposer",
+        "lifeType": "PR",
+        "customerType": "INDIVIDUAL",
+        "partyId": "PARTY-003",
+        "jointFlag": false,
+        "lifeNumber": "03",
+        "clientId": "CLI-88221",
+        "applicantName": "RUDRA PRAKASH SANGHA",
+        "photoUrl": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021c0-4.2%203.6-7%208-7s8%202.8%208%207z%22%2F%3E%3C%2Fsvg%3E",
+        "rowDetails": [
+          {
+            "id": 0,
+            "fields": [
+              {
+                "name": "Name",
+                "value": "RUDRA PRAKASH SANGHA"
+              },
+              {
+                "name": "App No.",
+                "value": "OB90377122"
+              }
+            ]
+          },
+          {
+            "id": 1,
+            "fields": [
+              {
+                "name": "Member",
+                "value": "Proposer"
+              },
+              {
+                "name": "Gender",
+                "value": "Male"
+              },
+              {
+                "name": "Age",
+                "value": "44 Yrs (20/05/1982)"
+              },
+              {
+                "name": "Education",
+                "value": "Post Graduate"
+              },
+              {
+                "name": "Occupation",
+                "value": "Salaried"
+              },
+              {
+                "name": "Declared income",
+                "value": "₹25,00,000"
+              },
+              {
+                "name": "City, State",
+                "value": "Pune, Maharashtra"
+              },
+              {
+                "name": "Residence Status",
+                "value": "Indian"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "fields": [
+              {
+                "name": "Product Name - Product Code",
+                "value": "iProtect Smart - 101N123V01"
+              },
+              {
+                "name": "Role",
+                "value": "Proposer / Payor"
+              }
+            ]
+          }
+        ],
+        "subSections": {}
+      }
+    ]
+  }
+}

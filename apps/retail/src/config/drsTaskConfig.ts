@@ -104,6 +104,16 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "MAS",
     businessType: "RETAIL",
   },
+  TELE_MER_TASK: {
+    roleType: "TELE_MER_TASK",
+    screenType: "TELE_MER",
+    businessType: "RETAIL",
+  },
+  TELE_MER: {
+    roleType: "TELE_MER",
+    screenType: "TELE_MER",
+    businessType: "RETAIL",
+  },
 };
 
 export const DEFAULT_RETAIL_DRS_TASK_CONFIG: RetailDrsTaskConfig = RETAIL_DRS_TASK_CONFIG.CVT_TASK;
