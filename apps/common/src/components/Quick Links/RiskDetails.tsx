@@ -36,6 +36,8 @@ export interface RiskDetailsProps {
   title?: string;
   showTitle?: boolean;
   showEdit?: boolean;
+  /** Hides submit and shows remark / decision as plain text (Search Application quick link). */
+  readOnlyDecision?: boolean;
   /** Plain strings (label = value) or `{ label, value }` pairs, e.g. from master data. */
   decisionOptions?: Array<string | { label: string; value: string }>;
   onSaveAssessment?: (member: RiskMember) => void;
@@ -131,6 +133,40 @@ const GRID_COLUMNS = {
   },
 } as const;
 
+function resolveDecisionLabel(
+  decision: string,
+  decisionOptions: Array<string | { label: string; value: string }>,
+): string {
+  const code = decision.trim();
+  if (!code) return "—";
+  for (const option of decisionOptions) {
+    if (typeof option === "string") {
+      if (option === code) return option;
+      continue;
+    }
+    if (option.value === code) return option.label.trim() || code;
+  }
+  return code;
+}
+
+const readOnlyFieldLabelSx = {
+  mb: "5px",
+  fontSize: "10px",
+  fontWeight: 500,
+  color: "#8B817C",
+} as const;
+
+const readOnlyFieldValueSx = {
+  fontSize: "12px",
+  fontWeight: 400,
+  color: "#37312e",
+  lineHeight: 1.6,
+  overflowWrap: "anywhere",
+} as const;
+
+/** Matches `CustomSelect` control height in the Risk Decision row. */
+const RISK_DECISION_CONTROL_HEIGHT = 40;
+
 function SectionHead({
   children,
   actions,
@@ -167,6 +203,7 @@ export function RiskDetails({
   title = "Risk Details",
   showTitle = true,
   showEdit = true,
+  readOnlyDecision = false,
   decisionOptions = DEFAULT_DECISION_OPTIONS,
   onSaveAssessment,
   onSubmitDecision,
@@ -469,41 +506,77 @@ export function RiskDetails({
             Risk Decision
           </Typography>
         </Box>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "minmax(0, 1fr) 180px 110px",
-            gap: "8px",
-            alignItems: "stretch",
-            px: "10px",
-            py: "8px",
-          }}
-        >
-          <CustomTextField
-            multiline
-            rows={2}
-            fullWidth
-            placeholder="Risk Remark"
-            value={member.remark}
-            onChange={(e) => updateMember({ remark: e.target.value })}
-            htmlInputProps={{ "aria-label": "Risk Remark" }}
-            sx={{ "& .MuiOutlinedInput-root": { borderRadius: "7px" } }}
-          />
-          <CustomSelect
-            value={member.decision}
-            options={decisionOptions.map((option) =>
-              typeof option === "string" ? { label: option, value: option } : option
-            )}
-            onChange={(value) => updateMember({ decision: value })}
-          />
-          <CustomButton
-            data-testid="risk-submit"
-            onClick={submitDecision}
-            sx={{ borderRadius: "6px", fontSize: "12px", fontWeight: 700 }}
+        {readOnlyDecision ? (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 2fr) minmax(0, 1fr)" },
+              gap: 2,
+              px: "14px",
+              py: "10px",
+            }}
           >
-            Submit
-          </CustomButton>
-        </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={readOnlyFieldLabelSx}>Risk Remark</Typography>
+              <Typography sx={readOnlyFieldValueSx}>
+                {member.remark.trim().length > 0 ? member.remark : "—"}
+              </Typography>
+            </Box>
+            <Box sx={{ minWidth: 0, borderLeft: { sm: "1px solid #eee8e3" }, pl: { sm: 2 } }}>
+              <Typography sx={readOnlyFieldLabelSx}>Decision</Typography>
+              <Typography sx={{ ...readOnlyFieldValueSx, fontWeight: 600 }}>
+                {resolveDecisionLabel(member.decision, decisionOptions)}
+              </Typography>
+            </Box>
+          </Box>
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1fr) 180px 110px",
+              gap: "8px",
+              alignItems: "center",
+              px: "10px",
+              py: "8px",
+            }}
+          >
+            <CustomTextField
+              fullWidth
+              placeholder="Risk Remark"
+              value={member.remark}
+              onChange={(e) => updateMember({ remark: e.target.value })}
+              htmlInputProps={{ "aria-label": "Risk Remark" }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  height: RISK_DECISION_CONTROL_HEIGHT,
+                  minHeight: RISK_DECISION_CONTROL_HEIGHT,
+                  borderRadius: "7px",
+                },
+              }}
+            />
+            <CustomSelect
+              value={member.decision}
+              options={decisionOptions.map((option) =>
+                typeof option === "string" ? { label: option, value: option } : option
+              )}
+              onChange={(value) => updateMember({ decision: value })}
+            />
+            <CustomButton
+              data-testid="risk-submit"
+              onClick={submitDecision}
+              sx={{
+                height: RISK_DECISION_CONTROL_HEIGHT,
+                minHeight: RISK_DECISION_CONTROL_HEIGHT,
+                px: 2,
+                borderRadius: "6px",
+                fontSize: "12px",
+                fontWeight: 700,
+              }}
+            >
+              Submit
+            </CustomButton>
+          </Box>
+        )}
       </Box>
 
       <CustomSnackbar

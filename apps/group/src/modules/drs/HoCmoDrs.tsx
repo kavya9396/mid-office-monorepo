@@ -5,7 +5,7 @@ import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
-import { CustomBox, CustomButton, CustomSnackbar } from "@insurance-poc/ui";
+import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
@@ -231,20 +231,22 @@ export function HoCmoDrs() {
     skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber, decisionRequest.partyId),
   });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
-  const [saveDecision, saveState] = useSaveCmoDecisionMutation();
+  const [saveDecision] = useSaveCmoDecisionMutation();
   const [saveMedical] = useSaveGroupMedicalMutation();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<SnackbarSeverity>("info");
+  const [submitting, setSubmitting] = useState(false);
   const notify = (message: string, severity: SnackbarSeverity = "info") => {
     setSnackbarMessage(message);
     setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
   const submitDecision = async () => {
-    if (!record || !showDecisionTable) return;
+    if (!record || !showDecisionTable || submitting) return;
+    setSubmitting(true);
     try {
       const result = await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
@@ -258,11 +260,14 @@ export function HoCmoDrs() {
       await decision.refetch();
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <CustomBox component="main" sx={{ minHeight: "100%", background: "#fff8f3" }}>
+      {submitting ? <CustomLoader message="Saving decision" fullScreen /> : null}
       <CmoPageChrome pageKind={pageKind} applicationNo={applicationNo} />
       {pageKind === "ready" && record ? (
         <HoCmoReady
@@ -276,7 +281,7 @@ export function HoCmoDrs() {
           decisionSection={decisionSection}
           decision={decision}
           riskCards={cmoRiskCards(pageKind, record.riskCards)}
-          saveDisabled={saveState.isLoading || !showDecisionTable}
+          saveDisabled={submitting || !showDecisionTable}
           navigate={navigate}
           saveMedical={saveMedical}
           onSubmit={() => {

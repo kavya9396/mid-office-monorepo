@@ -35,6 +35,8 @@ export type UwGuidelinesProps = {
   onClose: () => void;
   /** Called with the message when validation fails (editable only). */
   onValidationError?: (message: string) => void;
+  /** When false, hides Back/Close and Submit (e.g. read-only content inside `CustomDialog`). Default true. */
+  showFooterActions?: boolean;
 };
 
 export const DEFAULT_JUSTIFICATION_REASONS = [
@@ -57,6 +59,7 @@ export function UwGuidelines({
   onSubmit,
   onClose,
   onValidationError,
+  showFooterActions = true,
 }: Readonly<UwGuidelinesProps>) {
   const editable = variant === "editable";
   const [draft, setDraft] = useState<UwGuidelineRow[]>(() => rows.map((r) => ({ ...r })));
@@ -151,24 +154,26 @@ export function UwGuidelines({
         </table>
       </CustomBox>
 
-      <CustomBox sx={{ display: "flex", justifyContent: "center", gap: 2, mt: 2 }}>
-        <CustomButton
-          variant="outlined"
-          onClick={onClose}
-          sx={{ borderColor: "#eadfd9", color: "#7b716c", fontWeight: "bold", px: 4 }}
-        >
-          {editable ? "Back" : "Close"}
-        </CustomButton>
-        {editable && (
+      {showFooterActions ? (
+        <CustomBox sx={{ display: "flex", justifyContent: "center", gap: 2, mt: 2 }}>
           <CustomButton
-            variant="contained"
-            onClick={handleSubmit}
-            sx={{ fontWeight: "bold", px: 4 }}
+            variant="outlined"
+            onClick={onClose}
+            sx={{ borderColor: "#eadfd9", color: "#7b716c", fontWeight: "bold", px: 4 }}
           >
-            Confirm & Submit
+            {editable ? "Back" : "Close"}
           </CustomButton>
-        )}
-      </CustomBox>
+          {editable && (
+            <CustomButton
+              variant="contained"
+              onClick={handleSubmit}
+              sx={{ fontWeight: "bold", px: 4 }}
+            >
+              Confirm & Submit
+            </CustomButton>
+          )}
+        </CustomBox>
+      ) : null}
     </CustomBox>
   );
 }

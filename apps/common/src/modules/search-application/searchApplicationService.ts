@@ -9,12 +9,27 @@ import {
 } from "@insurance-poc/utils";
 import searchApplicationMock from "../../../../../mock/drs/search-application.json";
 import type { RiskCardData, RiskCardField } from "../../components/RiskCards";
-import type { RequirementItem } from "../../components/Requirement Mgmt/RequirementMgmt";
+import {
+  normalizeRequirementStatus,
+  type RequirementItem,
+} from "../../components/Requirement Mgmt/RequirementMgmt";
 import type { BannerRowDetail } from "../../components/Header/ApplicantBanner";
+import type { ComparisonRow } from "../../components/DecisionBar";
 import {
   mapSearchApplicationQuickLinks,
   type SearchApplicationQuickLinks,
 } from "./searchApplicationQuickLinks";
+import { mapSearchApplicationBreDetail } from "./breFormat";
+import {
+  mapPreIssuanceRequestsSection,
+  type SearchApplicationPreIssuanceRequests,
+} from "./mapPreIssuanceRequests";
+import {
+  mapSearchApplicationDialogSections,
+  mapSearchApplicationSdtRow,
+  type SearchApplicationDialogSections,
+} from "./mapDialogSections";
+import type { SdtDecisionRowData } from "../../components/SdtDecisionRow";
 
 export interface SearchApplicationRecord {
   applicationNo: string;
@@ -29,41 +44,11 @@ export interface SearchApplicationRecord {
     initialDiscrepancy: string[];
     finalDiscrepancy: string[];
     statusChips: Array<{ label: string; count: number }>;
-    rows?: Array<{ id: string; label: string; initial: string; final: string }>;
+    detailHeaders: { label: string; initial: string; final: string };
+    detailRows: ComparisonRow[];
   };
-  sdtRow: {
-    financialDecision?: string;
-    medicalDecision?: string;
-    grievanceHistoryCount: number;
-    claimAuditCount: number;
-    uwGuidelinesCount: number;
-    specialRemarksCount: number;
-  };
-  sections: {
-    claimAudit: {
-      title: string;
-      rows: Array<Record<string, unknown> & { id: string }>;
-    };
-    specialRemarks: {
-      title: string;
-      rows: Array<{ id: string; comments: string; updatedDate: string; updatedBy: string }>;
-    };
-    uwGuidelines: {
-      title: string;
-      rows: Array<{
-        reason: string;
-        remark: string;
-        systemAction: string;
-        justificationReason?: string;
-        justificationRemark?: string;
-      }>;
-    };
-    grievanceHistory: {
-      title: string;
-      columns: string[];
-      rows: Array<Record<string, unknown>>;
-    };
-  };
+  sdtRow: SdtDecisionRowData;
+  sections: SearchApplicationDialogSections;
   uwData: {
     decisionLabel: string;
     decisionCode: string;
@@ -75,6 +60,8 @@ export interface SearchApplicationRecord {
   };
   requirements: RequirementItem[];
   quickLinks: SearchApplicationQuickLinks;
+  /** Present only when the DRS section has at least one request row. */
+  preIssuanceRequests?: SearchApplicationPreIssuanceRequests;
 }
 
 function wait(ms: number): Promise<void> {
@@ -264,15 +251,15 @@ function showSearchedAppNo(rowDetails: BannerRowDetail[], applicationNo: string)
 }
 
 function buildStatusChips(requirements: RequirementItem[]): Array<{ label: string; count: number }> {
-  const statusCounts: Record<string, number> = { All: requirements.length };
-  for (const req of requirements) {
-    const status = req.status || "Pending";
-    statusCounts[status] = (statusCounts[status] || 0) + 1;
-  }
-  return ["All", "Received", "Pending", "Cancelled", "Waived"].map((label) => ({
-    label,
-    count: statusCounts[label] || 0,
-  }));
+  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
+  return [
+    { label: "All", count: requirements.length },
+    ...statuses.map((label) => ({
+      label,
+      count: requirements.filter((req) => (req.status || "Pending").toLowerCase() === label.toLowerCase())
+        .length,
+    })),
+  ];
 }
 
 export function mapSearchApplicationDrs(
@@ -311,6 +298,7 @@ export function mapSearchApplicationDrs(
     initial: str(r.initial),
     final: str(r.final),
   }));
+  const { detailHeaders, detailRows } = mapSearchApplicationBreDetail(breValue);
 
   const splitDiscrepancies = (value?: string): string[] => {
     if (!value) return [];
@@ -336,7 +324,7 @@ export function mapSearchApplicationDrs(
 
   const requirements: RequirementItem[] = recordList(rawReqList).map((r, index) => ({
     id: str(r.id) || String(index + 1),
-    status: str(r.status || r.requirementStatus) || "Pending",
+    status: normalizeRequirementStatus(str(r.status || r.requirementStatus) || "Pending"),
     ocrStatus: str(r.ocrStatus) || "—",
     team: str(r.team) || "UW",
     profile: str(r.profile || r.memberType) || "Primary Life Assured",
@@ -351,53 +339,8 @@ export function mapSearchApplicationDrs(
 
   const statusChips = buildStatusChips(requirements);
 
-  // SDT row
-  const sdtSection = sections.find((s) => isRecord(s) && str(s.name) === "sdtDecision");
-  const sdtFields = recordOf(sdtSection?.value).fields;
-  const financialDecision = fieldValue(sdtFields, "Financial Decision") || "Non-FSTP";
-  const medicalDecision = fieldValue(sdtFields, "Medical Decision") || "STP";
-
-  // Section dialogs
-  const claimAuditSection = sections.find((s) => isRecord(s) && str(s.name) === "claimAudit");
-  const claimAuditVal = recordOf(claimAuditSection?.value);
-  const claimAuditRows = recordList(claimAuditVal.rows).map((r, i) => ({
-    id: str(r.id) || String(i + 1),
-    policyNumber: str(r.policyNumber) || "09823412",
-    productCode: str(r.productCode) || "GIFT PRO",
-    claimKey: str(r.claimKey) || "CLM-001",
-    canonicalId: str(r.canonicalId) || "CN-890",
-    patientName: str(r.patientName) || applicantName,
-    ailmentForCommunication: str(r.ailmentForCommunication) || "None",
-    claimType: str(r.claimType) || "Death",
-    subtype: str(r.subtype) || "Normal",
-    intimationDate: str(r.intimationDate) || "12/04/2026",
-    doa: str(r.doa) || "—",
-    dod: str(r.dod) || "—",
-    decisionStatus: str(r.decisionStatus) || "Approved",
-  }));
-
-  const specialRemarksSection = sections.find((s) => isRecord(s) && str(s.name) === "specialRemarks");
-  const specialRemarksVal = recordOf(specialRemarksSection?.value);
-  const specialRemarksRows = recordList(specialRemarksVal.rows).map((r, i) => ({
-    id: str(r.id) || String(i + 1),
-    comments: str(r.comments) || "Verified documentation with credit bureau.",
-    updatedDate: str(r.updatedDate) || "2026-08-05 11:30",
-    updatedBy: str(r.updatedBy) || "UW001",
-  }));
-
-  const uwGuidelinesSection = sections.find((s) => isRecord(s) && str(s.name) === "uwGuidelines");
-  const uwGuidelinesVal = recordOf(uwGuidelinesSection?.value);
-  const uwGuidelinesRows = recordList(uwGuidelinesVal.reasons || uwGuidelinesVal.rows).map((r) => ({
-    reason: str(r.reason),
-    remark: str(r.remark),
-    systemAction: str(r.systemAction),
-    justificationReason: str(r.justificationReason || "Standard acceptance"),
-    justificationRemark: str(r.justificationRemark || r.justificationRemarks || "Approved under guidelines"),
-  }));
-
-  const grievanceHistorySection = sections.find((s) => isRecord(s) && str(s.name) === "grievanceHistory");
-  const grievanceHistoryVal = recordOf(grievanceHistorySection?.value);
-  const grievanceRows = recordList(grievanceHistoryVal.rows);
+  const dialogSections = mapSearchApplicationDialogSections(sections);
+  const sdtRow = mapSearchApplicationSdtRow(sections, dialogSections);
 
   // Subsections for Quick Links (applicantProfile, previousPolicies, openOtherTasks, riskDetails, auditTrail)
   const subSections = recordList(data.subSections);
@@ -414,6 +357,14 @@ export function mapSearchApplicationDrs(
     fieldValue(caseUwFields, "Case UW Remarks") ||
     fieldValue(caseUwFields, "Remarks") ||
     "Medical and financial assessment completed. Case accepted at standard terms.";
+
+  // Pool DRS shape: `data.membersDetails[].sections[]` where `name` is `preIssuanceRequests`.
+  const preIssuanceSection = sections.find(
+    (section) => isRecord(section) && str(section.name) === "preIssuanceRequests",
+  );
+  const preIssuanceRequests = mapPreIssuanceRequestsSection(
+    isRecord(preIssuanceSection) ? preIssuanceSection.value : undefined,
+  );
 
   return {
     applicationNo,
@@ -434,35 +385,11 @@ export function mapSearchApplicationDrs(
           ? finalDiscrepancies
           : ["GCD", "MCF", "ACY", "OID", "MER", "TMT", "RUA", "S12", "HV1", "AUS", "CBC", "H1C", "2TR", "LDL", "CAM"],
       statusChips,
-      rows: breRows,
+      detailHeaders,
+      detailRows,
     },
-    sdtRow: {
-      financialDecision,
-      medicalDecision,
-      claimAuditCount: claimAuditRows.length,
-      specialRemarksCount: specialRemarksRows.length,
-      uwGuidelinesCount: uwGuidelinesRows.length,
-      grievanceHistoryCount: grievanceRows.length,
-    },
-    sections: {
-      claimAudit: {
-        title: str(claimAuditVal.title) || "Claim Audit",
-        rows: claimAuditRows,
-      },
-      specialRemarks: {
-        title: str(specialRemarksVal.title) || "Special Remarks",
-        rows: specialRemarksRows,
-      },
-      uwGuidelines: {
-        title: str(uwGuidelinesVal.title) || "UW Guidelines",
-        rows: uwGuidelinesRows,
-      },
-      grievanceHistory: {
-        title: str(grievanceHistoryVal.title) || "Grievance History",
-        columns: ["Grievance ID", "Type", "Status", "Raised Date", "Remarks"],
-        rows: grievanceRows,
-      },
-    },
+    sdtRow,
+    sections: dialogSections,
     uwData: {
       decisionLabel,
       decisionCode: "STD",
@@ -474,6 +401,7 @@ export function mapSearchApplicationDrs(
     },
     requirements,
     quickLinks: mapSearchApplicationQuickLinks(data),
+    ...(preIssuanceRequests ? { preIssuanceRequests } : {}),
   };
 }
 

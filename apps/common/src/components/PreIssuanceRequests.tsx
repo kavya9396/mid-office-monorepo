@@ -101,26 +101,30 @@ export function PreIssuanceRequests({
         </CustomButton>
       ),
     },
-    {
-      key: "id",
-      header: "",
-      width: "90px",
-      render: (_value, row) => (
-        <CustomButton
-          onClick={() => onValidate?.(row)}
-          sx={{
-            minHeight: "26px",
-            padding: "4px 12px",
-            borderRadius: "6px",
-            fontSize: "10px",
-            fontWeight: 800,
-            whiteSpace: "nowrap",
-          }}
-        >
-          Validate
-        </CustomButton>
-      ),
-    },
+    ...(onValidate
+      ? [
+          {
+            key: "id" as const,
+            header: "",
+            width: "90px",
+            render: (_value: unknown, row: PreIssuanceRequestRow) => (
+              <CustomButton
+                onClick={() => onValidate(row)}
+                sx={{
+                  minHeight: "26px",
+                  padding: "4px 12px",
+                  borderRadius: "6px",
+                  fontSize: "10px",
+                  fontWeight: 800,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Validate
+              </CustomButton>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
