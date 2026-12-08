@@ -361,6 +361,7 @@ const ReinstatementUser = () => {
           {/* UW panel: Financial / Medical Decision (read-only) + Case UW Decision select.
               Its Case UW Decision dialog is `dialog-uw-decision`. */}
           <CuwUwPanel
+            requirements={page.record.requirements}
             externalGrievanceRaised={externalGrievanceRaised}
             grievance={{
               context: {

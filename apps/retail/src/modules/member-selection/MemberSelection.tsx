@@ -413,6 +413,7 @@ export function MemberSelection() {
       {/* CUW: Case UW Decision - same functionality as the member DRS page; final submit goes to the inbox */}
       {!referralConfig && record && (
         <CuwUwPanel
+          requirements={record.requirements}
           products={record.products}
           applicationNo={applicationNo}
           caseType={record.caseType}

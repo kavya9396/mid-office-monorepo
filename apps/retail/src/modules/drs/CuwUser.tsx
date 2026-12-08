@@ -458,6 +458,7 @@ const CuwUser = () => {
 
             {/* UW panel: BRE overall decision + case UW decision */}
             <CuwUwPanel
+              requirements={page.record.requirements}
               externalGrievanceRaised={externalGrievanceRaised}
               grievance={{
                 context: {
