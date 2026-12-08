@@ -73,6 +73,7 @@ import {
 } from "../../services/drsService";
 import { useValidateCuwDecisionMutation } from "../../services/cvtValidationApi";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
+import { isReferralAvailableForFupCodes, readFupCodes } from "@insurance-poc/common/referral-fup-codes";
 import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
 import type { RaiseGrievanceData } from "../drs/quickLinksData";
 import { CuwRaiseGrievanceDialog } from "./CuwRaiseGrievanceDialog";
@@ -90,6 +91,11 @@ export interface CuwUwGrievanceConfig {
 }
 
 export interface CuwUwPanelProps {
+  /**
+   * Requirement Management rows of the member. Raise Referral offers Tele MER, Video MER, CMO, Risk and Accuity
+   * only when a requirement has one of their FUP codes.
+   */
+  requirements?: readonly RequirementItem[];
   /** Enables the MMT Grievance referral row (Edit opens the Raise Grievance screen). */
   grievance?: CuwUwGrievanceConfig;
   /** Member's `product_details` rows; the Decision Details table and the `productCode` sent to the APIs come from here. */
@@ -349,10 +355,12 @@ const ACTION_DECISION_OPTIONS = [
  * `code` (the decision code that is sent), `label` the master value. Read at render time because the master data
  * is only in session after login.
  */
-const readReferralTypeOptions = (includeMmtGrievance: boolean) =>
+const readReferralTypeOptions = (includeMmtGrievance: boolean, fupCodes: ReadonlySet<string>) =>
   readCuwReferralOptions()
     // MMT Grievance needs the Raise Grievance screen inputs; without them the row is not offered
     .filter((option) => includeMmtGrievance || option.kind !== "MMT_GRIEVANCE")
+    // These rows are offered only when Requirement Management has one of their FUP codes (shared config)
+    .filter((option) => isReferralAvailableForFupCodes(option.kind, fupCodes))
     .map((option) => ({ value: option.value, label: option.label }));
 
 // The referral rows are matched by the master code of their kind (codes come from `readCuwReferralCodes`)
@@ -546,9 +554,9 @@ function violatesMandatoryReferral(
  * Only one Raise Referral row is pre-selected: CMO / other rows first, then Sr UW, HOD, Reinsurer.
  * Among CMO / other rows the response order decides.
  */
-function pickReferralRow(targets: string[]): string | null {
+function pickReferralRow(targets: string[], fupCodes: ReadonlySet<string>): string | null {
   // Guideline-driven pre-selection never targets MMT Grievance (it needs the Raise Grievance screen)
-  const referralOptions = readReferralTypeOptions(false);
+  const referralOptions = readReferralTypeOptions(false, fupCodes);
   const exclusiveReferrals = readExclusiveReferrals(readCuwReferralCodes());
   let best: { priority: number; row: string } | null = null;
   for (const target of targets) {
@@ -591,6 +599,7 @@ export function GuidelineCategoryIcon({ category }: Readonly<{ category: CuwGuid
 
 export function CuwUwPanel({
   grievance,
+  requirements,
   products,
   applicationNo = "",
   drsApplicationNo = "",
@@ -613,6 +622,8 @@ export function CuwUwPanel({
 }: Readonly<CuwUwPanelProps>) {
   // Master codes of the Raise Referral rows (read each render: the master data is only in session after login)
   const referralCodes = readCuwReferralCodes();
+  const fupCodes = readFupCodes(requirements);
+  const fupCodesKey = [...fupCodes].sort().join(",");
   const isReferralCode = (code: string) => readCuwReferralOptions().some((option) => option.value === code);
   const DECISION_OPTIONS = readDecisionOptions();
   const SMOKER_FLAG_OPTIONS = readSmokerFlagOptions();
@@ -764,7 +775,7 @@ export function CuwUwPanel({
     const savedReason = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Reason")?.value ?? "";
     const savedRemarks = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Remarks")?.value ?? "";
     const savedAssigned = initialSubmittedDecision?.fields.find((f) => f.label === "Assigned To")?.value ?? "";
-    return readReferralTypeOptions(grievance !== undefined).map((opt) => ({
+    return readReferralTypeOptions(grievance !== undefined, fupCodes).map((opt) => ({
       target: opt.value,
       label: opt.label,
       selected: names.includes(opt.label.toLowerCase()) || names.includes(opt.value.toLowerCase()),
@@ -773,6 +784,25 @@ export function CuwUwPanel({
       assignedTo: savedAssigned,
     }));
   });
+  // Requirement Management can change: keep the referral rows in step with the FUP codes that are present
+  useEffect(() => {
+    setReferralRows((prev) => {
+      const wanted = readReferralTypeOptions(grievance !== undefined, readFupCodes(requirements));
+      if (wanted.length === prev.length && wanted.every((opt, i) => opt.value === prev[i].target)) return prev;
+      return wanted.map(
+        (opt) =>
+          prev.find((r) => r.target === opt.value) ?? {
+            target: opt.value,
+            label: opt.label,
+            selected: false,
+            reason: "",
+            remarks: "",
+            assignedTo: "",
+          },
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fupCodesKey stands for the FUP codes
+  }, [fupCodesKey, grievance !== undefined]);
   // "Assigned To" users come from the users-by-role API; a role is fetched only once HOD / Sr UW is picked
   const hodPicked =
     referralRows.some((r) => isCuwReferralKind(referralCodes, r.target, "HOD") && r.selected) ||
@@ -1120,7 +1150,7 @@ export function CuwUwPanel({
     setApproverAssignedTo("");
     setReferralReason("");
     setReferralRows(
-      readReferralTypeOptions(grievance !== undefined).map((opt) => ({
+      readReferralTypeOptions(grievance !== undefined, fupCodes).map((opt) => ({
         target: opt.value,
         label: opt.label,
         selected: false,
@@ -1464,7 +1494,7 @@ export function CuwUwPanel({
         );
       } else {
         // Only one referral row is pre-selected (CMO / other, then Sr UW, HOD, Reinsurer)
-        const picked = pickReferralRow(referralTargetsOf(validationRows));
+        const picked = pickReferralRow(referralTargetsOf(validationRows), fupCodes);
         setReferralRows((prev) => prev.map((r) => ({ ...r, selected: r.target === picked })));
         setReinsurerEditOpen(picked !== null && isCuwReferralKind(referralCodes, picked, "REINSURER"));
       }

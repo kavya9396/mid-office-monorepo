@@ -92,6 +92,7 @@ export const GuwDecisionSection = ({
 
       {/* UW panel: BRE overall decision + case UW decision */}
       <GuwUwPanel
+        requirements={record.requirements}
         externalGrievanceRaised={externalGrievanceRaised}
         grievance={{
           context: grievanceContext,

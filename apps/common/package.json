@@ -79,6 +79,11 @@
       "import": "./src/components/Requirement Mgmt/RequirementMgmt.tsx",
       "default": "./src/components/Requirement Mgmt/RequirementMgmt.tsx"
     },
+    "./referral-fup-codes": {
+      "types": "./src/config/referralFupCodes.config.ts",
+      "import": "./src/config/referralFupCodes.config.ts",
+      "default": "./src/config/referralFupCodes.config.ts"
+    },
     "./quick-links": {
       "types": "./src/modules/quick-links/QuickLinksModule.tsx",
       "import": "./src/modules/quick-links/QuickLinksModule.tsx",
