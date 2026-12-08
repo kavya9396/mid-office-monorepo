@@ -10,7 +10,7 @@ import { clearVendorCmoDecisionDrafts, getDrsApplicationNo, getDrsMemberId, getD
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import type { CuwDrsRecord } from "../../services/drsService";
+import { readCuwReferralCodes, type CuwDrsRecord } from "../../services/drsService";
 import { CmoPageChrome } from "./CmoPageChrome";
 import { CmoViewMedical } from "./CmoViewMedical";
 import { buildCmoDecisionSaveBody, hasCmoDecisionSection, readCmoDecisionSection, type CmoDecisionSection } from "./cmoDecisionSection";
@@ -282,7 +282,7 @@ export function VendorCmoDrs() {
     skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber, decisionRequest.partyId),
   });
   const [referToSecondOpinion, setReferToSecondOpinion] = useState(false);
-  const assignees = useGetUsersByRoleQuery(ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
+  const assignees = useGetUsersByRoleQuery(readCuwReferralCodes().CMO || ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [draftResetKey, setDraftResetKey] = useState(0);
   const [saveDecision] = useSaveCmoDecisionMutation();

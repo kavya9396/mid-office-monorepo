@@ -1332,10 +1332,11 @@ export function GuwUwPanel({
   };
   const cmoPicked = referralRows.some((r) => isGuwReferralKind(referralCodes, r.target, "CMO") && r.selected);
   const hoCmoPicked = referralRows.some((r) => isGuwReferralKind(referralCodes, r.target, "HO_CMO") && r.selected);
-  const hodUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.HOD, { skip: !hodPicked });
-  const srUwUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.SR_UW, { skip: !srUwPicked });
-  const cmoUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.CMO, { skip: !cmoPicked });
-  const hoCmoUsers = useGetUsersByRoleQuery(GUW_ASSIGNEE_ROLE.HO_CMO, { skip: !hoCmoPicked });
+  // Users are fetched with the master GUW_REF_TO code of the row (e.g. REF_HOD) as the `roleName`
+  const hodUsers = useGetUsersByRoleQuery(referralCodes.HOD || GUW_ASSIGNEE_ROLE.HOD, { skip: !hodPicked });
+  const srUwUsers = useGetUsersByRoleQuery(referralCodes.SR_UW || GUW_ASSIGNEE_ROLE.SR_UW, { skip: !srUwPicked });
+  const cmoUsers = useGetUsersByRoleQuery(referralCodes.CMO || GUW_ASSIGNEE_ROLE.CMO, { skip: !cmoPicked });
+  const hoCmoUsers = useGetUsersByRoleQuery(referralCodes.HO_CMO || GUW_ASSIGNEE_ROLE.HO_CMO, { skip: !hoCmoPicked });
   const assigneeOptionsForRole = (role: string): GuwAssigneeOption[] => {
     if (role === GUW_ASSIGNEE_ROLE.HOD) return hodUsers.data ?? [];
     if (role === GUW_ASSIGNEE_ROLE.SR_UW) return srUwUsers.data ?? [];

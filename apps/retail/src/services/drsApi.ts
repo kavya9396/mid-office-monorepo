@@ -684,8 +684,10 @@ export const retailDrsApi = createApi({
           return { error: customError(readError(reason)) };
         }
 
+        const usersByRoleUrl = `${baseUrl}/${encodeURIComponent(roleName)}`;
+        console.log("[getUsersByRole] request url:", usersByRoleUrl);
         const result = await baseQuery({
-          url: `${baseUrl}/${encodeURIComponent(roleName)}`,
+          url: usersByRoleUrl,
           method: "GET",
           headers,
         });
