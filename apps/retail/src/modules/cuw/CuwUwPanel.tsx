@@ -195,9 +195,6 @@ interface SubmittedDecision {
 /** "XXE - Counter Offer with Exclusion" -> "XXE" (the code is the part before the first " - "). */
 const codeOfDecisionCodeText = (text: string) => text.split(" - ")[0].trim();
 
-/** Decision code sent to `uw-decision` by the Raise Requirement button. */
-const RAISE_REQUIREMENT_DECISION_CODE = "XS";
-
 /** Case UW Decisions that show the Decision Code dropdown (options from the `uw_decision_mapping` master). */
 const DECISION_CODE_DECISIONS = ["STD", "BOR_STD", "REJ", "DC", "POSTP", "CO", "EP"];
 
@@ -375,7 +372,7 @@ const hasAssigneeDropdown = (codes: CuwReferralCodes, target: string) =>
 
 // Referrals whose Reason dropdown is disabled
 const isReasonDisabledReferral = (codes: CuwReferralCodes, target: string) =>
-  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE", "TELE_MER");
+  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE", "TELE_MER", "VMER", "RAISE_REQUIREMENT");
 
 // Rows left alone by "select all": Tele MER / Video MER are mutually exclusive, MMT Grievance opens its own screen
 const isSelectAllSkippedReferral = (codes: CuwReferralCodes, target: string) =>
@@ -665,7 +662,6 @@ export function CuwUwPanel({
   const [partyValidationRows, setPartyValidationRows] = useState<CuwPartyValidationRow[]>([]);
   const [validateCuwDecision] = useValidateCuwDecisionMutation();
   const [getUwDecision] = useGetCuwUwDecisionMutation();
-  const [raisingRequirement, setRaisingRequirement] = useState<boolean>(false);
   const [saveParallelDecision] = useSaveCuwParallelDecisionMutation();
 
   // Decision Code dropdown: options come from the masters `uw_decision_mapping` API, loaded when a Case UW Decision is picked
@@ -1642,53 +1638,6 @@ export function CuwUwPanel({
     }, 700);
   };
 
-  // Raise Requirement: saves the case through the `uw-decision` API with decisionCode XS
-  const handleRaiseRequirement = async () => {
-    if (raisingRequirement) return;
-    if (!partyId) {
-      notify("Unable to raise requirement: party is missing.", "error");
-      return;
-    }
-    const { taskId, instanceId } = getDrsTaskIds();
-    const currentUsername = getSessionUser()?.username ?? "";
-    const uwDecisionRequest = {
-      ...buildCuwUwDecisionRequest({
-        applicationNo: drsApplicationNo || applicationNo,
-        partyId,
-        roleType: getDrsRoleType(),
-        screenType: CUW_UW_DECISION_SCREEN_TYPE,
-        userId: currentUsername,
-        createdBy: currentUsername,
-        taskId,
-        instanceId,
-        decision: RAISE_REQUIREMENT_DECISION_CODE,
-        decisionCode: RAISE_REQUIREMENT_DECISION_CODE,
-        uwRemarks: remarks,
-        reasons: [],
-        holdReason: "",
-        postponePeriod: "",
-        reconsiderPossible: "",
-        reconsiderAfter: "",
-        reconsiderReqType: "",
-        reconsiderReqDetails: "",
-        rows: [],
-      }),
-    };
-    console.log("[CuwUwPanel] raise requirement uw-decision payload:", uwDecisionRequest);
-    setRaisingRequirement(true);
-    try {
-      const response = await getUwDecision(uwDecisionRequest);
-      if ("error" in response) {
-        console.error("[CuwUwPanel] raise requirement uw-decision failed:", response.error);
-        notify("Unable to raise requirement. Please try again.", "error");
-        return;
-      }
-      notify("Requirement raised successfully", "success");
-    } finally {
-      setRaisingRequirement(false);
-    }
-  };
-
   // Main Submit: final submit of the decision already saved from the dialog
   const handleMainSubmit = () => {
     if (!submittedDecision || !dialogDecision || !selectedDecision) {
@@ -2020,19 +1969,6 @@ export function CuwUwPanel({
               {opt.label}
             </CustomButton>
           ))}
-          <CustomButton
-            variant="outlined"
-            disabled={raisingRequirement}
-            onClick={() => void handleRaiseRequirement()}
-            sx={{
-              borderColor: "#e45f14",
-              color: "#e45f14",
-              fontWeight: "bold",
-              "&:hover": { borderColor: "#c94f0d", background: "rgba(228, 95, 20, 0.06)" },
-            }}
-          >
-            Raise Requirement
-          </CustomButton>
           <CustomButton
             variant="contained"
             onClick={handleMainSubmit}
@@ -2508,20 +2444,24 @@ export function CuwUwPanel({
                               />
                             </td>
                             <td style={{ padding: "6px 8px", border: "1px solid #ded9d6" }}>
-                              <CustomSelect
-                                value={row.assignedTo}
-                                onChange={(val) => {
-                                  setReferralRows((prev) => {
-                                    const copy = [...prev];
-                                    copy[index] = { ...copy[index], assignedTo: val };
-                                    return copy;
-                                  });
-                                }}
-                                options={assigneeOptionsForRole(assigneeRoleForReferralRow(row.target))}
-                                disabled={!canAssign || !row.selected || isRowDisabled}
-                                placeholder="Select User"
-                                fullWidth
-                              />
+                              {canAssign ? (
+                                <CustomSelect
+                                  value={row.assignedTo}
+                                  onChange={(val) => {
+                                    setReferralRows((prev) => {
+                                      const copy = [...prev];
+                                      copy[index] = { ...copy[index], assignedTo: val };
+                                      return copy;
+                                    });
+                                  }}
+                                  options={assigneeOptionsForRole(assigneeRoleForReferralRow(row.target))}
+                                  disabled={!row.selected || isRowDisabled}
+                                  placeholder="Select User"
+                                  fullWidth
+                                />
+                              ) : (
+                                "-"
+                              )}
                             </td>
                             <td style={{ padding: "6px 8px", border: "1px solid #ded9d6", textAlign: "center" }}>
                               <CustomButton

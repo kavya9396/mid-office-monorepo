@@ -1050,6 +1050,8 @@ export const CUW_REFERRAL_KINDS = [
   "TELE_MER",
   "VIDEO_MER",
   "MMT_GRIEVANCE",
+  "VMER",
+  "RAISE_REQUIREMENT",
 ] as const;
 
 export type CuwReferralKind = (typeof CUW_REFERRAL_KINDS)[number];
@@ -1069,6 +1071,8 @@ const CUW_REFERRAL_KIND_BY_MASTER_VALUE: Record<string, CuwReferralKind | undefi
   "video mer": "VIDEO_MER",
   "mmt grievance": "MMT_GRIEVANCE",
   mmt: "MMT_GRIEVANCE",
+  vmer: "VMER",
+  "raise requirement": "RAISE_REQUIREMENT",
 };
 
 /** One Raise Referral row from the master: `value` is the master code, `label` the master value. */
@@ -1128,6 +1132,8 @@ export function readCuwReferralCodes(options: CuwReferralOption[] = readCuwRefer
     TELE_MER: "",
     VIDEO_MER: "",
     MMT_GRIEVANCE: "",
+    VMER: "",
+    RAISE_REQUIREMENT: "",
   };
   for (const option of options) {
     if (option.kind && codes[option.kind] === "") codes[option.kind] = option.value;
