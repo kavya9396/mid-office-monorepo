@@ -1,0 +1,424 @@
+{
+  "success": true,
+  "data": {
+    "applicationNo": "OS90377744",
+    "preloginId": "d61e6a3e-fabd-460e-a729-ee87f367cca9",
+    "caseType": "individual",
+    "screenType": "PRELOGIN",
+    "businessType": "RETAIL",
+    "commonSection": [],
+    "membersDetails": [
+      {
+        "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
+        "memberType": "lifeassured1",
+        "memberKey": "lifeAssured1",
+        "name": "Rajesh Kumar Sharma",
+        "rowDetails": [
+          {
+            "id": 0,
+            "fields": [
+              {
+                "name": "Name",
+                "value": "Rajesh Kumar Sharma"
+              },
+              {
+                "name": "Pre Login ID",
+                "value": "d61e6a3e-fabd-460e-a729-ee87f367cca9"
+              }
+            ]
+          },
+          {
+            "id": 1,
+            "fields": [
+              {
+                "name": "Gender",
+                "value": "Male"
+              },
+              {
+                "name": "Age (ACB)",
+                "value": "41"
+              },
+              {
+                "name": "Occupation",
+                "value": "Software Engineer"
+              },
+              {
+                "name": "Designation",
+                "value": "Senior Developer"
+              },
+              {
+                "name": "Company Name",
+                "value": "Tech Solutions Pvt Ltd"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "fields": [
+              {
+                "name": "Submit Date",
+                "value": "04/08/2026"
+              },
+              {
+                "name": "Source System",
+                "value": "DigiDrive"
+              },
+              {
+                "name": "Total Premium",
+                "value": "125000"
+              },
+              {
+                "name": "Case Type",
+                "value": "individual"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "fields": [
+              {
+                "name": "Agent Code",
+                "value": "00151875"
+              },
+              {
+                "name": "Sales Channel",
+                "value": "Agency"
+              },
+              {
+                "name": "Channel Code",
+                "value": "ICICI Bank"
+              },
+              {
+                "name": "Product Code",
+                "value": "IULP001"
+              },
+              {
+                "name": "Premium",
+                "value": "5000"
+              },
+              {
+                "name": "Sum Assured",
+                "value": "500000"
+              }
+            ]
+          }
+        ],
+        "cardDetails": [],
+        "sections": [
+          {
+            "name": "preloginDecision",
+            "label": "Decision details",
+            "value": {
+              "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
+              "approvalRequired": "Finance and Medical",
+              "financialDecision": "",
+              "medicalDecision": "",
+              "uwRemarks": ""
+            }
+          },
+          {
+            "name": "requirementManagement",
+            "label": "Requirement Management",
+            "columns": [
+              {
+                "label": "Actions"
+              },
+              {
+                "label": "Status"
+              },
+              {
+                "label": "OCR Status"
+              },
+              {
+                "label": "Team"
+              },
+              {
+                "label": "Profile"
+              },
+              {
+                "label": "Category"
+              },
+              {
+                "label": "Sub Category"
+              },
+              {
+                "label": "Document"
+              },
+              {
+                "label": "Reason"
+              },
+              {
+                "label": "FUP Code"
+              },
+              {
+                "label": "Extra Remarks"
+              },
+              {
+                "label": "Description"
+              }
+            ],
+            "rows": [
+              {
+                "status": "Pending",
+                "ocrStatus": "Completed",
+                "team": "Verification Team",
+                "profile": "Individual",
+                "category": "Identity Proof",
+                "subCategory": "Address Proof",
+                "document": "Aadhaar Card",
+                "reason": "Document verification pending",
+                "fupCode": "FUP002",
+                "extraRemarks": "Document uploaded successfully and pending review",
+                "description": "Customer has submitted the required document for identity and address verification.",
+                "requirementPoolType": "Mandatory",
+                "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201"
+              }
+            ]
+          }
+        ],
+        "subSections": [
+          {
+            "name": "applicantProfile",
+            "label": "Applicant Profile",
+            "value": {
+              "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
+              "personal": {
+                "profileType": "Partner1",
+                "customerType": "LA",
+                "name": "Rajesh Kumar Sharma",
+                "dob": "1985-06-15",
+                "gender": "Male",
+                "occupation": "Software Engineer",
+                "companyName": "Tech Solutions Pvt Ltd",
+                "website": "https://www.example.com",
+                "linkedinProfile": "https://linkedin.com/in/rajesh-sharma",
+                "designation": "Senior Developer",
+                "earnedIncome": "1500000",
+                "pep": "No",
+                "proposerName": "Rajesh Kumar Sharma",
+                "pan": "ABCDE1234F",
+                "mobileNo": "9876543210",
+                "emailId": "rajesh.sharma@example.com"
+              },
+              "medical": {
+                "pastMedicalHistory": "No major illness in past 5 years",
+                "currentMedicalHistory": "None",
+                "medicalRemarks": "Non-smoker, regular exercise"
+              },
+              "decision": {
+                "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
+                "approvalRequired": "Finance and Medical",
+                "financialDecision": "",
+                "medicalDecision": "",
+                "uwRemarks": ""
+              }
+            }
+          },
+          {
+            "name": "viewDocuments",
+            "label": "View Documents",
+            "value": {}
+          },
+          {
+            "name": "previousPolicies",
+            "label": "Previous Policies",
+            "value": {
+              "existing": [
+                {
+                  "insuranceType": "individual",
+                  "policyNumber": "POL-12345678",
+                  "plan": "Term Life Plan",
+                  "policyType": "Term",
+                  "companyName": "LIC of India",
+                  "sumAssured": "1000000",
+                  "dateOfCommencement": "15/01/2018",
+                  "acceptanceTerms": "Standard",
+                  "policyStatus": "In Force",
+                  "recordType": "existing"
+                }
+              ],
+              "simultaneous": [
+                {
+                  "insuranceType": "individual",
+                  "companyName": "HDFC Life",
+                  "sumAssured": "500000",
+                  "policyType": "ULIP",
+                  "plan": "Click 2 Protect",
+                  "policyStatus": "Applied",
+                  "recordType": "simultaneous"
+                }
+              ]
+            }
+          }
+        ],
+        "sectionType": [
+          "Header",
+          "Section",
+          "quickLinks"
+        ],
+        "photo": null
+      },
+      {
+        "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
+        "memberType": "lifeassured2",
+        "memberKey": "lifeAssured2",
+        "name": "Priya Sharma",
+        "rowDetails": [],
+        "cardDetails": [],
+        "sections": [
+          {
+            "name": "preloginDecision",
+            "label": "Decision details",
+            "value": {
+              "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
+              "approvalRequired": "Finance and Medical",
+              "financialDecision": "",
+              "medicalDecision": "",
+              "uwRemarks": ""
+            }
+          },
+          {
+            "name": "requirementManagement",
+            "label": "Requirement Management",
+            "columns": [
+              {
+                "label": "Actions"
+              },
+              {
+                "label": "Status"
+              },
+              {
+                "label": "OCR Status"
+              },
+              {
+                "label": "Team"
+              },
+              {
+                "label": "Profile"
+              },
+              {
+                "label": "Category"
+              },
+              {
+                "label": "Sub Category"
+              },
+              {
+                "label": "Document"
+              },
+              {
+                "label": "Reason"
+              },
+              {
+                "label": "FUP Code"
+              },
+              {
+                "label": "Extra Remarks"
+              },
+              {
+                "label": "Description"
+              }
+            ],
+            "rows": [
+              {
+                "status": "Pending",
+                "ocrStatus": "Completed",
+                "team": "Document Verification Team",
+                "profile": "Individual",
+                "category": "Identity Proof",
+                "subCategory": "Address Proof",
+                "document": "Aadhaar Card",
+                "reason": "Document verification pending",
+                "fupCode": "FUP001",
+                "extraRemarks": "Document uploaded successfully and awaiting verification",
+                "description": "Customer has submitted the required identity and address proof documents for verification.",
+                "requirementPoolType": "Mandatory",
+                "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7"
+              }
+            ]
+          }
+        ],
+        "subSections": [
+          {
+            "name": "applicantProfile",
+            "label": "Applicant Profile",
+            "value": {
+              "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
+              "personal": {
+                "profileType": "Partner1",
+                "customerType": "PR",
+                "name": "Priya Sharma",
+                "dob": "1988-03-22",
+                "gender": "Female",
+                "occupation": "Teacher",
+                "companyName": "Delhi Public School",
+                "website": "",
+                "linkedinProfile": "",
+                "designation": "Primary Teacher",
+                "earnedIncome": "600000",
+                "pep": "No",
+                "proposerName": "Rajesh Kumar Sharma",
+                "pan": "FGHIJ5678K",
+                "mobileNo": "9876543211",
+                "emailId": "priya.sharma@example.com"
+              },
+              "medical": {
+                "pastMedicalHistory": "Appendectomy in 2010",
+                "currentMedicalHistory": "None",
+                "medicalRemarks": "Fit and healthy"
+              },
+              "decision": {
+                "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
+                "approvalRequired": "Finance and Medical",
+                "financialDecision": "",
+                "medicalDecision": "",
+                "uwRemarks": ""
+              }
+            }
+          },
+          {
+            "name": "viewDocuments",
+            "label": "View Documents",
+            "value": {}
+          },
+          {
+            "name": "previousPolicies",
+            "label": "Previous Policies",
+            "value": {
+              "existing": [
+                {
+                  "insuranceType": "individual",
+                  "policyNumber": "POL-12345678",
+                  "plan": "Term Life Plan",
+                  "policyType": "Term",
+                  "companyName": "LIC of India",
+                  "sumAssured": "1000000",
+                  "dateOfCommencement": "15/01/2018",
+                  "acceptanceTerms": "Standard",
+                  "policyStatus": "In Force",
+                  "recordType": "existing"
+                }
+              ],
+              "simultaneous": [
+                {
+                  "insuranceType": "individual",
+                  "companyName": "HDFC Life",
+                  "sumAssured": "500000",
+                  "policyType": "ULIP",
+                  "plan": "Click 2 Protect",
+                  "policyStatus": "Applied",
+                  "recordType": "simultaneous"
+                }
+              ]
+            }
+          }
+        ],
+        "sectionType": [
+          "Header",
+          "Section",
+          "quickLinks"
+        ],
+        "photo": null
+      }
+    ]
+  }
+}

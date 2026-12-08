@@ -7879,7 +7879,7 @@
                 "type": "MAS_DEC"
             },
             {
-                "code": "1",
+                "code": "ACCEPT",
                 "description": "Accept",
                 "value": "Accept",
                 "isActive": "Y",
@@ -7887,7 +7887,7 @@
                 "type": "PRELOGIN_TERM_DESC"
             },
             {
-                "code": "2",
+                "code": "REJ",
                 "description": "Reject",
                 "value": "Reject",
                 "isActive": "Y",
@@ -7895,7 +7895,7 @@
                 "type": "PRELOGIN_TERM_DESC"
             },
             {
-                "code": "3",
+                "code": "AMR",
                 "description": "Raise AMR",
                 "value": "Raise AMR",
                 "isActive": "Y",

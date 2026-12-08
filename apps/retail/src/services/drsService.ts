@@ -5,7 +5,7 @@ import {
   grievanceColumns,
   type GrievanceHistoryRow,
 } from "@insurance-poc/common/grievance-history";
-import type { LifeAssuredApplicant } from "@insurance-poc/common/life-assured";
+import type { FieldData, LifeAssuredApplicant } from "@insurance-poc/common/life-assured";
 import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
@@ -542,6 +542,113 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
       transactionId: readText(data.transactionId).trim() || null,
     },
   };
+}
+
+
+/** Decision values of one PreLogin customer (`applicantProfile.value.decision`). */
+export type PreLoginDecision = {
+  approvalRequired: string;
+  financialDecision: string;
+  medicalDecision: string;
+  uwRemarks: string;
+};
+
+/** One PreLogin customer (`membersDetails[]`): its tab label, Personal / Medical fields and decision. */
+export type PreLoginMember = {
+  customerDetailId: string;
+  memberType: string;
+  tabLabel: string;
+  personalFields: FieldData[];
+  medicalFields: FieldData[];
+  decision: PreLoginDecision;
+  /** This customer's `sections` -> `requirementManagement` rows. */
+  requirements: RequirementItem[];
+};
+
+export type PreLoginDrsData = RetailDrsData & { members: PreLoginMember[] };
+
+/** `applicantProfile.value.personal` key -> label, in display order. */
+const PRELOGIN_PERSONAL_FIELDS: Array<[string, string]> = [
+  ["profileType", "Profile Type"],
+  ["customerType", "Customer Type"],
+  ["name", "Name"],
+  ["dob", "DOB"],
+  ["gender", "Gender"],
+  ["occupation", "Occupation"],
+  ["companyName", "Company Name"],
+  ["website", "Website"],
+  ["linkedinProfile", "LinkedIn Profile"],
+  ["designation", "Designation"],
+  ["earnedIncome", "Earned Income"],
+  ["pep", "PEP"],
+  ["proposerName", "Proposer Name"],
+  ["pan", "PAN"],
+  ["mobileNo", "Mobile No"],
+  ["emailId", "Email ID"],
+  ["insuranceType", "Insurance Type"],
+  ["recordType", "Record Type"],
+];
+
+/** `applicantProfile.value.medical` key -> label, in display order. */
+const PRELOGIN_MEDICAL_FIELDS: Array<[string, string]> = [
+  ["pastMedicalHistory", "Past Medical History"],
+  ["currentMedicalHistory", "Current Medical History"],
+  ["medicalRemarks", "Medical Remarks"],
+];
+
+function toProfileFields(source: unknown, mapping: Array<[string, string]>): FieldData[] {
+  const values = isRecord(source) ? source : {};
+  return mapping.map(([key, label]) => ({ label, value: readText(values[key]).trim() || "-" }));
+}
+
+/** `lifeassured1` -> "Life Assured 1"; any other member type is shown as sent. */
+function memberTabLabel(memberType: string): string {
+  const match = /^lifeassured(\d*)$/i.exec(memberType);
+  if (!match) return memberType;
+  return match[1] ? `Life Assured ${match[1]}` : "Life Assured";
+}
+
+function toPreLoginDecision(source: unknown): PreLoginDecision {
+  const value = isRecord(source) ? source : {};
+  return {
+    approvalRequired: readText(value.approvalRequired).trim(),
+    financialDecision: readText(value.financialDecision).trim(),
+    medicalDecision: readText(value.medicalDecision).trim(),
+    uwRemarks: readText(value.uwRemarks).trim(),
+  };
+}
+
+function mapPreLoginMembers(membersDetails: unknown[]): PreLoginMember[] {
+  return membersDetails.filter(isRecord).map((member, index) => {
+    const profile = findSection(member.subSections, "applicantProfile");
+    const profileValue = isRecord(profile?.value) ? profile.value : {};
+    const memberType = readText(member.memberType).trim();
+    return {
+      customerDetailId: readText(member.customerDetailId).trim() || `member-${index + 1}`,
+      memberType,
+      tabLabel: memberTabLabel(memberType) || `Member ${index + 1}`,
+      personalFields: toProfileFields(profileValue.personal, PRELOGIN_PERSONAL_FIELDS),
+      medicalFields: toProfileFields(profileValue.medical, PRELOGIN_MEDICAL_FIELDS),
+      decision: toPreLoginDecision(profileValue.decision),
+      requirements: mapRawRequirementRows(findSection(member.sections, "requirementManagement")),
+    };
+  });
+}
+
+/**
+ * PreLogin `drs-data` -> `PreLoginDrsData`. Same as Retail, except the requirements are per customer:
+ * they are read from each `membersDetails[].sections` -> `requirementManagement` -> `rows`
+ * (`commonSection` is empty for PRELOGIN). `members` carries one entry per customer for the member tabs.
+ */
+export function mapPreLoginDrsPayload(value: unknown): PreLoginDrsData {
+  const mapped = mapRetailDrsPayload(value);
+  const root = isRecord(value) ? value : {};
+  const data = isRecord(root.data) ? root.data : root;
+  const membersDetails = Array.isArray(data.membersDetails) ? data.membersDetails : [];
+  const requirements = membersDetails.filter(isRecord).flatMap((member) =>
+    mapRawRequirementRows(findSection(member.sections, "requirementManagement")),
+  );
+  return { ...mapped, requirements, members: mapPreLoginMembers(membersDetails) };
 }
 
 export function readMemberTypes(membersDetails: unknown): string[] {

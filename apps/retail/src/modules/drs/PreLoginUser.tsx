@@ -7,41 +7,45 @@ import {
   CustomLoader,
   CustomSelect,
   CustomSnackbar,
-  CustomTable,
   CustomTabs,
   CustomTextField,
   CustomTypography,
   DeleteIcon,
-  type Column,
   type TabItem,
 } from "@insurance-poc/ui";
 import {
   getDrsRoleLabel,
-  getDrsRoleType,
   getMasterList,
   readApiErrorMessage,
 } from "@insurance-poc/utils";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import {
+  ApplicantBanner,
+  type BannerRowDetail,
+  type RowDetailsOptions,
+} from "@insurance-poc/common/applicant-banner";
 import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
 import {
   RequirementMgmt,
   isNewRequirement,
   type RequirementItem,
 } from "@insurance-poc/common/requirement-mgmt";
-import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
-import { FieldCard, type FieldData } from "@insurance-poc/common/field-card";
-import { useGetRetailDrsQuery, useSaveRetailDrsRequirementsMutation } from "../../services/drsApi";
+import { FieldCard } from "@insurance-poc/common/field-card";
+import {
+  useGetPreLoginDrsQuery,
+  useSavePreLoginDecisionMutation,
+  useSavePreLoginRequirementsMutation,
+} from "../../services/drsApi";
+import type { PreLoginDecision } from "../../services/drsService";
 import { withProposalFormLink } from "./cuwQuickLinks";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
-/** Requirement save `lob` for Retail (see `resolveBreRetriggerLob` in `apps/common`). */
-const RETAIL_LOB = "R";
+// Requirement rows are saved through `useSavePreLoginRequirementsMutation` (PUT `drs-data`, per customer).
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders.
 const PRELOGIN_BANNER_OPTIONS: RowDetailsOptions = {
   emphasisRowIds: [1],
   valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
+  skipFieldNames: ["Name", "App No.", "App No", "Pre Login ID"],
   rowLabels: { 2: "Riders" },
 };
 
@@ -51,6 +55,17 @@ const PRELOGIN_QUICK_LINKS: QuickLinkItem[] = [
   { id: "requirement-mgmt", label: "Requirement Management" },
   { id: "previous-policy", label: "Previous Policy" },
 ];
+
+/** `rowDetails` field holding the Pre Login ID (shown in the banner label). */
+const PRELOGIN_ID_FIELD = "Pre Login ID";
+
+function findRowDetailValue(rowDetails: BannerRowDetail[] | undefined, fieldName: string): string {
+  for (const row of rowDetails ?? []) {
+    const field = row.fields.find((item) => item.name === fieldName);
+    if (field) return String(field.value ?? "").trim();
+  }
+  return "";
+}
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -64,77 +79,47 @@ function readQueryError(error: unknown): string {
   return "Unable to load the Retail DRS.";
 }
 
-type PreLoginTab = "personal" | "medical" | "documents";
+type PreLoginTab = "personal" | "medical";
 
 const PRELOGIN_TABS: TabItem<PreLoginTab>[] = [
   { key: "personal", label: "Personal" },
   { key: "medical", label: "Medical" },
-  { key: "documents", label: "Documents" },
-];
-
-// Static values from the approved design; no PreLogin personal-details API field mapping is available yet.
-const PERSONAL_FIELDS: FieldData[] = [
-  { label: "Profile Type", value: "Individual" },
-  { label: "Customer Type", value: "New Customer" },
-  { label: "Name", value: "Rudra Prakash Sangha" },
-  { label: "DOB", value: "14 Feb 1986" },
-  { label: "Gender", value: "Male" },
-  { label: "Occupation", value: "Salaried" },
-  { label: "Company Name", value: "Sangha Technologies Pvt. Ltd." },
-  { label: "Website", value: "https://sanghatech.example.com" },
-  { label: "LinkedIn Profile", value: "Not provided" },
-  { label: "Designation", value: "Senior Manager" },
-  { label: "Earned Income", value: "₹18,00,000 per annum" },
-  { label: "PEP", value: "No" },
-  { label: "Proposer Name", value: "Rudra Prakash Sangha" },
-  { label: "PAN", value: "ABCDE1234F" },
-  { label: "Mobile No", value: "+91 98765 43210" },
-  { label: "Email ID", value: "rudra.sangha@example.com" },
-  { label: "Insurance Type", value: "Life Insurance" },
-  { label: "Record Type", value: "New Business" },
-];
-
-// Static values from the approved design; no PreLogin medical API field mapping is available yet.
-const MEDICAL_FIELDS: FieldData[] = [
-  { label: "Past Medical History", value: "Appendectomy in 2012; recovered without complications." },
-  { label: "Current Medical History", value: "No ongoing illness or regular medication reported." },
-  { label: "Medical Remarks", value: "Routine medical examination pending. No current symptoms reported." },
-];
-
-interface PreLoginDocumentRow {
-  id: string;
-  document: string;
-  required: "Yes" | "No";
-}
-
-// Static values from the approved design; no PreLogin documents API field mapping is available yet.
-const DOCUMENT_ROWS: PreLoginDocumentRow[] = [
-  { id: "1", document: "INDIVIDUAL AL ITR OF LAST 3 ASSESSMENT YEARS", required: "Yes" },
-  { id: "2", document: "INDIVIDUAL CA CERTIFIED COMPUTATION OF INCOME", required: "No" },
-  { id: "3", document: "ITR OF FIRM OF LAST 3 ASSESSMENT YEARS", required: "Yes" },
-  { id: "4", document: "CA CERTIFIED COMPUTATION OF INCOME OF FIRM", required: "Yes" },
-  { id: "5", document: "AUDITED ACCOUNTS OF THE FIRM OF LAST 3 ASSESSMENT YEARS", required: "Yes" },
-  { id: "6", document: "BENEFICIARY OWNERSHIP DECLARATION", required: "No" },
-  { id: "7", document: "BOARD RESOLUTION", required: "Yes" },
-  { id: "8", document: "COI", required: "Yes" },
-  { id: "9", document: "MOA, AOA", required: "No" },
-  { id: "10", document: "ENDORSEMENT 1 AND 2", required: "Yes" },
-  { id: "11", document: "KEYMAN QUESTIONNAIRE", required: "Yes" },
-];
-
-const DOCUMENT_COLUMNS: Column<PreLoginDocumentRow>[] = [
-  { key: "document", header: "Documents", width: "85%" },
-  { key: "required", header: "Required", width: "15%" },
 ];
 
 /** `misc` master `type` holding the PreLogin decision options. */
 const PRELOGIN_DECISION_MISC_TYPE = "PRELOGIN_TERM_DESC";
 
-function DecisionField({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
+type DecisionErrorKey = "financialDecision" | "medicalDecision" | "uwRemarks";
+
+const DECISION_REQUIRED_MESSAGES: Record<DecisionErrorKey, string> = {
+  financialDecision: "Financial Decision is required.",
+  medicalDecision: "Medical Decision is required.",
+  uwRemarks: "UW Remarks is required.",
+};
+
+/** Financial Decision, Medical Decision and UW Remarks are mandatory on Submit. */
+function validateDecision(decision: PreLoginDecision): Partial<Record<DecisionErrorKey, string>> {
+  const errors: Partial<Record<DecisionErrorKey, string>> = {};
+  for (const key of Object.keys(DECISION_REQUIRED_MESSAGES) as DecisionErrorKey[]) {
+    if (decision[key].trim().length === 0) errors[key] = DECISION_REQUIRED_MESSAGES[key];
+  }
+  return errors;
+}
+
+function DecisionField({
+  label,
+  required = false,
+  children,
+}: Readonly<{ label: string; required?: boolean; children: ReactNode }>) {
   return (
     <CustomBox sx={{ px: 2, py: 1.5, borderRight: "1px solid #e4dedb", minWidth: 0 }}>
       <CustomTypography sx={{ mb: 0.75, fontSize: "12px", fontWeight: 700, color: "#7b716c" }}>
         {label}
+        {required && (
+          <CustomBox component="span" sx={{ color: "#9A2529", ml: 0.25 }}>
+            *
+          </CustomBox>
+        )}
       </CustomTypography>
       {children}
     </CustomBox>
@@ -165,30 +150,30 @@ const PreLoginUser = () => {
     [],
   );
   const [activeTab, setActiveTab] = useState<PreLoginTab>("personal");
-  const [financialDecision, setFinancialDecision] = useState("");
-  const [medicalDecision, setMedicalDecision] = useState("");
-  const [uwRemarks, setUwRemarks] = useState("");
+  const [activeMemberId, setActiveMemberId] = useState("");
+  // User edits of the decision fields, per member (`customerDetailId`); untouched fields show the fetched values.
+  const [decisionEdits, setDecisionEdits] = useState<Record<string, Partial<PreLoginDecision>>>({});
+  // Inline errors of the decision fields of the member being shown (set on Submit).
+  const [decisionErrors, setDecisionErrors] = useState<Partial<Record<DecisionErrorKey, string>>>({});
 
-  const drsTaskConfig = getRetailDrsTaskConfig(getDrsRoleType());
-  const drsQueryArg = { applicationNo, ...drsTaskConfig };
-  const drs = useGetRetailDrsQuery(drsQueryArg, {
+  // The `:applicationNo` route param carries the PreLogin ID for this screen.
+  const drs = useGetPreLoginDrsQuery({ preloginId: applicationNo }, {
     skip: applicationNo.length === 0,
     // Always hit the DRS API when the screen mounts instead of serving the cached result.
     refetchOnMountOrArgChange: true,
   });
-  const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
+  const preLoginId = findRowDetailValue(drs.data?.rowDetails, PRELOGIN_ID_FIELD);
+  const [savePreLoginRequirements] = useSavePreLoginRequirementsMutation();
+  const [savePreLoginDecision, { isLoading: isSavingDecision }] = useSavePreLoginDecisionMutation();
 
   const handleSaveRequirements = async (updatedRequirements: RequirementItem[]) => {
+    if (!activeMember) return;
     try {
-      await saveRetailDrsRequirements({
-        applicationNo,
-        roleType: drsTaskConfig.roleType,
-        screenType: drsTaskConfig.screenType,
-        businessType: drsTaskConfig.businessType,
-        lob: RETAIL_LOB,
+      await savePreLoginRequirements({
+        preloginId: applicationNo,
+        customerDetailId: activeMember.customerDetailId,
         requirements: updatedRequirements,
-        initialRequirements: drs.data?.requirements,
-        queryArg: drsQueryArg,
+        initialRequirements: activeMember.requirements,
       }).unwrap();
       setSnackbarMessage("Requirements saved successfully.");
     } catch (reason: unknown) {
@@ -208,6 +193,55 @@ const PreLoginUser = () => {
     );
   }
 
+  const memberTabs: TabItem<string>[] = drs.data.members.map((member) => ({
+    key: member.customerDetailId,
+    label: member.tabLabel,
+  }));
+  const activeMember = drs.data.members.find((member) => member.customerDetailId === activeMemberId) ?? drs.data.members[0];
+  if (!activeMember) {
+    return (
+      <CustomBox sx={{ p: 2 }}>
+        <CustomTypography>No members found for this Pre Login ID.</CustomTypography>
+      </CustomBox>
+    );
+  }
+  const decision: PreLoginDecision = { ...activeMember.decision, ...decisionEdits[activeMember.customerDetailId] };
+  const updateDecision = (patch: Partial<PreLoginDecision>) => {
+    setDecisionEdits((current) => ({
+      ...current,
+      [activeMember.customerDetailId]: { ...current[activeMember.customerDetailId], ...patch },
+    }));
+    // An edited field drops its own error.
+    setDecisionErrors((current) => {
+      const next = { ...current };
+      for (const key of Object.keys(patch) as DecisionErrorKey[]) delete next[key];
+      return next;
+    });
+  };
+
+  const handleMemberChange = (memberId: string) => {
+    setActiveMemberId(memberId);
+    setDecisionErrors({});
+  };
+
+  const handleSubmitDecision = async () => {
+    const customerDetailId = activeMember.customerDetailId;
+    const errors = validateDecision(decision);
+    setDecisionErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+    try {
+      await savePreLoginDecision({ preloginId: applicationNo, customerDetailId, decision }).unwrap();
+      // The fetched decision now holds the saved values, so the local edits for this member are dropped.
+      setDecisionEdits((current) => {
+        const { [customerDetailId]: _saved, ...rest } = current;
+        return rest;
+      });
+      setSnackbarMessage("Decision submitted successfully.");
+    } catch (reason: unknown) {
+      setSnackbarMessage(readApiErrorMessage(reason) || "Failed to submit decision.");
+    }
+  };
+
   return (
     <CustomBox
       sx={{
@@ -223,7 +257,7 @@ const PreLoginUser = () => {
         photoUrl={PROFILE_IMAGE_URL}
         name={drs.data.applicantName}
         applicationNo={drs.data.applicationNo}
-        applicationLabel={`Pre Login ID - ${drs.data.applicationNo || "-"}`}
+        applicationLabel={`Pre Login ID - ${preLoginId || "-"}`}
         rowDetails={drs.data.rowDetails}
         rowDetailsOptions={PRELOGIN_BANNER_OPTIONS}
       />
@@ -250,8 +284,8 @@ const PreLoginUser = () => {
       >
         <CustomBox sx={{ p: 1 }}>
           <RequirementMgmt
-            applicationKey={applicationNo}
-            requirements={drs.data.requirements}
+            applicationKey={`${applicationNo}:${activeMember.customerDetailId}`}
+            requirements={activeMember.requirements}
             statusOrder={requirementStatusOrder}
             statusVariants={requirementStatusVariants}
             fieldOptions={{
@@ -279,26 +313,22 @@ const PreLoginUser = () => {
         </CustomBox>
       </CustomDialog>
 
+      {memberTabs.length > 1 && (
+        <CustomTabs tabs={memberTabs} value={activeMember.customerDetailId} onChange={handleMemberChange} sx={{ alignSelf: "center" }} />
+      )}
+
       <CustomTabs tabs={PRELOGIN_TABS} value={activeTab} onChange={setActiveTab} sx={{ alignSelf: "center" }} />
 
       {activeTab === "personal" && (
         <CustomBox sx={{ borderRadius: "8px", "&& > *": { backgroundColor: "#ffffff" } }}>
-          <FieldCard title="Personal" fields={PERSONAL_FIELDS} columns={5} />
+          <FieldCard title="Personal" fields={activeMember.personalFields} columns={5} />
         </CustomBox>
       )}
 
       {activeTab === "medical" && (
         <CustomBox sx={{ borderRadius: "8px", "&& > *": { backgroundColor: "#ffffff" } }}>
-          <FieldCard title="Medical" fields={MEDICAL_FIELDS} columns={3} />
+          <FieldCard title="Medical" fields={activeMember.medicalFields} columns={3} />
         </CustomBox>
-      )}
-
-      {activeTab === "documents" && (
-        <CustomTable<PreLoginDocumentRow>
-          columns={DOCUMENT_COLUMNS}
-          data={DOCUMENT_ROWS}
-          getRowId={(row) => row.id}
-        />
       )}
 
       <CustomBox
@@ -318,7 +348,7 @@ const PreLoginUser = () => {
         <DecisionField label="Approval Required">
           <CustomTextField
             fullWidth
-            value={"Finance and Medical"}
+            value={decision.approvalRequired || "-"}
             disabled={true}
             sx={{
               "& .MuiOutlinedInput-root.Mui-disabled": { backgroundColor: "#f5f2ef" },
@@ -326,37 +356,45 @@ const PreLoginUser = () => {
           />
         </DecisionField>
 
-        <DecisionField label="Financial Decision">
+        <DecisionField label="Financial Decision" required>
           <CustomSelect
             placeholder="Select Decision"
             options={decisionOptions}
-            value={financialDecision}
-            onChange={setFinancialDecision}
+            value={decision.financialDecision}
+            onChange={(value) => updateDecision({ financialDecision: value })}
+            error={Boolean(decisionErrors.financialDecision)}
+            helperText={decisionErrors.financialDecision}
           />
         </DecisionField>
 
-        <DecisionField label="Medical Decision">
+        <DecisionField label="Medical Decision" required>
           <CustomSelect
             placeholder="Select Decision"
             options={decisionOptions}
-            value={medicalDecision}
-            onChange={setMedicalDecision}
+            value={decision.medicalDecision}
+            onChange={(value) => updateDecision({ medicalDecision: value })}
+            error={Boolean(decisionErrors.medicalDecision)}
+            helperText={decisionErrors.medicalDecision}
           />
         </DecisionField>
 
-        <DecisionField label="UW Remarks">
+        <DecisionField label="UW Remarks" required>
           <CustomTextField
             fullWidth
             multiline
             // minRows={2}
             placeholder="Enter remarks"
-            value={uwRemarks}
-            onChange={(event) => setUwRemarks(event.target.value)}
+            value={decision.uwRemarks}
+            onChange={(event) => updateDecision({ uwRemarks: event.target.value })}
+            error={Boolean(decisionErrors.uwRemarks)}
+            helperText={decisionErrors.uwRemarks}
           />
         </DecisionField>
 
         <CustomBox sx={{ px: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <CustomButton>Submit</CustomButton>
+          <CustomButton disabled={isSavingDecision} onClick={() => void handleSubmitDecision()}>
+            Submit
+          </CustomButton>
         </CustomBox>
       </CustomBox>
 
