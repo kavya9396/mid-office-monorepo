@@ -39,6 +39,7 @@ import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import masDrsMock from "../modules/drs/mock/mas-drs.json";
 import preLoginDrsMock from "../modules/drs/mock/prelogin-drs.json";
+import telemerDrsMock from "../modules/drs/mock/telemer-drs.json";
 import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import type { CvtEditApplicantValues } from "../modules/drs/CvtEditApplicantDialog";
 import {
@@ -519,6 +520,11 @@ export const retailDrsApi = createApi({
     getRetailDrs: build.query<RetailDrsData, RetailDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) {
+          const role = (arg.roleType ?? getDrsRoleType())?.trim().toUpperCase();
+          const screen = arg.screenType?.trim().toUpperCase();
+          if (role === "TELE_MER_TASK" || role === "TELE_MER" || screen === "TELE_MER") {
+            return { data: mapRetailDrsPayload(telemerDrsMock) };
+          }
           return { data: mapRetailDrsPayload(retailDrsMock) };
         }
         const drsDataUrl = retailBusinessUrls.drsData;
@@ -918,8 +924,10 @@ export const retailDrsApi = createApi({
           return { error: customError(readError(reason)) };
         }
 
+        const usersByRoleUrl = `${baseUrl}/${encodeURIComponent(roleName)}`;
+        console.log("[getUsersByRole] request url:", usersByRoleUrl);
         const result = await baseQuery({
-          url: `${baseUrl}/${encodeURIComponent(roleName)}`,
+          url: usersByRoleUrl,
           method: "GET",
           headers,
         });

@@ -1319,10 +1319,5 @@ export function buildFinancialSaveRequest({
     },
   };
 
-  console.log(
-    `[Financial Save API Payload - ${section.key}]:`,
-    JSON.stringify(request, null, 2),
-  );
-
   return request;
 }

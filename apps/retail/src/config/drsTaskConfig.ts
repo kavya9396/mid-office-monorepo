@@ -6,13 +6,13 @@ export interface RetailDrsTaskConfig {
 
 const HOD_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "HOD_TASK",
-  screenType: "CUW",
+  screenType: "HOD",
   businessType: "RETAIL",
 };
 
 const SR_UW_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "SR_UW_TASK",
-  screenType: "CUW",
+  screenType: "SR_UW",
   businessType: "RETAIL",
 };
 
@@ -27,9 +27,10 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   HOD: HOD_TASK_CONFIG,
   SR_UW_TASK: SR_UW_TASK_CONFIG,
   SR_UW: SR_UW_TASK_CONFIG,
+
   RETAIL_REINSTATEMENT_TASK: {
     roleType: "RETAIL_REINSTATEMENT_TASK",
-    screenType: "RETAIL_REINSTATEMENT",
+    screenType: "REINSTATEMENT",
     businessType: "RETAIL",
   },
   CVT_TASK: {
@@ -88,6 +89,11 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "PRELOGIN",
     businessType: "RETAIL",
   },
+   PRE_ISSUANCE_CVT_TASK: {
+    roleType: "PRE_ISSUANCE_CVT_TASK",
+    screenType: "PRE_ISSUANCE_CVT",
+    businessType: "RETAIL",
+   },
   IT_TASK: {
     roleType: "IT_TASK",
     screenType: "IT",
@@ -96,6 +102,16 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   MAS_TASK: {
     roleType: "MAS_TASK",
     screenType: "MAS",
+    businessType: "RETAIL",
+  },
+  TELE_MER_TASK: {
+    roleType: "TELE_MER_TASK",
+    screenType: "TELE_MER",
+    businessType: "RETAIL",
+  },
+  TELE_MER: {
+    roleType: "TELE_MER",
+    screenType: "TELE_MER",
     businessType: "RETAIL",
   },
 };

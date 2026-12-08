@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   grievances: vi.fn(),
   save: vi.fn(),
   saveState: { isLoading: false },
-  roleType: "MMT_TASK",
+  completeTask: vi.fn(),
+  completeState: { isLoading: false },
+  clearDrsTaskIds: vi.fn(),
+  roleType: "GRIEVANCE_TASK",
 }));
 
 vi.mock("../../services/drsApi", () => ({ useGetGroupDrsQuery: mocks.drs }));
@@ -19,9 +22,32 @@ vi.mock("../../services/mmtGrievanceApi", () => ({
   useGetMmtGrievancesQuery: mocks.grievances,
   useSaveMmtGrievancesMutation: () => [mocks.save, mocks.saveState],
 }));
+vi.mock("../../services/completeTaskApi", () => ({
+  useCompleteGroupTaskMutation: () => [mocks.completeTask, mocks.completeState],
+}));
 vi.mock("@insurance-poc/utils", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/utils")>("@insurance-poc/utils");
-  return { ...actual, getDrsRoleType: () => mocks.roleType };
+  return {
+    ...actual,
+    getDrsRoleType: () => mocks.roleType,
+    clearDrsTaskIds: mocks.clearDrsTaskIds,
+  };
+});
+vi.mock("@insurance-poc/common/complete-task", async () => {
+  const actual = await vi.importActual<typeof import("@insurance-poc/common/complete-task")>(
+    "@insurance-poc/common/complete-task",
+  );
+  return {
+    ...actual,
+    resolveCompleteTaskContext: (input: { appNo: string; decision: string; remarks: string }) => ({
+      appNo: input.appNo,
+      userId: "UW002",
+      taskId: "task-1",
+      instanceId: "inst-1",
+      decision: input.decision,
+      remarks: input.remarks,
+    }),
+  };
 });
 vi.mock("@insurance-poc/common/applicant-banner", () => ({
   ApplicantBanner: ({ name, applicationNo }: { name: string; applicationNo: string }) => (
@@ -99,11 +125,13 @@ const grievancesReady = {
 describe("Group MMT Grievance DRS screen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.roleType = "MMT_TASK";
+    mocks.roleType = "GRIEVANCE_TASK";
     mocks.saveState.isLoading = false;
+    mocks.completeState.isLoading = false;
     mocks.drs.mockReturnValue(drsReady);
     mocks.grievances.mockReturnValue(grievancesReady);
     mocks.save.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Grievances saved." }) });
+    mocks.completeTask.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Task completed." }) });
   });
 
   it("shows a message when the application number is missing", () => {
@@ -119,7 +147,7 @@ describe("Group MMT Grievance DRS screen", () => {
   it("requests the DRS with the MMT screen type and the session role", () => {
     renderAt("/app/APP-1/drs");
     expect(mocks.drs).toHaveBeenCalledWith(
-      expect.objectContaining({ applicationNo: "APP-1", roleType: "MMT_TASK", screenType: "MMT" }),
+      expect.objectContaining({ applicationNo: "APP-1", roleType: "GRIEVANCE_TASK", screenType: "MMT" }),
       { skip: false },
     );
   });
@@ -185,13 +213,30 @@ describe("Group MMT Grievance DRS screen", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Unable to load grievances.");
   });
 
-  it("saves the open grievances and returns to the inbox", async () => {
+  it("saves the open grievances, completes the task, and returns to the inbox", async () => {
     const user = userEvent.setup();
     renderAt("/app/APP-1/drs");
     await user.click(screen.getByRole("button", { name: "Submit grievances" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(groupPaths.inbox));
     expect(mocks.save).toHaveBeenCalledWith({ context: memberContext, rows: [{ id: "o1" }] });
+    expect(mocks.completeTask).toHaveBeenCalledWith({
+      appNo: "APP-1",
+      decision: "CLS_TASK",
+      remarks: "",
+    });
+    expect(mocks.clearDrsTaskIds).toHaveBeenCalled();
+  });
 
+  it("does not complete the task or navigate when save succeeds but complete fails", async () => {
+    mocks.completeTask.mockReturnValue({
+      unwrap: () => Promise.reject({ data: { message: "Cannot complete" } }),
+    });
+    const user = userEvent.setup();
+    renderAt("/app/APP-1/drs");
+    await user.click(screen.getByRole("button", { name: "Submit grievances" }));
+    expect(await screen.findByText(/Cannot complete|Unable to complete the task\./)).toBeInTheDocument();
+    expect(screen.queryByTestId("where")).not.toBeInTheDocument();
+    expect(mocks.clearDrsTaskIds).not.toHaveBeenCalled();
   });
 
   it("shows the API error and stays on the screen when saving fails", async () => {

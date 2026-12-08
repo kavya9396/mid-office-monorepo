@@ -1,4 +1,5 @@
 import { CustomBox, CustomTypography } from "@insurance-poc/ui";
+import { formatTpaDetailLabel } from "./formatTpaDetailLabel";
 import type { MedicalTpaDetails } from "./types";
 
 type TpaDetailsGridProps = {
@@ -72,7 +73,7 @@ export function TpaDetailsGrid({ details }: Readonly<TpaDetailsGridProps>) {
       }}
     >
       {rows.map(([key, value]) => (
-        <DetailRow key={key} label={key} value={value} />
+        <DetailRow key={key} label={formatTpaDetailLabel(key)} value={value} />
       ))}
     </CustomBox>
   );

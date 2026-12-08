@@ -10,6 +10,8 @@ export {
   landingUrls,
   masterUrls,
   nsdlUrls,
+  preIssuanceCvtUrls,
+  preIssuanceDvtUrls,
   retailBusinessUrls,
   searchApplicationUrls,
   isApigeeMode,

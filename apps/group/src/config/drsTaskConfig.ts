@@ -6,13 +6,13 @@ export interface GroupDrsTaskConfig {
 
 const HOD_TASK_CONFIG: GroupDrsTaskConfig = {
   roleType: "HOD_TASK",
-  screenType: "GUW_INFORMAL",
+  screenType: "HOD",
   businessType: "GROUP",
 };
 
 const SR_UW_TASK_CONFIG: GroupDrsTaskConfig = {
   roleType: "SR_UW_TASK",
-  screenType: "GUW_INFORMAL",
+  screenType: "SR_UW",
   businessType: "GROUP",
 };
 
@@ -70,6 +70,11 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
   GROUP_DATA_ENTRY_MR_TASK: {
     roleType: "GROUP_DATA_ENTRY_MR_TASK",
     screenType: "GRP_DE_MR",
+    businessType: "GROUP",
+  },
+  PRE_ISSUANCE_DVT_TASK: {
+    roleType: "PRE_ISSUANCE_DVT_TASK",
+    screenType: "PRE_ISSUANCE_DVT",
     businessType: "GROUP",
   },
   MAS_TASK: {

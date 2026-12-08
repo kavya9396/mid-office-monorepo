@@ -10,5 +10,14 @@ export default defineConfig({
     environment: "happy-dom",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     setupFiles: ["./src/test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary", "json"],
+      reportsDirectory: path.resolve(monorepoRoot, "unit-test-reports/pre-issuance-cvt-coverage"),
+      include: [
+        "src/modules/drs/PreIssuanceCvtUser.tsx",
+        "src/services/preIssuanceCvtService.ts",
+      ],
+    },
   },
 });

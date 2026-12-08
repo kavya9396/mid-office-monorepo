@@ -190,7 +190,6 @@ export async function mutateBreRetrigger(
   if ("error" in request) {
     return { error: customError(request.error) };
   }
-  console.log("BRE Retrigger Payload:", request);
 
   if (useMock) {
     await waitMs(MOCK_BRE_RETRIGGER_DELAY_MS);
@@ -362,7 +361,6 @@ export async function retriggerBre(
   if ("error" in request) {
     return { error: request.error };
   }
-  console.log("BRE Retrigger Payload:", request);
 
   if (useMock) {
     return executeMockBreRetrigger();

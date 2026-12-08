@@ -45,7 +45,9 @@ export function AppRoutes() {
           <Route path="/app/:applicationNo/drs/medical" element={<RetailDrsPage />} />
           <Route
             path="/app/:applicationNo/tpa-medical"
-            element={<TpaDrsPage showApiFailureReason={false} />}
+            element={
+              <TpaDrsPage showApiFailureReason={false} completeTaskOnSubmit={false} />
+            }
           />
           <Route path="/app/:applicationNo/search-application" element={<SearchApplicationDrsPage />} />
           <Route path="/app/:applicationNo/search-application/financial" element={<SearchApplicationDrsPage />} />
