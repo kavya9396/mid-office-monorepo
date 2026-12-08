@@ -13,6 +13,14 @@ import { retailInboxApi } from "../services/inboxApi";
 import { retailNsdlApi } from "../services/nsdlApi";
 import { retailPreIssuanceCvtApi } from "../services/preIssuanceCvtApi";
 import { retailCmoDecisionApi } from "../services/cmoDecisionApi";
+import {
+  bulkCommentsApi,
+  caseMovementApi,
+  caseReallocationApi,
+  fupCodeClosureApi,
+  masterApi,
+  reinsurerDecisionApi,
+} from "@insurance-poc/common/utility-apis";
 
 const listenerMiddleware = createListenerMiddleware();
 
@@ -49,6 +57,12 @@ export const store = configureStore({
     [retailPreIssuanceCvtApi.reducerPath]: retailPreIssuanceCvtApi.reducer,
     [retailCmoDecisionApi.reducerPath]: retailCmoDecisionApi.reducer,
     [retailItApplicationApi.reducerPath]: retailItApplicationApi.reducer,
+    [masterApi.reducerPath]: masterApi.reducer,
+    [bulkCommentsApi.reducerPath]: bulkCommentsApi.reducer,
+    [reinsurerDecisionApi.reducerPath]: reinsurerDecisionApi.reducer,
+    [caseMovementApi.reducerPath]: caseMovementApi.reducer,
+    [caseReallocationApi.reducerPath]: caseReallocationApi.reducer,
+    [fupCodeClosureApi.reducerPath]: fupCodeClosureApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
@@ -67,6 +81,12 @@ export const store = configureStore({
 		    retailPreIssuanceCvtApi.middleware,
         retailCmoDecisionApi.middleware,
         retailItApplicationApi.middleware,
+        masterApi.middleware,
+        bulkCommentsApi.middleware,
+        reinsurerDecisionApi.middleware,
+        caseMovementApi.middleware,
+        caseReallocationApi.middleware,
+        fupCodeClosureApi.middleware,
       ),
 });
 
