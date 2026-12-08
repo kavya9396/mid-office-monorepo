@@ -162,7 +162,7 @@ function withAssignTo(fields: Record<string, string>, value: string): Record<str
 }
 
 function isReferToSecondOpinion(value: string): boolean {
-  return value.trim().toLowerCase().replace(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
+  return value.trim().toLowerCase().replaceAll(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
 }
 
 function decisionMatchKeys(decision: AddedCmoDecision): string[] {
@@ -281,7 +281,7 @@ const DecisionHistory = ({
   onRefetchMedical,
   onNotify,
   draftResetKey = 0,
-}: DecisionHistoryProps) => {
+}: Readonly<DecisionHistoryProps>) => {
   const [items, setItems] = useState<DecisionHistoryRow[]>(() => safeRows(rows));
   const [addOpen, setAddOpen] = useState(false);
   const [editRowId, setEditRowId] = useState<string | null>(null);

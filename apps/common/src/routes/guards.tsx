@@ -10,7 +10,7 @@ import {
 
 type GuardLayoutProps = Readonly<{ children: ReactNode }>;
 
-export function RedirectIfSession({ children }: GuardLayoutProps) {
+export function RedirectIfSession({ children }: Readonly<GuardLayoutProps>) {
   const businessType = getSessionBusinessType();
   const destination = businessType ? businessInboxUrl(businessType) : null;
   const firstLoginFlow = isFirstLoginChangePending();
@@ -41,7 +41,7 @@ export function RedirectIfSession({ children }: GuardLayoutProps) {
  * - Allowed only when login returned `mustChangePassword: true`.
  * - Refresh, manual URL, or missing gate → clear session and send to login.
  */
-export function RequirePasswordChange({ children }: GuardLayoutProps) {
+export function RequirePasswordChange({ children }: Readonly<GuardLayoutProps>) {
   const allowed = hasSession() && isFirstLoginChangePending();
 
   useEffect(() => {

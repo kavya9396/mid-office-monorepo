@@ -27,7 +27,7 @@ export function SpecialMedicalField({
   value,
   error,
   onChange,
-}: SpecialMedicalFieldProps) {
+}: Readonly<SpecialMedicalFieldProps>) {
   const validator = getMedicalFieldValidator(section.key, label);
   const required = validator?.isRequired() ?? configRequired;
   const kind = resolveMedicalControlKind(section.key, label);

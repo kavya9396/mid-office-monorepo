@@ -76,7 +76,7 @@ const AddMedicalReportDialog = ({
   onCmoDraftChange,
   readCmoDraft,
   draftRevision = "",
-}: AddMedicalReportDialogProps) => {
+}: Readonly<AddMedicalReportDialogProps>) => {
   const [specialMedical, setSpecialMedical] = useState("");
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});

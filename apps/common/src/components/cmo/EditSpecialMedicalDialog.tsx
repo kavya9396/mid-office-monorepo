@@ -65,7 +65,7 @@ const EditSpecialMedicalDialog = ({
   onSaveMedical,
   onConfirmed,
   onClose,
-}: EditSpecialMedicalDialogProps) => {
+}: Readonly<EditSpecialMedicalDialogProps>) => {
   const storedDecision = JSON.stringify(initialDecision ?? { remarks: "", decision: "", assignTo: "" });
   const fetchMedicalRef = useRef(onFetchMedical);
   fetchMedicalRef.current = onFetchMedical;
