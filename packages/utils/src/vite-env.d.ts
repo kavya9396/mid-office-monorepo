@@ -60,6 +60,7 @@ interface ImportMetaEnv {
   readonly VITE_MEDICAL_FETCH_API?: string;
   readonly VITE_MEDICAL_SAVE_API?: string;
   readonly VITE_SEARCH_APPLICATION_API?: string;
+  readonly VITE_UDS_DOCUMENT_FETCH_API?: string;
   readonly VITE_BRE_SERVICE?: string;
   readonly VITE_BRE_RETRIGGER_API?: string;
   readonly VITE_RETAIL_PRE_ISSUANCE_SERVICE?: string;

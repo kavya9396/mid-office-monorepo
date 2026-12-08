@@ -7,6 +7,7 @@ export {
   itApplicationUrls,
   mmtGrievanceUrls,
   tpaCaseDetailsUrls,
+  udsDocumentUrls,
   landingUrls,
   masterUrls,
   nsdlUrls,

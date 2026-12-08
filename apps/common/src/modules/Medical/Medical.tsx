@@ -30,6 +30,7 @@ import {
 } from "@insurance-poc/ui";
 import { formatIndianCurrency, getSessionUser } from "@insurance-poc/utils";
 import { retriggerBre } from "../../services/breRetrigger";
+import { openUdsDocuments } from "../../services/udsDocuments";
 import dayjs, { type Dayjs } from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import {
@@ -2204,10 +2205,16 @@ export function Medical({
   const handleViewDocuments = useCallback(() => {
     if (onViewDocuments) {
       onViewDocuments();
-    } else {
-      setSnackbar({ message: MEDICAL_MESSAGES.documentsUnavailable, severity: "error" });
+      return;
     }
-  }, [onViewDocuments]);
+    void openUdsDocuments(
+      applicationNumber,
+      "medical",
+      MEDICAL_MESSAGES.documentsUnavailable,
+    ).then((failure) => {
+      if (failure) setSnackbar({ message: failure.error, severity: "error" });
+    });
+  }, [onViewDocuments, applicationNumber]);
 
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
   const navItemRefs = useRef<Record<string, HTMLElement | null>>({});

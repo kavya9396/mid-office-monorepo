@@ -109,6 +109,13 @@ export const breUrls = {
   },
 };
 
+/** UDS document-link fetch for View Medical / View Financial Documents. Empty when unset — mock mode skips it. */
+export const udsDocumentUrls = {
+  get fetch(): string {
+    return configuredUrl(import.meta.env.VITE_UDS_DOCUMENT_FETCH_API);
+  },
+};
+
 /** Search Application DRS fetch (shared Retail / Group). Empty when unset — mock mode skips it. */
 export const searchApplicationUrls = {
   get fetch(): string {
