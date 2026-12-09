@@ -6,6 +6,7 @@ import {
   type MasDecisionSection,
 } from "@insurance-poc/common/mas";
 import type { DecisionHistoryRow } from "@insurance-poc/common/decision-history";
+import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import {
   absoluteApiBaseUrl,
@@ -29,6 +30,7 @@ import suwReinstatementPdrSaveMock from "../../../../mock/drs/suw-reinstatement-
 import type { PdrSaveRequest, PdrSaveResult } from "../modules/reinstatement/pdr.types";
 import cuwUwDecisionMock from "../../../../mock/drs/cuw-uw-decision.json";
 import pivvUwDecisionMock from "../../../../mock/drs/pivv-uw-decision.json";
+import pivvUwDecisionFetchMock from "../../../../mock/drs/pivv-uw-decision-fetch.json";
 import cuwClaimAuditListMock from "../../../../mock/drs/cuw-claim-audit-list.json";
 import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
@@ -46,6 +48,7 @@ import {
   CUW_LOB,
   mapCuwUwDecisions,
   mapPivvUwDecision,
+  mapPivvDetailsFromUwDecision,
   mapDecisionHistory,
   mapRawRequirementRows,
   mapReinsurerReferral,
@@ -715,6 +718,31 @@ export const retailDrsApi = createApi({
         return { data: mapDecisionHistory(result.data) };
       },
     }),
+    /** PIVV Details of the primary applicant (CVT page load via uw-decision/fetch). */
+    getRetailPivvDetails: build.query<PivvDetailRow[], { applicationNumber: string; partyId: string }>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: mapPivvDetailsFromUwDecision(pivvUwDecisionFetchMock) };
+        const fetchUrl = retailBusinessUrls.uwDecisionFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("UW decision fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: {
+            applicationNumber: arg.applicationNumber,
+            partyId: arg.partyId,
+            level: "member",
+            screenType: "PIVV",
+            lob: RETAIL_LOB,
+          },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: mapPivvDetailsFromUwDecision(result.data) };
+      },
+    }),
     /** Raw DRS payload for CUW / HOD / Sr UW; mapped by `drsService` (same request body as CVT). */
     getCuwDrsPayload: build.query<unknown, RetailDrsQueryArg & { taskType?: string }>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -1228,6 +1256,7 @@ export const {
   useSavePivvUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,
   useGetRetailUwDecisionHistoryQuery,
+  useGetRetailPivvDetailsQuery,
   useSaveRetailDrsRequirementsMutation,
   useSaveRetailDrsApplicantMutation,
   useGetCmoDrsQuery,

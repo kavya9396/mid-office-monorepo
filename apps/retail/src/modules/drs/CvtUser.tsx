@@ -14,7 +14,6 @@ import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
   clearDrsTaskIds,
-  formatDateTime,
   getDrsRoleLabel,
   getDrsRoleType,
   getMasterList,
@@ -57,6 +56,7 @@ import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useFetchCvtValidationMutation } from "../../services/cvtValidationApi";
 import {
   useGetRetailDrsQuery,
+  useGetRetailPivvDetailsQuery,
   useGetRetailUwDecisionHistoryQuery,
   useSaveRetailDrsApplicantMutation,
   useSaveRetailDrsRequirementsMutation,
@@ -70,6 +70,7 @@ import {
 import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { CvtEditApplicantDialog } from "./CvtEditApplicantDialog";
+import { formatBreTimestamp } from "./breFormat";
 import { withProposalFormLink } from "./cuwQuickLinks";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
@@ -201,6 +202,11 @@ const CvtUser = () => {
   const applicants = drs.data?.applicants ?? [];
   const selectedApplicant = applicants.find((applicant) => applicant.id === currentApplicantId) ?? applicants[0];
   const activePartyId = selectedApplicant?.partyId ?? "";
+  const primaryPartyId = applicants[0]?.partyId ?? drs.data?.memberContext?.partyId ?? "";
+  const pivvDetailsQuery = useGetRetailPivvDetailsQuery(
+    { applicationNumber: applicationNo, partyId: primaryPartyId },
+    { skip: applicationNo.length === 0 || primaryPartyId.length === 0 },
+  );
   const financialQuery = useGetRetailFinancialDetailsQuery(
     { applicationNumber: applicationNo, partyId: activePartyId },
     { skip: !isFinancialRoute || !applicationNo || !activePartyId },
@@ -350,7 +356,7 @@ const CvtUser = () => {
     );
   }
 
-  const { rowDetails, breDecision, requirements, pivvDetails, editValues } = drs.data;
+  const { rowDetails, breDecision, requirements, editValues } = drs.data;
   const applicantOptions = applicants.map((applicant) => ({ key: applicant.id, label: applicant.label }));
 
   const handleSaveEditApplicant = async (applicantId: string, values: Parameters<typeof saveRetailDrsApplicant>[0]["values"]) => {
@@ -477,8 +483,8 @@ const CvtUser = () => {
     const finalRaw = readBreRowFinal(row.id, row.final);
     return {
       label: row.label,
-      initial: row.id === "timestamp" ? formatDateTime(row.initial) : row.initial,
-      final: row.id === "timestamp" ? formatDateTime(finalRaw) : finalRaw,
+      initial: row.id === "timestamp" ? formatBreTimestamp(row.initial) || row.initial : row.initial,
+      final: row.id === "timestamp" ? formatBreTimestamp(finalRaw) || finalRaw : finalRaw,
       diff: BRE_DIFF_BY_ROW_ID[row.id],
     };
   });
@@ -579,7 +585,7 @@ const CvtUser = () => {
         }}
       />
 
-      <PivvDetails rows={pivvDetails} />
+      <PivvDetails rows={pivvDetailsQuery.data ?? []} />
 
       <DecisionHistory rows={decisionHistoryQuery.data ?? []} />
 

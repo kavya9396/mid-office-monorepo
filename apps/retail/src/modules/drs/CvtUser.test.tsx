@@ -8,6 +8,7 @@ import CvtUser from "./CvtUser";
 const mocks = vi.hoisted(() => ({
   drs: vi.fn(),
   history: vi.fn(),
+  pivvQuery: vi.fn(),
   financialQuery: vi.fn(),
   saveFinancial: vi.fn(),
   saveRequirements: vi.fn(),
@@ -30,6 +31,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../services/drsApi", () => ({
   useGetRetailDrsQuery: mocks.drs,
+  useGetRetailPivvDetailsQuery: mocks.pivvQuery,
   useGetRetailUwDecisionHistoryQuery: mocks.history,
   useSaveRetailDrsApplicantMutation: () => [mocks.saveApplicant],
   useSaveRetailDrsRequirementsMutation: () => [mocks.saveRequirements],
@@ -52,7 +54,7 @@ vi.mock("@insurance-poc/utils", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/utils")>("@insurance-poc/utils");
   return {
     ...actual,
-    getDrsRoleLabel: () => mocks.roleLabel,
+    getDrsRoleLabel: () => mocks.roleLabel || "CVT User",
     getDrsRoleType: () => mocks.roleType,
     getMasterList: mocks.masterList,
     getSessionUser: () => ({ username: "UW001" }),
@@ -212,6 +214,12 @@ const drsData = {
     rows: [
       { id: "decision", label: "BRE Decision", initial: "Refer", final: "Accept" },
       { id: "discrepancy", label: "Discrepancy", initial: "x", final: "No mismatch" },
+      {
+        id: "timestamp",
+        label: "BRE Timestamp",
+        initial: "12/11/2026, 1248hrs",
+        final: "18/11/2026, 1643hrs",
+      },
     ],
   },
   requirements: [{ id: 1 }, { id: 2 }],
@@ -245,6 +253,7 @@ describe("CVT DRS screen (retail)", () => {
     mocks.cvtValidationState.isLoading = false;
     mocks.drs.mockReturnValue(drsReady);
     mocks.history.mockReturnValue({ data: [{ id: "h1" }, { id: "h2" }] });
+    mocks.pivvQuery.mockReturnValue({ data: [{ id: "p1" }] });
     mocks.financialQuery.mockReturnValue({ data: undefined });
     mocks.masterList.mockReturnValue([
       { code: "APPROVE", description: "Approve", isActive: "Y" },
@@ -364,7 +373,9 @@ describe("CVT DRS screen (retail)", () => {
     const user = userEvent.setup();
     renderAt("/app/APP-1/drs");
     await user.click(screen.getByRole("button", { name: "View BRE detail" }));
-    expect(await screen.findByTestId("bre-detail")).toHaveTextContent("BRE Decision=Accept;Discrepancy=No mismatch");
+    expect(await screen.findByTestId("bre-detail")).toHaveTextContent(
+      "BRE Decision=Accept;Discrepancy=No mismatch;BRE Timestamp=18 Nov 2026, 04:43:00 pm",
+    );
   });
 
   it("retriggers the BRE and shows the new decision and the new discrepancy in the BRE detail", async () => {
