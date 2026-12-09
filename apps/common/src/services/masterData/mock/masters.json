@@ -7287,6 +7287,14 @@
     ],
     "misc": [
       {
+        "code": "CLS_TASK",
+        "description": "Close Task",
+        "value": "Close Task",
+        "isActive": "Y",
+        "miscMastId": "1032",
+        "type": "CLOSE_TASK"
+      },
+      {
         "code": "Waived",
         "description": "Waived",
         "value": "Waived",

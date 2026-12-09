@@ -2,9 +2,11 @@ import { useMemo, useState } from "react";
 import { Box, Typography } from "@mui/material";
 import {
   appTheme,
+  Badge,
   CustomButton,
   CustomTable,
   type Column,
+  type RequirementBadgeVariant,
 } from "@insurance-poc/ui";
 
 /* -------------------------------------------------------------------------- */
@@ -154,6 +156,33 @@ const DECISION_COLOR_MAP: Record<string, string> = {
   Reject: "#B3262E",
 };
 
+/** Case status labels -> RequirementMgmt `Badge` variants (bg / border / text). */
+function auditCaseStatusBadgeVariant(status: string): RequirementBadgeVariant {
+  const key = status.trim().toLowerCase();
+  if (key === "in progress") return "Pending";
+  if (key === "referred") return "Received";
+  if (key === "completed") return "Accept";
+  if (key === "cancelled" || key === "cancel") return "Cancelled";
+  if (key === "reject" || key === "rejected") return "Reject";
+  if (key === "waived" || key === "waive") return "Waived";
+  if (key === "pending") return "Pending";
+  if (key === "accept" || key === "accepted") return "Accept";
+  if (key === "received") return "Received";
+  return "All";
+}
+
+function AuditCaseStatusChip({ label }: Readonly<{ label: string }>) {
+  if (label.length === 0) return null;
+  return (
+    <Badge
+      label={label}
+      variant={auditCaseStatusBadgeVariant(label)}
+      size="small"
+      sx={{ pointerEvents: "none", maxWidth: "100%" }}
+    />
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* Table Columns                                                              */
 /* -------------------------------------------------------------------------- */
@@ -200,11 +229,7 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
     key: "caseStatus",
     header: "Case Status",
     width: "9%",
-    render: (value) => (
-      <Typography component="span" sx={{ fontSize: "11px", color: "#4A4A4A" }}>
-        {cellText(value)}
-      </Typography>
-    ),
+    render: (value) => <AuditCaseStatusChip label={cellText(value)} />,
   },
   {
     key: "decision",
@@ -406,7 +431,17 @@ export function AuditTrail({
       </Box>
 
       {/* Table */}
-      <Box sx={{ width: "100%", overflowX: "auto" }}>
+      <Box
+        sx={{
+          width: "100%",
+          overflowX: "auto",
+          "& .MuiPaper-root": {
+            borderRadius: 0,
+            border: "none",
+            boxShadow: "none",
+          },
+        }}
+      >
         <CustomTable<AuditTrailItem>
           columns={AUDIT_TRAIL_COLUMNS}
           data={visibleRows}

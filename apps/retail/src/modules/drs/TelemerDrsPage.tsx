@@ -117,9 +117,10 @@ export function TelemerDrsPage() {
     <ApplicantBanner
       sticky={false}
       applicationNo={applicationNo}
-      name={activeApplicant?.label || drs.data?.applicantName || "ARYA YAN"}
-      showAvatar={true}
-      photoUrl="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021c0-4.2%203.6-7%208-7s8%202.8%208%207z%22%2F%3E%3C%2Fsvg%3E"
+      name={activeApplicant?.label || drs.data?.applicantName}
+      photoUrl={drs.data?.photoUrl ?? undefined}
+      photoPreview={Boolean(drs.data?.photoUrl)}
+      showAvatar
       rowDetails={drs.data?.rowDetails}
     />
   );

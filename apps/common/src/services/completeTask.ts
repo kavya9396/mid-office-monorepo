@@ -1,7 +1,9 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import type { BusinessRequest } from "@insurance-poc/utils";
 import {
+  clearDrsTaskIds,
   getDrsTaskIds,
+  getMasterList,
   getSessionUser,
   hasDrsTaskIds,
   isApiFailureBody,
@@ -9,6 +11,7 @@ import {
   readApiMessageFromBody,
   toCustomQueryError,
   useMock,
+  type MasterListEntry,
 } from "@insurance-poc/utils";
 import completeTaskMock from "./mock/completeTask.json";
 
@@ -31,8 +34,98 @@ export type CompleteTaskInput = {
   remarks: string;
 };
 
-/** MMT / TPA inbox tasks close with this decision after grievance save or TPA realign (no UW decision on screen). */
-export const MMT_TASK_COMPLETE_DECISION = "CLS_TASK";
+/** `misc` master row `type` for inbox MMT / TPA complete-task (decision = row `code`). */
+export const MMT_CLOSE_TASK_MISC_TYPE = "CLOSE_TASK";
+
+function isActiveMasterEntry(entry: MasterListEntry): boolean {
+  const active = entry.isActive;
+  if (typeof active === "string" && active.trim().toUpperCase() === "N") {
+    return false;
+  }
+  return true;
+}
+
+/** Decision code from `misc` + `CLOSE_TASK` for grievance save / TPA realign complete-task. */
+export function resolveMmtCloseTaskDecisionCode(): string | { error: string } {
+  let closeTaskRows = getMasterList("misc", MMT_CLOSE_TASK_MISC_TYPE).filter(isActiveMasterEntry);
+  if (closeTaskRows.length === 0) {
+    closeTaskRows = getMasterList("misc").filter((entry) => {
+      if (!isActiveMasterEntry(entry)) return false;
+      const rowType = typeof entry.type === "string" ? entry.type.trim().toUpperCase() : "";
+      if (rowType === MMT_CLOSE_TASK_MISC_TYPE) return true;
+      return String(entry.code ?? "").trim().toUpperCase() === "CLS_TASK";
+    });
+  }
+  const code =
+    closeTaskRows
+      .map((entry) => {
+        const fromCode = String(entry.code ?? "").trim();
+        if (fromCode.length > 0) return fromCode;
+        if (typeof entry.value === "string") {
+          const fromValue = entry.value.trim();
+          if (fromValue.length > 0) return fromValue;
+        }
+        return "";
+      })
+      .find((value) => value.length > 0) ?? "";
+
+  if (code.length === 0) {
+    console.warn("[complete-task] CLOSE_TASK master lookup failed", {
+      miscCount: getMasterList("misc").length,
+      filteredCount: getMasterList("misc", MMT_CLOSE_TASK_MISC_TYPE).length,
+      masterType: "misc",
+      type: MMT_CLOSE_TASK_MISC_TYPE,
+    });
+    return {
+      error: "Close task decision is not available. Refresh master data and try again.",
+    };
+  }
+
+  return code;
+}
+
+export type CompleteTaskMutationTrigger = (
+  input: CompleteTaskInput,
+) => { unwrap: () => Promise<CompleteTaskResult> };
+
+export type CompleteInboxTaskOutcome =
+  | { ok: true; message: string }
+  | { ok: false; message: string };
+
+/** Complete-task after save using `misc` / `CLOSE_TASK` decision code (CMO / MMT inbox flows). */
+export async function completeInboxTaskWithCloseDecision(
+  applicationNo: string,
+  completeTask: CompleteTaskMutationTrigger,
+): Promise<CompleteInboxTaskOutcome> {
+  const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+  if (typeof closeTaskDecision !== "string") {
+    return { ok: false, message: closeTaskDecision.error };
+  }
+  const completeInput: CompleteTaskInput = {
+    appNo: applicationNo,
+    decision: closeTaskDecision,
+    remarks: "",
+  };
+  const resolved = resolveCompleteTaskContext(completeInput);
+  console.log("[complete-task] misc/CLOSE_TASK decision code:", closeTaskDecision);
+  console.log("[complete-task] complete-task input:", completeInput);
+  if ("error" in resolved) {
+    console.warn("[complete-task] complete-task skipped:", resolved.error);
+    return { ok: false, message: resolved.error };
+  }
+  console.log("[complete-task] POST body:", buildCompleteTaskRequestBody(resolved));
+  try {
+    const result = await completeTask(completeInput).unwrap();
+    clearDrsTaskIds();
+    const message = (result.message ?? "").trim();
+    return {
+      ok: true,
+      message: message.length > 0 ? message : "Task completed successfully.",
+    };
+  } catch (error: unknown) {
+    return { ok: false, message: readApiErrorMessage(error, "Unable to complete the task.") };
+  }
+}
 
 export type CompleteTaskResult = {
   message: string;
@@ -114,6 +207,7 @@ export async function mutateCompleteTask(
   }
 
   const requestBody = buildCompleteTaskRequestBody(resolved);
+  console.log("[complete-task] HTTP POST body:", requestBody);
 
   const result = await baseQuery({
     url: completeTaskUrl,

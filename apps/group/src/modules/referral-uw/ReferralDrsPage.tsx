@@ -13,6 +13,7 @@ import {
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { DecisionComparisonTable } from "@insurance-poc/common/decision-bar";
+import { UnderwritingDecisionHistory } from "@insurance-poc/common/underwriting-decision-history";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
@@ -28,9 +29,7 @@ import {
   CustomDialog,
   CustomLoader,
   CustomSnackbar,
-  CustomTable,
   DeleteIcon,
-  type Column,
 } from "@insurance-poc/ui";
 import {
   RequirementMgmt,
@@ -60,7 +59,6 @@ import {
 } from "../../services/drsApi";
 import { useReferralCompleteTask } from "./useReferralCompleteTask";
 import { ReferralDecisionSection } from "./ReferralDecisionSection";
-import { REFERRAL_PROFILE_IMAGE_URL } from "./profileImage";
 import { ReferralSubPage, readReferralSubPageKind } from "./ReferralSubPages";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
@@ -292,7 +290,9 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
           <>
             <ApplicantBanner
               name={page.record.applicantName}
-              photoUrl={REFERRAL_PROFILE_IMAGE_URL}
+              photoUrl={page.record.photoUrl ?? undefined}
+              photoPreview={Boolean(page.record.photoUrl)}
+              showAvatar
               applicationNo={page.record.applicationNo}
               rowDetails={page.record.rowDetails}
             />
@@ -356,6 +356,8 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
                     onRefresh={handleBreRetrigger}
                   />
                 </Box>
+
+                <UnderwritingDecisionHistory rows={historyRows} sx={{ mt: "8px" }} />
 
                 <Box sx={{ mt: "7px" }}>
                   <GuwSdtRow
@@ -433,15 +435,6 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
                     </Typography>
                   </Box>
                 ))}
-              </Box>
-
-              {/* Underwriting Decision History */}
-              <Box sx={{ mt: 0.75 }}>
-                <CustomTable<ReferralDecisionHistoryRow>
-                  title="Underwriting Decision History"
-                  columns={DECISION_HISTORY_COLUMNS}
-                  data={historyRows}
-                />
               </Box>
 
               {/* Role decision (HOD / Sr UW) */}

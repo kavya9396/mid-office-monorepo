@@ -3,6 +3,7 @@ import {
   applyBusinessApiAuthHeaders,
   getDrsRoleType,
   isApiFailureBody,
+  memberPhotoToDataUrl,
   readApiErrorMessage,
   searchApplicationUrls,
   useMock,
@@ -35,6 +36,8 @@ export interface SearchApplicationRecord {
   applicationNo: string;
   applicantName: string;
   applicationLabel: string;
+  /** Primary member `photo` as a display URL; `null` when absent. */
+  photoUrl: string | null;
   partyId: string;
   caseType: string;
   rowDetails: BannerRowDetail[];
@@ -370,6 +373,7 @@ export function mapSearchApplicationDrs(
     applicationNo,
     applicantName,
     applicationLabel: `App No. - ${applicationNo}`,
+    photoUrl: memberPhotoToDataUrl(data.photo),
     partyId: str(applicantProfile.partyId),
     caseType: str(root.caseType) || "Non-Medical",
     rowDetails,

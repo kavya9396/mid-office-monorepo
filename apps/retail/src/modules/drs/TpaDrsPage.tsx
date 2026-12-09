@@ -7,16 +7,17 @@ import {
   type MedicalTpaSubmitPayload,
 } from "@insurance-poc/common/tpa";
 import {
-  MMT_TASK_COMPLETE_DECISION,
   resolveCompleteTaskContext,
+  resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
-import { clearDrsTaskIds, getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
+import { getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import {
   fetchMedicalTpaDrs,
   submitMedicalTpaServiceProvider,
 } from "../../services/tpaService";
+import { completeDrsSubmitAndGoToInbox } from "./cmoPageState";
 
 type PageState =
   | { kind: "loading" }
@@ -164,9 +165,14 @@ export function TpaDrsPage({
         setSnackbar({ message: result.message, severity: "success" });
         return;
       }
+      const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+      if (typeof closeTaskDecision !== "string") {
+        setSnackbar({ message: closeTaskDecision.error, severity: "error" });
+        return;
+      }
       const completeInput = {
         appNo: applicationNo,
-        decision: MMT_TASK_COMPLETE_DECISION,
+        decision: closeTaskDecision,
         remarks: payload.remarks.trim(),
       };
       const resolved = resolveCompleteTaskContext(completeInput);
@@ -176,13 +182,9 @@ export function TpaDrsPage({
         return;
       }
       try {
-        const completeResult = await completeRetailTask(completeInput).unwrap();
-        clearDrsTaskIds();
-        redirectToInboxAfterSnackbar.current = true;
-        setSnackbar({
-          message: completeResult.message || result.message,
-          severity: "success",
-        });
+        await completeRetailTask(completeInput).unwrap();
+        completeDrsSubmitAndGoToInbox(navigate);
+        return;
       } catch (reason: unknown) {
         setSnackbar({
           message: readApiErrorMessage(reason, "Unable to complete the task."),

@@ -24,9 +24,12 @@ import { PaymentPayout } from "./Applicant Profile/Payment & Payout";
 
 export { buildNsdlNotice, hasPendingPanPendcode } from "./editApplicant.validation";
 export {
+  formatMessage,
   PAN_API_FAILED_MESSAGE,
   PAN_INVALID_SUBMIT_BLOCKED_MESSAGE,
+  PAN_NOT_VALIDATED_MESSAGE,
   PAN_VALIDATION_FAILED_MESSAGE,
+  requiredMessage,
 } from "./editApplicant.messages";
 
 export type {

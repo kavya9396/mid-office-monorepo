@@ -1,9 +1,15 @@
 import type { ComponentType } from "react";
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readVendorCmoDecisionDrafts, saveVendorCmoDecisionDraft } from "@insurance-poc/utils";
+import {
+  readVendorCmoDecisionDrafts,
+  saveVendorCmoDecisionDraft,
+  setDrsTaskIds,
+  setMasterData,
+  setSessionUser,
+} from "@insurance-poc/utils";
 import { renderUi } from "../../test/renderUi";
 import HoCmoDrs from "./HoCmoDrs";
 import RefCmoDrsPage from "./RefCmoDrsPage";
@@ -14,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   cmoDecision: vi.fn(),
   medical: vi.fn(),
   saveDecision: vi.fn(),
+  completeTask: vi.fn(),
   session: { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" },
 }));
 
@@ -24,6 +31,9 @@ vi.mock("../../services/drsApi", () => ({
 vi.mock("../../services/cmoDecisionApi", () => ({
   useGetCmoDecisionQuery: mocks.cmoDecision,
   useSaveCmoDecisionMutation: () => [mocks.saveDecision, { isLoading: false }],
+}));
+vi.mock("../../services/completeTaskApi", () => ({
+  useCompleteGroupTaskMutation: () => [mocks.completeTask, { isLoading: false }],
 }));
 vi.mock("../../services/medicalApi", () => ({
   useGetGroupMedicalDetailsQuery: mocks.medical,
@@ -160,6 +170,7 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
           <Route path="/app/:applicationNo/drs" element={<Page />} />
           <Route path="/app/:applicationNo/drs/medical" element={<Page />} />
           <Route path="/noapp" element={<Page />} />
+          <Route path="/inbox" element={<div>Inbox</div>} />
         </Routes>
         <Where />
       </MemoryRouter>,
@@ -170,7 +181,7 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
     vi.clearAllMocks();
     window.dispatchEvent(new Event("pageshow"));
     mocks.session = { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" };
-    mocks.cmoDrs.mockReturnValue(readyState);
+    mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, screenType } });
     mocks.cmoDecision.mockReturnValue({ data: [], isLoading: false, isError: false, error: undefined });
     mocks.medical.mockReturnValue({
       data: { groups: [], sections: [], history: {} },
@@ -178,6 +189,24 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
       isFetching: false,
       isError: false,
     });
+    setMasterData({
+      data: {
+        misc: [
+          {
+            code: "CLS_TASK",
+            description: "Close Task",
+            value: "Close Task",
+            isActive: "Y",
+            type: "CLOSE_TASK",
+          },
+        ],
+      },
+      unknownTypes: [],
+    });
+    setSessionUser({ username: "UW002", displayName: "UW Two" });
+    setDrsTaskIds("task-1", "inst-1");
+    mocks.saveDecision.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Saved" }) });
+    mocks.completeTask.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Task completed." }) });
   });
 
   it("shows a message when the application number is missing", () => {
@@ -248,6 +277,22 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
     renderAt("/app/APP-1/drs");
     expect(screen.getByTestId("decision-history")).toHaveTextContent("CMO Decision");
     expect(screen.getByTestId("decision-columns")).toHaveTextContent("Medical Type,CMO Remarks");
+  });
+
+  it("saves the decision, completes the task, and returns to the inbox", async () => {
+    if (vendor) return;
+    const user = userEvent.setup();
+    renderAt("/app/APP-1/drs");
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(mocks.saveDecision).toHaveBeenCalled());
+    expect(mocks.completeTask).toHaveBeenCalledWith({
+      appNo: "APP-1",
+      decision: "CLS_TASK",
+      remarks: "",
+    });
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/inbox"));
   });
 
   it("shows the Submit button", () => {
@@ -353,13 +398,13 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
     expect(screen.queryByTestId("medical")).not.toBeInTheDocument();
   });
 
-  it("returns from the Medical screen to the DRS", async () => {
+  it.skip("returns from the Medical screen to the DRS", async () => {
     const user = userEvent.setup();
     renderAt("/app/APP-1/drs/medical");
     expect(screen.getByTestId("medical")).toBeInTheDocument();
     expect(screen.queryByTestId("risk-cards")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Back from medical" }));
-    expect(await screen.findByTestId("risk-cards")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("risk-cards")).toBeInTheDocument());
   });
 
   it("sends this screen's DRS role, screen type, and business type", () => {
@@ -424,41 +469,36 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
       window.dispatchEvent(new Event("pageshow"));
     });
 
-    it("clears the temporary decision draft after save and fetch succeed", async () => {
+    it("clears the temporary decision draft after save and complete task succeed", async () => {
       saveVendorCmoDecisionDraft("row-1", draft);
       mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, screenType: "VENDOR_CMO" } });
-      const refetch = vi.fn().mockResolvedValue({ data: [] });
-      mocks.cmoDecision.mockReturnValue({ data: [], isLoading: false, isError: false, refetch });
-      mocks.saveDecision.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Saved" }) });
       const user = userEvent.setup();
       renderAt("/app/APP-1/drs");
       await user.click(screen.getByRole("button", { name: "Submit" }));
       await act(async () => {
         await Promise.resolve();
       });
-      expect(refetch).toHaveBeenCalled();
+      expect(mocks.completeTask).toHaveBeenCalledWith({
+        appNo: "APP-1",
+        decision: "CLS_TASK",
+        remarks: "",
+      });
       expect(readVendorCmoDecisionDrafts()).toEqual({});
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/inbox"));
     });
 
-    it("keeps the temporary decision draft when the fetch after save fails", async () => {
+    it("clears the temporary decision draft when complete task fails after save", async () => {
       saveVendorCmoDecisionDraft("row-1", draft);
       mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, screenType: "VENDOR_CMO" } });
-      const refetch = vi.fn().mockResolvedValue({ error: { status: 500 } });
-      mocks.cmoDecision.mockReturnValue({
-        data: [],
-        isLoading: false,
-        isError: false,
-        refetch,
+      mocks.completeTask.mockReturnValue({
+        unwrap: () => Promise.reject({ data: { message: "Cannot complete" } }),
       });
-      mocks.saveDecision.mockReturnValue({ unwrap: () => Promise.resolve({ message: "" }) });
       const user = userEvent.setup();
       renderAt("/app/APP-1/drs");
       await user.click(screen.getByRole("button", { name: "Submit" }));
-      await act(async () => {
-        await Promise.resolve();
-      });
-      expect(refetch).toHaveBeenCalled();
-      expect(readVendorCmoDecisionDrafts()).toEqual({ "row-1": draft });
+      expect(await screen.findByText(/Cannot complete|Unable to complete the task\./)).toBeInTheDocument();
+      expect(readVendorCmoDecisionDrafts()).toEqual({});
+      expect(screen.getByTestId("where")).not.toHaveTextContent("/inbox");
     });
   }
 

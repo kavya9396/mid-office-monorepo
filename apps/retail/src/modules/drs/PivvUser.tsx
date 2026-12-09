@@ -240,6 +240,9 @@ const PivvUser = () => {
       {/* Banner with photo */}
       <ApplicantBanner
         name={drs.data.applicantName}
+        photoUrl={drs.data.photoUrl ?? undefined}
+        photoPreview={Boolean(drs.data.photoUrl)}
+        showAvatar
         applicationNo={drs.data.applicationNo}
         rowDetails={drs.data.rowDetails}
       />

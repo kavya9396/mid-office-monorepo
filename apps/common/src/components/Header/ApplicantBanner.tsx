@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Box, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { Badge, UserProfileIcon } from "@insurance-poc/ui";
+import { resolveMemberPhotoSrc } from "@insurance-poc/utils";
+import { ProfilePhotoPreviewDialog } from "../ProfilePhotoPreviewDialog";
 
 /* ------------------------------------------------------------------ */
 /* ApplicantBanner — spec: docs/spec/screens/00-shared-layout.md §4    */
@@ -106,7 +109,11 @@ export interface ApplicantBannerProps {
   name?: string;
   /** When set (non-blank) the photo column is shown; otherwise only data is shown. */
   photoUrl?: string | null;
+  /** Raw DRS `photo` base64; converted automatically when `photoUrl` is not set. */
+  photo?: string | null;
   photoAlt?: string;
+  /** Clicking the profile photo opens a full-size preview (only when a `photoUrl` is shown). */
+  photoPreview?: boolean;
   /** Show the gradient avatar column with a default user icon when there is no photo. */
   showAvatar?: boolean;
   children?: ReactNode;
@@ -147,10 +154,12 @@ function RowContent({ row }: Readonly<{ row: BannerRow }>) {
 interface BannerAvatarProps {
   photoUrl?: string;
   alt: string;
+  onPhotoClick?: () => void;
 }
 
 /** Gradient photo column: the applicant photo, or a default user icon when there is no photo. */
-function BannerAvatar({ photoUrl, alt }: Readonly<BannerAvatarProps>) {
+function BannerAvatar({ photoUrl, alt, onPhotoClick }: Readonly<BannerAvatarProps>) {
+  const isClickable = Boolean(photoUrl && onPhotoClick);
   return (
     <Box
       sx={{
@@ -164,6 +173,19 @@ function BannerAvatar({ photoUrl, alt }: Readonly<BannerAvatarProps>) {
           component="img"
           src={photoUrl}
           alt={alt}
+          role={isClickable ? "button" : undefined}
+          tabIndex={isClickable ? 0 : undefined}
+          onClick={isClickable ? onPhotoClick : undefined}
+          onKeyDown={
+            isClickable
+              ? (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onPhotoClick?.();
+                  }
+                }
+              : undefined
+          }
           sx={{
             width: "76px",
             height: "76px",
@@ -172,6 +194,7 @@ function BannerAvatar({ photoUrl, alt }: Readonly<BannerAvatarProps>) {
             borderRadius: "50%",
             background: "rgba(255, 255, 255, .22)",
             objectFit: "cover",
+            cursor: isClickable ? "pointer" : undefined,
           }}
         />
       ) : (
@@ -261,15 +284,19 @@ export function ApplicantBanner({
   rowDetails,
   name,
   photoUrl,
+  photo,
   photoAlt,
+  photoPreview = false,
   showAvatar = false,
   children,
   sticky = true,
   stickyTop = 0,
   sx = [],
 }: Readonly<ApplicantBannerProps>) {
-  const normalizedPhotoUrl = photoUrl?.trim();
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
+  const normalizedPhotoUrl = resolveMemberPhotoSrc(photo, photoUrl) ?? undefined;
   const hasPhoto = Boolean(normalizedPhotoUrl) || showAvatar;
+  const openPhotoPreview = photoPreview && Boolean(normalizedPhotoUrl);
   const identity = readIdentityFields(rowDetails);
   const headlineName = (identity.name?.trim() || name?.trim()) ?? "";
   const badgeLabel = applicationLabel ?? identity.appNoLabel;
@@ -311,7 +338,13 @@ export function ApplicantBanner({
           color: "#000",
         }}
       >
-        {hasPhoto && <BannerAvatar photoUrl={normalizedPhotoUrl} alt={photoAlt ?? defaultPhotoAlt} />}
+        {hasPhoto && (
+          <BannerAvatar
+            photoUrl={normalizedPhotoUrl}
+            alt={photoAlt ?? defaultPhotoAlt}
+            onPhotoClick={openPhotoPreview ? () => setPhotoPreviewOpen(true) : undefined}
+          />
+        )}
 
         <Box
           sx={{
@@ -348,6 +381,14 @@ export function ApplicantBanner({
           {children}
         </Box>
       </Box>
+      {openPhotoPreview && (
+        <ProfilePhotoPreviewDialog
+          open={photoPreviewOpen}
+          onClose={() => setPhotoPreviewOpen(false)}
+          photoUrl={normalizedPhotoUrl}
+          alt={photoAlt ?? defaultPhotoAlt}
+        />
+      )}
     </Box>
   );
 }
