@@ -124,9 +124,6 @@ function DecisionField({
 }
 
 // Placeholder profile image (inline SVG).
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
 
 /** Retail DRS for `roleType` `PRELOGIN_TASK`. */
 const PreLoginUser = () => {
@@ -266,8 +263,10 @@ const PreLoginUser = () => {
       }}
     >
       <ApplicantBanner
-        photoUrl={PROFILE_IMAGE_URL}
         name={drs.data.applicantName}
+        photoUrl={drs.data.photoUrl ?? undefined}
+        photoPreview={Boolean(drs.data.photoUrl)}
+        showAvatar
         applicationNo={drs.data.applicationNo}
         applicationLabel={`Pre Login ID - ${preLoginId || "-"}`}
         rowDetails={drs.data.rowDetails}

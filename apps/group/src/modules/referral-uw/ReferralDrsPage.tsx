@@ -59,7 +59,6 @@ import {
 } from "../../services/drsApi";
 import { useReferralCompleteTask } from "./useReferralCompleteTask";
 import { ReferralDecisionSection } from "./ReferralDecisionSection";
-import { REFERRAL_PROFILE_IMAGE_URL } from "./profileImage";
 import { ReferralSubPage, readReferralSubPageKind } from "./ReferralSubPages";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
@@ -291,7 +290,9 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
           <>
             <ApplicantBanner
               name={page.record.applicantName}
-              photoUrl={REFERRAL_PROFILE_IMAGE_URL}
+              photoUrl={page.record.photoUrl ?? undefined}
+              photoPreview={Boolean(page.record.photoUrl)}
+              showAvatar
               applicationNo={page.record.applicationNo}
               rowDetails={page.record.rowDetails}
             />

@@ -13,7 +13,6 @@ import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import {
-  clearDrsTaskIds,
   getDrsApplicationNo,
   getDrsMemberId,
   getDrsRoleLabel,
@@ -23,6 +22,7 @@ import {
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteGroupTaskMutation } from "../../services/completeTaskApi";
 import { useGetMasDrsQuery, useSaveGroupDrsMasDecisionMutation } from "../../services/drsApi";
+import { completeDrsSubmitAndGoToInbox } from "./cmoPageState";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { CmoPageChrome } from "./CmoPageChrome";
@@ -101,10 +101,8 @@ export function MasDrsScreen() {
       return;
     }
     try {
-      const result = await completeGroupTask(completeInput).unwrap();
-      notify(result.message || "Task completed successfully.", "success");
-      clearDrsTaskIds();
-      void navigate("/inbox");
+      await completeGroupTask(completeInput).unwrap();
+      completeDrsSubmitAndGoToInbox(navigate);
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
     }

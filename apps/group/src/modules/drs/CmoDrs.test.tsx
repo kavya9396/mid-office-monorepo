@@ -484,8 +484,6 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
         remarks: "",
       });
       expect(readVendorCmoDecisionDrafts()).toEqual({});
-      await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
-      await user.click(screen.getByRole("button", { name: "Close" }));
       await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/inbox"));
     });
 

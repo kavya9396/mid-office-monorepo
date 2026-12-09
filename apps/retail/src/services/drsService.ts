@@ -125,6 +125,8 @@ export type RetailDrsData = {
   /** Edit Applicant dialog initial values per applicant id. */
   editValues: Record<string, CvtEditApplicantValues>;
   applicantName: string;
+  /** Primary member `photo` as a display URL; `null` when absent. */
+  photoUrl: string | null;
   grievanceHistoryTitle: string;
   tpaGrievanceTitle: string;
   grievanceHistoryColumns: Column<GrievanceHistoryRow>[];
@@ -567,6 +569,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     profileOptions: readProfileOptions(membersDetails),
     editValues,
     applicantName: fieldValue(nameRow?.fields, "Name"),
+    photoUrl: memberPhotoToDataUrl(primaryMember?.photo),
     grievanceHistoryTitle: readText(historySection?.label) || "Grievance History",
     tpaGrievanceTitle: readText(tpaSection?.label) || "TPA Grievance Details",
     grievanceHistoryColumns: buildGrievanceColumns(historySection?.value),

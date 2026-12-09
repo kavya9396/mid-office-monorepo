@@ -1,4 +1,4 @@
-import { getMasterList } from "@insurance-poc/utils";
+import { getMasterList, memberPhotoToDataUrl } from "@insurance-poc/utils";
 import type { AppointeeRow, FieldData, ImageDetailRecord, LifeAssuredApplicant, NomineeRow } from "@insurance-poc/common/life-assured";
 import type { CvtEditApplicantValues } from "./CvtEditApplicantDialog";
 
@@ -194,6 +194,7 @@ const toEditValues = (
 const toApplicant = (
   member: JsonRecord,
   total: number,
+  memberPhoto?: unknown,
 ): { applicant: LifeAssuredApplicant; editValues: CvtEditApplicantValues } => {
   const memberType = str(member.memberType);
   const groups = asArray(asRecord(member.personal_kyc).groups);
@@ -210,6 +211,7 @@ const toApplicant = (
     partyId: optionalText(member.partyId),
     memberType,
     label: memberLabel(memberType, total),
+    profileImage: memberPhotoToDataUrl(memberPhoto ?? member.photo) ?? undefined,
     imageRecords: readImageRecords(member.image_details),
     personalFields: readFixedFields(groups[0], PERSONAL_LABELS),
     kycFields: readFixedFields(groups[1], KYC_LABELS).map(maskKycField),
@@ -241,17 +243,19 @@ const toApplicant = (
 /** Maps the `membersDetails` of the CVT DRS response (each member's `applicantProfile` section). */
 export function mapCvtApplicants(membersDetails: unknown): CvtApplicantsResult {
   const rawMembers = asArray(membersDetails).filter(isRecord);
-  const members = rawMembers.map((rawMember) => {
+  const resolved = rawMembers.map((rawMember) => {
     const profileSection = asArray(rawMember.sections)
       .filter(isRecord)
       .find((section) => str(section.name) === "applicantProfile");
-    return profileSection && isRecord(profileSection.value) ? profileSection.value : rawMember;
+    const memberData =
+      profileSection && isRecord(profileSection.value) ? profileSection.value : rawMember;
+    return { memberData: asRecord(memberData), photo: rawMember.photo };
   });
 
   const applicants: LifeAssuredApplicant[] = [];
   const editValues: Record<string, CvtEditApplicantValues> = {};
-  for (const member of members) {
-    const mapped = toApplicant(member, members.length);
+  for (const { memberData: member, photo } of resolved) {
+    const mapped = toApplicant(member, resolved.length, photo);
     applicants.push(mapped.applicant);
     editValues[mapped.applicant.id] = mapped.editValues;
   }

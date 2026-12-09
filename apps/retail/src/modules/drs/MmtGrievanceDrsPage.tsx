@@ -1,15 +1,14 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { GrievanceHistory, type GrievanceHistoryRow } from "@insurance-poc/common/grievance-history";
 import { MmtGrievanceDecision } from "@insurance-poc/common/mmt-grievance-decision";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { retailPaths } from "@insurance-poc/routes";
 import {
   resolveCompleteTaskContext,
   resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
-import { clearDrsTaskIds, getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
+import { getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useGetRetailDrsQuery } from "../../services/drsApi";
@@ -17,6 +16,7 @@ import {
   useGetRetailMmtGrievancesQuery,
   useSaveRetailMmtGrievancesMutation,
 } from "../../services/mmtGrievanceService";
+import { completeDrsSubmitAndGoToInbox } from "./cmoPageState";
 
 /** MMT Grievance DRS — DRS POST for the shell, then grievance fetch and save. */
 export function MmtGrievanceDrsPage() {
@@ -48,14 +48,9 @@ export function MmtGrievanceDrsPage() {
     message: string;
     severity: "success" | "error";
   }>({ open: false, message: "", severity: "success" });
-  const redirectToInboxAfterSnackbar = useRef(false);
 
   const handleSnackbarClose = () => {
     setSnackbar((current) => ({ ...current, open: false }));
-    if (redirectToInboxAfterSnackbar.current) {
-      redirectToInboxAfterSnackbar.current = false;
-      void navigate(retailPaths.inbox);
-    }
   };
 
   async function handleSubmit(rows: GrievanceHistoryRow[]): Promise<void> {
@@ -71,7 +66,7 @@ export function MmtGrievanceDrsPage() {
     }
 
     try {
-      const result = await saveGrievances({ context: memberContext, rows }).unwrap();
+      await saveGrievances({ context: memberContext, rows }).unwrap();
       const remarks = rows
         .map((row) => (row.tpaRemark ?? "").trim())
         .filter((remark) => remark.length > 0)
@@ -87,14 +82,8 @@ export function MmtGrievanceDrsPage() {
         return;
       }
       try {
-        const completeResult = await completeRetailTask(completeInput).unwrap();
-        clearDrsTaskIds();
-        redirectToInboxAfterSnackbar.current = true;
-        setSnackbar({
-          open: true,
-          message: completeResult.message || result.message,
-          severity: "success",
-        });
+        await completeRetailTask(completeInput).unwrap();
+        completeDrsSubmitAndGoToInbox(navigate);
       } catch (error: unknown) {
         setSnackbar({
           open: true,
@@ -144,6 +133,9 @@ export function MmtGrievanceDrsPage() {
         <>
           <ApplicantBanner
             name={drs.data.applicantName}
+            photoUrl={drs.data.photoUrl ?? undefined}
+            photoPreview={Boolean(drs.data.photoUrl)}
+            showAvatar
             applicationNo={drs.data.applicationNo}
             rowDetails={drs.data.rowDetails}
           />

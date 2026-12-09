@@ -38,8 +38,6 @@ type EditSpecialMedicalDialogProps = Readonly<{
   assignToMessage?: string;
   /** Fired while the dialog is open so Vendor can load Assign To users. */
   onDecisionChange?: (decision: string) => void;
-  /** Latest remarks, decision, and assign-to, written to the same row as the table. */
-  onDraftChange?: (decision: CmoDecisionDraft) => void;
   /** Medical fetch for this applicant. The form is filled from the test that matches `testCode`. */
   onFetchMedical?: FetchMedicalDetails;
   /** Updates the fetched test through medical-data/save. */
@@ -60,7 +58,6 @@ const EditSpecialMedicalDialog = ({
   assignToLoading = false,
   assignToMessage = "",
   onDecisionChange,
-  onDraftChange,
   onFetchMedical,
   onSaveMedical,
   onConfirmed,
@@ -79,8 +76,6 @@ const EditSpecialMedicalDialog = ({
   const [remarks, setRemarks] = useState("");
   const [decision, setDecision] = useState("");
   const [assignTo, setAssignTo] = useState("");
-  const assignToLabel = assignToOptions.find((option) => option.value === assignTo)?.label ?? assignTo;
-
   useEffect(() => {
     if (!open) return;
     const nextDecision = JSON.parse(storedDecision) as CmoDecisionDraft;
@@ -233,22 +228,12 @@ const EditSpecialMedicalDialog = ({
           remarks={remarks}
           decision={decision}
           assignTo={assignTo}
-          assignToLabel={assignToLabel}
           assignToOptions={assignToOptions}
           assignToLoading={assignToLoading}
           assignToMessage={assignToMessage}
-          onRemarksChange={(next) => {
-            setRemarks(next);
-            onDraftChange?.({ remarks: next, decision, assignTo });
-          }}
-          onDecisionSelect={(value) => {
-            setDecision(value);
-            onDraftChange?.({ remarks, decision: value, assignTo });
-          }}
-          onAssignToSelect={(value) => {
-            setAssignTo(value);
-            onDraftChange?.({ remarks, decision, assignTo: value });
-          }}
+          onRemarksChange={setRemarks}
+          onDecisionSelect={setDecision}
+          onAssignToSelect={setAssignTo}
         />
       ) : null}
       {saveMessage.length > 0 ? (

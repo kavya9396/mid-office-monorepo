@@ -10,13 +10,14 @@ import {
   resolveCompleteTaskContext,
   resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
-import { clearDrsTaskIds, getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
+import { getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import {
   fetchMedicalTpaDrs,
   submitMedicalTpaServiceProvider,
 } from "../../services/tpaService";
+import { completeDrsSubmitAndGoToInbox } from "./cmoPageState";
 
 type PageState =
   | { kind: "loading" }
@@ -181,13 +182,9 @@ export function TpaDrsPage({
         return;
       }
       try {
-        const completeResult = await completeRetailTask(completeInput).unwrap();
-        clearDrsTaskIds();
-        redirectToInboxAfterSnackbar.current = true;
-        setSnackbar({
-          message: completeResult.message || result.message,
-          severity: "success",
-        });
+        await completeRetailTask(completeInput).unwrap();
+        completeDrsSubmitAndGoToInbox(navigate);
+        return;
       } catch (reason: unknown) {
         setSnackbar({
           message: readApiErrorMessage(reason, "Unable to complete the task."),

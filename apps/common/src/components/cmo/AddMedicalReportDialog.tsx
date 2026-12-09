@@ -10,6 +10,7 @@ import { CmoDecisionFields } from "./CmoDecisionFields";
 import type { CmoDecisionDraft } from "./EditSpecialMedicalDialog";
 import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
 import { draftFromSpecialMedical, findSpecialMedicalSection, submitSpecialMedicalSave } from "./specialMedicalForm";
+import { isReferToSecondOpinion } from "./cmoDecisionOptions";
 import { getSpecialMedicalOptions, SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE, SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE } from "./specialMedicalOptions";
 
 export type AddedCmoDecision = CmoDecisionDraft & {
@@ -47,8 +48,6 @@ type AddMedicalReportDialogProps = Readonly<{
   assignToMessage?: string;
   /** Fired while a Vendor decision is selected so Assign To users can load. */
   onCmoDecisionChange?: (decision: string) => void;
-  /** Writes the three CMO fields onto the one row this medical test belongs to. */
-  onCmoDraftChange?: (decision: AddedCmoDecision) => void;
   /** Current draft for the selected medical test, so the dialog matches the table and edit dialog. */
   readCmoDraft?: (medicalTest: string, sectionKey: string) => CmoDecisionDraft | undefined;
   /** Changes whenever a row's remarks, decision, or assign-to changes. */
@@ -73,7 +72,6 @@ const AddMedicalReportDialog = ({
   assignToLoading = false,
   assignToMessage = "",
   onCmoDecisionChange,
-  onCmoDraftChange,
   readCmoDraft,
   draftRevision = "",
 }: Readonly<AddMedicalReportDialogProps>) => {
@@ -85,7 +83,6 @@ const AddMedicalReportDialog = ({
   const [remarks, setRemarks] = useState("");
   const [decision, setDecision] = useState("");
   const [assignTo, setAssignTo] = useState("");
-  const assignToLabel = assignToOptions.find((option) => option.value === assignTo)?.label ?? assignTo;
   const readCmoDraftRef = useRef(readCmoDraft);
   readCmoDraftRef.current = readCmoDraft;
   const specialMedicalOptions = useMemo(() => (open ? getSpecialMedicalOptions() : []), [open]);
@@ -124,15 +121,6 @@ const AddMedicalReportDialog = ({
     setAssignTo(linked.assignTo);
   }, [open, showCmoDecisionFields, specialSection, specialMedical, draftRevision]);
 
-  const publishDraft = (next: CmoDecisionDraft) => {
-    if (!showCmoDecisionFields || !specialSection) return;
-    onCmoDraftChange?.({
-      medicalTest: specialMedical,
-      sectionKey: specialSection.key,
-      ...next,
-    });
-  };
-
   const saveSpecialMedical = async () => {
     if (!specialSection) return;
     const errors = specialMedicalFieldErrors(specialSection, fieldValues);
@@ -167,7 +155,7 @@ const AddMedicalReportDialog = ({
           sectionKey: specialSection.key,
           remarks,
           decision,
-          assignTo,
+          assignTo: isReferToSecondOpinion(decision) ? assignTo : "",
         }
       : undefined;
     reset();
@@ -260,22 +248,12 @@ const AddMedicalReportDialog = ({
           remarks={remarks}
           decision={decision}
           assignTo={assignTo}
-          assignToLabel={assignToLabel}
           assignToOptions={assignToOptions}
           assignToLoading={assignToLoading}
           assignToMessage={assignToMessage}
-          onRemarksChange={(next) => {
-            setRemarks(next);
-            publishDraft({ remarks: next, decision, assignTo });
-          }}
-          onDecisionSelect={(value) => {
-            setDecision(value);
-            publishDraft({ remarks, decision: value, assignTo });
-          }}
-          onAssignToSelect={(value) => {
-            setAssignTo(value);
-            publishDraft({ remarks, decision, assignTo: value });
-          }}
+          onRemarksChange={setRemarks}
+          onDecisionSelect={setDecision}
+          onAssignToSelect={setAssignTo}
         />
       ) : null}
       {saveMessage.length > 0 ? (

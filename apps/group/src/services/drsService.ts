@@ -83,6 +83,8 @@ export type GroupDrsData = {
   /** Banner rows from the primary member (`membersDetails[].rowDetails`). */
   rowDetails: BannerRowDetail[];
   applicantName: string;
+  /** Primary member `photo` as a display URL; `null` when absent. */
+  photoUrl: string | null;
   grievanceHistoryTitle: string;
   tpaGrievanceTitle: string;
   grievanceHistoryColumns: Column<GrievanceHistoryRow>[];
@@ -544,6 +546,7 @@ export function mapGroupDrsPayload(value: unknown): GroupDrsData {
     quickLinks: mapMembersQuickLinks(data.membersDetails),
     rowDetails,
     applicantName: fieldValue(nameRow?.fields, "Name"),
+    photoUrl: memberPhotoToDataUrl(primaryMember?.photo),
     grievanceHistoryTitle: readText(historySection?.label).trim() || "Grievance History",
     tpaGrievanceTitle: readText(tpaSection?.label).trim() || "TPA Grievance Details",
     grievanceHistoryColumns: buildGrievanceColumns(historySection?.value),

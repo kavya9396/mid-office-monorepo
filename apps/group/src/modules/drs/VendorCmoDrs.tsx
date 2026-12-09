@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
@@ -12,7 +12,6 @@ import {
   resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
 import {
-  clearDrsTaskIds,
   clearVendorCmoDecisionDrafts,
   getDrsApplicationNo,
   getDrsMemberId,
@@ -30,7 +29,14 @@ import { readGuwReferralCodes, type GuwDrsRecord } from "../../services/drsServi
 import { CmoPageChrome } from "./CmoPageChrome";
 import { CmoViewMedical } from "./CmoViewMedical";
 import { buildCmoDecisionSaveBody, hasCmoDecisionSection, readCmoDecisionSection, type CmoDecisionSection } from "./cmoDecisionSection";
-import { cmoDrsPath, cmoPageKind, cmoRiskCards, queryStatusMessage, skipCmoDecisionQuery } from "./cmoPageState";
+import {
+  cmoDrsPath,
+  cmoPageKind,
+  cmoRiskCards,
+  completeCmoSubmitAndGoToInbox,
+  queryStatusMessage,
+  skipCmoDecisionQuery,
+} from "./cmoPageState";
 import { buildQuickLinkItems } from "./guwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation, type CmoVendorTest } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery, useGetUsersByRoleQuery } from "../../services/drsApi";
@@ -61,9 +67,6 @@ function openMedicalCard(card: RiskCardData, medicalPath: string, search: string
   void navigate({ pathname: medicalPath, search });
 }
 
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.refCmo;
 
@@ -177,7 +180,9 @@ function VendorCmoReady({
     <>
       <ApplicantBanner
         name={record.applicantName}
-        photoUrl={PROFILE_IMAGE_URL}
+        photoUrl={record.photoUrl ?? undefined}
+        photoPreview={Boolean(record.photoUrl)}
+        showAvatar
         applicationNo={record.applicationNo}
         rowDetails={record.rowDetails}
       />
@@ -301,13 +306,8 @@ export function VendorCmoDrs() {
     setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
-  const redirectToInboxAfterSnackbar = useRef(false);
   const handleSnackbarClose = () => {
     setSnackbarOpen(false);
-    if (redirectToInboxAfterSnackbar.current) {
-      redirectToInboxAfterSnackbar.current = false;
-      void navigate("/inbox");
-    }
   };
   useEffect(() => retainVendorCmoDecisionDraft(), []);
   const submitDecision = async () => {
@@ -320,7 +320,7 @@ export function VendorCmoDrs() {
       return;
     }
     try {
-      const result = await saveDecision(buildCmoDecisionSaveBody({
+      await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
         partyId: record.partyId,
         createdBy: getSessionUser()?.username ?? "",
@@ -339,12 +339,8 @@ export function VendorCmoDrs() {
         notify(resolved.error, "error");
         return;
       }
-      const completeResult = await completeGroupTask(completeInput).unwrap();
-      clearDrsTaskIds();
-      const saveMessage = (result.message ?? "").trim();
-      const completeMessage = (completeResult.message ?? "").trim();
-      redirectToInboxAfterSnackbar.current = true;
-      notify(saveMessage.length > 0 ? saveMessage : completeMessage || "Task completed successfully.", "success");
+      await completeGroupTask(completeInput).unwrap();
+      completeCmoSubmitAndGoToInbox(navigate);
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
     } finally {
