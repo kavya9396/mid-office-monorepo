@@ -12,7 +12,7 @@ const HOD_TASK_CONFIG: RetailDrsTaskConfig = {
 
 const SR_UW_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "SR_UW_TASK",
-  screenType: "SR_UW",
+  screenType: "SRUW",
   businessType: "RETAIL",
 };
 

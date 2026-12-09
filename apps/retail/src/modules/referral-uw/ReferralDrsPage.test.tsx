@@ -96,6 +96,12 @@ vi.mock("@insurance-poc/common/decision-bar", () => ({
 vi.mock("@insurance-poc/common/quick-links", () => ({
   QuickLinksModule: () => <div data-testid="quick-links" />,
 }));
+vi.mock("@insurance-poc/common/applicant-profile", () => ({
+  ApplicantProfile: () => <div data-testid="applicant-profile" />,
+}));
+vi.mock("../cuw/CuwRaiseGrievanceDialog", () => ({
+  CuwRaiseGrievanceDialog: () => <div data-testid="raise-grievance" />,
+}));
 vi.mock("@insurance-poc/common/requirement-mgmt", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/common/requirement-mgmt")>(
     "@insurance-poc/common/requirement-mgmt",
@@ -155,6 +161,7 @@ const record = {
   memberTypes: ["lifeAssured1"],
   requirements: [{ id: 1 }, { id: 2 }],
   sections: { claimAudit: { rows: [] } },
+  quickLinks: { applicantProfile: [] },
   sdtRow: {},
   uwData: { breOverallDecision: "Accept", breOverallRemarks: "Within limits" },
   breData: {

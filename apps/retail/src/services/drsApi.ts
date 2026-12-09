@@ -783,10 +783,8 @@ export const retailDrsApi = createApi({
         if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
         if (arg.lob?.trim()) params.lob = arg.lob.trim();
 
-        const fetchUrl = parallelDecisionUrl.endsWith("/") ? parallelDecisionUrl : `${parallelDecisionUrl}/`;
-
         const result = await baseQuery({
-          url: fetchUrl,
+          url: parallelDecisionUrl,
           method: "GET",
           params,
           headers: { accept: "*/*" },

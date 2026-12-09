@@ -203,6 +203,11 @@ function Where() {
 
 const drsData = {
   rowDetails: [],
+  quickLinkItems: [
+    { id: "proposal-documents", label: "Proposal Form & Documents" },
+    { id: "open-tasks", label: "Open Tasks" },
+    { id: "audit-trail", label: "Audit Trail" },
+  ],
   applicants: [
     { id: "la1", label: "Life Assured 1", partyId: "P-1", memberType: "lifeAssured1", personalFields: [] },
     { id: "la2", label: "Life Assured 2", partyId: "P-2", memberType: "lifeAssured2", personalFields: [] },

@@ -2,6 +2,7 @@ import { useState } from "react";
 import Box from "@mui/material/Box";
 import { CustomTable, type Column } from "@insurance-poc/ui";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
@@ -122,7 +123,7 @@ export const GuwDecisionSection = ({
       {/* Quick Links */}
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(quickLinksConfig.items, record.quickLinks.proposalFormLink),
+          withProposalFormLink(filterQuickLinks(record.quickLinks.items, DIALOG_ITEM_IDS), record.quickLinks.proposalFormLink),
           notify,
           DIALOG_ITEM_IDS,
         )}

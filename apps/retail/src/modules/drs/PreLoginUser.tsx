@@ -22,7 +22,6 @@ import {
 import {
   ApplicantBanner,
   type BannerRowDetail,
-  type RowDetailsOptions,
 } from "@insurance-poc/common/applicant-banner";
 import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
 import {
@@ -44,13 +43,6 @@ import { requirementStatusOrder, requirementStatusVariants } from "./requirement
 // Requirement rows are saved through `useSavePreLoginRequirementsMutation` (PUT `drs-data`, per customer).
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders.
-const PRELOGIN_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No", "Pre Login ID"],
-  rowLabels: { 2: "Riders" },
-};
-
 /** Quick links shown on the PreLogin DRS. Requirement Management opens a dialog, Previous Policy opens its page; Proposal Form & Documents opens the DRS link in a new tab. */
 const PRELOGIN_QUICK_LINKS: QuickLinkItem[] = [
   { id: "proposal-documents", label: "View Documents" },
@@ -279,7 +271,6 @@ const PreLoginUser = () => {
         applicationNo={drs.data.applicationNo}
         applicationLabel={`Pre Login ID - ${preLoginId || "-"}`}
         rowDetails={drs.data.rowDetails}
-        rowDetailsOptions={PRELOGIN_BANNER_OPTIONS}
       />
 
       <QuickLinksModule

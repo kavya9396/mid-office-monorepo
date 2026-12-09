@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { ApplicantBanner, type RowDetailsOptions } from "./Header/ApplicantBanner";
+import { ApplicantBanner } from "./Header/ApplicantBanner";
 import {
   ReinsurerPanel,
   type BackToCuwValues,
@@ -32,13 +32,6 @@ export type ReinsurerDrsScreenProps = {
 };
 
 /** Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold). */
-const BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
 const readMessage = (reason: unknown, fallback: string): string =>
   reason instanceof Error && reason.message.length > 0 ? reason.message : fallback;
 
@@ -147,7 +140,6 @@ export function ReinsurerDrsScreen({
             applicationNo={state.record.applicationNo}
             name={state.record.applicantName}
             rowDetails={state.record.rowDetails}
-            rowDetailsOptions={BANNER_OPTIONS}
             showAvatar
           />
           <ReinsurerPanel

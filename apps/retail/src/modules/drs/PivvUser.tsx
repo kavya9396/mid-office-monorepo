@@ -20,12 +20,12 @@ import {
 } from "@insurance-poc/utils";
 import {
   ApplicantBanner,
-  type RowDetailsOptions,
 } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
 import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
-import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { withProposalFormLink } from "./cuwQuickLinks";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import {
@@ -37,20 +37,10 @@ import { useGetRetailDrsQuery, useSavePivvUwDecisionMutation } from "../../servi
 import { CUW_LOB, type PivvUwDecisionRequest } from "../../services/drsService";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders.
-const PIVV_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders" },
-};
-
 const PIVV_DEFAULT_ROLE_TYPE = "PIVV User";
 
-/** Quick links shown on the PIVV DRS. Applicant Profile opens a popup; Proposal Form & Documents opens the DRS link in a new tab. */
-const PIVV_QUICK_LINKS: QuickLinkItem[] = [
-  { id: "applicant-profile", label: "Applicant Profile" },
-  { id: "proposal-documents", label: "Proposal Form & Documents" },
-];
+/** Quick links the PIVV DRS can open (presence and label come from the DRS `subSections`). Applicant Profile opens a popup; Proposal Form & Documents opens the DRS link in a new tab. */
+const PIVV_QUICK_LINK_IDS = ["applicant-profile", "proposal-documents"];
 
 /** Applicant Profile popup tabs (same set as the CVT DRS life assured profile). */
 const PIVV_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress"];
@@ -251,11 +241,10 @@ const PivvUser = () => {
         name={drs.data.applicantName}
         applicationNo={drs.data.applicationNo}
         rowDetails={drs.data.rowDetails}
-        rowDetailsOptions={PIVV_BANNER_OPTIONS}
       />
 
       <QuickLinksModule
-        items={withProposalFormLink(PIVV_QUICK_LINKS, drs.data.proposalFormLink)}
+        items={withProposalFormLink(pickQuickLinks(drs.data.quickLinkItems, PIVV_QUICK_LINK_IDS), drs.data.proposalFormLink)}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || PIVV_DEFAULT_ROLE_TYPE}
         onNavigate={(path) => {

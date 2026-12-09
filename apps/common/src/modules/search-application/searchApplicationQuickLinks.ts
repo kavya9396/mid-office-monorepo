@@ -1,4 +1,5 @@
 import type { QuickLinkItem } from "../quick-links/QuickLinksModule";
+import { mapSubSectionsToQuickLinks } from "../quick-links/quickLinkItems";
 import type {
   AppointeeRow,
   FieldData,
@@ -19,7 +20,7 @@ import type { RiskMember } from "../../components/Quick Links/RiskDetails";
 type JsonRecord = Record<string, unknown>;
 
 /* -------------------------------------------------------------------------- */
-/* Quick link items (same ids / labels as the GUW screen, minus Raise Grievance) */
+/* Quick link items (links come from the DRS `subSections`; Raise Grievance is not shown here) */
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -28,16 +29,6 @@ type JsonRecord = Record<string, unknown>;
  */
 export const SEARCH_APPLICATION_SOURCE_PARAM = "source";
 export const SEARCH_APPLICATION_SOURCE = "search-application";
-
-/** Quick links shown on the read-only Search Application DRS. */
-export const SEARCH_APPLICATION_QUICK_LINKS: QuickLinkItem[] = [
-  { id: "applicant-profile", label: "Applicant Profile" },
-  { id: "proposal-documents", label: "Proposal Form & Documents" },
-  { id: "previous-policies", label: "Previous Policies" },
-  { id: "open-tasks", label: "Open Tasks" },
-  { id: "risk-details", label: "Risk Details" },
-  { id: "audit-trail", label: "Audit Trail" },
-];
 
 /** Links that open a dialog on the DRS; every other link opens its own page (same as GUW). */
 export const SEARCH_APPLICATION_DIALOG_LINK_IDS: string[] = ["applicant-profile"];
@@ -67,6 +58,8 @@ export function withProposalFormLink(
 /* -------------------------------------------------------------------------- */
 
 export interface SearchApplicationQuickLinks {
+  /** Quick links built from the member's `subSections` (`name` -> link, `label` -> text). */
+  items?: QuickLinkItem[];
   proposalFormLink?: string;
   applicantProfile?: LifeAssuredApplicant[];
   previousPolicy?: PreviousPolicyData;
@@ -436,6 +429,7 @@ export function mapSearchApplicationQuickLinks(member: JsonRecord): SearchApplic
     str(asRecord(subSectionValue(subSections, "proposalFormAndDocuments")).link).trim();
 
   return {
+    items: mapSubSectionsToQuickLinks([member]),
     proposalFormLink: /^https?:\/\//i.test(proposalLink) ? proposalLink : undefined,
     applicantProfile: isRecord(profile) ? [mapApplicantProfile(profile)] : undefined,
     previousPolicy: mapPreviousPolicy(subSectionValue(subSections, "previousPolicies")),

@@ -1,4 +1,6 @@
 import type { AuditTrailItem } from "@insurance-poc/common/audit-trail";
+import { mapSubSectionsToQuickLinks } from "@insurance-poc/common/quick-link-items";
+import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
 import type { OpenTaskItem } from "@insurance-poc/common/open-tasks";
 import type { PreviousPolicyData } from "@insurance-poc/common/previous-policy";
 import type { RiskMember } from "@insurance-poc/common/risk-details";
@@ -28,6 +30,8 @@ export interface RaiseGrievanceData {
 
 /** Data of the Quick Link pages, read from `data.membersDetails[].subSections[]` (DVT). */
 export interface QuickLinksSubSections {
+  /** Quick links built from the `subSections[]` present in the payload (`name` -> link, `label` -> text). */
+  items?: QuickLinkItem[];
   raiseGrievance?: RaiseGrievanceData;
   previousPolicy?: PreviousPolicyData;
   openTasks?: OpenTaskItem[];
@@ -215,6 +219,7 @@ function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | u
 export function mapMembersQuickLinks(membersDetails: unknown): QuickLinksSubSections {
   const members = recordList(membersDetails);
   return {
+    items: mapSubSectionsToQuickLinks(membersDetails),
     previousPolicy: mapMembersPreviousPolicy(membersDetails),
     openTasks: mapOpenTasks(subSectionValues(members, "openOtherTasks")),
     auditTrail: mapAuditTrail(subSectionValues(members, "auditTrail")),

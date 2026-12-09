@@ -48,6 +48,7 @@ import {
   type RequirementItem,
 } from "@insurance-poc/common/requirement-mgmt";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import {
   requirementStatusOrder,
@@ -654,7 +655,7 @@ const DvtUser = () => {
 
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(quickLinksConfig.items, drs.data.quickLinks.proposalFormLink),
+          withProposalFormLink(filterQuickLinks(drs.data.quickLinks.items, ["applicant-profile"]), drs.data.quickLinks.proposalFormLink),
           (message) => setSnackbarMessage(message),
           ["applicant-profile"],
         )}

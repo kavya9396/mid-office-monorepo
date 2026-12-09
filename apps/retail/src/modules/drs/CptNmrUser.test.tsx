@@ -78,7 +78,7 @@ function renderScreen() {
 }
 
 const loaded = {
-  data: { rowDetails: [], applicants: [], requirements: [{ id: 1 }, { id: 2 }], profileOptions: [] },
+  data: { rowDetails: [], quickLinkItems: [{ id: "applicant-profile", label: "Applicant Profile" }], applicants: [], requirements: [{ id: 1 }, { id: 2 }], profileOptions: [] },
   isLoading: false,
   isError: false,
   error: undefined,
