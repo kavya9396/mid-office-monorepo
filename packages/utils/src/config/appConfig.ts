@@ -171,7 +171,7 @@ export const preIssuanceDvtUrls = {
 };
 
 /** TPA case-details fetch and realign. One URL each, called by the Retail and Group services. Empty when unset — mock mode skips them. */
-/** Retail IT Task application fetch. Request body is `{ applicationNo }` only. Empty when unset — mock mode skips it. */
+/** Retail IT Task IT-ticket fetch. GET base URL; callers append `/{taskId}?lob=R`. Empty when unset — mock mode skips it. */
 export const itApplicationUrls = {
   get fetch(): string {
     return configuredUrl(import.meta.env.VITE_IT_APPLICATION_API);
