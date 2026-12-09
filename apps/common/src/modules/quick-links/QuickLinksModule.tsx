@@ -14,6 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import { CloseIcon, KeyRightArrowIcon, LinkIcon, colors } from "@insurance-poc/ui";
+import { quickLinkRoutePath, type QuickLinkPage } from "@insurance-poc/routes";
 
 /* -------------------------------------------------------------------------- */
 /* Types & Interfaces                                                         */
@@ -81,20 +82,29 @@ export interface QuickLinksModuleProps {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Quick link id -> page route                                                */
+/* Quick link id -> page                                                      */
 /* -------------------------------------------------------------------------- */
 
-const QUICK_LINK_PATHS: Record<string, string> = {
-  "applicant-profile": "/applicant-profile",
-  "previous-policies": "/previous-policy",
-  "previous-policy": "/previous-policy",
-  "open-tasks": "/open-tasks",
-  "open-task": "/open-tasks",
-  "risk-details": "/risk-details",
-  "risk-detail": "/risk-details",
-  "audit-trail": "/audit-trail",
-  audit: "/audit-trail",
+const QUICK_LINK_PAGE_BY_ID: Record<string, QuickLinkPage> = {
+  "applicant-profile": "applicant-profile",
+  "previous-policies": "previous-policy",
+  "previous-policy": "previous-policy",
+  "open-tasks": "open-tasks",
+  "open-task": "open-tasks",
+  "risk-details": "risk-details",
+  "risk-detail": "risk-details",
+  "audit-trail": "audit-trail",
+  audit: "audit-trail",
 };
+
+/**
+ * Page URL of a quick link: `/drs/{applicationNo}/{page}` (e.g. `/retail/drs/OS30413327/audit-trail`).
+ * Without an application number it falls back to `/{page}` with the current query string.
+ */
+function quickLinkPath(page: QuickLinkPage, applicationNo?: string, roleType?: string): string {
+  const appNo = applicationNo?.trim();
+  return appNo ? quickLinkRoutePath(appNo, page) : `/${page}${buildQueryString(applicationNo, roleType)}`;
+}
 
 /** Current query string with the application number and role added, or "" when there is none. */
 function buildQueryString(applicationNo?: string, roleType?: string): string {
@@ -185,10 +195,10 @@ export const QuickLinksModule = ({
       return;
     }
 
-    const path = id ? QUICK_LINK_PATHS[id] : undefined;
-    if (path && onNavigate) {
-      onNavigate(`${path}${buildQueryString(applicationNo, roleType)}`);
-    } else if (!path && onNotify) {
+    const page = id ? QUICK_LINK_PAGE_BY_ID[id] : undefined;
+    if (page && onNavigate) {
+      onNavigate(quickLinkPath(page, applicationNo, roleType));
+    } else if (!page && onNotify) {
       onNotify(`Navigating to ${item.label}`);
     }
   };

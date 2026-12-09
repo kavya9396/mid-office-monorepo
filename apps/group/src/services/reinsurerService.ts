@@ -4,22 +4,63 @@ import {
   type ReinsurerDecisionValues,
   type ReinsurerDrsRecord,
 } from "@insurance-poc/common/reinsurer";
-import { readApiErrorMessage, useMock } from "@insurance-poc/utils";
-import { GUW_LOB } from "./drsService";
+import { getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
+import { getGroupDrsTaskConfig } from "../config/drsTaskConfig";
+import {
+  buildGuwUwDecisionProducts,
+  buildGuwUwDecisionRequest,
+  GUW_LOB,
+  mapGroupDrsPayload,
+  type GroupDrsData,
+  type GuwDecisionFormInput,
+  type GuwUwDecisionRequest,
+} from "./drsService";
 
 /**
  * Group Reinsurer service. Opening the screen calls the DRS data API (applicant banner) and then the
  * Reinsurer fetch API (`VITE_REINSURER_FETCH_API`, request `{ applicationNumber, lob, partyId }`).
- * Back TO GUW / Save & close are only mocked: their endpoints are not specified yet
- * (see docs/spec/screens/retail-reinsurer.md, "Open questions").
+ * Back TO GUW / Save & close call the GUW `uw-decision` API (`VITE_GROUP_UW_DECISION_API`); the
+ * decision codes and the reinsurer-specific payload are open questions
+ * (see docs/spec/screens/retail-reinsurer.md).
  */
 
-const NOT_CONFIGURED = "Reinsurer API is not configured. Use mock mode (VITE_USE_MOCK).";
+/** Decision code sent with Back TO GUW (open question: confirm with the backend). */
+const BACK_TO_GUW_DECISION = "BACK_TO_GUW";
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+const REINSURER_TASK_TYPE = "REINSURER_TASK";
+
+/** `partyId` of the member opened last, per application; the submit actions only receive the application number. */
+const partyIdByApplication = new Map<string, string>();
+
+function emptyDecisionForm(applicationNo: string, decision: string, uwRemarks: string): GuwDecisionFormInput {
+  const session = getSessionUser();
+  const { roleType, screenType } = getGroupDrsTaskConfig(REINSURER_TASK_TYPE);
+  return {
+    applicationNo,
+    partyId: partyIdByApplication.get(applicationNo) ?? "",
+    roleType,
+    screenType,
+    createdBy: session?.username ?? "",
+    decision,
+    uwRemarks,
+    reasons: [],
+    holdReason: "",
+    postponePeriod: "",
+    reconsiderPossible: "",
+    reconsiderAfter: "",
+    reconsiderReqType: "",
+    reconsiderReqDetails: "",
+    rows: [],
+  };
+}
+
+async function sendUwDecision(request: GuwUwDecisionRequest): Promise<void> {
+  const { store } = await import("../app/store");
+  const { groupDrsApi } = await import("./drsApi");
+  const result = await store.dispatch(groupDrsApi.endpoints.getGuwUwDecision.initiate(request));
+  if ("error" in result && result.error) {
+    throw new Error(readApiErrorMessage(result.error, "Unable to submit the UW decision."));
+  }
 }
 
 /** `null` = not found; never falls back to another record. */
@@ -27,16 +68,23 @@ export async function fetchGroupReinsurerDrs(applicationNo: string): Promise<Rei
   const { store } = await import("../app/store");
   const { groupDrsApi } = await import("./drsApi");
 
-  // forceRefetch: the cached result would otherwise be served when the same application is re-opened.
+  // The Reinsurer DRS has the same shape as the GUW DRS (`guw-informal-drs.json`); only the banner and
+  // the member's party context are used. forceRefetch: re-opening the same application must not serve the cache.
   const drsRequest = store.dispatch(
-    groupDrsApi.endpoints.getGroupDrs.initiate({ applicationNo }, { forceRefetch: true }),
+    groupDrsApi.endpoints.getGuwDrsPayload.initiate({ applicationNo }, { forceRefetch: true }),
   );
   const drsResult = await drsRequest;
   drsRequest.unsubscribe();
   if (drsResult.error || !drsResult.data) {
     throw new Error(readApiErrorMessage(drsResult.error, "Unable to load the Group DRS."));
   }
-  const drs = drsResult.data;
+  let drs: GroupDrsData;
+  try {
+    drs = mapGroupDrsPayload(drsResult.data);
+  } catch (reason: unknown) {
+    throw new Error(reason instanceof Error ? reason.message : "Unable to load the Group DRS.");
+  }
+  partyIdByApplication.set(applicationNo, drs.memberContext.partyId ?? "");
 
   const fetchRequest = store.dispatch(
     groupDrsApi.endpoints.getReinsurerFetch.initiate(
@@ -57,20 +105,44 @@ export async function fetchGroupReinsurerDrs(applicationNo: string): Promise<Rei
   });
 }
 
-export async function submitGroupReinsurerBackToGuw(
-  _applicationNo: string,
-  _values: BackToCuwValues,
-): Promise<string> {
-  if (!useMock) throw new Error(NOT_CONFIGURED);
-  await wait(200);
+/** Back TO GUW: `uw-decision` with `decision` BACK_TO_GUW, the chosen reason and the remark. */
+export async function submitGroupReinsurerBackToGuw(applicationNo: string, values: BackToCuwValues): Promise<string> {
+  const request = buildGuwUwDecisionRequest(emptyDecisionForm(applicationNo, BACK_TO_GUW_DECISION, values.remark));
+  request.reason = values.reason;
+  await sendUwDecision(request);
   return "Back TO GUW details submitted successfully.";
 }
 
+/**
+ * Save & close: one `uw-decision` request. `decision` / `decisionCode` / `uwRemarks` come from the first row;
+ * `products` carries every row (`productCode`, `deciType` = Reinsurer Decision).
+ */
 export async function submitGroupReinsurerDecision(
-  _applicationNo: string,
-  _values: ReinsurerDecisionValues[],
+  applicationNo: string,
+  values: ReinsurerDecisionValues[],
 ): Promise<string> {
-  if (!useMock) throw new Error(NOT_CONFIGURED);
-  await wait(200);
+  const [first] = values;
+  const form = emptyDecisionForm(applicationNo, first?.decision ?? "", first?.remarks ?? "");
+  const request = buildGuwUwDecisionRequest(form);
+  request.products = buildGuwUwDecisionProducts(
+    applicationNo,
+    form.partyId,
+    form.createdBy,
+    values.map((value) => ({
+      productName: "",
+      productCode: value.productCode,
+      isRider: false,
+      productType: "",
+      type: value.decision,
+      bstdCode: "",
+      sa: "",
+      changedSa: "",
+      pt: "",
+      changedPt: "",
+      loadingClass: "",
+      loadingReason: "",
+    })),
+  );
+  await sendUwDecision(request);
   return "Reinsurer details saved successfully.";
 }

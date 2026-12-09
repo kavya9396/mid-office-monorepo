@@ -222,7 +222,7 @@ export const groupBusinessUrls = {
   get referralSheetPdfUpload(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_PDF_UPLOAD_API);
   },
-  /** Raise Referral popup > Save (Reinsurer): sends the picked reinsurer UW names, documents and referral sheet. */
+  /** Referral Sheet popup > Save: sends only the edited referral sheet fields. */
   get reinsurerReferralUpdate(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_UPDATE_API);
   },
@@ -286,7 +286,7 @@ export const retailBusinessUrls = {
   get referralSheetPdfUpload(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_PDF_UPLOAD_API);
   },
-  /** Raise Referral popup > Save (Reinsurer): sends the picked reinsurer UW names, documents and referral sheet. */
+  /** Referral Sheet popup > Save: sends only the edited referral sheet fields. */
   get reinsurerReferralUpdate(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_UPDATE_API);
   },

@@ -102,8 +102,16 @@ Body: {
 
 ## Open questions
 
-1. Real endpoints, request/response bodies and the complete-task decision code for the Reinsurer task
-   (the routes in this file predate the DRS dispatcher and are not used). Live mode currently throws.
+1. Fetch uses `VITE_REINSURER_FETCH_API`. Back TO CUW/GUW and Save & close now call the `uw-decision` API
+   (`VITE_RETAIL_UW_DECISION_API` / `VITE_GROUP_UW_DECISION_API`) with `roleType: REINSURER_TASK`,
+   `screenType: REINSURER`. Unconfirmed with the backend:
+   - Back: `decision`/`decisionCode` = `BACK_TO_CUW` (Retail) / `BACK_TO_GUW` (Group), reason in `reason`,
+     remark in `uwRemarks`.
+   - Save & close: one request; `decision`/`decisionCode`/`uwRemarks` from the first product row; `products[]`
+     carries `productCode` and `deciType` = Reinsurer Decision. Reinsurer Decision ID and Decision Match
+     are **not sent** (no field defined). Confirm the payload, and whether the complete-task call follows.
+   - Dropdowns: Reinsurer Decision = misc master `REINSU_DEC` (absent from the mock `masters.json`, so empty
+     in mock mode); Decision Match = misc master `YESNO`.
 2. Group wording: is "Back TO GUW" correct, and does the Group Reinsurer screen use the same fields?
 3. Are "Reinsurer Decision" and "Reinsurer-UW Decision Match" options (`Standard / Non Standard /
    Decline / Postpone`, `Yes / No`) and the Back reasons static, or from masters?

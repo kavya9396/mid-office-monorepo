@@ -1,4 +1,5 @@
 import type { BannerRowDetail } from "./Header/ApplicantBanner";
+import { mapReferralSheetForm } from "./ReferralSheet/referralSheet";
 import type { ReinsurerDetailRow, ReinsurerDocumentRow, ReinsurerDrsRecord } from "./ReinsurerPanel";
 
 /* ------------------------------------------------------------------ */
@@ -21,37 +22,44 @@ const text = (value: unknown): string => (typeof value === "string" ? value.trim
 
 const records = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.filter(isRecord) : []);
 
-/** `products[]` rows (fallback `reinsurerDetails[]`) of the response, one Reinsurer Details row each. */
-function mapRows(root: Record<string, unknown>): ReinsurerDetailRow[] {
-  const products = records(root.products).flatMap((product, index): ReinsurerDetailRow[] => {
-    const productCode = text(product.productCode) || text(product.code);
-    if (!productCode) return [];
-    return [
-      {
-        id: `${productCode}-${index}`,
-        productCode,
-        reinsurerNameSystem: text(product.reinsurerNameSystem),
-        reinsurerNameUw: text(product.reinsurerNameUw),
-        remarks: text(product.reinsurerRemarks),
-        decision: text(product.reinsurerDecision),
-        decisionId: text(product.reinsurerDecisionId),
-        decisionMatch: text(product.reinsurerUwDecisionMatch),
-      },
-    ];
-  });
-  if (products.length > 0) return products;
+const productCodeOf = (product: Record<string, unknown>): string => text(product.productCode) || text(product.code);
 
-  return records(root.reinsurerDetails).flatMap((detail, index): ReinsurerDetailRow[] => {
-    const code = text(detail.code);
-    if (!code) return [];
-    return [
-      {
-        id: `${code}-${index}`,
-        productCode: code,
-        reinsurerNameSystem: text(detail.reinsurerNameSystem),
-        reinsurerNameUw: text(detail.reinsurerNameUw),
-      },
-    ];
+/**
+ * One Reinsurer Details row per `reinsurerDetails[]` entry (it carries the reinsurer names), prefilled with the
+ * decision fields of the `products[]` row of the same product code. Without `reinsurerDetails[]` the
+ * `products[]` rows are used on their own.
+ */
+function mapRows(root: Record<string, unknown>): ReinsurerDetailRow[] {
+  const products = records(root.products);
+  const details = records(root.reinsurerDetails);
+
+  const toRow = (
+    productCode: string,
+    index: number,
+    product: Record<string, unknown> | undefined,
+    detail: Record<string, unknown> | undefined,
+  ): ReinsurerDetailRow => ({
+    id: `${productCode}-${index}`,
+    productCode,
+    reinsurerNameSystem: text(detail?.reinsurerNameSystem) || text(product?.reinsurerNameSystem),
+    reinsurerNameUw: text(detail?.reinsurerNameUw) || text(product?.reinsurerNameUw),
+    remarks: text(product?.reinsurerRemarks),
+    decision: text(product?.reinsurerDecision),
+    decisionId: text(product?.reinsurerDecisionId),
+    decisionMatch: text(product?.reinsurerUwDecisionMatch),
+  });
+
+  if (details.length > 0) {
+    return details.flatMap((detail, index): ReinsurerDetailRow[] => {
+      const code = text(detail.code);
+      if (!code) return [];
+      return [toRow(code, index, products.find((product) => productCodeOf(product) === code), detail)];
+    });
+  }
+
+  return products.flatMap((product, index): ReinsurerDetailRow[] => {
+    const code = productCodeOf(product);
+    return code ? [toRow(code, index, product, undefined)] : [];
   });
 }
 
@@ -88,5 +96,6 @@ export function mapReinsurerFetchResponse(
     reinsurerRows,
     documents: mapDocuments(root, reinsurerNames),
     remarks: text(root.ourRecommendation),
+    referralSheet: mapReferralSheetForm(payload),
   };
 }

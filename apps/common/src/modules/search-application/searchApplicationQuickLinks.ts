@@ -24,7 +24,7 @@ type JsonRecord = Record<string, unknown>;
 /* -------------------------------------------------------------------------- */
 
 /**
- * Query param added to the Quick Link page URLs (`/previous-policy`, `/open-tasks`, …) opened from the
+ * Query param added to the Quick Link page URLs (`/drs/{applicationNo}/previous-policy`, …) opened from the
  * Search Application DRS, so those shared pages read the Search Application payload.
  */
 export const SEARCH_APPLICATION_SOURCE_PARAM = "source";
@@ -33,7 +33,7 @@ export const SEARCH_APPLICATION_SOURCE = "search-application";
 /** Links that open a dialog on the DRS; every other link opens its own page (same as GUW). */
 export const SEARCH_APPLICATION_DIALOG_LINK_IDS: string[] = ["applicant-profile"];
 
-/** Adds the Search Application source marker to a Quick Link page path (`/previous-policy?applicationNo=…`). */
+/** Adds the Search Application source marker to a Quick Link page path (`/drs/{applicationNo}/previous-policy`). */
 export function withSearchApplicationSource(path: string): { pathname: string; search: string } {
   const [pathname, query = ""] = path.split("?");
   const params = new URLSearchParams(query);
