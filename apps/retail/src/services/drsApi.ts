@@ -778,13 +778,13 @@ export const retailDrsApi = createApi({
         }
 
         const appNo = (arg.appNo ?? arg.applicationNumber ?? "").trim();
-        const params: Record<string, string> = { appNo };
+        const params: Record<string, string> = {};
         if (arg.partyId?.trim()) params.partyId = arg.partyId.trim();
         if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
         if (arg.lob?.trim()) params.lob = arg.lob.trim();
 
         const result = await baseQuery({
-          url: parallelDecisionUrl,
+          url: `${parallelDecisionUrl.replace(/\/+$/, "")}/${encodeURIComponent(appNo)}`,
           method: "GET",
           params,
           headers: { accept: "*/*" },
