@@ -12,6 +12,7 @@ import {
 } from "@insurance-poc/ui";
 import { getMasterList } from "@insurance-poc/utils";
 import type { BannerRowDetail } from "./Header/ApplicantBanner";
+import type { ReferralSheetForm } from "./ReferralSheet/referralSheet";
 
 /* ------------------------------------------------------------------ */
 /* ReinsurerPanel — prototype: reinsurer-screen-prototype.html          */
@@ -60,13 +61,15 @@ export type ReinsurerDrsRecord = {
   reinsurerRows: ReinsurerDetailRow[];
   documents: ReinsurerDocumentRow[];
   remarks: string;
+  /** Referral Sheet of the fetch response; `null` when the response carries no application. */
+  referralSheet: ReferralSheetForm | null;
 };
 
 /** `misc` master `type` of the Reinsurer Decision dropdown. */
 export const REINSURER_DECISION_MISC_TYPE = "REINSU_DEC";
 
-/** `misc` master `type` of the Reinsurer-UW Decision Match dropdown. */
-export const REINSURER_MATCH_MISC_TYPE = "REINSU_DEC_MATCH";
+/** `misc` master `type` of the Reinsurer-UW Decision Match dropdown (Yes / No). */
+export const REINSURER_MATCH_MISC_TYPE = "YESNO";
 
 const readMiscOptions = (type: string): ReinsurerOption[] =>
   getMasterList("misc", type)
@@ -283,7 +286,7 @@ export function ReinsurerPanel({
   };
 
   return (
-    <CustomBox sx={{ display: "flex", flexDirection: "column", gap: 2 }} data-testid="reinsurer-panel">
+    <CustomBox sx={{ display: "flex", flexDirection: "column", gap: "14px" }} data-testid="reinsurer-panel">
       <CustomTable<DetailTableRow>
         title="Reinsurer Details"
         columns={detailColumns}
@@ -321,7 +324,7 @@ export function ReinsurerPanel({
 
       <CustomBox
         aria-label="Reinsurer actions"
-        sx={{ display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "12px" }}
+        sx={{ display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "12px", mt: "2px" }}
       >
         <CustomButton variant="outlined" onClick={onReferralSheet}>
           Referral Sheet

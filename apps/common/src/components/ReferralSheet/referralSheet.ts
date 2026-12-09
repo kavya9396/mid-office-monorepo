@@ -60,36 +60,52 @@ export interface ReferralSheetForm {
   ourRecommendation: string;
 }
 
-/** Request body of the referral-sheet save API: the whole form, in the shape of the reinsurer-referral response. */
+/** Request body of the referral-sheet save API (`referral/update`): only the fields that API documents. */
 export interface ReferralSheetRequest {
   applicationNumber: string;
-  scope: string;
-  partyId: string;
-  uwName: string;
-  product: string;
-  currentApplicationSa: string;
-  currentPremium: string;
-  totalSumAssured: string;
-  natureOfDuty: string;
-  applicationType: string;
-  profile: string;
-  reinsuranceRefNo: string;
-  reasonForReferral: string;
-  /** The member the sheet was opened for (first of `lifeAssureds`). */
-  lifeAssured: ReferralSheetPartyForm;
-  /** Every member shown in the LA details table. */
-  lifeAssureds: ReferralSheetPartyForm[];
-  proposer: ReferralSheetPartyForm;
-  previousPolicies: ReferralSheetPolicyRow[];
-  referralSheet: {
-    socialCheck: string;
-    financials: string;
-    medical: string;
-    caseFacts: string;
-    ourRecommendation: string;
-    reinsuranceRefNo: string;
-    reasonForReferral: string;
+  socialCheck: string;
+  ourRecommendation: string;
+  header: {
+    product: string;
+    currentApplicationSa: string;
   };
+  /** The member the sheet was opened for (first of `lifeAssureds`). */
+  lifeAssured: {
+    name: string;
+    education: string;
+    annualIncome: string;
+  };
+  proposer: {
+    name: string;
+  };
+  previousPolicies: {
+    policyOrApplicationId: string;
+    fundValue: string;
+    contractNo: string;
+  }[];
+}
+
+/** One Reinsurer Details row of the Raise Referral Save request (`reinsurerDetails[]`). */
+export interface ReinsurerReferralSaveRow {
+  code: string;
+  reinsurerNameSystem: string;
+  reinsurerNameUw: string;
+}
+
+/** One document of the Raise Referral Save request (`documents[]`). */
+export interface ReinsurerReferralSaveDocument {
+  udsUrnNumber: string;
+  fileName: string;
+  url: string;
+  selected: boolean;
+}
+
+/** Request body of the Raise Referral main Save API (`referral/sheet/save`): picked reinsurers and documents. */
+export interface ReinsurerReferralSaveRequest {
+  applicationNumber: string;
+  lob: string;
+  reinsurerDetails: ReinsurerReferralSaveRow[];
+  documents: ReinsurerReferralSaveDocument[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -198,77 +214,53 @@ export function mapReferralSheetForm(payload: unknown): ReferralSheetForm | null
   };
 }
 
-/** Builds the save request from the (edited) form: the whole form, nothing dropped. */
+/** Builds the referral-sheet save request from the (edited) form. */
 export function toReferralSheetRequest(form: ReferralSheetForm): ReferralSheetRequest {
+  const lifeAssured = form.lifeAssureds[0] ?? emptyReferralSheetParty();
   return {
     applicationNumber: form.applicationNumber,
-    scope: form.scope,
-    partyId: form.partyId,
-    uwName: form.uwName,
-    product: form.product,
-    currentApplicationSa: form.currentApplicationSa,
-    currentPremium: form.currentPremium,
-    totalSumAssured: form.totalSumAssured,
-    natureOfDuty: form.natureOfDuty,
-    applicationType: form.applicationType,
-    profile: form.profile,
-    reinsuranceRefNo: form.reinsuranceRefNo,
-    reasonForReferral: form.reasonForReferral,
-    lifeAssured: { ...(form.lifeAssureds[0] ?? emptyReferralSheetParty()) },
-    lifeAssureds: form.lifeAssureds.map((party) => ({ ...party })),
-    proposer: { ...form.proposer },
-    previousPolicies: form.previousPolicies.map((row) => ({ ...row })),
-    referralSheet: {
-      socialCheck: form.socialCheck,
-      financials: form.financials,
-      medical: form.medical,
-      caseFacts: form.caseFacts,
-      ourRecommendation: form.ourRecommendation,
-      reinsuranceRefNo: form.reinsuranceRefNo,
-      reasonForReferral: form.reasonForReferral,
+    socialCheck: form.socialCheck,
+    ourRecommendation: form.ourRecommendation,
+    header: {
+      product: form.product,
+      currentApplicationSa: form.currentApplicationSa,
     },
+    lifeAssured: {
+      name: lifeAssured.name,
+      education: lifeAssured.education,
+      annualIncome: lifeAssured.annualIncome,
+    },
+    proposer: { name: form.proposer.name },
+    previousPolicies: form.previousPolicies.map((row) => ({
+      policyOrApplicationId: row.policyOrApplicationId,
+      fundValue: row.fundValue,
+      contractNo: row.contractNo,
+    })),
   };
 }
 
-export interface ReinsurerReferralUpdateInput {
-  /** Reinsurer-referral fetch response as received (`{ data: {...} }` or the data object itself). */
-  raw: unknown;
+
+/** Builds the Raise Referral main Save request: the picked "Reinsurer Name - UW" per reinsurer and the ticked documents. */
+export function toReinsurerReferralSaveRequest(input: {
   applicationNumber: string;
-  /** Reinsurer Details rows with the "Reinsurer Name - UW" picked in the dropdown. */
-  reinsurers: { code: string; uwName: string }[];
-  /** Assign Documents rows; `selected` is true when the document is ticked for at least one reinsurer. */
-  documents: { fileName: string; selected: boolean }[];
-  /** The Referral Sheet as last saved in the popup; the fetched sheet is sent unchanged when absent. */
-  sheet?: ReferralSheetForm | null;
-}
-
-/**
- * Builds the `referral/update` request: the fetch response `data` sent back with the picked
- * `reinsurerNameUw` per reinsurer, `selected` per document, and the (edited) referral sheet.
- */
-export function toReinsurerReferralUpdateRequest(input: ReinsurerReferralUpdateInput): Record<string, unknown> {
-  const raw = isRecord(input.raw) ? input.raw : {};
-  const root = isRecord(raw.data) ? raw.data : raw;
-  const uwNameByCode = new Map(input.reinsurers.map((row) => [row.code, row.uwName]));
-  const selectedByFileName = new Map(input.documents.map((doc) => [doc.fileName, doc.selected]));
-
-  const reinsurerDetails = (Array.isArray(root.reinsurerDetails) ? root.reinsurerDetails : []).map((row: unknown) => {
-    if (!isRecord(row)) return row;
-    const uwName = uwNameByCode.get(text(row.code));
-    return uwName === undefined ? row : { ...row, reinsurerNameUw: uwName };
-  });
-  const documents = (Array.isArray(root.documents) ? root.documents : []).map((doc: unknown) => {
-    if (!isRecord(doc)) return doc;
-    const selected = selectedByFileName.get(text(doc.fileName));
-    return selected === undefined ? doc : { ...doc, selected };
-  });
-
+  lob: string;
+  reinsurers: { code: string; systemName: string; uwName: string }[];
+  /** `selected` is true when the document is ticked for at least one reinsurer. */
+  documents: { udsUrnNumber: string; fileName: string; url: string; selected: boolean }[];
+}): ReinsurerReferralSaveRequest {
   return {
     applicationNumber: input.applicationNumber,
-    ...root,
-    ...(input.sheet ? toReferralSheetRequest(input.sheet) : {}),
-    reinsurerDetails,
-    documents,
+    lob: input.lob,
+    reinsurerDetails: input.reinsurers.map((row) => ({
+      code: row.code,
+      reinsurerNameSystem: row.systemName,
+      reinsurerNameUw: row.uwName,
+    })),
+    documents: input.documents.map((doc) => ({
+      udsUrnNumber: doc.udsUrnNumber,
+      fileName: doc.fileName,
+      url: doc.url,
+      selected: doc.selected,
+    })),
   };
 }
-

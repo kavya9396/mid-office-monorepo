@@ -23,7 +23,7 @@ import { ValidationList } from "@insurance-poc/common/validation-list";
 import {
   ReferralSheetDialog,
   toReferralSheetRequest,
-  toReinsurerReferralUpdateRequest,
+  toReinsurerReferralSaveRequest,
   type ReferralSheetForm,
 } from "@insurance-poc/common/referral-sheet";
 import { getDrsRoleType, getDrsTaskIds, getMasterList, getSessionUser } from "@insurance-poc/utils";
@@ -68,7 +68,7 @@ import {
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
   useUploadReferralSheetPdfMutation,
-  useUpdateReinsurerReferralMutation,
+  useSaveReinsurerReferralMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,
 } from "../../services/drsApi";
@@ -1355,11 +1355,9 @@ export function GuwUwPanel({
   const referralDocuments = referralQuery.data?.documents ?? [];
   const [saveReferralSheet] = useSaveReferralSheetMutation();
   const [uploadReferralSheetPdf] = useUploadReferralSheetPdfMutation();
-  const [updateReinsurerReferral] = useUpdateReinsurerReferralMutation();
+  const [saveReinsurerReferral] = useSaveReinsurerReferralMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
-  // The sheet as last saved in the popup; it is sent with the reinsurer-referral update on the main Save
-  const [savedReferralSheet, setSavedReferralSheet] = useState<ReferralSheetForm | null>(null);
-  const activeReferralSheet = savedReferralSheet ?? referralQuery.data?.referralSheet ?? referralSheet;
+  const activeReferralSheet = referralQuery.data?.referralSheet ?? referralSheet;
   const openReferralSheet = () => {
     if (!activeReferralSheet) {
       notify("Referral sheet details are not available.", "error");
@@ -1800,22 +1798,23 @@ export function GuwUwPanel({
       return;
     }
 
-    // Raise Referral > Reinsurer: update API with the picked reinsurer UW names, the ticked documents and the saved referral sheet
+    // Raise Referral > Reinsurer: save API with the picked reinsurer UW names and the ticked documents
     if (isReferral && isReferralKindSelected(referralRows, referralCodes, "REINSURER")) {
-      const updateResult = await updateReinsurerReferral(
-        toReinsurerReferralUpdateRequest({
-          raw: referralQuery.data?.raw,
+      const saveResult = await saveReinsurerReferral(
+        toReinsurerReferralSaveRequest({
           applicationNumber: reinsurerReferralApplicationNo,
-          reinsurers: reinsurerRows.map((r) => ({ code: r.code, uwName: r.uwName })),
+          lob: GUW_LOB,
+          reinsurers: reinsurerRows,
           documents: referralDocuments.map((doc, rowIndex) => ({
+            udsUrnNumber: doc.udsUrnNumber,
             fileName: doc.fileName,
+            url: doc.url,
             selected: reinsurerDocChecks[rowIndex]?.some(Boolean) ?? false,
           })),
-          sheet: savedReferralSheet,
         }),
       );
-      if ("error" in updateResult) {
-        notify("Failed to update the reinsurer referral", "error");
+      if ("error" in saveResult) {
+        notify("Failed to save the reinsurer referral", "error");
         return;
       }
     }
@@ -3731,7 +3730,6 @@ export function GuwUwPanel({
               notify("Failed to upload the referral sheet PDF", "error");
               return false;
             }
-            setSavedReferralSheet(form);
             notify("Referral sheet saved successfully", "success");
             setReferralSheetOpen(false);
             return true;

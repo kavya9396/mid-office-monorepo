@@ -34,7 +34,7 @@ import pivvUwDecisionFetchMock from "../../../../mock/drs/pivv-uw-decision-fetch
 import cuwClaimAuditListMock from "../../../../mock/drs/cuw-claim-audit-list.json";
 import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
-import type { ReferralSheetRequest } from "@insurance-poc/common/referral-sheet";
+import type { ReferralSheetRequest, ReinsurerReferralSaveRequest } from "@insurance-poc/common/referral-sheet";
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
 import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
@@ -850,13 +850,13 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
+    /** Referral Sheet popup > Save (`referral/update`): the edited sheet fields are the request body; the response is not used. */
     saveReferralSheet: build.mutation<unknown, ReferralSheetRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: null };
-        const saveUrl = retailBusinessUrls.referralSheetSave;
+        const saveUrl = retailBusinessUrls.reinsurerReferralUpdate;
         if (saveUrl.length === 0) {
-          return { error: customError("Referral sheet save API is not configured.") };
+          return { error: customError("Reinsurer referral update API is not configured.") };
         }
 
         const result = await baseQuery({
@@ -869,17 +869,17 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Raise Referral popup > Save (Reinsurer): the reinsurer-referral data with the picked UW names, selected documents and referral sheet; the response is not used. */
-    updateReinsurerReferral: build.mutation<unknown, Record<string, unknown>>({
+    /** Raise Referral main Save (Reinsurer, `referral/sheet/save`): the picked reinsurer UW names and ticked documents; the response is not used. */
+    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: null };
-        const updateUrl = retailBusinessUrls.reinsurerReferralUpdate;
-        if (updateUrl.length === 0) {
-          return { error: customError("Reinsurer referral update API is not configured.") };
+        const saveUrl = retailBusinessUrls.referralSheetSave;
+        if (saveUrl.length === 0) {
+          return { error: customError("Referral sheet save API is not configured.") };
         }
 
         const result = await baseQuery({
-          url: updateUrl,
+          url: saveUrl,
           method: "POST",
           body: arg,
           headers: { accept: "*/*", "Content-Type": "application/json" },
@@ -1289,7 +1289,7 @@ export const {
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
   useUploadReferralSheetPdfMutation,
-  useUpdateReinsurerReferralMutation,
+  useSaveReinsurerReferralMutation,
   useGetCuwUwDecisionMutation,
   useSavePivvUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,
