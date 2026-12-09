@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
   getDrsApplicationNo,
   getDrsMemberId,
+  getDrsRoleLabel,
   getDrsRoleType,
   readApiErrorMessage,
   setBreRetriggerCount,
@@ -13,12 +14,16 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { DecisionComparisonTable } from "@insurance-poc/common/decision-bar";
 import { UnderwritingDecisionHistory } from "@insurance-poc/common/underwriting-decision-history";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { BreCard } from "@insurance-poc/common/bre-card";
-import { RiskCards } from "@insurance-poc/common/risk-cards";
+import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { buildQuickLinkItems } from "../drs/cuwQuickLinks";
-import { retailPaths, replaceUrl } from "@insurance-poc/routes";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
+import { buildQuickLinkItems, withProposalFormLink } from "../drs/cuwQuickLinks";
+import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
+import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
+import { drsRoutePath, retailPaths, replaceUrl } from "@insurance-poc/routes";
 import {
   CustomButton,
   CustomDialog,
@@ -39,42 +44,41 @@ import { CuwSdtRow } from "../cuw/CuwSdtRow";
 import { CuwSectionDialogs, type CuwSectionDialogKey } from "../cuw/CuwSectionDialogs";
 import {
   fetchCuwDrs,
+  CUW_LOB,
   mapClaimAuditListPayload,
+  readReferralDecisionOptions,
   type CuwClaimAuditSection,
   type CuwDrsRecord,
+  type ReferralDecisionHistoryRow,
+  type ReferralRoleConfig,
 } from "../../services/drsService";
 import {
   useGetCuwUwDecisionHistoryQuery,
   useLazyGetCuwClaimAuditListQuery,
   useSaveRetailDrsRequirementsMutation,
 } from "../../services/drsApi";
-import {
-  CUW_LOB,
-  readReferralDecisionOptions,
-  type ReferralDecisionHistoryRow,
-  type ReferralRoleConfig,
-} from "../../services/drsService";
 import { useReferralCompleteTask } from "./useReferralCompleteTask";
 import { ReferralDecisionSection } from "./ReferralDecisionSection";
 import { REFERRAL_PROFILE_IMAGE_URL } from "./profileImage";
+import { ReferralSubPage, readReferralSubPageKind } from "./ReferralSubPages";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-const REFERRAL_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
-const QUICK_ITEMS = [
-  { id: "applicant-profile", label: "Applicant Profile" },
-  { id: "proposal-documents", label: "Proposal Form & Documents" },
-  { id: "previous-policies", label: "Previous Policies" },
-  { id: "open-tasks", label: "Open Tasks" },
-  { id: "risk-details", label: "Risk Details" },
-  { id: "audit-trail", label: "Audit Trail" },
-  { id: "raise-grievance", label: "Raise Grievance" },
+// Underwriting Decision History columns (prototype `Mxe`).
+const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
+  { key: "userName", header: "User Name", width: "12%" },
+  { key: "userRole", header: "User Role", width: "10%" },
+  { key: "firstUwDecision", header: "UW Decision", width: "12%" },
+  { key: "firstUwRemarks", header: "UW Remarks", width: "19%" },
+  { key: "date", header: "Date", width: "11%" },
+  { key: "financialDecision", header: "Financial Decision", width: "12%" },
+  { key: "medicalDecision", header: "Medical Decision", width: "12%" },
+  { key: "smokerStatus", header: "Smoker Status", width: "12%" },
+  { key: "referralReason", header: "Referral Reason", width: "14%" },
+  { key: "referralRemarks", header: "Referral Remarks", width: "18%" },
 ];
+
+// Same Quick Links as the CUW screen.
+const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cuw;
 
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
@@ -101,10 +105,16 @@ export interface ReferralDrsPageProps {
  */
 export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
+  const subPageKind = readReferralSubPageKind(pathname);
+  const drsBasePath = applicationNo ? drsRoutePath(applicationNo) : "";
+  const financialPath = applicationNo ? drsRoutePath(applicationNo, "financial") : "";
+  const medicalPath = applicationNo ? drsRoutePath(applicationNo, "medical") : "";
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType();
+  const roleLabel = getDrsRoleLabel();
 
   const drsTaskConfig = getRetailDrsTaskConfig(roleType);
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
@@ -129,6 +139,8 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [sectionDialog, setSectionDialog] = useState<CuwSectionDialogKey | null>(null);
   // Claim Audit rows from the claim-audit list API; null = use the rows that came with the DRS.
   const [claimAuditOverride, setClaimAuditOverride] = useState<CuwClaimAuditSection | null>(null);
+  const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
+  const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [breDetailOpen, setBreDetailOpen] = useState(false);
   const [requirementOpen, setRequirementOpen] = useState(false);
   // Status of the BRE card chip that opened the Requirement Management dialog ("" = All).
@@ -181,6 +193,10 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   };
 
   const referralCompleteTask = useReferralCompleteTask(applicationNo, notify);
+
+  const openCardPage = (card: RiskCardData) =>
+    navigate({ pathname: card.id === "MEDICAL" ? medicalPath : financialPath, search });
+  const closeSubPage = () => navigate({ pathname: drsBasePath, search });
 
   const goToInbox = () => {
     clearBreRetriggerCount();
@@ -263,9 +279,19 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
               photoUrl={REFERRAL_PROFILE_IMAGE_URL}
               applicationNo={page.record.applicationNo}
               rowDetails={page.record.rowDetails}
-              rowDetailsOptions={REFERRAL_BANNER_OPTIONS}
             />
 
+            {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
+            {subPageKind ? (
+              <ReferralSubPage
+                kind={subPageKind}
+                record={page.record}
+                applicationNo={applicationNo}
+                memberId={memberId}
+                onClose={closeSubPage}
+              />
+            ) : (
+            <>
             {/* Summary wrap: risk cards + BRE card + SDT row */}
             <Box sx={{ p: "6px 4px 0" }}>
               <Box
@@ -287,7 +313,11 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
                     alignItems: "stretch",
                   }}
                 >
-                  <RiskCards cards={page.record.riskCards} />
+                  <RiskCards
+                    cards={page.record.riskCards}
+                    onView={openCardPage}
+                    viewCardIds={["FINANCIAL", "MEDICAL"]}
+                  />
 
                   <BreCard
                     decision={breRetriggerBarDecision ?? page.record.breData.breCode}
@@ -410,12 +440,46 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
             </Box>
 
             <QuickLinksModule
-              items={buildQuickLinkItems(QUICK_ITEMS, notify)}
+              items={buildQuickLinkItems(
+                withProposalFormLink(pickQuickLinks(page.record.quickLinks.items, quickLinksConfig.linkIds), page.record.quickLinks.proposalFormLink),
+                notify,
+                quickLinksConfig.dialogLinkIds,
+              )}
               title="Quick Links"
               applicationNo={applicationNo}
+              roleType={roleLabel || quickLinksConfig.defaultRoleType}
               onNavigate={(path) => navigate(path)}
               onNotify={notify}
+              dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
+              onDialogItemClick={(item) => {
+                if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
+                else setApplicantProfileOpen(true);
+              }}
             />
+
+            <CuwRaiseGrievanceDialog
+              open={raiseGrievanceOpen}
+              onClose={() => setRaiseGrievanceOpen(false)}
+              data={page.record.quickLinks.raiseGrievance}
+              context={{
+                applicationNo: page.record.applicationNo || applicationNo,
+                partyId: page.record.partyId || undefined,
+                lifeNumber: page.record.lifeNumber || undefined,
+                transactionId: page.record.transactionId || null,
+              }}
+              requirements={page.record.requirements}
+              notify={notify}
+            />
+
+            <ApplicantProfile
+              applicants={page.record.quickLinks.applicantProfile ?? []}
+              memberTabs
+              variant="guw"
+              open={applicantProfileOpen}
+              onClose={() => setApplicantProfileOpen(false)}
+            />
+            </>
+            )}
           </>
         ) : null}
 

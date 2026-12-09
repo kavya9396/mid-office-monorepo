@@ -20,7 +20,12 @@ import {
 } from "@insurance-poc/ui";
 import { groupPaths, replaceUrl } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
-import { ReferralSheetDialog, toReferralSheetRequest, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import {
+  ReferralSheetDialog,
+  toReferralSheetRequest,
+  toReinsurerReferralSaveRequest,
+  type ReferralSheetForm,
+} from "@insurance-poc/common/referral-sheet";
 import { getDrsRoleType, getDrsTaskIds, getMasterList, getSessionUser } from "@insurance-poc/utils";
 import {
   GUW_ASSIGNEE_ROLE,
@@ -62,6 +67,8 @@ import {
   useGetGuwUwDecisionMutation,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useUploadReferralSheetPdfMutation,
+  useSaveReinsurerReferralMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,
 } from "../../services/drsApi";
@@ -1347,6 +1354,8 @@ export function GuwUwPanel({
   );
   const referralDocuments = referralQuery.data?.documents ?? [];
   const [saveReferralSheet] = useSaveReferralSheetMutation();
+  const [uploadReferralSheetPdf] = useUploadReferralSheetPdfMutation();
+  const [saveReinsurerReferral] = useSaveReinsurerReferralMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
   const activeReferralSheet = referralQuery.data?.referralSheet ?? referralSheet;
   const openReferralSheet = () => {
@@ -1773,7 +1782,7 @@ export function GuwUwPanel({
     openDecisionDialog(value);
   };
 
-  const handleDialogSubmit = () => {
+  const handleDialogSubmit = async () => {
     if (validating) return;
     const isReferral = dialogDecision === "REFERRAL";
     // Step 1 Validation
@@ -1789,7 +1798,28 @@ export function GuwUwPanel({
       return;
     }
 
-    // No further API call here: the decision is held and the main Submit validates and submits it
+    // Raise Referral > Reinsurer: save API with the picked reinsurer UW names and the ticked documents
+    if (isReferral && isReferralKindSelected(referralRows, referralCodes, "REINSURER")) {
+      const saveResult = await saveReinsurerReferral(
+        toReinsurerReferralSaveRequest({
+          applicationNumber: reinsurerReferralApplicationNo,
+          lob: GUW_LOB,
+          reinsurers: reinsurerRows,
+          documents: referralDocuments.map((doc, rowIndex) => ({
+            udsUrnNumber: doc.udsUrnNumber,
+            fileName: doc.fileName,
+            url: doc.url,
+            selected: reinsurerDocChecks[rowIndex]?.some(Boolean) ?? false,
+          })),
+        }),
+      );
+      if ("error" in saveResult) {
+        notify("Failed to save the reinsurer referral", "error");
+        return;
+      }
+    }
+
+    // The decision is held and the main Submit validates and submits it
     saveAndClose();
   };
 
@@ -3690,6 +3720,14 @@ export function GuwUwPanel({
             const result = await saveReferralSheet(toReferralSheetRequest(form));
             if ("error" in result) {
               notify("Failed to save the referral sheet", "error");
+              return false;
+            }
+            const uploadResult = await uploadReferralSheetPdf({
+              applicationNumber: reinsurerReferralApplicationNo,
+              partyId,
+            });
+            if ("error" in uploadResult) {
+              notify("Failed to upload the referral sheet PDF", "error");
               return false;
             }
             notify("Referral sheet saved successfully", "success");

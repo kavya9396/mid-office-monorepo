@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { TelemerScreen } from "@insurance-poc/common/telemer";
 import { CustomBox, CustomLoader, CustomTypography } from "@insurance-poc/ui";
 import {
@@ -13,13 +13,6 @@ import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useGetRetailDrsQuery } from "../../services/drsApi";
 import { useGetRetailMedicalDetailsQuery, useSaveRetailMedicalMutation } from "../../services/medicalApi";
-
-const TELEMER_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Product", 3: "Riders" },
-};
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -128,7 +121,6 @@ export function TelemerDrsPage() {
       showAvatar={true}
       photoUrl="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021c0-4.2%203.6-7%208-7s8%202.8%208%207z%22%2F%3E%3C%2Fsvg%3E"
       rowDetails={drs.data?.rowDetails}
-      rowDetailsOptions={TELEMER_BANNER_OPTIONS}
     />
   );
 

@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import {
@@ -36,13 +37,6 @@ import { useSaveGroupMedicalMutation } from "../../services/medicalApi";
 const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
 )}`;
-
-const BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.refCmo;
 
@@ -138,7 +132,6 @@ function HoCmoReady({
         photoUrl={PROFILE_IMAGE_URL}
         applicationNo={record.applicationNo}
         rowDetails={record.rowDetails}
-        rowDetailsOptions={BANNER_OPTIONS}
       />
       {isMedicalRoute ? (
         <CmoViewMedical
@@ -170,10 +163,7 @@ function HoCmoReady({
             </CustomButton>
           </CustomBox>
           <QuickLinksModule
-            items={buildQuickLinkItems(quickLinksConfig.items, onNotify, [
-              "applicant-profile",
-              "raise-grievance",
-            ])}
+            items={buildQuickLinkItems(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), onNotify, quickLinksConfig.dialogLinkIds)}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
@@ -181,7 +171,7 @@ function HoCmoReady({
               void navigate(path);
             }}
             onNotify={onNotify}
-            dialogItemIds={["applicant-profile", "raise-grievance"]}
+            dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
             onDialogItemClick={(item) => {
               if (item.id === "raise-grievance") onOpenRaiseGrievance();
               else onOpenApplicantProfile();

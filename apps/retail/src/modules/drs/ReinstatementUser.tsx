@@ -13,7 +13,7 @@ import {
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { CustomButton, CustomDialog, CustomLoader, CustomSnackbar, DeleteIcon } from "@insurance-poc/ui";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { DecisionComparisonTable } from "@insurance-poc/common/decision-bar";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
@@ -21,6 +21,7 @@ import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import {
   RequirementMgmt,
@@ -61,13 +62,6 @@ const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold);
 // row 2 is Riders; row 3 is Sum at Risk (its label comes from the API row; `banner-2`).
-const REINSTATEMENT_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
 >;
@@ -255,7 +249,6 @@ const ReinstatementUser = () => {
             photoUrl={PROFILE_IMAGE_URL}
             applicationNo={page.record.applicationNo}
             rowDetails={page.record.rowDetails}
-            rowDetailsOptions={REINSTATEMENT_BANNER_OPTIONS}
           />
 
           {/* View Financial / View Medical (as CUW): the banner above stays; the page is appended below it */}
@@ -400,16 +393,16 @@ const ReinstatementUser = () => {
               PDR Section opens its own page (`pdr-page`). */}
           <QuickLinksModule
             items={buildQuickLinkItems(
-              withProposalFormLink(quickLinksConfig.items, page.record.quickLinks.proposalFormLink),
+              withProposalFormLink(pickQuickLinks(page.record.quickLinks.items, quickLinksConfig.linkIds), page.record.quickLinks.proposalFormLink),
               notify,
-              ["applicant-profile", "raise-grievance", "pdr-section"],
+              quickLinksConfig.dialogLinkIds,
             )}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={roleLabel || quickLinksConfig.defaultRoleType}
             onNavigate={(path) => navigate(path)}
             onNotify={notify}
-            dialogItemIds={["applicant-profile", "raise-grievance", "pdr-section"]}
+            dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
             onDialogItemClick={(item) => {
               if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
               else if (item.id === "pdr-section") {

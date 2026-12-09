@@ -1,57 +1,69 @@
-import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
+import {
+  PAGE_QUICK_LINK_IDS,
+  type TaskQuickLinksConfig,
+} from "@insurance-poc/common/quick-link-items";
 
-export interface ScreenQuickLinksConfig {
-  items: QuickLinkItem[];
+export interface ScreenQuickLinksConfig extends TaskQuickLinksConfig {
   defaultRoleType: string;
 }
 
-export type RetailQuickLinksScreen = "cuw" | "cmo" | "reinstatement" | "mas";
+export type RetailQuickLinksScreen =
+  | "cuw"
+  | "cmo"
+  | "reinstatement"
+  | "mas"
+  | "cvt"
+  | "pivv"
+  | "cptNmr"
+  | "cptMr";
 
-
-/** Which quick links each Retail screen shows. Every link opens as a new page. */
-export const RETAIL_QUICK_LINKS_CONFIG: Record<
-  RetailQuickLinksScreen,
-  ScreenQuickLinksConfig
-> = {
+/**
+ * Per-task Quick Links for Retail. Every DRS returns the same `subSections` shape; the DRS decides which
+ * links exist (and their labels), and this config decides which of them each task displays:
+ *  - `linkIds`: link ids shown, in DRS order. Page links (previous policies, open tasks, ...) are listed
+ *    here too, so a task shows only what is listed.
+ *  - `dialogLinkIds`: the links of `linkIds` that open a dialog on the screen instead of a page.
+ * To change what a task shows, edit its entry; no screen code changes.
+ */
+export const RETAIL_QUICK_LINKS_CONFIG: Record<RetailQuickLinksScreen, ScreenQuickLinksConfig> = {
   cuw: {
-    items: [
-      { id: "applicant-profile", label: "Applicant Profile" },
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policies" },
-      { id: "open-tasks", label: "Open Tasks" },
-      { id: "risk-details", label: "Risk Details" },
-      { id: "audit-trail", label: "Audit Trail" },
-      { id: "raise-grievance", label: "Raise Grievance" },
-    ],
     defaultRoleType: "CUW User",
+    linkIds: ["applicant-profile", "raise-grievance", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile", "raise-grievance"],
   },
   cmo: {
-    items: [
-      { id: "applicant-profile", label: "Applicant Profile" },
-      { id: "previous-policies", label: "Previous Policies" },
-      { id: "open-tasks", label: "Open Tasks" },
-    ],
     defaultRoleType: "CMO User",
+    linkIds: ["applicant-profile", "raise-grievance", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile", "raise-grievance"],
   },
-  // PDR Section exists only on the SUW Reinstatement screen; it replaces Open Tasks.
   reinstatement: {
-    items: [
-      { id: "applicant-profile", label: "Applicant Profile" },
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policies" },
-      { id: "pdr-section", label: "PDR Section" },
-      { id: "risk-details", label: "Risk Details" },
-      { id: "audit-trail", label: "Audit Trail" },
-      { id: "raise-grievance", label: "Raise Grievance" },
-    ],
     defaultRoleType: "RETAIL_REINSTATEMENT_TASK",
+    linkIds: ["applicant-profile", "raise-grievance", "pdr-section", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile", "raise-grievance", "pdr-section"],
   },
   mas: {
-    items: [
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "audit-trail", label: "Audit Trail" },
-      { id: "raise-grievance", label: "Raise Grievance" },
-    ],
     defaultRoleType: "MAS User",
+    linkIds: ["raise-grievance", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["raise-grievance"],
+  },
+  cvt: {
+    defaultRoleType: "CVT User",
+    linkIds: ["proposal-documents", "open-tasks", "audit-trail"],
+    dialogLinkIds: [],
+  },
+  pivv: {
+    defaultRoleType: "PIVV User",
+    linkIds: ["applicant-profile", "proposal-documents"],
+    dialogLinkIds: ["applicant-profile"],
+  },
+  cptNmr: {
+    defaultRoleType: "CPT Data Entry NMR User",
+    linkIds: ["applicant-profile"],
+    dialogLinkIds: ["applicant-profile"],
+  },
+  cptMr: {
+    defaultRoleType: "CPT Data Entry MR User",
+    linkIds: ["applicant-profile"],
+    dialogLinkIds: ["applicant-profile"],
   },
 };

@@ -10,7 +10,7 @@ import {
 } from "@insurance-poc/utils";
 import Box from "@mui/material/Box";
 import { CustomButton, CustomDialog, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { groupPaths } from "@insurance-poc/routes";
 import type { RiskCardData } from "@insurance-poc/common/risk-cards";
 import { GuwSectionDialogs, type GuwSectionDialogKey } from "../guw/GuwSectionDialogs";
@@ -38,13 +38,6 @@ const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
 )}`;
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-const GUW_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
 const GuwUser = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -116,7 +109,6 @@ const GuwUser = () => {
               photoUrl={PROFILE_IMAGE_URL}
               applicationNo={readyRecord.applicationNo}
               rowDetails={readyRecord.rowDetails}
-              rowDetailsOptions={GUW_BANNER_OPTIONS}
             />
 
             {/* View Financial / View Medical: the banner above stays; the page is appended below it */}

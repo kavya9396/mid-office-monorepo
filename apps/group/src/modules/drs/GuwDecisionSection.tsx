@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
@@ -13,8 +14,6 @@ import {
 import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.guw;
-
-const DIALOG_ITEM_IDS = ["applicant-profile", "raise-grievance"];
 
 /** The member the grievance dialogs act on; empty ids become `undefined` / `null` as the API expects. */
 const toGrievanceContext = (record: GuwDrsRecord, applicationNo: string): MmtGrievanceMemberContext => ({
@@ -94,16 +93,16 @@ export const GuwDecisionSection = ({
       {/* Quick Links */}
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(quickLinksConfig.items, record.quickLinks.proposalFormLink),
+          withProposalFormLink(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), record.quickLinks.proposalFormLink),
           notify,
-          DIALOG_ITEM_IDS,
+          quickLinksConfig.dialogLinkIds,
         )}
         title="Quick Links"
         applicationNo={applicationNo}
         roleType={roleLabel || quickLinksConfig.defaultRoleType}
         onNavigate={onNavigate}
         onNotify={notify}
-        dialogItemIds={DIALOG_ITEM_IDS}
+        dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
         onDialogItemClick={(item) => {
           if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
           else setApplicantProfileOpen(true);

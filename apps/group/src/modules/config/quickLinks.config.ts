@@ -1,83 +1,56 @@
-import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
+import {
+  PAGE_QUICK_LINK_IDS,
+  type TaskQuickLinksConfig,
+} from "@insurance-poc/common/quick-link-items";
 
-export interface ScreenQuickLinksConfig {
-  items: QuickLinkItem[];
+export interface ScreenQuickLinksConfig extends TaskQuickLinksConfig {
   defaultRoleType: string;
 }
 
-
 export type GroupQuickLinksScreen = "dvt" | "guw" | "dptNmr" | "dptMr" | "refCmo" | "mas" | "preIssuanceDVT";
 
-/** Which quick links each Group screen shows. Every link opens as a new page. */
-export const GROUP_QUICK_LINKS_CONFIG: Record<
-  GroupQuickLinksScreen,
-  ScreenQuickLinksConfig
-> = {
+/**
+ * Per-task Quick Links for Group. Every DRS returns the same `subSections` shape; the DRS decides which
+ * links exist (and their labels), and this config decides which of them each task displays:
+ *  - `linkIds`: link ids shown, in DRS order. Page links (previous policies, open tasks, ...) are listed
+ *    here too, so a task shows only what is listed.
+ *  - `dialogLinkIds`: the links of `linkIds` that open a dialog on the screen instead of a page.
+ * To change what a task shows, edit its entry; no screen code changes.
+ */
+export const GROUP_QUICK_LINKS_CONFIG: Record<GroupQuickLinksScreen, ScreenQuickLinksConfig> = {
   dvt: {
-    items: [
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policy" },
-      { id: "open-tasks", label: "Open Task" },
-      { id: "audit-trail", label: "Audit Trail" },
-    ],
     defaultRoleType: "DVT User",
+    linkIds: ["applicant-profile", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile"],
   },
   dptNmr: {
-    items: [
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policy" },
-      { id: "open-tasks", label: "Open Task" },
-      { id: "audit-trail", label: "Audit Trail" },
-    ],
     defaultRoleType: "Group Data Entry NMR User",
+    linkIds: [...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: [],
   },
   dptMr: {
-    items: [
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policy" },
-      { id: "open-tasks", label: "Open Task" },
-      { id: "audit-trail", label: "Audit Trail" },
-    ],
     defaultRoleType: "Group Data Entry MR User",
+    linkIds: [...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: [],
   },
   preIssuanceDVT: {
-    items: [
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policy" },
-      { id: "open-tasks", label: "Open Task" },
-      { id: "audit-trail", label: "Audit Trail" },
-    ],
     defaultRoleType: "Pre Issuance DVT User",
+    linkIds: [...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: [],
   },
   guw: {
-    items: [
-      { id: "applicant-profile", label: "Applicant Profile" },
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "previous-policies", label: "Previous Policies" },
-      { id: "open-tasks", label: "Open Tasks" },
-      { id: "risk-details", label: "Risk Details" },
-      { id: "audit-trail", label: "Audit Trail" },
-      { id: "raise-grievance", label: "Raise Grievance" },
-    ],
     defaultRoleType: "GUW User",
+    linkIds: ["applicant-profile", "raise-grievance", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile", "raise-grievance"],
   },
   refCmo: {
-    items: [
-      { id: "applicant-profile", label: "Applicant Profile" },
-      { id: "previous-policies", label: "Previous Policies" },
-      { id: "open-tasks", label: "Open Tasks" },
-      { id: "risk-details", label: "Risk Details" },
-      { id: "audit-trail", label: "Audit Trail" },
-      { id: "raise-grievance", label: "Raise Grievance" },
-    ],
     defaultRoleType: "REF CMO",
+    linkIds: ["applicant-profile", "raise-grievance", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile", "raise-grievance"],
   },
   mas: {
-    items: [
-      { id: "proposal-documents", label: "Proposal Form & Documents" },
-      { id: "audit-trail", label: "Audit Trail" },
-      { id: "raise-grievance", label: "Raise Grievance" },
-    ],
     defaultRoleType: "MAS User",
+    linkIds: ["raise-grievance", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["raise-grievance"],
   },
 };

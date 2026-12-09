@@ -10,6 +10,8 @@ export {
   masterUrls,
   mmtGrievanceUrls,
   tpaCaseDetailsUrls,
+  udsDocumentConfig,
+  udsDocumentUrls,
   nsdlUrls,
   preIssuanceCvtUrls,
   preIssuanceDvtUrls,

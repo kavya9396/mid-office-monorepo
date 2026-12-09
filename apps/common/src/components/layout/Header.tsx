@@ -11,7 +11,13 @@ import Divider from "@mui/material/Divider";
 import Menu from "@mui/material/Menu";
 import Typography from "@mui/material/Typography";
 import { useLocation, useNavigate } from "react-router-dom";
-import { assignUrl, businessInboxUrl, commonPaths, parseDrsApplicationNo } from "@insurance-poc/routes";
+import {
+  assignUrl,
+  businessInboxUrl,
+  commonPaths,
+  parseDrsApplicationNo,
+  parseQuickLinkApplicationNo,
+} from "@insurance-poc/routes";
 import {
   CustomSnackbar,
   CustomTooltip,
@@ -613,7 +619,8 @@ export function Header({
   const showTaskIdentity = showBack;
   const sessionRole = getDrsRoleLabel();
   const sessionAppNo = getDrsApplicationNo();
-  const pathAppNo = parseDrsApplicationNo(location.pathname);
+  const quickLinkAppNo = parseQuickLinkApplicationNo(location.pathname);
+  const pathAppNo = parseDrsApplicationNo(location.pathname) ?? quickLinkAppNo;
   const searchParams = new URLSearchParams(location.search);
   const queryRole = searchParams.get("role")?.trim() || searchParams.get("roleType")?.trim();
   const queryAppNo = searchParams.get("applicationNo")?.trim();
@@ -628,6 +635,7 @@ export function Header({
   const username = sessionUser?.username ?? "";
 
   const isDrsSubPage =
+    quickLinkAppNo !== null ||
     normalizedPathname === "/previous-policy" ||
     normalizedPathname === "/open-tasks" ||
     normalizedPathname === "/audit-trail" ||

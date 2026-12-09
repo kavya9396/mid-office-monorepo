@@ -6,6 +6,7 @@ import {
   type GrievanceHistoryRow,
 } from "@insurance-poc/common/grievance-history";
 import type { FieldData, LifeAssuredApplicant } from "@insurance-poc/common/life-assured";
+import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
 import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
@@ -116,6 +117,8 @@ export type RetailDrsData = {
   pivvDetails: PivvDetailRow[];
   /** `proposalFormAndDocuments.value.link` of the members' `subSections`; opened in a new tab. */
   proposalFormLink?: string;
+  /** Quick links built from the members' `subSections` (`name` -> link, `label` -> text). */
+  quickLinkItems?: QuickLinkItem[];
   applicants: LifeAssuredApplicant[];
   profileOptions: Array<{ label: string; value: string }>;
   /** Edit Applicant dialog initial values per applicant id. */
@@ -498,6 +501,39 @@ export function mapDecisionHistory(payload: unknown): DecisionHistoryRow[] {
     .filter((row) => Object.values(row).some((value) => value !== ""));
 }
 
+/**
+ * Maps the response of `uw-decision/fetch` (screenType: "PIVV") into `PivvDetailRow[]`.
+ */
+export function mapPivvDetailsFromUwDecision(payload: unknown): PivvDetailRow[] {
+  const root = isRecord(payload) && "data" in payload ? payload.data : payload;
+  let list: unknown[] = [];
+  if (Array.isArray(root)) {
+    list = root;
+  } else if (isRecord(root)) {
+    list = [root];
+  }
+  return list
+    .filter(isRecord)
+    .map((row, index) => {
+      const rawDecisions = row.decision;
+      const decisions = Array.isArray(rawDecisions)
+        ? rawDecisions.map((d) => String(d ?? "").trim()).filter((d) => d.length > 0)
+        : typeof rawDecisions === "string" && rawDecisions.trim().length > 0
+          ? [rawDecisions.trim()]
+          : [];
+      return {
+        id: readText(row.uwDecisionId) || `pivv-uw-${index + 1}`,
+        fupCode: firstText(row, ["fupCode", "fup_code"]),
+        profile: firstText(row, ["profile", "level", "roleType"]),
+        raisedDate: formatDateTime(firstText(row, ["createdAt", "updatedAt", "raisedDate", "date"])),
+        raisedRemark: firstText(row, ["raisedRemark", "raised_remark"]),
+        decisions,
+        pivvRemark: firstText(row, ["uwRemarks", "remarks", "pivvRemark"]),
+      };
+    })
+    .filter((row) => row.fupCode !== "" || row.decisions.length > 0 || row.pivvRemark !== "");
+}
+
 export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   if (!isRecord(value)) throw invalidResponse();
   const data = isRecord(value.data) ? value.data : value;
@@ -513,6 +549,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   const historySection = findNamedSection(data.commonSection, "grievanceHistory");
   const tpaSection = findNamedSection(data.commonSection, "tpaGrievanceDetails");
   const subSections = mapApplicantSubSection(primaryMember);
+  const memberQuickLinks = mapMembersQuickLinks(membersDetails);
   const partyId = subSections.partyId.trim();
   const lifeNumber = subSections.lifeNumber.trim();
 
@@ -523,7 +560,8 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     breDecision: readBre(findSection(data.commonSection, "latestBreDecision")),
     requirements: mapRawRequirementRows(findSection(data.commonSection, "requirementManagement")),
     pivvDetails: readPivvDetails(data.commonSection),
-    proposalFormLink: mapMembersQuickLinks(membersDetails).proposalFormLink,
+    proposalFormLink: memberQuickLinks.proposalFormLink,
+    quickLinkItems: memberQuickLinks.items,
     applicants,
     profileOptions: readProfileOptions(membersDetails),
     editValues,
@@ -806,8 +844,11 @@ export interface CuwUwDecisionResult {
 
 /** Request of the PIVV `uw-decision` API: one FUP code with one or more decisions. */
 export interface PivvUwDecisionRequest {
-  applicationNo: string;
+  applicationNumber: string;
   lob: typeof CUW_LOB;
+  level: string;
+  partyId: string;
+  screenType: string;
   roleType: string;
   decision: string[];
   fupCode: string;
@@ -1900,6 +1941,18 @@ const BRE_ROW_DIFF: Record<string, ComparisonRow["diff"]> = {
   discrepancy: "tokens",
 };
 
+/** BRE card status chips ("All" + one per requirement status) counted from the requirement rows. */
+export function buildBreStatusChips(requirements: ReadonlyArray<{ status: string }>): CuwBreStatusChip[] {
+  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
+  return [
+    { label: "All", count: requirements.length },
+    ...statuses.map((label) => ({
+      label,
+      count: requirements.filter((r) => r.status.toLowerCase() === label.toLowerCase()).length,
+    })),
+  ];
+}
+
 /**
  * Map `sections.latestBreDecision` â€” `code`, `columns` (table headers) and `rows`
  * (BRE Status / Decision / Remarks / Discrepancy / Timestamp, each with initial + final).
@@ -1915,15 +1968,9 @@ function mapBreData(latestSection: unknown, requirements: unknown[]): CuwBreData
   const finalDecision = textOf(rows.find((r) => str(r.id) === "decision")?.final);
 
   // Status chips from the requirements array
-  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
-  const reqs = requirements.filter(isRecord);
-  const chips: CuwBreStatusChip[] = [
-    { label: "All", count: reqs.length },
-    ...statuses.map((label) => ({
-      label,
-      count: reqs.filter((r) => str(r.status).toLowerCase() === label.toLowerCase()).length,
-    })),
-  ];
+  const chips = buildBreStatusChips(
+    requirements.filter(isRecord).map((r) => ({ status: str(r.status) })),
+  );
 
   return {
     breCode: finalDecision || str(latest.code),

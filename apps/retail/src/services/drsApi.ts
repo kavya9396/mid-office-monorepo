@@ -6,6 +6,7 @@ import {
   type MasDecisionSection,
 } from "@insurance-poc/common/mas";
 import type { DecisionHistoryRow } from "@insurance-poc/common/decision-history";
+import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import {
   absoluteApiBaseUrl,
@@ -29,10 +30,11 @@ import suwReinstatementPdrSaveMock from "../../../../mock/drs/suw-reinstatement-
 import type { PdrSaveRequest, PdrSaveResult } from "../modules/reinstatement/pdr.types";
 import cuwUwDecisionMock from "../../../../mock/drs/cuw-uw-decision.json";
 import pivvUwDecisionMock from "../../../../mock/drs/pivv-uw-decision.json";
+import pivvUwDecisionFetchMock from "../../../../mock/drs/pivv-uw-decision-fetch.json";
 import cuwClaimAuditListMock from "../../../../mock/drs/cuw-claim-audit-list.json";
 import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
-import type { ReferralSheetRequest } from "@insurance-poc/common/referral-sheet";
+import type { ReferralSheetRequest, ReinsurerReferralSaveRequest } from "@insurance-poc/common/referral-sheet";
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
 import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
@@ -46,6 +48,7 @@ import {
   CUW_LOB,
   mapCuwUwDecisions,
   mapPivvUwDecision,
+  mapPivvDetailsFromUwDecision,
   mapDecisionHistory,
   mapRawRequirementRows,
   mapReinsurerReferral,
@@ -715,6 +718,31 @@ export const retailDrsApi = createApi({
         return { data: mapDecisionHistory(result.data) };
       },
     }),
+    /** PIVV Details of the primary applicant (CVT page load via uw-decision/fetch). */
+    getRetailPivvDetails: build.query<PivvDetailRow[], { applicationNumber: string; partyId: string }>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: mapPivvDetailsFromUwDecision(pivvUwDecisionFetchMock) };
+        const fetchUrl = retailBusinessUrls.uwDecisionFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("UW decision fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: {
+            applicationNumber: arg.applicationNumber,
+            partyId: arg.partyId,
+            level: "member",
+            screenType: "PIVV",
+            lob: RETAIL_LOB,
+          },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: mapPivvDetailsFromUwDecision(result.data) };
+      },
+    }),
     /** Raw DRS payload for CUW / HOD / Sr UW; mapped by `drsService` (same request body as CVT). */
     getCuwDrsPayload: build.query<unknown, RetailDrsQueryArg & { taskType?: string }>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -755,10 +783,8 @@ export const retailDrsApi = createApi({
         if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
         if (arg.lob?.trim()) params.lob = arg.lob.trim();
 
-        const fetchUrl = parallelDecisionUrl.endsWith("/") ? parallelDecisionUrl : `${parallelDecisionUrl}/`;
-
         const result = await baseQuery({
-          url: fetchUrl,
+          url: parallelDecisionUrl,
           method: "GET",
           params,
           headers: { accept: "*/*" },
@@ -824,8 +850,27 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
+    /** Referral Sheet popup > Save (`referral/update`): the edited sheet fields are the request body; the response is not used. */
     saveReferralSheet: build.mutation<unknown, ReferralSheetRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = retailBusinessUrls.reinsurerReferralUpdate;
+        if (saveUrl.length === 0) {
+          return { error: customError("Reinsurer referral update API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Raise Referral main Save (Reinsurer, `referral/sheet/save`): the picked reinsurer UW names and ticked documents; the response is not used. */
+    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: null };
         const saveUrl = retailBusinessUrls.referralSheetSave;
@@ -838,6 +883,25 @@ export const retailDrsApi = createApi({
           method: "POST",
           body: arg,
           headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Referral Sheet popup > Save, second call: GET with `applicationNumber` and `partyId` query params; the response is not used. */
+    uploadReferralSheetPdf: build.mutation<unknown, { applicationNumber: string; partyId: string }>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const uploadUrl = retailBusinessUrls.referralSheetPdfUpload;
+        if (uploadUrl.length === 0) {
+          return { error: customError("Referral sheet PDF upload API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: uploadUrl,
+          method: "GET",
+          params: { applicationNumber: arg.applicationNumber, partyId: arg.partyId },
+          headers: { accept: "*/*" },
         });
         if (result.error) return { error: result.error };
         return { data: result.data };
@@ -1224,10 +1288,13 @@ export const {
   useLazyGetCuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useUploadReferralSheetPdfMutation,
+  useSaveReinsurerReferralMutation,
   useGetCuwUwDecisionMutation,
   useSavePivvUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,
   useGetRetailUwDecisionHistoryQuery,
+  useGetRetailPivvDetailsQuery,
   useSaveRetailDrsRequirementsMutation,
   useSaveRetailDrsApplicantMutation,
   useGetCmoDrsQuery,

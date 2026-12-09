@@ -2,13 +2,17 @@ import devConfig from "./dev-config.json";
 import { drsRoutePath, searchApplicationRoutePath, type DrsRouteSection } from "./drsPaths";
 
 export {
+  QUICK_LINK_PAGES,
   drsRoutePath,
   isDrsAppRoute,
   isSearchApplicationRoute,
   parseDrsApplicationNo,
+  parseQuickLinkApplicationNo,
+  quickLinkRoutePath,
   searchApplicationRoutePath,
   tpaMedicalRoutePath,
   type DrsRouteSection,
+  type QuickLinkPage,
 } from "./drsPaths";
 
 /**

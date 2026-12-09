@@ -38,7 +38,7 @@ import guwUwDecisionMock from "../../../../mock/drs/guw-uw-decision.json";
 import guwClaimAuditListMock from "../../../../mock/drs/guw-claim-audit-list.json";
 import guwUwDecisionHistoryMock from "../../../../mock/drs/guw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
-import type { ReferralSheetRequest } from "@insurance-poc/common/referral-sheet";
+import type { ReferralSheetRequest, ReinsurerReferralSaveRequest } from "@insurance-poc/common/referral-sheet";
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
 import groupDrsApplicantSaveMock from "../modules/drs/mock/groupDrsApplicantSave.json";
 import {
@@ -782,15 +782,13 @@ export const groupDrsApi = createApi({
         }
 
         const appNo = (arg.appNo ?? arg.applicationNumber ?? "").trim();
-        const params: Record<string, string> = { appNo };
+        const params: Record<string, string> = {};
         if (arg.partyId?.trim()) params.partyId = arg.partyId.trim();
         if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
         if (arg.lob?.trim()) params.lob = arg.lob.trim();
 
-        const fetchUrl = parallelDecisionUrl.endsWith("/") ? parallelDecisionUrl : `${parallelDecisionUrl}/`;
-
         const result = await baseQuery({
-          url: fetchUrl,
+          url: `${parallelDecisionUrl.replace(/\/+$/, "")}/${encodeURIComponent(appNo)}`,
           method: "GET",
           params,
           headers: { accept: "*/*" },
@@ -856,8 +854,27 @@ export const groupDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
+    /** Referral Sheet popup > Save (`referral/update`): the edited sheet fields are the request body; the response is not used. */
     saveReferralSheet: build.mutation<unknown, ReferralSheetRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = groupBusinessUrls.reinsurerReferralUpdate;
+        if (saveUrl.length === 0) {
+          return { error: customError("Reinsurer referral update API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Raise Referral main Save (Reinsurer, `referral/sheet/save`): the picked reinsurer UW names and ticked documents; the response is not used. */
+    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: null };
         const saveUrl = groupBusinessUrls.referralSheetSave;
@@ -870,6 +887,25 @@ export const groupDrsApi = createApi({
           method: "POST",
           body: arg,
           headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Referral Sheet popup > Save, second call: GET with `applicationNumber` and `partyId` query params; the response is not used. */
+    uploadReferralSheetPdf: build.mutation<unknown, { applicationNumber: string; partyId: string }>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const uploadUrl = groupBusinessUrls.referralSheetPdfUpload;
+        if (uploadUrl.length === 0) {
+          return { error: customError("Referral sheet PDF upload API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: uploadUrl,
+          method: "GET",
+          params: { applicationNumber: arg.applicationNumber, partyId: arg.partyId },
+          headers: { accept: "*/*" },
         });
         if (result.error) return { error: result.error };
         return { data: result.data };
@@ -1251,6 +1287,8 @@ export const {
   useLazyGetGuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useUploadReferralSheetPdfMutation,
+  useSaveReinsurerReferralMutation,
   useGetGuwUwDecisionMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,

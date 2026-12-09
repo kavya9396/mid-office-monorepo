@@ -35,6 +35,40 @@ export function tpaMedicalRoutePath(applicationNo: string): string {
   return `/app/${encodeApplicationNo(applicationNo)}/tpa-medical`;
 }
 
+/** Quick Link pages that open under a DRS application: `/drs/{applicationNo}/{page}`. */
+export const QUICK_LINK_PAGES = [
+  "applicant-profile",
+  "previous-policy",
+  "open-tasks",
+  "risk-details",
+  "audit-trail",
+] as const;
+
+export type QuickLinkPage = (typeof QUICK_LINK_PAGES)[number];
+
+/**
+ * In-app path of a Quick Link page (under Retail or Group basename).
+ * Example: `/drs/OS30413327/audit-trail`.
+ */
+export function quickLinkRoutePath(applicationNo: string, page: QuickLinkPage): string {
+  return `/drs/${encodeApplicationNo(applicationNo)}/${page}`;
+}
+
+/** Reads `applicationNo` from a Quick Link page pathname (`/drs/{applicationNo}/{page}`). */
+export function parseQuickLinkApplicationNo(pathname: string): string | null {
+  const normalized = pathname.replace(/\/+$/, "");
+  const match = normalized.match(new RegExp(`(?:^|/)drs/([^/]+)/(?:${QUICK_LINK_PAGES.join("|")})$`, "i"));
+  const raw = match?.[1];
+  if (!raw) return null;
+  try {
+    const decoded = decodeURIComponent(raw).trim();
+    return decoded.length > 0 ? decoded : null;
+  } catch {
+    const fallback = raw.trim();
+    return fallback.length > 0 ? fallback : null;
+  }
+}
+
 /** Reads `applicationNo` from a pathname that matches the DRS app route pattern. */
 export function parseDrsApplicationNo(pathname: string): string | null {
   const normalized = pathname.replace(/\/+$/, "");

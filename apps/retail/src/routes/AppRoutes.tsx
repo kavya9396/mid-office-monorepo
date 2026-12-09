@@ -54,6 +54,11 @@ export function AppRoutes() {
           <Route path="/app/:applicationNo/search-application/medical" element={<SearchApplicationDrsPage />} />
           <Route path="/search-application" element={<SearchApplicationDrsPage />} />
           <Route path="/drs" element={<LegacyDrsRedirect />} />
+          <Route path="/drs/:applicationNo/previous-policy" element={<RetailPreviousPolicyPage />} />
+          <Route path="/drs/:applicationNo/open-tasks" element={<RetailOpenTasksPage />} />
+          <Route path="/drs/:applicationNo/risk-details" element={<RetailRiskDetailsPage />} />
+          <Route path="/drs/:applicationNo/applicant-profile" element={<RetailApplicantProfilePage />} />
+          <Route path="/drs/:applicationNo/audit-trail" element={<RetailAuditTrailPage />} />
           <Route path="/previous-policy" element={<RetailPreviousPolicyPage />} />
           <Route path="/open-tasks" element={<RetailOpenTasksPage />} />
           <Route path="/request-history" element={<ReinstatementRequestHistoryPage />} />

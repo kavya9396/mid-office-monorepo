@@ -24,13 +24,14 @@ import {
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { useRetriggerRetailBreMutation } from "../../services/breRetriggerApi";
 import { formatBreTimestamp, splitDiscrepancies } from "./breFormat";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { drsRoutePath, retailPaths } from "@insurance-poc/routes";
 import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
 import { PreIssuanceRequests } from "@insurance-poc/common/pre-issuance-requests";
 import { UnderwritingDecisionHistory } from "@insurance-poc/common/underwriting-decision-history";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { buildQuickLinkItems, withProposalFormLink } from "./cuwQuickLinks";
@@ -50,6 +51,7 @@ import {
 } from "../drs/requirementData";
 import {
   CUW_LOB,
+  buildBreStatusChips,
   fetchCuwDrs,
   cuwMemberDecisionKey,
   loadCuwSubmittedDecision,
@@ -81,12 +83,19 @@ const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
 )}`;
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-const CUW_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
+// Underwriting Decision History columns (same as the HOD / Sr UW referral page).
+const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
+  { key: "userName", header: "User Name", width: "12%" },
+  { key: "userRole", header: "User Role", width: "10%" },
+  { key: "firstUwDecision", header: "UW Decision", width: "12%" },
+  { key: "firstUwRemarks", header: "UW Remarks", width: "19%" },
+  { key: "date", header: "Date", width: "11%" },
+  { key: "financialDecision", header: "Financial Decision", width: "12%" },
+  { key: "medicalDecision", header: "Medical Decision", width: "12%" },
+  { key: "smokerStatus", header: "Smoker Status", width: "12%" },
+  { key: "referralReason", header: "Referral Reason", width: "14%" },
+  { key: "referralRemarks", header: "Referral Remarks", width: "18%" },
+];
 
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
@@ -246,7 +255,14 @@ const CuwUser = () => {
       }).unwrap();
       setPage((prev) =>
         prev.kind === "ready"
-          ? { kind: "ready", record: { ...prev.record, requirements: saved } }
+          ? {
+              kind: "ready",
+              record: {
+                ...prev.record,
+                requirements: saved,
+                breData: { ...prev.record.breData, statusChips: buildBreStatusChips(saved) },
+              },
+            }
           : prev,
       );
       notify("Requirements saved successfully.");
@@ -295,7 +311,6 @@ const CuwUser = () => {
               photoUrl={PROFILE_IMAGE_URL}
               applicationNo={page.record.applicationNo}
               rowDetails={page.record.rowDetails}
-              rowDetailsOptions={CUW_BANNER_OPTIONS}
             />
 
             {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
@@ -477,16 +492,16 @@ const CuwUser = () => {
             {/* Quick Links */}
             <QuickLinksModule
               items={buildQuickLinkItems(
-                withProposalFormLink(quickLinksConfig.items, page.record.quickLinks.proposalFormLink),
+                withProposalFormLink(pickQuickLinks(page.record.quickLinks.items, quickLinksConfig.linkIds), page.record.quickLinks.proposalFormLink),
                 notify,
-                ["applicant-profile", "raise-grievance"],
+                quickLinksConfig.dialogLinkIds,
               )}
               title="Quick Links"
               applicationNo={applicationNo}
               roleType={roleLabel || quickLinksConfig.defaultRoleType}
               onNavigate={(path) => navigate(path)}
               onNotify={notify}
-              dialogItemIds={["applicant-profile", "raise-grievance"]}
+              dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
               onDialogItemClick={(item) => {
                 if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
                 else setApplicantProfileOpen(true);

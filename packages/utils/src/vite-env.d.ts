@@ -38,6 +38,8 @@ interface ImportMetaEnv {
   readonly VITE_GROUP_CLAIM_AUDIT_LIST_API?: string;
   readonly VITE_REINSURER_FETCH_API?: string;
   readonly VITE_REINSURER_REFERRAL_SHEET_SAVE_API?: string;
+  readonly VITE_REINSURER_REFERRAL_SHEET_PDF_UPLOAD_API?: string;
+  readonly VITE_REINSURER_REFERRAL_UPDATE_API?: string;
   readonly VITE_FINANCE_SERVICE?: string;
   readonly VITE_FINANCIAL_FETCH_API?: string;
   readonly VITE_FINANCIAL_SAVE_API?: string;
@@ -60,6 +62,7 @@ interface ImportMetaEnv {
   readonly VITE_MEDICAL_FETCH_API?: string;
   readonly VITE_MEDICAL_SAVE_API?: string;
   readonly VITE_SEARCH_APPLICATION_API?: string;
+  readonly VITE_UDS_DOCUMENT_FETCH_API?: string;
   readonly VITE_BRE_SERVICE?: string;
   readonly VITE_BRE_RETRIGGER_API?: string;
   readonly VITE_RETAIL_PRE_ISSUANCE_SERVICE?: string;

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { ApplicantBanner, type RowDetailsOptions } from "./Header/ApplicantBanner";
+import { getSessionUser } from "@insurance-poc/utils";
+import { ApplicantBanner } from "./Header/ApplicantBanner";
+import { ReferralSheetDialog } from "./ReferralSheet/ReferralSheetDialog";
 import {
   ReinsurerPanel,
   type BackToCuwValues,
@@ -32,13 +34,6 @@ export type ReinsurerDrsScreenProps = {
 };
 
 /** Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold). */
-const BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
 const readMessage = (reason: unknown, fallback: string): string =>
   reason instanceof Error && reason.message.length > 0 ? reason.message : fallback;
 
@@ -56,6 +51,7 @@ export function ReinsurerDrsScreen({
   const [submitting, setSubmitting] = useState(false);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const [exitAfterSnackbar, setExitAfterSnackbar] = useState(false);
+  const [referralSheetOpen, setReferralSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!applicationNo) {
@@ -100,6 +96,16 @@ export function ReinsurerDrsScreen({
     }
   };
 
+  /** Referral Sheet button: the Raise Referral sheet of the fetch response, read-only. */
+  const handleReferralSheet = () => {
+    if (state.kind !== "ready") return;
+    if (!state.record.referralSheet) {
+      setSnackbar({ message: "Referral sheet details are not available.", severity: "error" });
+      return;
+    }
+    setReferralSheetOpen(true);
+  };
+
   const handleSnackbarClose = () => {
     setSnackbar(null);
     if (exitAfterSnackbar) {
@@ -117,10 +123,6 @@ export function ReinsurerDrsScreen({
       sx={{
         position: "relative",
         minHeight: "100%",
-        p: 2,
-        display: "flex",
-        flexDirection: "column",
-        gap: 2,
         bgcolor: "#fff8f3",
         boxSizing: "border-box",
       }}
@@ -147,19 +149,32 @@ export function ReinsurerDrsScreen({
             applicationNo={state.record.applicationNo}
             name={state.record.applicantName}
             rowDetails={state.record.rowDetails}
-            rowDetailsOptions={BANNER_OPTIONS}
             showAvatar
           />
-          <ReinsurerPanel
-            rows={state.record.reinsurerRows}
-            documents={state.record.documents}
-            remarks={state.record.remarks}
-            backToLabel={backToLabel}
-            submitting={submitting}
-            onBackToUw={handleBackToUw}
-            onSaveClose={handleSaveClose}
-          />
+          <CustomBox sx={{ p: "6px 4px 20px" }}>
+            <ReinsurerPanel
+              rows={state.record.reinsurerRows}
+              documents={state.record.documents}
+              remarks={state.record.remarks}
+              backToLabel={backToLabel}
+              submitting={submitting}
+              onReferralSheet={handleReferralSheet}
+              onBackToUw={handleBackToUw}
+              onSaveClose={handleSaveClose}
+            />
+          </CustomBox>
         </>
+      ) : null}
+      {referralSheetOpen && state.kind === "ready" && state.record.referralSheet ? (
+        <ReferralSheetDialog
+          open
+          readOnly
+          onClose={() => setReferralSheetOpen(false)}
+          initialForm={{
+            ...state.record.referralSheet,
+            uwName: state.record.referralSheet.uwName || getSessionUser()?.displayName || "",
+          }}
+        />
       ) : null}
       <CustomSnackbar
         open={Boolean(snackbar)}
