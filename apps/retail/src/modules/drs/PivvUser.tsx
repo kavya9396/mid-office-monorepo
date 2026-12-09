@@ -135,10 +135,14 @@ const PivvUser = () => {
       return;
     }
     const remarks = (remarkByRow[String(row.id)] ?? row.pivvRemark ?? "").trim();
+    const partyId = drs.data.applicants[0]?.partyId ?? drs.data.memberContext?.partyId ?? "";
     // uw-decision first; the complete-task API is called only when it succeeds.
     const uwDecisionPayload: PivvUwDecisionRequest = {
-      applicationNo,
+      applicationNumber: applicationNo,
       lob: CUW_LOB,
+      level: "member",
+      partyId,
+      screenType: drsTaskConfig.screenType ?? "PIVV",
       roleType: drsTaskConfig.roleType,
       decision: decisionByRow[String(row.id)] ?? [],
       fupCode: row.fupCode,

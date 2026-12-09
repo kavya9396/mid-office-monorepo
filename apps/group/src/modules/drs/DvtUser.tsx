@@ -4,7 +4,6 @@ import { drsRoutePath } from "@insurance-poc/routes";
 import {
   clearBreRetriggerCount,
   clearDrsTaskIds,
-  formatDateTime,
   canInvokeBreRetrigger,
   getDrsRoleLabel,
   getDrsRoleType,
@@ -83,6 +82,7 @@ import {
 import { GROUP_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { GROUP_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
+import { formatBreTimestamp } from "./breFormat";
 import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
 
 const CARD_TITLES: Record<CardType, string> = {
@@ -263,8 +263,8 @@ const buildBreRows = (rows: BreRow[], finals: BreRetriggerFinalOverrides): Compa
     const finalRaw = readBreRowFinal(finals, row.id, row.final);
     return {
       label: row.label,
-      initial: row.id === "timestamp" ? formatDateTime(row.initial) : row.initial,
-      final: row.id === "timestamp" ? formatDateTime(finalRaw) : finalRaw,
+      initial: row.id === "timestamp" ? formatBreTimestamp(row.initial) || row.initial : row.initial,
+      final: row.id === "timestamp" ? formatBreTimestamp(finalRaw) || finalRaw : finalRaw,
       diff: BRE_DIFF_BY_ROW_ID[row.id],
     };
   });

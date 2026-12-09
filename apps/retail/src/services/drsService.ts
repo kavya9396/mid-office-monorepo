@@ -501,6 +501,39 @@ export function mapDecisionHistory(payload: unknown): DecisionHistoryRow[] {
     .filter((row) => Object.values(row).some((value) => value !== ""));
 }
 
+/**
+ * Maps the response of `uw-decision/fetch` (screenType: "PIVV") into `PivvDetailRow[]`.
+ */
+export function mapPivvDetailsFromUwDecision(payload: unknown): PivvDetailRow[] {
+  const root = isRecord(payload) && "data" in payload ? payload.data : payload;
+  let list: unknown[] = [];
+  if (Array.isArray(root)) {
+    list = root;
+  } else if (isRecord(root)) {
+    list = [root];
+  }
+  return list
+    .filter(isRecord)
+    .map((row, index) => {
+      const rawDecisions = row.decision;
+      const decisions = Array.isArray(rawDecisions)
+        ? rawDecisions.map((d) => String(d ?? "").trim()).filter((d) => d.length > 0)
+        : typeof rawDecisions === "string" && rawDecisions.trim().length > 0
+          ? [rawDecisions.trim()]
+          : [];
+      return {
+        id: readText(row.uwDecisionId) || `pivv-uw-${index + 1}`,
+        fupCode: firstText(row, ["fupCode", "fup_code"]),
+        profile: firstText(row, ["profile", "level", "roleType"]),
+        raisedDate: formatDateTime(firstText(row, ["createdAt", "updatedAt", "raisedDate", "date"])),
+        raisedRemark: firstText(row, ["raisedRemark", "raised_remark"]),
+        decisions,
+        pivvRemark: firstText(row, ["uwRemarks", "remarks", "pivvRemark"]),
+      };
+    })
+    .filter((row) => row.fupCode !== "" || row.decisions.length > 0 || row.pivvRemark !== "");
+}
+
 export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   if (!isRecord(value)) throw invalidResponse();
   const data = isRecord(value.data) ? value.data : value;
@@ -811,8 +844,11 @@ export interface CuwUwDecisionResult {
 
 /** Request of the PIVV `uw-decision` API: one FUP code with one or more decisions. */
 export interface PivvUwDecisionRequest {
-  applicationNo: string;
+  applicationNumber: string;
   lob: typeof CUW_LOB;
+  level: string;
+  partyId: string;
+  screenType: string;
   roleType: string;
   decision: string[];
   fupCode: string;
