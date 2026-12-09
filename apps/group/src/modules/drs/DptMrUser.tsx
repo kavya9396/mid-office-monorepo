@@ -5,6 +5,8 @@ import { CustomButton, CustomLoader, CustomSnackbar, DeleteIcon } from "@insuran
 import { drsRoutePath } from "@insurance-poc/routes";
 import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
 import { DetailCard } from "@insurance-poc/common/detail-card";
+import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
+import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
 import { Medical } from "@insurance-poc/common/medical";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
@@ -26,6 +28,8 @@ import { requirementStatusOrder, requirementStatusVariants } from "./requirement
 const DPT_MR_ROLE_TYPE = "GROUP_DATA_ENTRY_MR_TASK";
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.dptMr;
+
+const DPT_MR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
 
 /** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
 const DPT_MR_SUBMIT_DECISION = "CLS_TASK";
@@ -115,6 +119,7 @@ const DptMrUser = () => {
   const [saveGroupDrsRequirements] = useSaveGroupDrsRequirementsMutation();
   const [completeGroupTask, completeGroupTaskState] = useCompleteGroupTaskMutation();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
 
   const handleSubmit = async () => {
     if (completeGroupTaskState.isLoading) return;
@@ -218,6 +223,7 @@ const DptMrUser = () => {
         items={buildQuickLinkItems(
           withProposalFormLink(pickQuickLinks(drs.data.quickLinks.items, quickLinksConfig.linkIds), drs.data.quickLinks.proposalFormLink),
           (message) => setSnackbarMessage(message),
+          quickLinksConfig.dialogLinkIds,
         )}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || params.get("role")?.trim() || quickLinksConfig.defaultRoleType}
@@ -226,6 +232,17 @@ const DptMrUser = () => {
         }}
         onNotify={(message) => setSnackbarMessage(message)}
         title="Quick Links"
+        dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
+        onDialogItemClick={() => setApplicantProfileOpen(true)}
+      />
+
+      <ApplicantProfile
+        applicants={drs.data.quickLinks.applicantProfile ?? []}
+        memberTabs
+        variant="guw"
+        tabs={DPT_MR_PROFILE_TABS}
+        open={applicantProfileOpen}
+        onClose={() => setApplicantProfileOpen(false)}
       />
 
       <RequirementMgmt

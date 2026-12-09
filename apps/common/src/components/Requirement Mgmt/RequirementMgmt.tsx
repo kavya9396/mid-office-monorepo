@@ -141,6 +141,7 @@ export function RequirementMgmt({
 
   const handleAddRequirement = () => {
     addRow();
+    filtering.clearFilters();
     pagination.resetPage();
     addButton?.onClick?.();
   };

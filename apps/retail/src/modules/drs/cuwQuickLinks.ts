@@ -5,14 +5,14 @@ import { useSearchApplicationQuickLinks } from "@insurance-poc/common/search-app
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleType } from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { fetchCuwDrs } from "../../services/drsService";
-import { useGetCmoDrsQuery, useGetMasDrsQuery } from "../../services/drsApi";
+import { useGetCmoDrsQuery, useGetMasDrsQuery, useGetRetailDrsQuery } from "../../services/drsApi";
 import type { QuickLinksSubSections } from "./quickLinksData";
 
 // Quick links that have their own page route (opened as a new page; Header back returns to the DRS)
 const PAGE_LINK_IDS = new Set(["previous-policies", "open-tasks", "risk-details", "audit-trail"]);
 
-// Only CUW / HOD / Sr UW read the CUW DRS payload; CVT and the other Retail screens keep their built-in data.
-const CUW_ROLE_TYPES = new Set(["CUW_TASK", "CUW", "HOD_TASK", "HOD", "SR_UW_TASK", "SR_UW"]);
+// CUW / HOD / Sr UW / Reinstatement read the CUW DRS payload; CVT and other Retail screens read the retail DRS payload.
+const CUW_ROLE_TYPES = new Set(["CUW_TASK", "CUW", "HOD_TASK", "HOD", "SR_UW_TASK", "SR_UW", "RETAIL_REINSTATEMENT_TASK"]);
 
 const isCuwRole = (roleType: string) => CUW_ROLE_TYPES.has(roleType.toUpperCase());
 
@@ -69,35 +69,45 @@ function useDrsQuickLinks(skip: boolean): CuwQuickLinksState {
   const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType().trim().toUpperCase();
+  const isCuw = isCuwRole(roleType);
   const isCmo = CMO_ROLE_TYPES.has(roleType);
   const isMas = MAS_ROLE_TYPES.has(roleType);
-  const shouldLoad = applicationNo.length > 0 && isCuwRole(roleType) && !skip;
-  const cmoTask = getRetailDrsTaskConfig(roleType);
+  const shouldLoad = applicationNo.length > 0 && !skip;
+  const taskConfig = getRetailDrsTaskConfig(roleType);
+  const retail = useGetRetailDrsQuery(
+    {
+      applicationNo,
+      roleType: taskConfig.roleType,
+      screenType: taskConfig.screenType,
+      businessType: taskConfig.businessType,
+    },
+    { skip: !shouldLoad || isCuw || isCmo || isMas },
+  );
   const mas = useGetMasDrsQuery(
     {
       applicationNo,
-      roleType: cmoTask.roleType,
-      screenType: cmoTask.screenType,
-      businessType: cmoTask.businessType,
+      roleType: taskConfig.roleType,
+      screenType: taskConfig.screenType,
+      businessType: taskConfig.businessType,
       memberId: memberId || undefined,
     },
-    { skip: applicationNo.length === 0 || !isMas || skip },
+    { skip: !shouldLoad || !isMas },
   );
   const cmo = useGetCmoDrsQuery(
     {
       applicationNo,
-      roleType: cmoTask.roleType,
-      screenType: cmoTask.screenType,
-      businessType: cmoTask.businessType,
+      roleType: taskConfig.roleType,
+      screenType: taskConfig.screenType,
+      businessType: taskConfig.businessType,
       memberId: memberId || undefined,
     },
-    { skip: applicationNo.length === 0 || !isCmo || skip },
+    { skip: !shouldLoad || !isCmo },
   );
   const [state, setState] = useState<CuwQuickLinksState>({ loading: shouldLoad });
 
   useEffect(() => {
-    if (!shouldLoad) {
-      setState({ loading: false });
+    if (!shouldLoad || !isCuw) {
+      if (!isCuw) setState({ loading: false });
       return;
     }
     let active = true;
@@ -109,13 +119,16 @@ function useDrsQuickLinks(skip: boolean): CuwQuickLinksState {
     return () => {
       active = false;
     };
-  }, [applicationNo, memberId, roleType, shouldLoad]);
+  }, [applicationNo, memberId, roleType, isCuw, shouldLoad]);
 
-  if (applicationNo.length > 0 && isCmo) {
+  if (shouldLoad && isCmo) {
     return { loading: cmo.isLoading || cmo.isFetching, data: cmo.data?.quickLinks };
   }
-  if (applicationNo.length > 0 && isMas) {
+  if (shouldLoad && isMas) {
     return { loading: mas.isLoading || mas.isFetching, data: mas.data?.quickLinks };
+  }
+  if (shouldLoad && !isCuw) {
+    return { loading: retail.isLoading || retail.isFetching, data: retail.data?.quickLinks };
   }
   return state;
 }

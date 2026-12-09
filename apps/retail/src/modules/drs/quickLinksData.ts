@@ -60,8 +60,15 @@ const subSectionValues = (members: JsonRecord[], name: string): unknown[] =>
     .filter((value) => value !== undefined);
 
 /** Rows of a table section: either a bare list or `{ columns, rows }`. */
-const tableRows = (value: unknown): JsonRecord[] =>
-  Array.isArray(value) ? recordList(value) : isRecord(value) ? recordList(value.rows) : [];
+const tableRows = (value: unknown): JsonRecord[] => {
+  if (Array.isArray(value)) return recordList(value);
+  if (isRecord(value)) {
+    const rows = recordList(value.rows);
+    if (rows.length > 0) return rows;
+    return recordList(value.value);
+  }
+  return [];
+};
 
 /**
  * Mapped rows of the first member that has any non-empty row; `[]` when members have the

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { usePagination } from "./usePagination";
 import { isNewRequirement } from "./useRequirementRows";
+import { normalizeRequirementStatus } from "./requirementStatusData";
 import type {
   Filters,
   RequirementColumnKey,
@@ -18,20 +19,41 @@ type Options = {
 
 const statusRank = (order: string[], status: string) => {
   if (!status) return -1;
-  const index = order.indexOf(status);
+  const normalized = normalizeRequirementStatus(status) || status;
+  const index = order.findIndex((item) => item.toUpperCase() === normalized.toUpperCase());
   return index === -1 ? order.length : index;
 };
 
-const matchesFilters = (row: RequirementItem, filters: Filters) =>
-  (Object.keys(filters) as RequirementColumnKey[]).every((field) => {
+const matchesFilters = (row: RequirementItem, filters: Filters) => {
+  if (isNewRequirement(row)) return true;
+  return (Object.keys(filters) as RequirementColumnKey[]).every((field) => {
     const selected = filters[field] ?? [];
-    const current = row[field].trim().toUpperCase();
-    return selected.length === 0 || selected.some((value) => value.toUpperCase() === current);
+    if (selected.length === 0) return true;
+    const current = (row[field] ?? "").trim().toUpperCase();
+    return selected.some((value) => value.toUpperCase() === current);
   });
+};
 
 const countStatuses = (rows: RequirementItem[], order: string[]) => {
   const counts = new Map<string, number>();
-  rows.forEach((row) => counts.set(row.status, (counts.get(row.status) ?? 0) + 1));
+
+  order.forEach((status) => {
+    if (status && status.trim().length > 0) {
+      counts.set(status, 0);
+    }
+  });
+
+  rows.forEach((row) => {
+    const raw = (row.status ?? "").trim();
+    if (!raw) return;
+    const normalized = normalizeRequirementStatus(raw) || raw;
+    const matchedKey = Array.from(counts.keys()).find(
+      (k) => k.toUpperCase() === normalized.toUpperCase() || k.toUpperCase() === raw.toUpperCase(),
+    );
+    const key = matchedKey ?? normalized;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  });
+
   return Array.from(counts.entries()).sort(
     ([a], [b]) => statusRank(order, a) - statusRank(order, b) || a.localeCompare(b),
   );
@@ -96,8 +118,12 @@ export function useRequirementFilters({
     pagination.resetPage();
   };
 
-  const toggleStatusFilter = (status: string) =>
-    applyFilters({ ...filters, status: filters.status?.includes(status) ? [] : [status] });
+  const toggleStatusFilter = (status: string) => {
+    const isSelected = (filters.status ?? []).some(
+      (s) => s.toUpperCase() === status.toUpperCase(),
+    );
+    applyFilters({ ...filters, status: isSelected ? [] : [status] });
+  };
 
   const openFilterDialog = () => {
     setDraftFilters({ ...filters });

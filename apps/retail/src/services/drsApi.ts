@@ -888,7 +888,7 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Referral Sheet popup > Save, second call: GET with `applicationNumber` and `partyId` query params; the response is not used. */
+    /** Referral Sheet popup > Save, second call: POST with `applicationNumber` and `partyId` query params; the response is not used. */
     uploadReferralSheetPdf: build.mutation<unknown, { applicationNumber: string; partyId: string }>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: null };
@@ -899,7 +899,7 @@ export const retailDrsApi = createApi({
 
         const result = await baseQuery({
           url: uploadUrl,
-          method: "GET",
+          method: "POST",
           params: { applicationNumber: arg.applicationNumber, partyId: arg.partyId },
           headers: { accept: "*/*" },
         });

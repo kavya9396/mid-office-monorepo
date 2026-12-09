@@ -259,25 +259,32 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
 /* AuditTrail Component                                                       */
 /* -------------------------------------------------------------------------- */
 
+const EMPTY_AUDIT_ITEMS: AuditTrailItem[] = [];
+
 export function AuditTrail({
-  items = DEFAULT_AUDIT_TRAIL_ITEMS,
+  items,
   title = "Assessment Comments",
   pageSize = 10,
 }: Readonly<AuditTrailProps>) {
+  const auditItems = items ?? EMPTY_AUDIT_ITEMS;
   const [selectedPool, setSelectedPool] = useState<string>("All");
   const [page, setPage] = useState<number>(1);
 
   // Available pools list
   const pools = useMemo(() => {
-    const set = new Set(items.map((item) => item.poolName));
+    const set = new Set(
+      auditItems
+        .map((item) => item.poolName)
+        .filter((name) => typeof name === "string" && name.trim().length > 0),
+    );
     return ["All", ...Array.from(set)];
-  }, [items]);
+  }, [auditItems]);
 
   // Filter rows
   const filteredRows = useMemo(() => {
-    if (selectedPool === "All") return items;
-    return items.filter((item) => item.poolName === selectedPool);
-  }, [items, selectedPool]);
+    if (selectedPool === "All") return auditItems;
+    return auditItems.filter((item) => item.poolName === selectedPool);
+  }, [auditItems, selectedPool]);
 
   // Pagination calculation
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
@@ -338,8 +345,8 @@ export function AuditTrail({
         {pools.map((pool) => {
           const count =
             pool === "All"
-              ? items.length
-              : items.filter((item) => item.poolName === pool).length;
+              ? auditItems.length
+              : auditItems.filter((item) => item.poolName === pool).length;
           const isActive = pool === selectedPool;
           const styling = POOL_COLOR_MAP[pool] || POOL_COLOR_MAP.All;
 

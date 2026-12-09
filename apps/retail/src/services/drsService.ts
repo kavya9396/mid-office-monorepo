@@ -72,9 +72,14 @@ export async function fetchRetailDrsRecord(
 ): Promise<DrsRecord | undefined> {
   await wait(250);
 
-  return retailMock.records.find(
-    (record) => record.applicationNo === applicationNo,
-  );
+  const raw = retailMock as unknown as { records?: DrsRecord[]; data?: DrsRecord };
+  if (Array.isArray(raw.records)) {
+    return raw.records.find((record) => record.applicationNo === applicationNo);
+  }
+  if (raw.data && raw.data.applicationNo === applicationNo) {
+    return raw.data;
+  }
+  return undefined;
 }
 
 export type CardDetail = {
@@ -119,6 +124,8 @@ export type RetailDrsData = {
   proposalFormLink?: string;
   /** Quick links built from the members' `subSections` (`name` -> link, `label` -> text). */
   quickLinkItems?: QuickLinkItem[];
+  /** Subsections used by Quick Link pages (previous policy, open tasks, audit trail, risk details). */
+  quickLinks?: QuickLinksSubSections;
   applicants: LifeAssuredApplicant[];
   profileOptions: Array<{ label: string; value: string }>;
   /** Edit Applicant dialog initial values per applicant id. */
@@ -562,6 +569,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     pivvDetails: readPivvDetails(data.commonSection),
     proposalFormLink: memberQuickLinks.proposalFormLink,
     quickLinkItems: memberQuickLinks.items,
+    quickLinks: memberQuickLinks,
     applicants,
     profileOptions: readProfileOptions(membersDetails),
     editValues,

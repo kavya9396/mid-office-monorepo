@@ -1,13 +1,18 @@
 import type { QuickLinkItem } from "./QuickLinksModule";
 
-/** DRS `subSections[].name` -> Quick Link id, in the order the links are shown. */
-const SUB_SECTION_QUICK_LINK_IDS: ReadonlyArray<readonly [name: string, id: string]> = [
-  ["applicantProfile", "applicant-profile"],
-  ["proposalFormAndDocuments", "proposal-documents"],
-  ["previousPolicies", "previous-policies"],
-  ["openOtherTasks", "open-tasks"],
+/**
+ * DRS `subSections[].name` -> Quick Link id, in the order the links are shown. The optional third entry is
+ * the label used only when the DRS sends the sub-section without a `label`.
+ */
+const SUB_SECTION_QUICK_LINK_IDS: ReadonlyArray<
+  readonly [name: string, id: string, fallbackLabel?: string]
+> = [
+  ["applicantProfile", "applicant-profile", "Applicant Profile"],
+  ["proposalFormAndDocuments", "proposal-documents", "Proposal Form and Document"],
+  ["previousPolicies", "previous-policies", "Previous Policies"],
+  ["openOtherTasks", "open-tasks", "Open Tasks"],
   ["riskDetails", "risk-details"],
-  ["auditTrail", "audit-trail"],
+  ["auditTrail", "audit-trail", "Audit Trail"],
   ["raiseGrievance", "raise-grievance"],
   ["pdrDetails", "pdr-section"],
 ];
@@ -30,14 +35,15 @@ export function mapSubSectionsToQuickLinks(membersDetails: unknown): QuickLinkIt
   for (const member of recordList(membersDetails)) {
     for (const section of recordList(member.subSections)) {
       const name = typeof section.name === "string" ? section.name : "";
-      if (name === "" || labels.has(name)) continue;
+      if (name === "") continue;
       const label = typeof section.label === "string" ? section.label.trim() : "";
-      labels.set(name, label || name);
+      // A later member's non-empty label replaces an earlier empty one.
+      if (!labels.has(name) || (labels.get(name) === "" && label !== "")) labels.set(name, label);
     }
   }
-  return SUB_SECTION_QUICK_LINK_IDS.flatMap(([name, id]) => {
+  return SUB_SECTION_QUICK_LINK_IDS.flatMap(([name, id, fallbackLabel]) => {
     const label = labels.get(name);
-    return label === undefined ? [] : [{ id, label }];
+    return label === undefined ? [] : [{ id, label: label || fallbackLabel || name }];
   });
 }
 

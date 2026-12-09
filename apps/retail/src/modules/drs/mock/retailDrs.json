@@ -845,6 +845,7 @@
         "subSections": [
           {
             "name": "applicantProfile",
+            "label": "Applicant Profile",
             "value": {
               "partyId": "3202e174-2338-4970-a7e8-253831e31274",
               "lifeNumber": "01"
@@ -1026,14 +1027,59 @@
                   "label": "Comments/Remarks"
                 }
               ],
-              "value": [
+              "rows": [
                 {
                   "userId": "SYSTEM",
                   "userName": "",
-                  "poolName": "ATS",
+                  "poolName": "Payment & ATS",
                   "caseStatus": "Completed",
                   "Decision": "",
-                  "updatedDate": "2026-11-18T15:31:22",
+                  "updatedDate": "2026-12-07T15:52:54",
+                  "comments": ""
+                },
+                {
+                  "userId": "",
+                  "userName": "",
+                  "poolName": "IT Exceptional Task",
+                  "caseStatus": "Assigned",
+                  "Decision": "",
+                  "updatedDate": "2026-12-07T15:48:56",
+                  "comments": ""
+                },
+                {
+                  "userId": "SYSTEM",
+                  "userName": "",
+                  "poolName": "AMR Non Medical Task",
+                  "caseStatus": "Completed",
+                  "Decision": "",
+                  "updatedDate": "2026-12-07T16:13:35",
+                  "comments": ""
+                },
+                {
+                  "userId": "NLVJ002",
+                  "userName": "",
+                  "poolName": "CVT Task",
+                  "caseStatus": "Assigned",
+                  "Decision": "",
+                  "updatedDate": "2026-12-07T16:54:45",
+                  "comments": ""
+                },
+                {
+                  "userId": "SYSTEM",
+                  "userName": "",
+                  "poolName": "AMR Non Medical Task",
+                  "caseStatus": "Completed",
+                  "Decision": "",
+                  "updatedDate": "2026-12-09T18:14:36",
+                  "comments": ""
+                },
+                {
+                  "userId": "NLVJ002",
+                  "userName": "",
+                  "poolName": "PIVV Task",
+                  "caseStatus": "Completed",
+                  "Decision": "",
+                  "updatedDate": "2026-12-09T18:14:35",
                   "comments": ""
                 },
                 {
@@ -1042,43 +1088,16 @@
                   "poolName": "AMR Non Medical Task",
                   "caseStatus": "Assigned",
                   "Decision": "",
-                  "updatedDate": "2026-11-18T15:31:23",
-                  "comments": ""
-                },
-                {
-                  "userId": "SYSTEM",
-                  "userName": "",
-                  "poolName": "AMR Medical Task",
-                  "caseStatus": "Completed",
-                  "Decision": "",
-                  "updatedDate": "2026-11-18T16:23:48",
+                  "updatedDate": "2026-12-09T18:14:37",
                   "comments": ""
                 },
                 {
                   "userId": "",
                   "userName": "",
-                  "poolName": "CPT(Data Entry MR) Task",
+                  "poolName": "CVT Task",
                   "caseStatus": "Claimed",
                   "Decision": "",
-                  "updatedDate": "2026-11-18T16:01:55",
-                  "comments": ""
-                },
-                {
-                  "userId": "NLVJ001",
-                  "userName": "",
-                  "poolName": "GUW Task",
-                  "caseStatus": "Completed",
-                  "Decision": "",
-                  "updatedDate": "2026-11-21T20:49:25",
-                  "comments": ""
-                },
-                {
-                  "userId": "",
-                  "userName": "",
-                  "poolName": "GUW Task",
-                  "caseStatus": "Assigned",
-                  "Decision": "",
-                  "updatedDate": "2026-11-21T21:54:53",
+                  "updatedDate": "2026-12-09T18:14:37",
                   "comments": ""
                 }
               ]

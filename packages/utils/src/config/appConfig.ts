@@ -218,7 +218,7 @@ export const groupBusinessUrls = {
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
   },
-  /** Referral Sheet popup > Save, second call (GET with `applicationNumber` and `partyId` query params). */
+  /** Referral Sheet popup > Save, second call (POST with `applicationNumber` and `partyId` query params). */
   get referralSheetPdfUpload(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_PDF_UPLOAD_API);
   },
@@ -282,7 +282,7 @@ export const retailBusinessUrls = {
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
   },
-  /** Referral Sheet popup > Save, second call (GET with `applicationNumber` and `partyId` query params). */
+  /** Referral Sheet popup > Save, second call (POST with `applicationNumber` and `partyId` query params). */
   get referralSheetPdfUpload(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_PDF_UPLOAD_API);
   },

@@ -32,9 +32,18 @@ describe("mapSubSectionsToQuickLinks", () => {
     expect(links).toEqual([{ id: "risk-details", label: "Risk Details" }]);
   });
 
-  it("falls back to the sub-section name when it has no label", () => {
-    expect(mapSubSectionsToQuickLinks([member({ name: "openOtherTasks" })])).toEqual([
-      { id: "open-tasks", label: "openOtherTasks" },
+  it("uses a readable default label when the DRS sends no label", () => {
+    expect(
+      mapSubSectionsToQuickLinks([member({ name: "applicantProfile" }, { name: "openOtherTasks", label: "" })]),
+    ).toEqual([
+      { id: "applicant-profile", label: "Applicant Profile" },
+      { id: "open-tasks", label: "Open Tasks" },
+    ]);
+  });
+
+  it("falls back to the sub-section name when it has no label and no default", () => {
+    expect(mapSubSectionsToQuickLinks([member({ name: "riskDetails" })])).toEqual([
+      { id: "risk-details", label: "riskDetails" },
     ]);
   });
 });

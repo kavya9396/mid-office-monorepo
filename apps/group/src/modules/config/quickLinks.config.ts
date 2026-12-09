@@ -25,13 +25,13 @@ export const GROUP_QUICK_LINKS_CONFIG: Record<GroupQuickLinksScreen, ScreenQuick
   },
   dptNmr: {
     defaultRoleType: "Group Data Entry NMR User",
-    linkIds: [...PAGE_QUICK_LINK_IDS],
-    dialogLinkIds: [],
+    linkIds: ["applicant-profile", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile"],
   },
   dptMr: {
     defaultRoleType: "Group Data Entry MR User",
-    linkIds: [...PAGE_QUICK_LINK_IDS],
-    dialogLinkIds: [],
+    linkIds: ["applicant-profile", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile"],
   },
   preIssuanceDVT: {
     defaultRoleType: "Pre Issuance DVT User",
