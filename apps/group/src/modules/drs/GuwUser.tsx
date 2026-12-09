@@ -32,11 +32,6 @@ import {
   useGuwSaveRequirements,
 } from "./useGuwDrs";
 
-// Placeholder profile image (inline SVG).
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
-
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
 const GuwUser = () => {
   const navigate = useNavigate();
@@ -106,7 +101,9 @@ const GuwUser = () => {
             {/* Banner with photo */}
             <ApplicantBanner
               name={readyRecord.applicantName}
-              photoUrl={PROFILE_IMAGE_URL}
+              photoUrl={readyRecord.photoUrl ?? undefined}
+              photoPreview={Boolean(readyRecord.photoUrl)}
+              showAvatar
               applicationNo={readyRecord.applicationNo}
               rowDetails={readyRecord.rowDetails}
             />

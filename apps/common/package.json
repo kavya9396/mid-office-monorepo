@@ -204,6 +204,16 @@
       "import": "./src/components/Header/ApplicantBanner.tsx",
       "default": "./src/components/Header/ApplicantBanner.tsx"
     },
+    "./profile-photo-preview": {
+      "types": "./src/components/ProfilePhotoPreviewDialog.tsx",
+      "import": "./src/components/ProfilePhotoPreviewDialog.tsx",
+      "default": "./src/components/ProfilePhotoPreviewDialog.tsx"
+    },
+    "./member-photo": {
+      "types": "./src/components/MemberPhoto.tsx",
+      "import": "./src/components/MemberPhoto.tsx",
+      "default": "./src/components/MemberPhoto.tsx"
+    },
     "./header": {
       "types": "./src/components/layout/Header.tsx",
       "import": "./src/components/layout/Header.tsx",

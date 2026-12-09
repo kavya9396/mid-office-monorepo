@@ -22,6 +22,7 @@ import {
   applyBusinessApiAuthHeaders,
   formatDateTime,
   formatIndianCurrency,
+  memberPhotoToDataUrl,
   getDrsRoleType,
   getDrsTaskIds,
   getMasterList,
@@ -1756,6 +1757,8 @@ export interface CuwDrsRecord {
   applicationLabel: string;
   /** `data.rowDetails[]` exactly as returned by the API; rendered by ApplicantBanner. */
   rowDetails: BannerRowDetail[];
+  /** `membersDetails[].photo` converted to a display URL; `null` when absent. */
+  photoUrl: string | null;
   /** `data.cardDetails[]` mapped for the common `RiskCards` component. */
   riskCards: RiskCardData[];
   sdtRow: CuwSdtRow;
@@ -2399,6 +2402,7 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
     applicantName,
     applicationLabel: `App No. - ${applicationNo}`,
     rowDetails,
+    photoUrl: memberPhotoToDataUrl(data.photo),
     riskCards,
     sdtRow: mapSdtRow(findSectionValue(sections, "sdtDecision"), dialogSections),
     breData: mapBreData(findSectionValue(commonSection, "latestBreDecision"), rawReqs),

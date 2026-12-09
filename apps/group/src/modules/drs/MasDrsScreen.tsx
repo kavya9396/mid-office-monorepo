@@ -29,10 +29,6 @@ import { CmoPageChrome } from "./CmoPageChrome";
 import { cmoPageKind } from "./cmoPageState";
 import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
 
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 8 2.8 8 7z"/></svg>',
-)}`;
-
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.mas;
 
 type SnackbarSeverity = "success" | "error" | "info";
@@ -122,7 +118,9 @@ export function MasDrsScreen() {
         <>
           <ApplicantBanner
             name={record.applicantName}
-            photoUrl={PROFILE_IMAGE_URL}
+            photoUrl={record.photoUrl ?? undefined}
+            photoPreview={Boolean(record.photoUrl)}
+            showAvatar
             applicationNo={record.applicationNo}
             rowDetails={record.rowDetails}
           />

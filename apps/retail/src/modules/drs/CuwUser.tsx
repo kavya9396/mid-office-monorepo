@@ -77,11 +77,6 @@ import {
 import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 
-// Placeholder profile image (inline SVG).
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
-
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
 // Underwriting Decision History columns (same as the HOD / Sr UW referral page).
 const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
@@ -308,7 +303,9 @@ const CuwUser = () => {
             {/* Banner with photo */}
             <ApplicantBanner
               name={page.record.applicantName}
-              photoUrl={PROFILE_IMAGE_URL}
+              photoUrl={page.record.photoUrl ?? undefined}
+              photoPreview={Boolean(page.record.photoUrl)}
+              showAvatar
               applicationNo={page.record.applicationNo}
               rowDetails={page.record.rowDetails}
             />

@@ -28,9 +28,14 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   SR_UW_TASK: SR_UW_TASK_CONFIG,
   SR_UW: SR_UW_TASK_CONFIG,
 
-  RETAIL_REINSTATEMENT_TASK: {
-    roleType: "RETAIL_REINSTATEMENT_TASK",
+  REINSTATEMENT_TASK: {
+    roleType: "REINSTATEMENT_TASK",
     screenType: "REINSTATEMENT",
+    businessType: "RETAIL",
+  },
+  SUW_TASK: {
+    roleType: "SUW_TASK",
+    screenType: "SUW",
     businessType: "RETAIL",
   },
   CVT_TASK: {
