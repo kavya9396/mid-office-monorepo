@@ -1,1360 +1,1361 @@
 {
-  "success": true,
-  "data": {
-      "applicationNo": "OB90262886",
-      "caseType": "Non-Medical",
-      "screenType": "VENDOR_CMO",
-      "businessType": "GROUP",
-      "roleType": "VENDOR_CMO_TASK",
-      "commonSection": [],
-      "membersDetails": [
-          {
-              "rowDetails": [
-                  {
-                      "id": 0,
-                      "fields": [
-                          {
-                              "name": "Name",
-                              "value": "MAX Damani"
-                          },
-                          {
-                              "name": "App No.",
-                              "value": "OB90262886"
-                          }
-                      ]
-                  },
-                  {
-                      "id": 1,
-                      "fields": [
-                          {
-                              "name": "Product",
-                              "value": "ICICI PRU SUPER PROTECT CREDIT - GP1"
-                          },
-                          {
-                              "name": "Policy Term",
-                              "value": "49"
-                          },
-                          {
-                              "name": "Channel",
-                              "value": ""
-                          },
-                          {
-                              "name": "SA",
-                              "value": "2210000"
-                          },
-                          {
-                              "name": "WOP - SA",
-                              "value": ""
-                          },
-                          {
-                              "name": "BTBB - SA",
-                              "value": ""
-                          },
-                          {
-                              "name": "TI Rider - SA",
-                              "value": ""
-                          },
-                          {
-                              "name": "ADBR - SA",
-                              "value": ""
-                          },
-                          {
-                              "name": "CI Rider - SA",
-                              "value": ""
-                          }
-                      ]
-                  },
-                  {
-                      "id": 2,
-                      "fields": [
-                          {
-                              "name": "TSA",
-                              "value": "2210000"
-                          },
-                          {
-                              "name": "TRSA",
-                              "value": "2210000"
-                          },
-                          {
-                              "name": "TPSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "TFSA",
-                              "value": "17.37366749473287"
-                          },
-                          {
-                              "name": "TSSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "ADBR TSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "ATPD TSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "CI Rider TSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "CI Rider TRSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "WOP TSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "BTBB TSA",
-                              "value": ""
-                          },
-                          {
-                              "name": "Total Premium",
-                              "value": "7897"
-                          }
-                      ]
-                  }
-              ],
-              "cardDetails": [
-                  {
-                      "type": "MEDICAL",
-                      "label": "Medical",
-                      "attributes": [
-                          {
-                              "name": "Physical Medical Decision",
-                              "value": ""
-                          }
-                      ],
-                      "expandedAttributes": [
-                          {
-                              "name": "Physical Medical Decision",
-                              "value": ""
-                          },
-                          {
-                              "name": "Tele/Video MER Decision",
-                              "value": ""
-                          },
-                          {
-                              "name": "Tele/Video MER Remark",
-                              "value": ""
-                          },
-                          {
-                              "name": "MunichRe Medical Decision",
-                              "value": ""
-                          },
-                          {
-                              "name": "MunichRe Rating",
-                              "value": ""
-                          },
-                          {
-                              "name": "BIU Medical Status",
-                              "value": "N"
-                          },
-                          {
-                              "name": "Physical Medical Remark",
-                              "value": ""
-                          }
-                      ],
-                      "tables": []
-                  },
-                  {
-                      "type": "RISK_PARAMETERS",
-                      "label": "Risk Parameters",
-                      "attributes": [
-                          {
-                              "name": "DRC Response",
-                              "value": ""
-                          },
-                          {
-                              "name": "Criminal Question Response LA",
-                              "value": "No"
-                          },
-                          {
-                              "name": "PEP Question Response LA",
-                              "value": "No"
-                          }
-                      ],
-                      "expandedAttributes": [
-                          {
-                              "name": "DRC Response",
-                              "value": ""
-                          },
-                          {
-                              "name": "Criminal Question Response LA",
-                              "value": "No"
-                          },
-                          {
-                              "name": "PEP Question Response LA",
-                              "value": "No"
-                          },
-                          {
-                              "name": "PTLR Response",
-                              "value": ""
-                          },
-                          {
-                              "name": "Adverse IIB",
-                              "value": "No"
-                          },
-                          {
-                              "name": "Criminal Question Response PR",
-                              "value": "No"
-                          },
-                          {
-                              "name": "PEP Question Response PR",
-                              "value": "No"
-                          },
-                          {
-                              "name": "Previous Policy Substandard",
-                              "value": ""
-                          },
-                          {
-                              "name": "Avocation Related Disclosure",
-                              "value": ""
-                          },
-                          {
-                              "name": "Health Question Positive",
-                              "value": "Yes"
-                          },
-                          {
-                              "name": "Employment In Risky Industry",
-                              "value": ""
-                          },
-                          {
-                              "name": "FATF/OFAC Country Login",
-                              "value": "No"
-                          },
-                          {
-                              "name": "Hazardous Occupation",
-                              "value": ""
-                          },
-                          {
-                              "name": "EDD Flag",
-                              "value": "Yes"
-                          },
-                          {
-                              "name": "Claim Risk Indicator",
-                              "value": "N"
-                          },
-                          {
-                              "name": "Face Match Score",
-                              "value": ""
-                          },
-                          {
-                              "name": "Tobacco",
-                              "value": ""
-                          },
-                          {
-                              "name": "Narcotics",
-                              "value": ""
-                          },
-                          {
-                              "name": "Third Party Payment",
-                              "value": ""
-                          },
-                          {
-                              "name": "Policy Bazar Risk Response",
-                              "value": ""
-                          },
-                          {
-                              "name": "Adverse ACR",
-                              "value": ""
-                          },
-                          {
-                              "name": "Distance < acceptable range",
-                              "value": ""
-                          },
-                          {
-                              "name": "Adverse App OID",
-                              "value": ""
-                          }
-                      ],
-                      "tables": []
-                  }
-              ],
-              "sections": [
-                  {
-                      "name": "vendorCmoMedicalDecision",
-                      "label": "CMO Medical Decision",
-                      "value": {
-                          "columns": [
-                              {
-                                  "label": "FUP Code"
-                              },
-                              {
-                                  "label": "Profile"
-                              },
-                              {
-                                  "label": "Medical Type"
-                              },
-                              {
-                                  "label": "Raised Date"
-                              },
-                              {
-                                  "label": "Received Date"
-                              },
-                              {
-                                "label": "Repeat Test Counter"
+    "success": true,
+    "data": {
+        "applicationNo": "OB90262886",
+        "caseType": "Non-Medical",
+        "screenType": "VENDOR_CMO",
+        "businessType": "GROUP",
+        "roleType": "VENDOR_CMO_TASK",
+        "commonSection": [],
+        "membersDetails": [
+            {
+                "rowDetails": [
+                    {
+                        "id": 0,
+                        "fields": [
+                            {
+                                "name": "Name",
+                                "value": "MAX Damani"
                             },
-                              {
-                                  "label": "CMO Remarks"
-                              },
-                              {
-                                  "label": "CMO Decision"
-                              },
-                              {
-                                  "label": "Remarks History"
-                              },
-                              {
-                                  "label": "Assigned To"
-                              }
-                          ],
-                          "rows": [
-                              {
-                                  "fupCode": "",
-                                  "profile": "",
-                                  "medicalType": "",
-                                  "raisedDate": "",
-                                  "receivedDate": "",
-                                  "repeatTestCounter": "",
-                                  "cmoRemarks": "",
-                                  "cmoDecision": "",
-                                  "remarksHistory": "",
-                                  "assignedTo": ""
-                              }
-                          ]
-                      }
-                  }
-              ],
-              "subSections": [
-                  {
-                      "name": "applicantProfile",
-                      "label": "Applicant Profile",
-                      "value": {
-                          "memberType": "lifeassured1",
-                          "lifeType": "LA",
-                          "customerType": "HNI",
-                          "partyId": "a06278cc-d4c2-430b-8db6-a46756f772b1",
-                          "jontFlag": false,
-                          "lifeNumber": "",
-                          "clientId": "NA",
-                          "proposerLaRelation": "",
-                          "jointLARelation": "",
-                          "jointPRRelation": "",
-                          "nriFlag": false,
-                          "fatfFlag": false,
-                          "image_details": {
-                              "label": "Image Details",
-                              "value": {
-                                  "columns": [
-                                      {
-                                          "label": "Document"
-                                      },
-                                      {
-                                          "label": "Face Match Score"
-                                      },
-                                      {
-                                          "label": "Image Quality"
-                                      },
-                                      {
-                                          "label": "Remarks"
-                                      }
-                                  ],
-                                  "rows": [
-                                      {
-                                          "document": "",
-                                          "faceMatchScore": "",
-                                          "imageQuality": "",
-                                          "remarks": "",
-                                          "imageType": ""
-                                      }
-                                  ]
-                              }
-                          },
-                          "personal_kyc": {
-                              "label": "Personal & KYC",
-                              "groups": [
-                                  [
-                                      {
-                                          "label": "Applicant Name",
-                                          "value": "MAX Damani"
-                                      },
-                                      {
-                                          "key": "proposerSummary.dob",
-                                          "label": "Date Of Birth",
-                                          "value": "1976-10-02"
-                                      },
-                                      {
-                                          "label": "Age",
-                                          "value": "50"
-                                      },
-                                      {
-                                          "key": "proposerSummary.gender",
-                                          "label": "Gender",
-                                          "value": "MALE"
-                                      },
-                                      {
-                                          "label": "Marital Status",
-                                          "value": "Divorced"
-                                      },
-                                      {
-                                          "label": "Nationality",
-                                          "value": "India"
-                                      },
-                                      {
-                                          "label": "Country Of Residence",
-                                          "value": "RESIDENT I"
-                                      },
-                                      {
-                                          "label": "Education",
-                                          "value": "Graduate"
-                                      },
-                                      {
-                                          "key": "proposerSummary.residentStatus",
-                                          "label": "Resident Status",
-                                          "value": "RESIDENT I"
-                                      },
-                                      {
-                                          "label": "Designation",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Disabled",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Percentage Of Impairment",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Type Of Impairment",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Udid Number",
-                                          "value": ""
-                                      }
-                                  ],
-                                  [
-                                      {
-                                          "label": "Uds Link",
-                                          "value": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=bFJpTW5XVUlWYldWd2hqUTh6U0RkUT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IlNQQUVzcUQ0VTg0Z3ljcGtMNmlhMWgwajg5a2YiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTU3ODU0MTMsImlhdCI6MTc5NTc4MzYxMywianRpIjoiYWEwNDk4ODctNzc3OS00MzZmLWEzYjAtMzJiNTlkY2FlMDQ2In0.DPAkBBDAtMDNuElinuw16h4kHYMLb0OzG7ZJ2jvFBay57ZPUISrzd0EXFQoyuGIyyFyOqrHM6RbGkKFU4QxRJEbxbFb74SbWDP0Mtn3R3xaJi5PvblOzIQEH6LhvIvLv2oRvwnxFBDs_MtjYbPf6DY9GnQFY2kWGKOx5eA0AY3ly8tjEpOnzVQFrYMKCTqiTVAuAH7UbZMB27IB7tM-gqUSUM2ds7loo4ZJHviUVf4zuXhVwlvg-o70OZ-xjyoXOluR_sRVElDXtNp_hd3G2dWcYpkz-9UxYUDmmB7P4ULaC9B5F4jcwYXJc6ot3ITD-ICIrgeu60pW8IJL2DpwYxw3fp9NI-0a2ACfaJMlz42yVkP-OCNEDl2JIp9IxTsB_s7rmqTxyA9xkEZsyESVR25ZMutcmmXqZB2EfdLnllkX5eBJ4k3Pbo-dQqqrb9CJp0-txNShnoz47kCl0mnRH6IhtnmkfzhE_I5y3PiL60PWbrHWcr-o8o3Xkyla97ZrNFtGNuvSvVyOhdC1d1rrU0MomeADxTl_x1Ri_P30PfZWOYoqfR88JVGvRVA07M1yZOI4dfEy9b-jLj8bmez16RTNmp9vA10j8PqPW4SBVX1KQayQgz4jPVOy1cHCBQp2mEb45HNiVt2j6mpvwO29j2Gi3tM4qY1frmh0EVSBUwLI"
-                                      },
-                                      {
-                                          "key": "kycDetails.pranNo",
-                                          "label": "Pran Number",
-                                          "value": "112233119911"
-                                      },
-                                      {
-                                          "label": "Pran Number Verification",
-                                          "value": ""
-                                      },
-                                      {
-                                          "key": "kycDetails.panNumber",
-                                          "label": "Pan Number",
-                                          "value": "AIFPP5729A"
-                                      },
-                                      {
-                                          "key": "kycDetails.isPanValid",
-                                          "label": "Pan Flag",
-                                          "value": "Y"
-                                      },
-                                      {
-                                          "key": "kycDetails.aadharSeedingStatus",
-                                          "label": "Pan Aadhar Seeding Status",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Identity Proof Type",
-                                          "value": "PAN"
-                                      },
-                                      {
-                                          "label": "Identity Proof Expiry Date",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Identity Proof Number",
-                                          "value": "AAAAA1111A"
-                                      },
-                                      {
-                                          "label": "Address Proof",
-                                          "value": "PAN"
-                                      },
-                                      {
-                                          "label": "Income Proof",
-                                          "value": "PAN"
-                                      },
-                                      {
-                                          "label": "Ckyc Number",
-                                          "value": "NA"
-                                      },
-                                      {
-                                          "label": "Pep",
-                                          "value": "No"
-                                      },
-                                      {
-                                          "label": "Criminal Proceedings",
-                                          "value": "No"
-                                      },
-                                      {
-                                          "key": "personalDetails.applicantStatus",
-                                          "label": "Applicant Status",
-                                          "value": ""
-                                      },
-                                      {
-                                          "key": "kycDetails.immigrationStatus",
-                                          "label": "Immigration Status",
-                                          "value": "Indian Resident"
-                                      },
-                                      {
-                                          "key": "kycDetails.nsdlNameMatching",
-                                          "label": "Nsdl Name Matching",
-                                          "value": ""
-                                      },
-                                      {
-                                          "key": "kycDetails.nsdlDobMatching",
-                                          "label": "Nsdl Dob Matching",
-                                          "value": ""
-                                      },
-                                      {
-                                          "key": "kycDetails.dobDocument",
-                                          "label": "Dob Document",
-                                          "value": ""
-                                      },
-                                      {
-                                          "key": "kycDetails.genderDocument",
-                                          "label": "Gender Document",
-                                          "value": ""
-                                      },
-                                      {
-                                          "key": "kycDetails.pincodeDocument",
-                                          "label": "Pincode Document",
-                                          "value": ""
-                                      }
-                                  ]
-                              ]
-                          },
-                          "contact_and_address": {
-                              "label": "Contact And Address",
-                              "value": [
-                                  {
-                                      "label": "Communication Address",
-                                      "value": [
-                                          {
-                                              "label": "Address Line1",
-                                              "value": "244"
-                                          },
-                                          {
-                                              "label": "Address Line2",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Address Line3",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Landmark",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "City",
-                                              "value": "BELAGAVI"
-                                          },
-                                          {
-                                              "label": "State",
-                                              "value": "KRNT"
-                                          },
-                                          {
-                                              "label": "Country",
-                                              "value": "India"
-                                          },
-                                          {
-                                              "key": "address.communication.pinCode",
-                                              "label": "Pincode",
-                                              "value": "590003"
-                                          }
-                                      ]
-                                  },
-                                  {
-                                      "label": "Permanent Address",
-                                      "value": [
-                                          {
-                                              "label": "Address Line1",
-                                              "value": "244"
-                                          },
-                                          {
-                                              "label": "Address Line2",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Address Line3",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Landmark",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "City",
-                                              "value": "BELAGAVI"
-                                          },
-                                          {
-                                              "label": "State",
-                                              "value": "KRNT"
-                                          },
-                                          {
-                                              "label": "Country",
-                                              "value": "India"
-                                          },
-                                          {
-                                              "key": "address.permanent.pinCode",
-                                              "label": "Pincode",
-                                              "value": "590003"
-                                          }
-                                      ]
-                                  },
-                                  {
-                                      "label": "Contact Details",
-                                      "value": [
-                                          {
-                                              "key": "contactDetails.mobileNo",
-                                              "label": "Mobile No",
-                                              "value": "81232388890"
-                                          },
-                                          {
-                                              "key": "contactDetails.emailId",
-                                              "label": "Email Id",
-                                              "value": "MAX2003@GMAIL.COM"
-                                          },
-                                          {
-                                              "label": "Alternate Mobile",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Std Isd Code",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Landline Number",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Email Pref",
-                                              "value": "Y"
-                                          },
-                                          {
-                                              "label": "Sms Pref",
-                                              "value": "Y"
-                                          }
-                                      ]
-                                  }
-                              ]
-                          },
-                          "nominee": {
-                              "label": "Nominee",
-                              "value": [
-                                  {
-                                      "label": "Nominee Details",
-                                      "columns": [
-                                          {
-                                              "label": "Nominee Name"
-                                          },
-                                          {
-                                              "label": "DOB"
-                                          },
-                                          {
-                                              "label": "Gender"
-                                          },
-                                          {
-                                              "label": "Relationship"
-                                          },
-                                          {
-                                              "label": "Share"
-                                          }
-                                      ],
-                                      "rows": [
-                                          {
-                                              "nomineeId": "0f0437ef-72ba-47fe-a1ad-624d208ab4de",
-                                              "name": "MADHI",
-                                              "firstName": "MADHI",
-                                              "lastName": "",
-                                              "dob": "1999-12-13T00:00",
-                                              "gender": "Male",
-                                              "relationship": "Brother",
-                                              "proposerNomineeRelation": "Brother",
-                                              "share": "100",
-                                              "accountNumber": "6765575",
-                                              "ifsc": "ICIC0000012"
-                                          }
-                                      ]
-                                  },
-                                  {
-                                      "label": "Appointee Details",
-                                      "columns": [
-                                          {
-                                              "label": "Appointee Name"
-                                          },
-                                          {
-                                              "label": "DOB"
-                                          },
-                                          {
-                                              "label": "Gender"
-                                          },
-                                          {
-                                              "label": "Relationship"
-                                          }
-                                      ],
-                                      "rows": [
-                                          {
-                                              "name": "",
-                                              "dob": "",
-                                              "gender": "",
-                                              "relationship": ""
-                                          }
-                                      ]
-                                  }
-                              ]
-                          },
-                          "generic": {
-                              "label": "Generic",
-                              "value": {
-                                  "label": "Generic",
-                                  "value": [
-                                      {
-                                          "label": "Existing Policy Number",
-                                          "value": "NA"
-                                      },
-                                      {
-                                          "label": "Existing Policy Sum Assured",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Client Id",
-                                          "value": "NA"
-                                      },
-                                      {
-                                          "label": "Type Of Proposer",
-                                          "value": "Individual"
-                                      },
-                                      {
-                                          "label": "Relationship With Life Assured",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Type of Proposal",
-                                          "value": "Retail New Business"
-                                      }
-                                  ]
-                              }
-                          },
-                          "product_details": {
-                              "label": "Product Details",
-                              "value": {
-                                  "columns": [
-                                      {
-                                          "label": "Product Code"
-                                      },
-                                      {
-                                          "label": "Product Type"
-                                      },
-                                      {
-                                          "label": "Fund Source"
-                                      },
-                                      {
-                                          "label": "Partner Type"
-                                      }
-                                  ],
-                                  "rows": [
-                                      {
-                                          "productId": "6f6ee165-4812-402f-8292-d1868b60c9c9",
-                                          "productCode": "GP1",
-                                          "productName": "ICICI PRU SUPER PROTECT CREDIT",
-                                          "productType": "Group",
-                                          "sumAssured": "2210000",
-                                          "term": "49",
-                                          "foundSource": "",
-                                          "partnertype": ""
-                                      }
-                                  ]
-                              }
-                          },
-                          "eia": {
-                              "label": "eIA",
-                              "value": {
-                                  "label": "eIA",
-                                  "value": [
-                                      {
-                                          "label": "Open eIA",
-                                          "value": "No"
-                                      },
-                                      {
-                                          "label": "Existing eIA Number",
-                                          "value": "NA"
-                                      },
-                                      {
-                                          "label": "Preferred Repository",
-                                          "value": ""
-                                      },
-                                      {
-                                          "label": "Convert policies",
-                                          "value": "No"
-                                      }
-                                  ]
-                              }
-                          },
-                          "payment_and_payout": {
-                              "label": "Payment and Payout",
-                              "value": [
-                                  {
-                                      "label": "Payment Details",
-                                      "value": [
-                                          {
-                                              "label": "Is it a 3rd Party Payment",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Payment Options",
-                                              "value": ""
-                                          }
-                                      ]
-                                  },
-                                  {
-                                      "label": "Payout Details",
-                                      "value": [
-                                          {
-                                              "label": "Account Type",
-                                              "value": "Saving"
-                                          },
-                                          {
-                                              "label": "Bank Type",
-                                              "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
-                                          },
-                                          {
-                                              "label": "Branch",
-                                              "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
-                                          },
-                                          {
-                                              "label": "MICR Code",
-                                              "value": "302229002"
-                                          },
-                                          {
-                                              "label": "IFSC Code",
-                                              "value": "ICIC0000012"
-                                          },
-                                          {
-                                              "label": "Account Number",
-                                              "value": "6765575"
-                                          }
-                                      ]
-                                  }
-                              ]
-                          }
-                      }
-                  },
-                  {
-                      "name": "previousPolicies",
-                      "label": "Previous Policies",
-                      "value": {
-                          "members": {
-                              "memberKey": "lifeAssured1",
-                              "label": "Life Assured 1",
-                              "dedupePosidex": [
-                                  {
-                                      "clientId": "",
-                                      "firstName": "",
-                                      "surname": "",
-                                      "state": "",
-                                      "city": "",
-                                      "dob": "",
-                                      "mobileNo": "",
-                                      "landlineNo": "",
-                                      "recordType": "",
-                                      "matchPercentage": "",
-                                      "riskIndicator": ""
-                                  }
-                              ],
-                              "ipru": [
-                                  {
-                                      "policyNumber": "OS30419326",
-                                      "productName": "ICICI Pru Gold",
-                                      "sumAssured": 2210000,
-                                      "policyStatus": "IF",
-                                      "uwDecision": "",
-                                      "applicationDate": "2026-11-08",
-                                      "claimsFlag": "",
-                                      "mortalityClass": "",
-                                      "installmentPremium": 107800,
-                                      "clientRole": "LA",
-                                      "companyName": "ICICI Prudential Life Insurance",
-                                      "yearOfIssueApplication": "2026",
-                                      "riderDetails": [
-                                          {
-                                              "riderCode": "",
-                                              "riderName": "",
-                                              "riderSubType": "",
-                                              "faceValue": "",
-                                              "mortalityClass": "",
-                                              "uwMortalityClassBase": "",
-                                              "sumAssured": "",
-                                              "rating": "",
-                                              "sarConsideration": "",
-                                              "clientRole": ""
-                                          }
-                                      ]
-                                  },
-                                  {
-                                      "policyNumber": "OS30419325",
-                                      "productName": "ICICI Pru Gold",
-                                      "sumAssured": 2210000,
-                                      "policyStatus": "IF",
-                                      "uwDecision": "",
-                                      "applicationDate": "2026-11-08",
-                                      "claimsFlag": "",
-                                      "mortalityClass": "",
-                                      "installmentPremium": 107800,
-                                      "clientRole": "LA",
-                                      "companyName": "ICICI Prudential Life Insurance",
-                                      "yearOfIssueApplication": "2026",
-                                      "riderDetails": [
-                                          {
-                                              "riderCode": "",
-                                              "riderName": "",
-                                              "riderSubType": "",
-                                              "faceValue": "",
-                                              "mortalityClass": "",
-                                              "uwMortalityClassBase": "",
-                                              "sumAssured": "",
-                                              "rating": "",
-                                              "sarConsideration": "",
-                                              "clientRole": ""
-                                          }
-                                      ]
-                                  },
-                                  {
-                                      "policyNumber": "OS33203588",
-                                      "productName": "GP1-ICICI Pru Super Protect - Credit",
-                                      "sumAssured": 2210000,
-                                      "policyStatus": "IF",
-                                      "uwDecision": "",
-                                      "applicationDate": "2026-11-08",
-                                      "claimsFlag": "",
-                                      "mortalityClass": "",
-                                      "installmentPremium": 0,
-                                      "clientRole": "LA",
-                                      "companyName": "ICICI Prudential Life Insurance",
-                                      "yearOfIssueApplication": "2026",
-                                      "riderDetails": [
-                                          {
-                                              "riderCode": "",
-                                              "riderName": "",
-                                              "riderSubType": "",
-                                              "faceValue": "",
-                                              "mortalityClass": "",
-                                              "uwMortalityClassBase": "",
-                                              "sumAssured": "",
-                                              "rating": "",
-                                              "sarConsideration": "",
-                                              "clientRole": ""
-                                          }
-                                      ]
-                                  },
-                                  {
-                                      "policyNumber": "OS30418326",
-                                      "productName": "GP1-ICICI Pru Super Protect - Credit",
-                                      "sumAssured": 2210000,
-                                      "policyStatus": "IF",
-                                      "uwDecision": "",
-                                      "applicationDate": "2026-11-08",
-                                      "claimsFlag": "",
-                                      "mortalityClass": "",
-                                      "installmentPremium": 0,
-                                      "clientRole": "LA",
-                                      "companyName": "ICICI Prudential Life Insurance",
-                                      "yearOfIssueApplication": "2026",
-                                      "riderDetails": [
-                                          {
-                                              "riderCode": "",
-                                              "riderName": "",
-                                              "riderSubType": "",
-                                              "faceValue": "",
-                                              "mortalityClass": "",
-                                              "uwMortalityClassBase": "",
-                                              "sumAssured": "",
-                                              "rating": "",
-                                              "sarConsideration": "",
-                                              "clientRole": ""
-                                          }
-                                      ]
-                                  }
-                              ],
-                              "iibNonIpru": [
-                                  {
-                                      "questDbNo": "",
-                                      "questSumAssured": "",
-                                      "questPolicyStatus": "",
-                                      "questCompanyName": "",
-                                      "matchingParameter": "",
-                                      "questDopDoc": "",
-                                      "questDateOfDeath": "",
-                                      "questCauseOfDeath": "",
-                                      "questRecordLastUpdated": "",
-                                      "questEntityCautionStatus": "",
-                                      "intermediaryCautionStatus": "",
-                                      "isNegativeMatch": "",
-                                      "whetherStandardLife": "",
-                                      "medicalNonmedical": "",
-                                      "reasonForDecline": "",
-                                      "reasonForPostpone": "",
-                                      "reasonForRepudiation": "",
-                                      "linkedNonLinked": "",
-                                      "productType": "",
-                                      "remarks": "",
-                                      "broadReason": "",
-                                      "granularReason1": "",
-                                      "granularReason2": ""
-                                  }
-                              ],
-                              "applicationFormDetails": [
-                                  {
-                                      "companyName": "",
-                                      "policyNumber": "",
-                                      "baseSumAssured": "",
-                                      "proposalDate": "",
-                                      "policyDecision": ""
-                                  }
-                              ]
-                          },
-                          "familyPolicies": [
-                              {
-                                  "type": "",
-                                  "relationWithLifeAssured": "",
-                                  "insuranceCompany": "",
-                                  "sumAssured": "",
-                                  "annualIncome": "",
-                                  "policyStatus": ""
-                              }
-                          ]
-                      }
-                  },
-                  {
-                      "name": "openOtherTasks",
-                      "label": "Open Tasks",
-                      "value": {
-                          "columns": [
-                              {
-                                  "label": "Call log date"
-                              },
-                              {
-                                  "label": "Service call ID"
-                              },
-                              {
-                                  "label": "CT"
-                              },
-                              {
-                                  "label": "ST"
-                              },
-                              {
-                                  "label": "Call Details"
-                              },
-                              {
-                                  "label": "User Pool"
-                              },
-                              {
-                                  "label": "Source"
-                              }
-                          ],
-                          "rows": [
-                              {
-                                  "callLogDate": "",
-                                  "callId": "",
-                                  "ct": "",
-                                  "st": "",
-                                  "callDetails": "",
-                                  "userPoll": "",
-                                  "source": ""
-                              }
-                          ]
-                      }
-                  },
-                  {
-                      "name": "riskDetails",
-                      "label": "Risk Details",
-                      "value": [
-                          {
-                              "member": "Lifeassured1",
-                              "risk_details": {
-                                  "label": "Risk Details",
-                                  "memberDetails": {
-                                      "label": "Member Details",
-                                      "value": [
-                                          {
-                                              "label": "KRN No",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Application No",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Customer Name",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Vendor Name",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Report Revised Date",
-                                              "value": ""
-                                          }
-                                      ]
-                                  },
-                                  "riskAssessament": {
-                                      "label": "Risk Assessment",
-                                      "value": [
-                                          {
-                                              "label": "Name, address & stay confirmed",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Standard of living",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Life assured existence",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Educational qualification",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Contactability established",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Occupation category",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Computer applied for policy",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Annual income",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Met with whom",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Availability of LC at current address",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Hobbies",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Hobbies",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Previous medical history",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Photo availability of life assured",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Vitality check",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Geo tagging",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Type of house",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Face match",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Have Life Insurance",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "Investigation score",
-                                              "value": ""
-                                          },
-                                          {
-                                              "label": "FE remarks",
-                                              "value": ""
-                                          }
-                                      ]
-                                  },
-                                  "riskDecision": {
-                                      "label": "Risk Decision",
-                                      "riskRemark": "",
-                                      "riskCode": ""
-                                  }
-                              }
-                          }
-                      ]
-                  },
-                  {
-                      "name": "auditTrail",
-                      "label": "Audit Trail",
-                      "value": {
-                          "columns": [
-                              {
-                                  "label": "User ID"
-                              },
-                              {
-                                  "label": "User Name"
-                              },
-                              {
-                                  "label": "Pool Name"
-                              },
-                              {
-                                  "label": "Case Status"
-                              },
-                              {
-                                  "label": "Decision"
-                              },
-                              {
-                                  "label": "Date Updated On"
-                              },
-                              {
-                                  "label": "Comments/Remarks"
-                              }
-                          ],
-                          "rows": [
-                              {
-                                  "userId": "SYSTEM",
-                                  "userName": "",
-                                  "poolName": "ATS",
-                                  "caseStatus": "Completed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-20T10:46:13",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "SYSTEM",
-                                  "userName": "",
-                                  "poolName": "AMR Non Medical Task",
-                                  "caseStatus": "Completed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-20T10:47:51",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "NLVJ001",
-                                  "userName": "",
-                                  "poolName": "DVT Task",
-                                  "caseStatus": "Completed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-20T17:55",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "SYSTEM",
-                                  "userName": "",
-                                  "poolName": "AMR Non Medical Task",
-                                  "caseStatus": "Completed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-20T17:56:17",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "NLVJ001",
-                                  "userName": "",
-                                  "poolName": "DVT Task",
-                                  "caseStatus": "Completed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-21T21:57:39",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "NLVJ001",
-                                  "userName": "",
-                                  "poolName": "GUW Task",
-                                  "caseStatus": "Completed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-23T17:59:42",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "NLVJ001",
-                                  "userName": "",
-                                  "poolName": "GUW Task",
-                                  "caseStatus": "Completed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-24T15:32:59",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "",
-                                  "userName": "",
-                                  "poolName": "HOD Task",
-                                  "caseStatus": "Assigned",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-24T15:33",
-                                  "comments": ""
-                              },
-                              {
-                                  "userId": "",
-                                  "userName": "",
-                                  "poolName": "Vendor CMO",
-                                  "caseStatus": "Claimed",
-                                  "Decision": "",
-                                  "updatedDate": "2026-11-24T15:33",
-                                  "comments": ""
-                              }
-                          ]
-                      }
-                  },
-                  {
-                      "name": "raiseGrievance",
-                      "label": "Raise Grievance",
-                      "value": {
-                          "title": "Raise Grievance",
-                          "section": "Medical Requirements",
-                          "columns": [
-                              {
-                                  "label": "FUP Code"
-                              },
-                              {
-                                  "label": "Profile"
-                              },
-                              {
-                                  "label": "Remarks By User"
-                              }
-                          ],
-                          "rows": [
-                              {
-                                  "fupCode": "",
-                                  "profile": "",
-                                  "Remarks": ""
-                              }
-                          ]
-                      }
-                  }
-              ],
-              "sectionType": [
-                  "Header",
-                  "Card",
-                  "Section",
-                  "quickLinks"
-              ]
-          }
-      ]
-  }
+                            {
+                                "name": "App No.",
+                                "value": "OB90262886"
+                            }
+                        ]
+                    },
+                    {
+                        "id": 1,
+                        "fields": [
+                            {
+                                "name": "Product",
+                                "value": "ICICI PRU SUPER PROTECT CREDIT - GP1"
+                            },
+                            {
+                                "name": "Policy Term",
+                                "value": "49"
+                            },
+                            {
+                                "name": "Channel",
+                                "value": ""
+                            },
+                            {
+                                "name": "SA",
+                                "value": "2210000"
+                            },
+                            {
+                                "name": "WOP - SA",
+                                "value": ""
+                            },
+                            {
+                                "name": "BTBB - SA",
+                                "value": ""
+                            },
+                            {
+                                "name": "TI Rider - SA",
+                                "value": ""
+                            },
+                            {
+                                "name": "ADBR - SA",
+                                "value": ""
+                            },
+                            {
+                                "name": "CI Rider - SA",
+                                "value": ""
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "fields": [
+                            {
+                                "name": "TSA",
+                                "value": "2210000"
+                            },
+                            {
+                                "name": "TRSA",
+                                "value": "2210000"
+                            },
+                            {
+                                "name": "TPSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "TFSA",
+                                "value": "17.37366749473287"
+                            },
+                            {
+                                "name": "TSSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "ADBR TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "ATPD TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "CI Rider TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "CI Rider TRSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "WOP TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "BTBB TSA",
+                                "value": ""
+                            },
+                            {
+                                "name": "Total Premium",
+                                "value": "7897"
+                            }
+                        ]
+                    }
+                ],
+                "cardDetails": [
+                    {
+                        "type": "MEDICAL",
+                        "label": "Medical",
+                        "attributes": [
+                            {
+                                "name": "Physical Medical Decision",
+                                "value": ""
+                            }
+                        ],
+                        "expandedAttributes": [
+                            {
+                                "name": "Physical Medical Decision",
+                                "value": ""
+                            },
+                            {
+                                "name": "Tele/Video MER Decision",
+                                "value": ""
+                            },
+                            {
+                                "name": "Tele/Video MER Remark",
+                                "value": ""
+                            },
+                            {
+                                "name": "MunichRe Medical Decision",
+                                "value": ""
+                            },
+                            {
+                                "name": "MunichRe Rating",
+                                "value": ""
+                            },
+                            {
+                                "name": "BIU Medical Status",
+                                "value": "N"
+                            },
+                            {
+                                "name": "Physical Medical Remark",
+                                "value": ""
+                            }
+                        ],
+                        "tables": []
+                    },
+                    {
+                        "type": "RISK_PARAMETERS",
+                        "label": "Risk Parameters",
+                        "attributes": [
+                            {
+                                "name": "DRC Response",
+                                "value": ""
+                            },
+                            {
+                                "name": "Criminal Question Response LA",
+                                "value": "No"
+                            },
+                            {
+                                "name": "PEP Question Response LA",
+                                "value": "No"
+                            }
+                        ],
+                        "expandedAttributes": [
+                            {
+                                "name": "DRC Response",
+                                "value": ""
+                            },
+                            {
+                                "name": "Criminal Question Response LA",
+                                "value": "No"
+                            },
+                            {
+                                "name": "PEP Question Response LA",
+                                "value": "No"
+                            },
+                            {
+                                "name": "PTLR Response",
+                                "value": ""
+                            },
+                            {
+                                "name": "Adverse IIB",
+                                "value": "No"
+                            },
+                            {
+                                "name": "Criminal Question Response PR",
+                                "value": "No"
+                            },
+                            {
+                                "name": "PEP Question Response PR",
+                                "value": "No"
+                            },
+                            {
+                                "name": "Previous Policy Substandard",
+                                "value": ""
+                            },
+                            {
+                                "name": "Avocation Related Disclosure",
+                                "value": ""
+                            },
+                            {
+                                "name": "Health Question Positive",
+                                "value": "Yes"
+                            },
+                            {
+                                "name": "Employment In Risky Industry",
+                                "value": ""
+                            },
+                            {
+                                "name": "FATF/OFAC Country Login",
+                                "value": "No"
+                            },
+                            {
+                                "name": "Hazardous Occupation",
+                                "value": ""
+                            },
+                            {
+                                "name": "EDD Flag",
+                                "value": "Yes"
+                            },
+                            {
+                                "name": "Claim Risk Indicator",
+                                "value": "N"
+                            },
+                            {
+                                "name": "Face Match Score",
+                                "value": ""
+                            },
+                            {
+                                "name": "Tobacco",
+                                "value": ""
+                            },
+                            {
+                                "name": "Narcotics",
+                                "value": ""
+                            },
+                            {
+                                "name": "Third Party Payment",
+                                "value": ""
+                            },
+                            {
+                                "name": "Policy Bazar Risk Response",
+                                "value": ""
+                            },
+                            {
+                                "name": "Adverse ACR",
+                                "value": ""
+                            },
+                            {
+                                "name": "Distance < acceptable range",
+                                "value": ""
+                            },
+                            {
+                                "name": "Adverse App OID",
+                                "value": ""
+                            }
+                        ],
+                        "tables": []
+                    }
+                ],
+                "sections": [
+                    {
+                        "name": "vendorCmoMedicalDecision",
+                        "label": "CMO Medical Decision",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "FUP Code"
+                                },
+                                {
+                                    "label": "Profile"
+                                },
+                                {
+                                    "label": "Medical Type"
+                                },
+                                {
+                                    "label": "Raised Date"
+                                },
+                                {
+                                    "label": "Received Date"
+                                },
+                                {
+                                    "label": "Repeat Test Counter"
+                                },
+                                {
+                                    "label": "CMO Remarks"
+                                },
+                                {
+                                    "label": "CMO Decision"
+                                },
+                                {
+                                    "label": "Remarks History"
+                                },
+                                {
+                                    "label": "Assigned To"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "fupCode": "",
+                                    "profile": "",
+                                    "medicalType": "",
+                                    "raisedDate": "",
+                                    "receivedDate": "",
+                                    "repeatTestCounter": "",
+                                    "cmoRemarks": "",
+                                    "cmoDecision": "",
+                                    "remarksHistory": "",
+                                    "assignedTo": ""
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "subSections": [
+                    {
+                        "name": "applicantProfile",
+                        "label": "Applicant Profile",
+                        "value": {
+                            "memberType": "lifeassured1",
+                            "lifeType": "LA",
+                            "customerType": "HNI",
+                            "partyId": "a06278cc-d4c2-430b-8db6-a46756f772b1",
+                            "jontFlag": false,
+                            "lifeNumber": "",
+                            "clientId": "NA",
+                            "proposerLaRelation": "",
+                            "jointLARelation": "",
+                            "jointPRRelation": "",
+                            "nriFlag": false,
+                            "fatfFlag": false,
+                            "image_details": {
+                                "label": "Image Details",
+                                "value": {
+                                    "columns": [
+                                        {
+                                            "label": "Document"
+                                        },
+                                        {
+                                            "label": "Face Match Score"
+                                        },
+                                        {
+                                            "label": "Image Quality"
+                                        },
+                                        {
+                                            "label": "Remarks"
+                                        }
+                                    ],
+                                    "rows": [
+                                        {
+                                            "document": "",
+                                            "faceMatchScore": "",
+                                            "imageQuality": "",
+                                            "remarks": "",
+                                            "imageType": ""
+                                        }
+                                    ]
+                                }
+                            },
+                            "personal_kyc": {
+                                "label": "Personal & KYC",
+                                "groups": [
+                                    [
+                                        {
+                                            "label": "Applicant Name",
+                                            "value": "MAX Damani"
+                                        },
+                                        {
+                                            "key": "proposerSummary.dob",
+                                            "label": "Date Of Birth",
+                                            "value": "1976-10-02"
+                                        },
+                                        {
+                                            "label": "Age",
+                                            "value": "50"
+                                        },
+                                        {
+                                            "key": "proposerSummary.gender",
+                                            "label": "Gender",
+                                            "value": "MALE"
+                                        },
+                                        {
+                                            "label": "Marital Status",
+                                            "value": "Divorced"
+                                        },
+                                        {
+                                            "label": "Nationality",
+                                            "value": "India"
+                                        },
+                                        {
+                                            "label": "Country Of Residence",
+                                            "value": "RESIDENT I"
+                                        },
+                                        {
+                                            "label": "Education",
+                                            "value": "Graduate"
+                                        },
+                                        {
+                                            "key": "proposerSummary.residentStatus",
+                                            "label": "Resident Status",
+                                            "value": "RESIDENT I"
+                                        },
+                                        {
+                                            "label": "Designation",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Disabled",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Percentage Of Impairment",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Type Of Impairment",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Udid Number",
+                                            "value": ""
+                                        }
+                                    ],
+                                    [
+                                        {
+                                            "label": "Uds Link",
+                                            "value": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=bFJpTW5XVUlWYldWd2hqUTh6U0RkUT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IlNQQUVzcUQ0VTg0Z3ljcGtMNmlhMWgwajg5a2YiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTU3ODU0MTMsImlhdCI6MTc5NTc4MzYxMywianRpIjoiYWEwNDk4ODctNzc3OS00MzZmLWEzYjAtMzJiNTlkY2FlMDQ2In0.DPAkBBDAtMDNuElinuw16h4kHYMLb0OzG7ZJ2jvFBay57ZPUISrzd0EXFQoyuGIyyFyOqrHM6RbGkKFU4QxRJEbxbFb74SbWDP0Mtn3R3xaJi5PvblOzIQEH6LhvIvLv2oRvwnxFBDs_MtjYbPf6DY9GnQFY2kWGKOx5eA0AY3ly8tjEpOnzVQFrYMKCTqiTVAuAH7UbZMB27IB7tM-gqUSUM2ds7loo4ZJHviUVf4zuXhVwlvg-o70OZ-xjyoXOluR_sRVElDXtNp_hd3G2dWcYpkz-9UxYUDmmB7P4ULaC9B5F4jcwYXJc6ot3ITD-ICIrgeu60pW8IJL2DpwYxw3fp9NI-0a2ACfaJMlz42yVkP-OCNEDl2JIp9IxTsB_s7rmqTxyA9xkEZsyESVR25ZMutcmmXqZB2EfdLnllkX5eBJ4k3Pbo-dQqqrb9CJp0-txNShnoz47kCl0mnRH6IhtnmkfzhE_I5y3PiL60PWbrHWcr-o8o3Xkyla97ZrNFtGNuvSvVyOhdC1d1rrU0MomeADxTl_x1Ri_P30PfZWOYoqfR88JVGvRVA07M1yZOI4dfEy9b-jLj8bmez16RTNmp9vA10j8PqPW4SBVX1KQayQgz4jPVOy1cHCBQp2mEb45HNiVt2j6mpvwO29j2Gi3tM4qY1frmh0EVSBUwLI"
+                                        },
+                                        {
+                                            "key": "kycDetails.pranNo",
+                                            "label": "Pran Number",
+                                            "value": "112233119911"
+                                        },
+                                        {
+                                            "label": "Pran Number Verification",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.panNumber",
+                                            "label": "Pan Number",
+                                            "value": "AIFPP5729A"
+                                        },
+                                        {
+                                            "key": "kycDetails.isPanValid",
+                                            "label": "Pan Flag",
+                                            "value": "Y"
+                                        },
+                                        {
+                                            "key": "kycDetails.aadharSeedingStatus",
+                                            "label": "Pan Aadhar Seeding Status",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Identity Proof Type",
+                                            "value": "PAN"
+                                        },
+                                        {
+                                            "label": "Identity Proof Expiry Date",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Identity Proof Number",
+                                            "value": "AAAAA1111A"
+                                        },
+                                        {
+                                            "label": "Address Proof",
+                                            "value": "PAN"
+                                        },
+                                        {
+                                            "label": "Income Proof",
+                                            "value": "PAN"
+                                        },
+                                        {
+                                            "label": "Ckyc Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Pep",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "label": "Criminal Proceedings",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "key": "personalDetails.applicantStatus",
+                                            "label": "Applicant Status",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.immigrationStatus",
+                                            "label": "Immigration Status",
+                                            "value": "Indian Resident"
+                                        },
+                                        {
+                                            "key": "kycDetails.nsdlNameMatching",
+                                            "label": "Nsdl Name Matching",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.nsdlDobMatching",
+                                            "label": "Nsdl Dob Matching",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.dobDocument",
+                                            "label": "Dob Document",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.genderDocument",
+                                            "label": "Gender Document",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.pincodeDocument",
+                                            "label": "Pincode Document",
+                                            "value": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "contact_and_address": {
+                                "label": "Contact And Address",
+                                "value": [
+                                    {
+                                        "label": "Communication Address",
+                                        "value": [
+                                            {
+                                                "label": "Address Line1",
+                                                "value": "244"
+                                            },
+                                            {
+                                                "label": "Address Line2",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Address Line3",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Landmark",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "City",
+                                                "value": "BELAGAVI"
+                                            },
+                                            {
+                                                "label": "State",
+                                                "value": "KRNT"
+                                            },
+                                            {
+                                                "label": "Country",
+                                                "value": "India"
+                                            },
+                                            {
+                                                "key": "address.communication.pinCode",
+                                                "label": "Pincode",
+                                                "value": "590003"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Permanent Address",
+                                        "value": [
+                                            {
+                                                "label": "Address Line1",
+                                                "value": "244"
+                                            },
+                                            {
+                                                "label": "Address Line2",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Address Line3",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Landmark",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "City",
+                                                "value": "BELAGAVI"
+                                            },
+                                            {
+                                                "label": "State",
+                                                "value": "KRNT"
+                                            },
+                                            {
+                                                "label": "Country",
+                                                "value": "India"
+                                            },
+                                            {
+                                                "key": "address.permanent.pinCode",
+                                                "label": "Pincode",
+                                                "value": "590003"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Contact Details",
+                                        "value": [
+                                            {
+                                                "key": "contactDetails.mobileNo",
+                                                "label": "Mobile No",
+                                                "value": "81232388890"
+                                            },
+                                            {
+                                                "key": "contactDetails.emailId",
+                                                "label": "Email Id",
+                                                "value": "MAX2003@GMAIL.COM"
+                                            },
+                                            {
+                                                "label": "Alternate Mobile",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Std Isd Code",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Landline Number",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Email Pref",
+                                                "value": "Y"
+                                            },
+                                            {
+                                                "label": "Sms Pref",
+                                                "value": "Y"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "nominee": {
+                                "label": "Nominee",
+                                "value": [
+                                    {
+                                        "label": "Nominee Details",
+                                        "columns": [
+                                            {
+                                                "label": "Nominee Name"
+                                            },
+                                            {
+                                                "label": "DOB"
+                                            },
+                                            {
+                                                "label": "Gender"
+                                            },
+                                            {
+                                                "label": "Relationship"
+                                            },
+                                            {
+                                                "label": "Share"
+                                            }
+                                        ],
+                                        "rows": [
+                                            {
+                                                "nomineeId": "0f0437ef-72ba-47fe-a1ad-624d208ab4de",
+                                                "name": "MADHI",
+                                                "firstName": "MADHI",
+                                                "lastName": "",
+                                                "dob": "1999-12-13T00:00",
+                                                "gender": "Male",
+                                                "relationship": "Brother",
+                                                "proposerNomineeRelation": "Brother",
+                                                "share": "100",
+                                                "accountNumber": "6765575",
+                                                "ifsc": "ICIC0000012"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Appointee Details",
+                                        "columns": [
+                                            {
+                                                "label": "Appointee Name"
+                                            },
+                                            {
+                                                "label": "DOB"
+                                            },
+                                            {
+                                                "label": "Gender"
+                                            },
+                                            {
+                                                "label": "Relationship"
+                                            }
+                                        ],
+                                        "rows": [
+                                            {
+                                                "name": "",
+                                                "dob": "",
+                                                "gender": "",
+                                                "relationship": ""
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "generic": {
+                                "label": "Generic",
+                                "value": {
+                                    "label": "Generic",
+                                    "value": [
+                                        {
+                                            "label": "Existing Policy Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Existing Policy Sum Assured",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Client Id",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Type Of Proposer",
+                                            "value": "Individual"
+                                        },
+                                        {
+                                            "label": "Relationship With Life Assured",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Type of Proposal",
+                                            "value": "Retail New Business"
+                                        }
+                                    ]
+                                }
+                            },
+                            "product_details": {
+                                "label": "Product Details",
+                                "value": {
+                                    "columns": [
+                                        {
+                                            "label": "Product Code"
+                                        },
+                                        {
+                                            "label": "Product Type"
+                                        },
+                                        {
+                                            "label": "Fund Source"
+                                        },
+                                        {
+                                            "label": "Partner Type"
+                                        }
+                                    ],
+                                    "rows": [
+                                        {
+                                            "productId": "6f6ee165-4812-402f-8292-d1868b60c9c9",
+                                            "productCode": "GP1",
+                                            "productName": "ICICI PRU SUPER PROTECT CREDIT",
+                                            "productType": "Group",
+                                            "sumAssured": "2210000",
+                                            "term": "49",
+                                            "foundSource": "",
+                                            "partnertype": ""
+                                        }
+                                    ]
+                                }
+                            },
+                            "eia": {
+                                "label": "eIA",
+                                "value": {
+                                    "label": "eIA",
+                                    "value": [
+                                        {
+                                            "label": "Open eIA",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "label": "Existing eIA Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Preferred Repository",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Convert policies",
+                                            "value": "No"
+                                        }
+                                    ]
+                                }
+                            },
+                            "payment_and_payout": {
+                                "label": "Payment and Payout",
+                                "value": [
+                                    {
+                                        "label": "Payment Details",
+                                        "value": [
+                                            {
+                                                "label": "Is it a 3rd Party Payment",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Payment Options",
+                                                "value": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Payout Details",
+                                        "value": [
+                                            {
+                                                "label": "Account Type",
+                                                "value": "Saving"
+                                            },
+                                            {
+                                                "label": "Bank Type",
+                                                "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
+                                            },
+                                            {
+                                                "label": "Branch",
+                                                "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
+                                            },
+                                            {
+                                                "label": "MICR Code",
+                                                "value": "302229002"
+                                            },
+                                            {
+                                                "label": "IFSC Code",
+                                                "value": "ICIC0000012"
+                                            },
+                                            {
+                                                "label": "Account Number",
+                                                "value": "6765575"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "previousPolicies",
+                        "label": "Previous Policies",
+                        "value": {
+                            "members": {
+                                "memberKey": "lifeAssured1",
+                                "label": "Life Assured 1",
+                                "dedupePosidex": [
+                                    {
+                                        "clientId": "",
+                                        "firstName": "",
+                                        "surname": "",
+                                        "state": "",
+                                        "city": "",
+                                        "dob": "",
+                                        "mobileNo": "",
+                                        "landlineNo": "",
+                                        "recordType": "",
+                                        "matchPercentage": "",
+                                        "riskIndicator": ""
+                                    }
+                                ],
+                                "ipru": [
+                                    {
+                                        "policyNumber": "OS30419326",
+                                        "productName": "ICICI Pru Gold",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 107800,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS30419325",
+                                        "productName": "ICICI Pru Gold",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 107800,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS33203588",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 0,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS30418326",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 0,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "iibNonIpru": [
+                                    {
+                                        "questDbNo": "",
+                                        "questSumAssured": "",
+                                        "questPolicyStatus": "",
+                                        "questCompanyName": "",
+                                        "matchingParameter": "",
+                                        "questDopDoc": "",
+                                        "questDateOfDeath": "",
+                                        "questCauseOfDeath": "",
+                                        "questRecordLastUpdated": "",
+                                        "questEntityCautionStatus": "",
+                                        "intermediaryCautionStatus": "",
+                                        "isNegativeMatch": "",
+                                        "whetherStandardLife": "",
+                                        "medicalNonmedical": "",
+                                        "reasonForDecline": "",
+                                        "reasonForPostpone": "",
+                                        "reasonForRepudiation": "",
+                                        "linkedNonLinked": "",
+                                        "productType": "",
+                                        "remarks": "",
+                                        "broadReason": "",
+                                        "granularReason1": "",
+                                        "granularReason2": ""
+                                    }
+                                ],
+                                "applicationFormDetails": [
+                                    {
+                                        "companyName": "",
+                                        "policyNumber": "",
+                                        "baseSumAssured": "",
+                                        "proposalDate": "",
+                                        "policyDecision": ""
+                                    }
+                                ]
+                            },
+                            "familyPolicies": [
+                                {
+                                    "type": "",
+                                    "relationWithLifeAssured": "",
+                                    "insuranceCompany": "",
+                                    "sumAssured": "",
+                                    "annualIncome": "",
+                                    "policyStatus": ""
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "openOtherTasks",
+                        "label": "Open Tasks",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "Call log date"
+                                },
+                                {
+                                    "label": "Service call ID"
+                                },
+                                {
+                                    "label": "CT"
+                                },
+                                {
+                                    "label": "ST"
+                                },
+                                {
+                                    "label": "Call Details"
+                                },
+                                {
+                                    "label": "User Pool"
+                                },
+                                {
+                                    "label": "Source"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "callLogDate": "",
+                                    "callId": "",
+                                    "ct": "",
+                                    "st": "",
+                                    "callDetails": "",
+                                    "userPoll": "",
+                                    "source": ""
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "riskDetails",
+                        "label": "Risk Details",
+                        "value": [
+                            {
+                                "member": "Lifeassured1",
+                                "risk_details": {
+                                    "label": "Risk Details",
+                                    "memberDetails": {
+                                        "label": "Member Details",
+                                        "value": [
+                                            {
+                                                "label": "KRN No",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Application No",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Customer Name",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Vendor Name",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Report Revised Date",
+                                                "value": ""
+                                            }
+                                        ]
+                                    },
+                                    "riskAssessament": {
+                                        "label": "Risk Assessment",
+                                        "value": [
+                                            {
+                                                "label": "Name, address & stay confirmed",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Standard of living",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Life assured existence",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Educational qualification",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Contactability established",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Occupation category",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Computer applied for policy",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Annual income",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Met with whom",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Availability of LC at current address",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Hobbies",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Hobbies",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Previous medical history",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Photo availability of life assured",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Vitality check",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Geo tagging",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Type of house",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Face match",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Have Life Insurance",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Investigation score",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "FE remarks",
+                                                "value": ""
+                                            }
+                                        ]
+                                    },
+                                    "riskDecision": {
+                                        "label": "Risk Decision",
+                                        "riskRemark": "",
+                                        "riskCode": ""
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "name": "auditTrail",
+                        "label": "Audit Trail",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "User ID"
+                                },
+                                {
+                                    "label": "User Name"
+                                },
+                                {
+                                    "label": "Pool Name"
+                                },
+                                {
+                                    "label": "Case Status"
+                                },
+                                {
+                                    "label": "Decision"
+                                },
+                                {
+                                    "label": "Date Updated On"
+                                },
+                                {
+                                    "label": "Comments/Remarks"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ATS",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-20T10:46:13",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "AMR Non Medical Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-20T10:47:51",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "NLVJ001",
+                                    "userName": "",
+                                    "poolName": "DVT Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-20T17:55",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "AMR Non Medical Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-20T17:56:17",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "NLVJ001",
+                                    "userName": "",
+                                    "poolName": "DVT Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-21T21:57:39",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "NLVJ001",
+                                    "userName": "",
+                                    "poolName": "GUW Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-23T17:59:42",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "NLVJ001",
+                                    "userName": "",
+                                    "poolName": "GUW Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-24T15:32:59",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "HOD Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-24T15:33",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "Vendor CMO",
+                                    "caseStatus": "Claimed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-11-24T15:33",
+                                    "comments": ""
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "raiseGrievance",
+                        "label": "Raise Grievance",
+                        "value": {
+                            "title": "Raise Grievance",
+                            "section": "Medical Requirements",
+                            "columns": [
+                                {
+                                    "label": "FUP Code"
+                                },
+                                {
+                                    "label": "Profile"
+                                },
+                                {
+                                    "label": "Remarks By User"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "fupCode": "",
+                                    "profile": "",
+                                    "Remarks": ""
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "sectionType": [
+                    "Header",
+                    "Card",
+                    "Section",
+                    "quickLinks"
+                ],
+                "photo": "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"
+            }
+        ]
+    }
 }

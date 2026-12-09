@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setDrsTaskIds, setMasterData, setSessionUser } from "@insurance-poc/utils";
 import { renderUi } from "../../test/renderUi";
 import HoCmoDrs from "./HoCmoDrs";
 import RefCmoDrsPage from "./RefCmoDrsPage";
@@ -12,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   cmoDrs: vi.fn(),
   cmoDecision: vi.fn(),
   medical: vi.fn(),
+  saveDecision: vi.fn(),
+  completeTask: vi.fn(),
   session: { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" },
 }));
 
@@ -21,7 +24,10 @@ vi.mock("../../services/drsApi", () => ({
 }));
 vi.mock("../../services/cmoDecisionApi", () => ({
   useGetCmoDecisionQuery: mocks.cmoDecision,
-  useSaveCmoDecisionMutation: () => [vi.fn(), { isLoading: false }],
+  useSaveCmoDecisionMutation: () => [mocks.saveDecision, { isLoading: false }],
+}));
+vi.mock("../../services/completeTaskApi", () => ({
+  useCompleteRetailTaskMutation: () => [mocks.completeTask, { isLoading: false }],
 }));
 vi.mock("../../services/medicalApi", () => ({
   useGetRetailMedicalDetailsQuery: mocks.medical,
@@ -167,7 +173,7 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.session = { applicationNo: "", memberId: "", roleType: "", roleLabel: "", poolName: "" };
-    mocks.cmoDrs.mockReturnValue(readyState);
+    mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, screenType } });
     mocks.cmoDecision.mockReturnValue({ data: [], isLoading: false, isError: false, error: undefined });
     mocks.medical.mockReturnValue({
       data: { groups: [], sections: [], history: {} },
@@ -175,6 +181,24 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
       isFetching: false,
       isError: false,
     });
+    setMasterData({
+      data: {
+        misc: [
+          {
+            code: "CLS_TASK",
+            description: "Close Task",
+            value: "Close Task",
+            isActive: "Y",
+            type: "CLOSE_TASK",
+          },
+        ],
+      },
+      unknownTypes: [],
+    });
+    setSessionUser({ username: "UW001", displayName: "UW One" });
+    setDrsTaskIds("task-1", "inst-1");
+    mocks.saveDecision.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Saved" }) });
+    mocks.completeTask.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Task completed." }) });
   });
 
   it("shows a message when the application number is missing", () => {

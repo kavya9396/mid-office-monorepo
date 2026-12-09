@@ -107,6 +107,7 @@ export {
   type BusinessRequest,
 } from "./api";
 export { formatDateTime, formatIndianCurrency, default } from "./format";
+export { memberPhotoToDataUrl, resolveMemberPhotoSrc } from "./memberPhoto";
 export {
   isLikelyEmail,
   isValidEmailAddress,

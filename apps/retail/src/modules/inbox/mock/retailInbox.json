@@ -1,6 +1,6 @@
 {
-  "poolData": { 
-     "CUW_TASK": [
+  "poolData": {
+    "CUW_TASK": [
       {
         "id": 3,
         "applicationNo": "OS30413321",
@@ -75,8 +75,7 @@
         "roleType": "SR_UW_TASK"
       }
     ],
-
-     "CVT_TASK": [
+    "CVT_TASK": [
       {
         "id": 1,
         "applicationNo": "OS30413327",
@@ -101,7 +100,7 @@
         "roleType": "CVT_TASK"
       }
     ],
-     "CPT_DATA_ENTRY_NMR_TASK": [
+    "CPT_DATA_ENTRY_NMR_TASK": [
       {
         "id": 1,
         "applicationNo": "OS30413328",
@@ -126,7 +125,7 @@
         "roleType": "CPT_DATA_ENTRY_NMR_TASK"
       }
     ],
-     "CPT_DATA_ENTRY_MR_TASK": [
+    "CPT_DATA_ENTRY_MR_TASK": [
       {
         "id": 1,
         "applicationNo": "OS30413329",
@@ -412,7 +411,7 @@
         "roleType": "VENDOR_CMO_TASK"
       }
     ],
-    "RETAIL_REINSTATEMENT_TASK": [
+    "REINSTATEMENT_TASK": [
       {
         "id": 11,
         "applicationNo": "OB90377122",
@@ -433,10 +432,36 @@
         "startTime": "2026-11-14T07:06:37Z",
         "atRiskTime": "2026-11-16T06:42:40Z",
         "businessType": "RETAIL",
-        "role": "RETAIL_REINSTATEMENT_USER",
-        "roleType": "RETAIL_REINSTATEMENT_TASK"
+        "role": "REINSTATEMENT_USER",
+        "roleType": "REINSTATEMENT_TASK"
       }
-    ],"TELE_MER_TASK": [
+    ],
+    "SUW_TASK": [
+      {
+        "id": 11,
+        "applicationNo": "OB90377122",
+        "productCode": "GP1",
+        "masterPlanNo": 49,
+        "poolTAT": null,
+        "productType": "base",
+        "product": "ICICI Pru GIFT Pro",
+        "sumAssured": 2210000,
+        "caseReceivedDate": "2026-11-08",
+        "channelCode": "CABR",
+        "channel": null,
+        "breDecision": "ST",
+        "dateAndTimeStamp": "2026-11-14T11:44:56.998813",
+        "taskId": "1360",
+        "instanceId": "310",
+        "dueDate": "2026-11-16T12:00:00Z",
+        "startTime": "2026-11-14T07:06:37Z",
+        "atRiskTime": "2026-11-16T06:42:40Z",
+        "businessType": "RETAIL",
+        "role": "SUW_USER",
+        "roleType": "SUW_TASK"
+      }
+    ],
+    "TELE_MER_TASK": [
       {
         "id": 11,
         "applicationNo": "OB90377122",

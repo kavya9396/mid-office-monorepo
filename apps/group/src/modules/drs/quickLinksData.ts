@@ -189,8 +189,9 @@ function mapApplicantProfile(
   profile: JsonRecord,
   memberLabel: string,
   index: number,
+  memberPhoto?: unknown,
 ): LifeAssuredApplicant {
-  const applicant = mapApplicantProfileValue(profile);
+  const applicant = mapApplicantProfileValue(profile, memberPhoto);
   return {
     ...applicant,
     id: applicant.memberType || `member-${index + 1}`,
@@ -206,7 +207,14 @@ function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | u
     const memberField = recordList(
       recordList(member.rowDetails).find((row) => row.id === 0)?.fields,
     ).find((field) => str(field.name) === "Member");
-    return [mapApplicantProfile(profile, str(memberField?.value) || `Life Assured ${index + 1}`, index)];
+    return [
+      mapApplicantProfile(
+        profile,
+        str(memberField?.value) || `Life Assured ${index + 1}`,
+        index,
+        member.photo,
+      ),
+    ];
   });
   return applicants.length > 0 ? applicants : undefined;
 }

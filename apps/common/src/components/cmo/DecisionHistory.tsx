@@ -17,7 +17,11 @@ import AddMedicalReportDialog, { type AddedCmoDecision } from "./AddMedicalRepor
 import type { MedicalFetchResult } from "../../modules/Medical/medical.mapper";
 import type { MedicalSaveRequest, MedicalSaveResponse } from "../../modules/Medical/medical.save";
 import EditSpecialMedicalDialog, { type FetchMedicalDetails } from "./EditSpecialMedicalDialog";
-import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
+import {
+  CMO_DECISION_MASTER_EMPTY_MESSAGE,
+  getCmoDecisionOptions,
+  isReferToSecondOpinion,
+} from "./cmoDecisionOptions";
 import { resolveSpecialMedicalTestCode } from "./specialMedicalOptions";
 import { cmoDecisionFieldKey, type CmoRemarksHistoryEntry, type DecisionHistoryRow } from "./types";
 import {
@@ -84,7 +88,6 @@ const RAISED_DATE_FIELD = cmoDecisionFieldKey("Raised Date");
 const RECEIVED_DATE_FIELD = cmoDecisionFieldKey("Received Date");
 const REPEAT_TEST_COUNTER_LABEL = "Repeat Test Counter";
 const REPEAT_TEST_COUNTER_FIELD = cmoDecisionFieldKey(REPEAT_TEST_COUNTER_LABEL);
-const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
 const ACTION_COLUMN_KEY = "action";
 
 /** Pixel weight from the longest response value, then turned into a share of the table. */
@@ -158,11 +161,17 @@ function assignToValue(fields: Record<string, string> | undefined): string {
 }
 
 function withAssignTo(fields: Record<string, string>, value: string): Record<string, string> {
+  if (value.trim().length === 0) return clearAssignToFields(fields);
   return { ...fields, [ASSIGN_TO_FIELD]: value, [ASSIGNED_TO_FIELD]: value };
 }
 
-function isReferToSecondOpinion(value: string): boolean {
-  return value.trim().toLowerCase().replaceAll(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
+function clearAssignToFields(fields: Record<string, string>): Record<string, string> {
+  return {
+    ...fields,
+    [ASSIGN_TO_FIELD]: "",
+    [ASSIGNED_TO_FIELD]: "",
+    assignToName: "",
+  };
 }
 
 function decisionMatchKeys(decision: AddedCmoDecision): string[] {
@@ -312,25 +321,29 @@ const DecisionHistory = ({
   }, [items, showActionColumn]);
 
   const rememberDecision = (decision: AddedCmoDecision) => {
+    const normalized: AddedCmoDecision = {
+      ...decision,
+      assignTo: isReferToSecondOpinion(decision.decision) ? decision.assignTo : "",
+    };
     if (showActionColumn) {
       setItems((current) => {
-        const targetId = vendorDraftTargetId(current, decision);
+        const targetId = vendorDraftTargetId(current, normalized);
         const existing = current.some((row) => row.id === targetId);
         const next = existing
-          ? current.map((row) => (row.id === targetId ? withEnteredDecision(row, decision) : row))
+          ? current.map((row) => (row.id === targetId ? withEnteredDecision(row, normalized) : row))
           : [
               ...current,
               withEnteredDecision(
                 {
                   id: targetId,
                   fields: {
-                    [MEDICAL_TYPE_FIELD]: decision.medicalTest,
-                    testCode: decision.medicalTest,
-                    section: decision.sectionKey,
+                    [MEDICAL_TYPE_FIELD]: normalized.medicalTest,
+                    testCode: normalized.medicalTest,
+                    section: normalized.sectionKey,
                   },
                   remarksHistory: [],
                 },
-                decision,
+                normalized,
               ),
             ];
         pendingDraftIds.current = [targetId];
@@ -338,7 +351,7 @@ const DecisionHistory = ({
       });
       return;
     }
-    enteredDecisionsRef.current = rememberEnteredDecision(enteredDecisionsRef.current, decision);
+    enteredDecisionsRef.current = rememberEnteredDecision(enteredDecisionsRef.current, normalized);
     setItems((current) => applyEnteredDecisions(current, enteredDecisionsRef.current));
   };
 
@@ -361,6 +374,13 @@ const DecisionHistory = ({
     setItems((current) =>
       current.map((row) => {
         if (row.id !== id) return row;
+        if (field === DECISION_FIELD) {
+          const nextFields = { ...row.fields, [field]: value };
+          if (!isReferToSecondOpinion(value)) {
+            return { ...row, fields: clearAssignToFields(nextFields) };
+          }
+          return { ...row, fields: nextFields };
+        }
         if (!isAssignToField(field)) return { ...row, fields: { ...row.fields, [field]: value } };
         const label = assignToOptions?.find((option) => option.value === value)?.label ?? "";
         return {
@@ -456,11 +476,10 @@ const DecisionHistory = ({
         header: label,
         width: widths[field],
         render: (_value, row) => {
-          const assignedCode = row[ASSIGN_TO_FIELD] || row[field] || "";
           if (!isReferToSecondOpinion(row[DECISION_FIELD] ?? "")) {
-            const assignedName = row.assignToName || row[field] || "";
-            return assignToOptions.find((option) => option.value === assignedCode)?.label || assignedName;
+            return "—";
           }
+          const assignedCode = row[ASSIGN_TO_FIELD] || row[field] || "";
           return (
             <CustomSelect
               fullWidth
@@ -548,28 +567,6 @@ const DecisionHistory = ({
         assignToLoading={assignToLoading}
         assignToMessage={assignToMessage}
         onDecisionChange={setDraftDecision}
-        onDraftChange={(decisionDraft) => {
-          if (!editRowId) return;
-          const rowId = editRowId;
-          pendingDraftIds.current = [rowId];
-          setItems((current) =>
-            current.map((row) =>
-              row.id === rowId
-                ? {
-                    ...row,
-                    fields: withAssignTo(
-                      {
-                        ...row.fields,
-                        [REMARKS_FIELD]: decisionDraft.remarks,
-                        [DECISION_FIELD]: decisionDraft.decision,
-                      },
-                      decisionDraft.assignTo,
-                    ),
-                  }
-                : row,
-            ),
-          );
-        }}
         onFetchMedical={onFetchMedical}
         onSaveMedical={onSaveEditedMedical}
         onClose={() => {
@@ -579,6 +576,7 @@ const DecisionHistory = ({
         onConfirmed={async (decisionDraft, message) => {
           if (!editRowId) return;
           const rowId = editRowId;
+          const assignTo = isReferToSecondOpinion(decisionDraft.decision) ? decisionDraft.assignTo : "";
           pendingDraftIds.current = [rowId];
           setItems((current) =>
             current.map((row) =>
@@ -591,7 +589,7 @@ const DecisionHistory = ({
                         [REMARKS_FIELD]: decisionDraft.remarks,
                         [DECISION_FIELD]: decisionDraft.decision,
                       },
-                      decisionDraft.assignTo,
+                      assignTo,
                     ),
                   }
                 : row,
@@ -622,7 +620,6 @@ const DecisionHistory = ({
         assignToLoading={assignToLoading}
         assignToMessage={assignToMessage}
         onCmoDecisionChange={setAddDraftDecision}
-        onCmoDraftChange={rememberDecision}
         readCmoDraft={(medicalTest, sectionKey) => readVendorDraftForRow(items, medicalTest, sectionKey)}
         draftRevision={draftRevision}
         onSpecialMedicalSaved={(message, decision) => {

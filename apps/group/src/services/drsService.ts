@@ -2,6 +2,7 @@ import {
   applyBusinessApiAuthHeaders,
   formatDateTime,
   formatIndianCurrency,
+  memberPhotoToDataUrl,
   getDrsRoleType,
   getDrsTaskIds,
   getMasterList,
@@ -82,6 +83,8 @@ export type GroupDrsData = {
   /** Banner rows from the primary member (`membersDetails[].rowDetails`). */
   rowDetails: BannerRowDetail[];
   applicantName: string;
+  /** Primary member `photo` as a display URL; `null` when absent. */
+  photoUrl: string | null;
   grievanceHistoryTitle: string;
   tpaGrievanceTitle: string;
   grievanceHistoryColumns: Column<GrievanceHistoryRow>[];
@@ -543,6 +546,7 @@ export function mapGroupDrsPayload(value: unknown): GroupDrsData {
     quickLinks: mapMembersQuickLinks(data.membersDetails),
     rowDetails,
     applicantName: fieldValue(nameRow?.fields, "Name"),
+    photoUrl: memberPhotoToDataUrl(primaryMember?.photo),
     grievanceHistoryTitle: readText(historySection?.label).trim() || "Grievance History",
     tpaGrievanceTitle: readText(tpaSection?.label).trim() || "TPA Grievance Details",
     grievanceHistoryColumns: buildGrievanceColumns(historySection?.value),
@@ -1589,6 +1593,8 @@ export interface GuwDrsRecord {
   applicationLabel: string;
   /** `data.rowDetails[]` exactly as returned by the API; rendered by ApplicantBanner. */
   rowDetails: BannerRowDetail[];
+  /** `membersDetails[].photo` converted to a display URL; `null` when absent. */
+  photoUrl: string | null;
   /** `data.cardDetails[]` mapped for the common `RiskCards` component. */
   riskCards: RiskCardData[];
   sdtRow: GuwSdtRow;
@@ -2228,6 +2234,7 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
     applicantName,
     applicationLabel: `App No. - ${applicationNo}`,
     rowDetails,
+    photoUrl: memberPhotoToDataUrl(data.photo),
     riskCards,
     sdtRow: mapSdtRow(findSectionValue(sections, "sdtDecision"), dialogSections),
     breData: mapBreData(findSectionValue(commonSection, "latestBreDecision"), rawReqs),

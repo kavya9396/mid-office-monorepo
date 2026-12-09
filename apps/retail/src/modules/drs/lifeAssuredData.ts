@@ -1,4 +1,4 @@
-import { getMasterList } from "@insurance-poc/utils";
+import { getMasterList, memberPhotoToDataUrl } from "@insurance-poc/utils";
 import type {
   AppointeeRow,
   EditApplicantOptions,
@@ -362,7 +362,12 @@ const readImageRecords = (imageDetails: unknown): ImageDetailRecord[] =>
       remarks: optionalText(row.remarks),
     }));
 
-const toApplicant = (member: JsonRecord, total: number, riders: RiderEditRow[]): LifeAssuredApplicant => {
+const toApplicant = (
+  member: JsonRecord,
+  total: number,
+  riders: RiderEditRow[],
+  memberPhoto?: unknown,
+): LifeAssuredApplicant => {
   const memberType = str(member.memberType);
   const groups = asArray(asRecord(member.personal_kyc).groups);
 
@@ -417,7 +422,7 @@ const toApplicant = (member: JsonRecord, total: number, riders: RiderEditRow[]):
     partyId: optionalText(member.partyId),
     memberType,
     label: memberLabel(memberType, total),
-    profileImage: undefined,
+    profileImage: memberPhotoToDataUrl(memberPhoto ?? member.photo) ?? undefined,
     imageRecords: readImageRecords(member.image_details),
     personalFields,
     kycFields: rawKycFields.map(maskKycField),
@@ -454,19 +459,20 @@ const toApplicant = (member: JsonRecord, total: number, riders: RiderEditRow[]):
  * Maps ONE `applicantProfile` value (the Quick Links payload) with the same field lists, masking and
  * defaults as the DVT Applicant Profile tab.
  */
-export function mapApplicantProfileValue(profile: unknown): LifeAssuredApplicant {
-  return toApplicant(asRecord(profile), 1, []);
+export function mapApplicantProfileValue(profile: unknown, memberPhoto?: unknown): LifeAssuredApplicant {
+  return toApplicant(asRecord(profile), 1, [], memberPhoto);
 }
 
 export function mapApplicants(source: LifeAssuredSource): LifeAssuredApplicant[] {
   const rawMembers = source.members.filter(isRecord);
-  const members = rawMembers.map((rawMember) => {
+  const resolved = rawMembers.map((rawMember) => {
     const sections = asArray(rawMember.sections).filter(isRecord);
     const profileSection = sections.find((s) => str(s.name) === "applicantProfile");
-    if (profileSection && isRecord(profileSection.value)) {
-      return profileSection.value;
-    }
-    return rawMember;
+    const memberData =
+      profileSection && isRecord(profileSection.value) ? profileSection.value : rawMember;
+    return { memberData: asRecord(memberData), photo: rawMember.photo };
   });
-  return members.map((member) => toApplicant(member, members.length, source.riders));
+  return resolved.map(({ memberData, photo }) =>
+    toApplicant(memberData, resolved.length, source.riders, photo),
+  );
 }

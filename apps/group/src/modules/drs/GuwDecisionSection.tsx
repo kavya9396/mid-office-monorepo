@@ -1,6 +1,4 @@
 import { useState } from "react";
-import Box from "@mui/material/Box";
-import { CustomTable, type Column } from "@insurance-poc/ui";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
@@ -12,23 +10,8 @@ import {
   loadGuwSubmittedDecision,
   type GuwClaimAuditSection,
   type GuwDrsRecord,
-  type ReferralDecisionHistoryRow,
 } from "../../services/drsService";
 import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
-
-// Underwriting Decision History columns (same as the HOD / Sr UW referral page).
-const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
-  { key: "userName", header: "User Name", width: "12%" },
-  { key: "userRole", header: "User Role", width: "10%" },
-  { key: "firstUwDecision", header: "UW Decision", width: "12%" },
-  { key: "firstUwRemarks", header: "UW Remarks", width: "19%" },
-  { key: "date", header: "Date", width: "11%" },
-  { key: "financialDecision", header: "Financial Decision", width: "12%" },
-  { key: "medicalDecision", header: "Medical Decision", width: "12%" },
-  { key: "smokerStatus", header: "Smoker Status", width: "12%" },
-  { key: "referralReason", header: "Referral Reason", width: "14%" },
-  { key: "referralRemarks", header: "Referral Remarks", width: "18%" },
-];
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.guw;
 
@@ -52,7 +35,6 @@ type GuwDecisionSectionProps = {
   memberStorageKey: string | undefined;
   postSubmitUrl: string;
   roleLabel: string;
-  historyRows: ReferralDecisionHistoryRow[];
   claimAuditOverride: GuwClaimAuditSection | null;
   notify: (message: string) => void;
   onNavigate: (path: string) => void;
@@ -65,7 +47,6 @@ export const GuwDecisionSection = ({
   memberStorageKey,
   postSubmitUrl,
   roleLabel,
-  historyRows,
   claimAuditOverride,
   notify,
   onNavigate,
@@ -80,15 +61,6 @@ export const GuwDecisionSection = ({
 
   return (
     <>
-      {/* Underwriting Decision History */}
-      <Box sx={{ p: "4px 12px 0" }}>
-        <CustomTable<ReferralDecisionHistoryRow>
-          title="Underwriting Decision History"
-          columns={DECISION_HISTORY_COLUMNS}
-          data={historyRows}
-        />
-      </Box>
-
       {/* UW panel: BRE overall decision + case UW decision */}
       <GuwUwPanel
         requirements={record.requirements}
