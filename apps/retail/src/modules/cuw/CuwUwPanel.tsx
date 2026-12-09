@@ -20,7 +20,12 @@ import {
 } from "@insurance-poc/ui";
 import { retailPaths, replaceUrl } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
-import { ReferralSheetDialog, toReferralSheetRequest, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import {
+  ReferralSheetDialog,
+  toReferralSheetRequest,
+  toReinsurerReferralUpdateRequest,
+  type ReferralSheetForm,
+} from "@insurance-poc/common/referral-sheet";
 import { getDrsRoleType, getDrsTaskIds, getMasterList, getSessionUser } from "@insurance-poc/utils";
 import {
   findPendingValidationMessage,
@@ -31,6 +36,8 @@ import {
   useGetCuwUwDecisionMutation,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useUploadReferralSheetPdfMutation,
+  useUpdateReinsurerReferralMutation,
   useGetUsersByRoleQuery,
   useSaveCuwParallelDecisionMutation,
 } from "../../services/drsApi";
@@ -823,8 +830,12 @@ export function CuwUwPanel({
   );
   const referralDocuments = referralQuery.data?.documents ?? [];
   const [saveReferralSheet] = useSaveReferralSheetMutation();
+  const [uploadReferralSheetPdf] = useUploadReferralSheetPdfMutation();
+  const [updateReinsurerReferral] = useUpdateReinsurerReferralMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
-  const activeReferralSheet = referralQuery.data?.referralSheet ?? referralSheet;
+  // The sheet as last saved in the popup; it is sent with the reinsurer-referral update on the main Save
+  const [savedReferralSheet, setSavedReferralSheet] = useState<ReferralSheetForm | null>(null);
+  const activeReferralSheet = savedReferralSheet ?? referralQuery.data?.referralSheet ?? referralSheet;
   const openReferralSheet = () => {
     if (!activeReferralSheet) {
       notify("Referral sheet details are not available.", "error");
@@ -1352,9 +1363,27 @@ export function CuwUwPanel({
         notify("Please select at least one document", "error");
         return;
       }
+
+      // Reinsurer update API: the picked reinsurer UW names, the ticked documents and the saved referral sheet
+      const updateResult = await updateReinsurerReferral(
+        toReinsurerReferralUpdateRequest({
+          raw: referralQuery.data?.raw,
+          applicationNumber: reinsurerReferralApplicationNo,
+          reinsurers: reinsurerRows.map((r) => ({ code: r.code, uwName: r.uwName })),
+          documents: referralDocuments.map((doc, rowIndex) => ({
+            fileName: doc.fileName,
+            selected: reinsurerDocChecks[rowIndex]?.some(Boolean) ?? false,
+          })),
+          sheet: savedReferralSheet,
+        }),
+      );
+      if ("error" in updateResult) {
+        notify("Failed to update the reinsurer referral", "error");
+        return;
+      }
     }
 
-    // No further API call here: the decision is held and the main Submit validates and submits it
+    // The decision is held and the main Submit validates and submits it
     saveAndClose();
   };
 
@@ -3479,6 +3508,15 @@ export function CuwUwPanel({
               notify("Failed to save the referral sheet", "error");
               return false;
             }
+            const uploadResult = await uploadReferralSheetPdf({
+              applicationNumber: reinsurerReferralApplicationNo,
+              partyId,
+            });
+            if ("error" in uploadResult) {
+              notify("Failed to upload the referral sheet PDF", "error");
+              return false;
+            }
+            setSavedReferralSheet(form);
             notify("Referral sheet saved successfully", "success");
             setReferralSheetOpen(false);
             return true;

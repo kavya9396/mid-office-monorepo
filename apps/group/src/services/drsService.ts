@@ -1770,6 +1770,18 @@ const BRE_ROW_DIFF: Record<string, ComparisonRow["diff"]> = {
   discrepancy: "tokens",
 };
 
+/** BRE card status chips ("All" + one per requirement status) counted from the requirement rows. */
+export function buildBreStatusChips(requirements: ReadonlyArray<{ status: string }>): GuwBreStatusChip[] {
+  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
+  return [
+    { label: "All", count: requirements.length },
+    ...statuses.map((label) => ({
+      label,
+      count: requirements.filter((r) => r.status.toLowerCase() === label.toLowerCase()).length,
+    })),
+  ];
+}
+
 /**
  * Map `sections.latestBreDecision` — `code`, `columns` (table headers) and `rows`
  * (BRE Status / Decision / Remarks / Discrepancy / Timestamp, each with initial + final).
@@ -1785,15 +1797,9 @@ function mapBreData(latestSection: unknown, requirements: unknown[]): GuwBreData
   const finalDecision = textOf(rows.find((r) => str(r.id) === "decision")?.final);
 
   // Status chips from the requirements array
-  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
-  const reqs = requirements.filter(isRecord);
-  const chips: GuwBreStatusChip[] = [
-    { label: "All", count: reqs.length },
-    ...statuses.map((label) => ({
-      label,
-      count: reqs.filter((r) => str(r.status).toLowerCase() === label.toLowerCase()).length,
-    })),
-  ];
+  const chips = buildBreStatusChips(
+    requirements.filter(isRecord).map((r) => ({ status: str(r.status) })),
+  );
 
   return {
     breCode: finalDecision || str(latest.code),

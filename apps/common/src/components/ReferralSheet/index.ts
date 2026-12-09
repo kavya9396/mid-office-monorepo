@@ -3,6 +3,8 @@ export {
   emptyReferralSheetParty,
   mapReferralSheetForm,
   toReferralSheetRequest,
+  toReinsurerReferralUpdateRequest,
+  type ReinsurerReferralUpdateInput,
   type ReferralSheetForm,
   type ReferralSheetPartyForm,
   type ReferralSheetPolicyRow,

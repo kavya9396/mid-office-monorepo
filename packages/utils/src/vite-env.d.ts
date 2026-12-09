@@ -38,6 +38,8 @@ interface ImportMetaEnv {
   readonly VITE_GROUP_CLAIM_AUDIT_LIST_API?: string;
   readonly VITE_REINSURER_FETCH_API?: string;
   readonly VITE_REINSURER_REFERRAL_SHEET_SAVE_API?: string;
+  readonly VITE_REINSURER_REFERRAL_SHEET_PDF_UPLOAD_API?: string;
+  readonly VITE_REINSURER_REFERRAL_UPDATE_API?: string;
   readonly VITE_FINANCE_SERVICE?: string;
   readonly VITE_FINANCIAL_FETCH_API?: string;
   readonly VITE_FINANCIAL_SAVE_API?: string;

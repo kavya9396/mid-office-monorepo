@@ -7,7 +7,7 @@ import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insuranc
 import { DetailCard } from "@insurance-poc/common/detail-card";
 import { Medical } from "@insurance-poc/common/medical";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import {
   RequirementMgmt,
   isNewRequirement,
@@ -216,7 +216,7 @@ const DptMrUser = () => {
 
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(filterQuickLinks(drs.data.quickLinks.items), drs.data.quickLinks.proposalFormLink),
+          withProposalFormLink(pickQuickLinks(drs.data.quickLinks.items, quickLinksConfig.linkIds), drs.data.quickLinks.proposalFormLink),
           (message) => setSnackbarMessage(message),
         )}
         applicationNo={applicationNo}

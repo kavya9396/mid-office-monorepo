@@ -21,7 +21,7 @@ import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import {
   RequirementMgmt,
@@ -393,16 +393,16 @@ const ReinstatementUser = () => {
               PDR Section opens its own page (`pdr-page`). */}
           <QuickLinksModule
             items={buildQuickLinkItems(
-              withProposalFormLink(filterQuickLinks(page.record.quickLinks.items, ["applicant-profile", "raise-grievance", "pdr-section"]), page.record.quickLinks.proposalFormLink),
+              withProposalFormLink(pickQuickLinks(page.record.quickLinks.items, quickLinksConfig.linkIds), page.record.quickLinks.proposalFormLink),
               notify,
-              ["applicant-profile", "raise-grievance", "pdr-section"],
+              quickLinksConfig.dialogLinkIds,
             )}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={roleLabel || quickLinksConfig.defaultRoleType}
             onNavigate={(path) => navigate(path)}
             onNotify={notify}
-            dialogItemIds={["applicant-profile", "raise-grievance", "pdr-section"]}
+            dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
             onDialogItemClick={(item) => {
               if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
               else if (item.id === "pdr-section") {

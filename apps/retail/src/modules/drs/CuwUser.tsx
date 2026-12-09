@@ -32,7 +32,7 @@ import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
 import { PreIssuanceRequests } from "@insurance-poc/common/pre-issuance-requests";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { buildQuickLinkItems, withProposalFormLink } from "./cuwQuickLinks";
@@ -52,6 +52,7 @@ import {
 } from "../drs/requirementData";
 import {
   CUW_LOB,
+  buildBreStatusChips,
   fetchCuwDrs,
   cuwMemberDecisionKey,
   loadCuwSubmittedDecision,
@@ -255,7 +256,14 @@ const CuwUser = () => {
       }).unwrap();
       setPage((prev) =>
         prev.kind === "ready"
-          ? { kind: "ready", record: { ...prev.record, requirements: saved } }
+          ? {
+              kind: "ready",
+              record: {
+                ...prev.record,
+                requirements: saved,
+                breData: { ...prev.record.breData, statusChips: buildBreStatusChips(saved) },
+              },
+            }
           : prev,
       );
       notify("Requirements saved successfully.");
@@ -492,16 +500,16 @@ const CuwUser = () => {
             {/* Quick Links */}
             <QuickLinksModule
               items={buildQuickLinkItems(
-                withProposalFormLink(filterQuickLinks(page.record.quickLinks.items, ["applicant-profile", "raise-grievance"]), page.record.quickLinks.proposalFormLink),
+                withProposalFormLink(pickQuickLinks(page.record.quickLinks.items, quickLinksConfig.linkIds), page.record.quickLinks.proposalFormLink),
                 notify,
-                ["applicant-profile", "raise-grievance"],
+                quickLinksConfig.dialogLinkIds,
               )}
               title="Quick Links"
               applicationNo={applicationNo}
               roleType={roleLabel || quickLinksConfig.defaultRoleType}
               onNavigate={(path) => navigate(path)}
               onNotify={notify}
-              dialogItemIds={["applicant-profile", "raise-grievance"]}
+              dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
               onDialogItemClick={(item) => {
                 if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
                 else setApplicantProfileOpen(true);
