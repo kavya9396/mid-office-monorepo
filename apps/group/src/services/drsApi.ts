@@ -782,13 +782,13 @@ export const groupDrsApi = createApi({
         }
 
         const appNo = (arg.appNo ?? arg.applicationNumber ?? "").trim();
-        const params: Record<string, string> = { appNo };
+        const params: Record<string, string> = {};
         if (arg.partyId?.trim()) params.partyId = arg.partyId.trim();
         if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
         if (arg.lob?.trim()) params.lob = arg.lob.trim();
 
         const result = await baseQuery({
-          url: parallelDecisionUrl,
+          url: `${parallelDecisionUrl.replace(/\/+$/, "")}/${encodeURIComponent(appNo)}`,
           method: "GET",
           params,
           headers: { accept: "*/*" },
@@ -868,6 +868,44 @@ export const groupDrsApi = createApi({
           method: "POST",
           body: arg,
           headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Raise Referral popup > Save (Reinsurer): the reinsurer-referral data with the picked UW names, selected documents and referral sheet; the response is not used. */
+    updateReinsurerReferral: build.mutation<unknown, Record<string, unknown>>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const updateUrl = groupBusinessUrls.reinsurerReferralUpdate;
+        if (updateUrl.length === 0) {
+          return { error: customError("Reinsurer referral update API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: updateUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Referral Sheet popup > Save, second call: GET with `applicationNumber` and `partyId` query params; the response is not used. */
+    uploadReferralSheetPdf: build.mutation<unknown, { applicationNumber: string; partyId: string }>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const uploadUrl = groupBusinessUrls.referralSheetPdfUpload;
+        if (uploadUrl.length === 0) {
+          return { error: customError("Referral sheet PDF upload API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: uploadUrl,
+          method: "GET",
+          params: { applicationNumber: arg.applicationNumber, partyId: arg.partyId },
+          headers: { accept: "*/*" },
         });
         if (result.error) return { error: result.error };
         return { data: result.data };
@@ -1249,6 +1287,8 @@ export const {
   useLazyGetGuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useUploadReferralSheetPdfMutation,
+  useUpdateReinsurerReferralMutation,
   useGetGuwUwDecisionMutation,
   useGetUsersByRoleQuery,
   useSaveGuwParallelDecisionMutation,

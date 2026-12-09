@@ -4,7 +4,7 @@ import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
@@ -155,10 +155,7 @@ function RefCmoReady({
             </CustomButton>
           </CustomBox>
           <QuickLinksModule
-            items={buildQuickLinkItems(filterQuickLinks(record.quickLinks.items, ["applicant-profile", "raise-grievance"]), onNotify, [
-              "applicant-profile",
-              "raise-grievance",
-            ])}
+            items={buildQuickLinkItems(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), onNotify, quickLinksConfig.dialogLinkIds)}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
@@ -166,7 +163,7 @@ function RefCmoReady({
               void navigate(path);
             }}
             onNotify={onNotify}
-            dialogItemIds={["applicant-profile", "raise-grievance"]}
+            dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
             onDialogItemClick={(item) => {
               if (item.id === "raise-grievance") onOpenRaiseGrievance();
               else onOpenApplicantProfile();

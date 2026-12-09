@@ -41,8 +41,19 @@ export function mapSubSectionsToQuickLinks(membersDetails: unknown): QuickLinkIt
   });
 }
 
+/**
+ * What a task shows in its Quick Links panel. The DRS `subSections` decide which links exist and their
+ * labels; this decides which of them the task displays.
+ */
+export interface TaskQuickLinksConfig {
+  /** Link ids shown for the task (the DRS order is kept). */
+  linkIds: ReadonlyArray<string>;
+  /** Subset of `linkIds` that open a dialog on the screen instead of a page. */
+  dialogLinkIds: ReadonlyArray<string>;
+}
+
 /** Links that open their own page (or, for Proposal Form & Documents, the DRS link in a new tab). */
-const PAGE_QUICK_LINK_IDS: ReadonlyArray<string> = [
+export const PAGE_QUICK_LINK_IDS: ReadonlyArray<string> = [
   "proposal-documents",
   "previous-policies",
   "open-tasks",

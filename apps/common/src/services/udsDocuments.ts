@@ -5,13 +5,21 @@ import {
   udsDocumentUrls,
   useMock,
 } from "@insurance-poc/utils";
+import {
+  getUdsDocumentPayloadType,
+  type UdsDocumentType,
+} from "../config/udsDocuments.config";
 import udsDocumentsMock from "./mock/udsDocuments.json";
 
-export type UdsDocumentType = "medical" | "financial";
+export {
+  UDS_DOCUMENT_TYPE_CONFIG,
+  getUdsDocumentPayloadType,
+  type UdsDocumentType,
+} from "../config/udsDocuments.config";
 
 export type UdsDocumentRequest = {
   applicationNumber: string;
-  type: UdsDocumentType;
+  type: string;
   uds_type: "link";
 };
 
@@ -38,19 +46,25 @@ function isHttpUrl(value: string): boolean {
 
 export function buildUdsDocumentRequest(
   applicationNumber: string,
-  type: UdsDocumentType,
+  type: UdsDocumentType | string,
 ): UdsDocumentRequest {
-  return { applicationNumber: applicationNumber.trim(), type, uds_type: "link" };
+  return {
+    applicationNumber: applicationNumber.trim(),
+    type: getUdsDocumentPayloadType(type),
+    uds_type: "link",
+  };
 }
 
 /**
  * Reads the UDS viewer link of `type` from `{ success, data: [{ doc_type, link }] }`.
  * Returns `null` when the response has no usable http(s) link.
  */
-export function readUdsDocumentLink(value: unknown, type: UdsDocumentType): string | null {
+export function readUdsDocumentLink(value: unknown, type: UdsDocumentType | string): string | null {
   if (!isRecord(value) || value.success === false || !Array.isArray(value.data)) return null;
   const entries = value.data.filter(isRecord);
-  const entry = entries.find((item) => item.doc_type === type) ?? entries[0];
+  const payloadType = getUdsDocumentPayloadType(type);
+  const entry =
+    entries.find((item) => item.doc_type === payloadType || item.doc_type === type) ?? entries[0];
   const link = typeof entry?.link === "string" ? entry.link.trim() : "";
   return isHttpUrl(link) ? link : null;
 }

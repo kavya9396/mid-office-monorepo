@@ -25,6 +25,7 @@ import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { DecisionHistory } from "@insurance-poc/common/decision-history";
 import { PivvDetails } from "@insurance-poc/common/pivv-details";
 import {
@@ -76,7 +77,7 @@ import { requirementStatusOrder, requirementStatusVariants } from "./requirement
 
 /** Row 0 is the product / loan line, row 1 the policy / agent line, row 2 the rider sums assured. */
 /** Quick links the CVT DRS can open (presence and label come from the DRS `subSections`). Proposal Form & Documents opens the DRS link in a new tab. */
-const CVT_QUICK_LINK_IDS = ["proposal-documents", "open-tasks", "audit-trail"];
+const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cvt;
 
 /** `misc` master row type holding the CVT decision options. */
 const CVT_DECISION_MISC_TYPE = "CVT_TERM_DESC";
@@ -496,9 +497,9 @@ const CvtUser = () => {
       {applicantBanner}
 
       <QuickLinksModule
-        items={withProposalFormLink(pickQuickLinks(drs.data.quickLinkItems, CVT_QUICK_LINK_IDS), drs.data.proposalFormLink)}
+        items={withProposalFormLink(pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds), drs.data.proposalFormLink)}
         applicationNo={applicationNo}
-        roleType={getDrsRoleLabel()}
+        roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
         onNavigate={(path) => {
           void navigate(path);
         }}

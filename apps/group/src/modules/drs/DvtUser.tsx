@@ -48,7 +48,7 @@ import {
   type RequirementItem,
 } from "@insurance-poc/common/requirement-mgmt";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import {
   requirementStatusOrder,
@@ -655,9 +655,9 @@ const DvtUser = () => {
 
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(filterQuickLinks(drs.data.quickLinks.items, ["applicant-profile"]), drs.data.quickLinks.proposalFormLink),
+          withProposalFormLink(pickQuickLinks(drs.data.quickLinks.items, quickLinksConfig.linkIds), drs.data.quickLinks.proposalFormLink),
           (message) => setSnackbarMessage(message),
-          ["applicant-profile"],
+          quickLinksConfig.dialogLinkIds,
         )}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || params.get("role")?.trim() || quickLinksConfig.defaultRoleType}
@@ -665,7 +665,7 @@ const DvtUser = () => {
           void navigate(path);
         }}
         onNotify={(message) => setSnackbarMessage(message)}
-        dialogItemIds={["applicant-profile"]}
+        dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
         onDialogItemClick={() => setApplicantProfileOpen(true)}
         title="Quick Links"
       />

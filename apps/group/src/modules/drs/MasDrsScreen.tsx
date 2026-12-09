@@ -10,7 +10,7 @@ import {
   type MasDecisionFormValues,
 } from "@insurance-poc/common/mas";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import {
   clearDrsTaskIds,
@@ -138,9 +138,9 @@ export function MasDrsScreen() {
             ) : null}
             <QuickLinksModule
               items={buildQuickLinkItems(
-                withProposalFormLink(filterQuickLinks(record.quickLinks.items, ["raise-grievance"]), record.quickLinks.proposalFormLink),
+                withProposalFormLink(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), record.quickLinks.proposalFormLink),
                 notify,
-                ["raise-grievance"],
+                quickLinksConfig.dialogLinkIds,
               )}
               title="Quick Links"
               applicationNo={applicationNo}
@@ -149,7 +149,7 @@ export function MasDrsScreen() {
                 void navigate(path);
               }}
               onNotify={notify}
-              dialogItemIds={["raise-grievance"]}
+              dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
               onDialogItemClick={(item) => {
                 if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
               }}

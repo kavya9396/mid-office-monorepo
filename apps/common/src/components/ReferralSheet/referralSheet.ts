@@ -229,3 +229,46 @@ export function toReferralSheetRequest(form: ReferralSheetForm): ReferralSheetRe
     },
   };
 }
+
+export interface ReinsurerReferralUpdateInput {
+  /** Reinsurer-referral fetch response as received (`{ data: {...} }` or the data object itself). */
+  raw: unknown;
+  applicationNumber: string;
+  /** Reinsurer Details rows with the "Reinsurer Name - UW" picked in the dropdown. */
+  reinsurers: { code: string; uwName: string }[];
+  /** Assign Documents rows; `selected` is true when the document is ticked for at least one reinsurer. */
+  documents: { fileName: string; selected: boolean }[];
+  /** The Referral Sheet as last saved in the popup; the fetched sheet is sent unchanged when absent. */
+  sheet?: ReferralSheetForm | null;
+}
+
+/**
+ * Builds the `referral/update` request: the fetch response `data` sent back with the picked
+ * `reinsurerNameUw` per reinsurer, `selected` per document, and the (edited) referral sheet.
+ */
+export function toReinsurerReferralUpdateRequest(input: ReinsurerReferralUpdateInput): Record<string, unknown> {
+  const raw = isRecord(input.raw) ? input.raw : {};
+  const root = isRecord(raw.data) ? raw.data : raw;
+  const uwNameByCode = new Map(input.reinsurers.map((row) => [row.code, row.uwName]));
+  const selectedByFileName = new Map(input.documents.map((doc) => [doc.fileName, doc.selected]));
+
+  const reinsurerDetails = (Array.isArray(root.reinsurerDetails) ? root.reinsurerDetails : []).map((row: unknown) => {
+    if (!isRecord(row)) return row;
+    const uwName = uwNameByCode.get(text(row.code));
+    return uwName === undefined ? row : { ...row, reinsurerNameUw: uwName };
+  });
+  const documents = (Array.isArray(root.documents) ? root.documents : []).map((doc: unknown) => {
+    if (!isRecord(doc)) return doc;
+    const selected = selectedByFileName.get(text(doc.fileName));
+    return selected === undefined ? doc : { ...doc, selected };
+  });
+
+  return {
+    applicationNumber: input.applicationNumber,
+    ...root,
+    ...(input.sheet ? toReferralSheetRequest(input.sheet) : {}),
+    reinsurerDetails,
+    documents,
+  };
+}
+

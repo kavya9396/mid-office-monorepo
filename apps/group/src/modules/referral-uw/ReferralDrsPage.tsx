@@ -17,7 +17,7 @@ import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { filterQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { buildQuickLinkItems, withProposalFormLink } from "../drs/guwQuickLinks";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
@@ -80,8 +80,6 @@ const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
 
 // Same Quick Links as the GUW screen.
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.guw;
-
-const DIALOG_ITEM_IDS = ["applicant-profile", "raise-grievance"];
 
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
@@ -466,16 +464,16 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
 
             <QuickLinksModule
               items={buildQuickLinkItems(
-                withProposalFormLink(filterQuickLinks(page.record.quickLinks.items, DIALOG_ITEM_IDS), page.record.quickLinks.proposalFormLink),
+                withProposalFormLink(pickQuickLinks(page.record.quickLinks.items, quickLinksConfig.linkIds), page.record.quickLinks.proposalFormLink),
                 notify,
-                DIALOG_ITEM_IDS,
+                quickLinksConfig.dialogLinkIds,
               )}
               title="Quick Links"
               applicationNo={applicationNo}
               roleType={roleLabel || quickLinksConfig.defaultRoleType}
               onNavigate={(path) => navigate(path)}
               onNotify={notify}
-              dialogItemIds={DIALOG_ITEM_IDS}
+              dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
               onDialogItemClick={(item) => {
                 if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
                 else setApplicantProfileOpen(true);
