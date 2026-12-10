@@ -78,20 +78,6 @@ import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-// Underwriting Decision History columns (same as the HOD / Sr UW referral page).
-const DECISION_HISTORY_COLUMNS: Column<ReferralDecisionHistoryRow>[] = [
-  { key: "userName", header: "User Name", width: "12%" },
-  { key: "userRole", header: "User Role", width: "10%" },
-  { key: "firstUwDecision", header: "UW Decision", width: "12%" },
-  { key: "firstUwRemarks", header: "UW Remarks", width: "19%" },
-  { key: "date", header: "Date", width: "11%" },
-  { key: "financialDecision", header: "Financial Decision", width: "12%" },
-  { key: "medicalDecision", header: "Medical Decision", width: "12%" },
-  { key: "smokerStatus", header: "Smoker Status", width: "12%" },
-  { key: "referralReason", header: "Referral Reason", width: "14%" },
-  { key: "referralRemarks", header: "Referral Remarks", width: "18%" },
-];
-
 type BreRetriggerFinalOverrides = Partial<
   Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
 >;
