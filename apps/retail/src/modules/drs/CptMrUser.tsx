@@ -40,6 +40,10 @@ const CPT_MR_SUBMIT_DECISION = "CLS_TASK";
 /** Only Applicant Profile is shown in Quick Links on the CPT MR DRS. */
 const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cptMr;
 
+const APPLICANT_PROFILE_LINK_ID = "applicant-profile";
+const APPLICANT_PROFILE_LINK_LABEL = "Applicant Profile";
+const NO_APPLICANT_PROFILE_MESSAGE = "No data available for Applicant Profile.";
+
 /** Applicant Profile popup tabs (same set as the CVT DRS life assured profile). */
 const CPT_MR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
 
@@ -148,6 +152,20 @@ const CptMrUser = () => {
     void navigate({ pathname: drsBasePath, search });
   };
 
+  // The DRS may omit the `applicantProfile` sub-section; the link must still be listed.
+  const drsQuickLinks = pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds);
+  const quickLinkItems = drsQuickLinks.some((item) => item.id === APPLICANT_PROFILE_LINK_ID)
+    ? drsQuickLinks
+    : [{ id: APPLICANT_PROFILE_LINK_ID, label: APPLICANT_PROFILE_LINK_LABEL }, ...drsQuickLinks];
+
+  const handleApplicantProfileClick = () => {
+    if (applicants.length === 0) {
+      setSnackbarMessage(NO_APPLICANT_PROFILE_MESSAGE);
+      return;
+    }
+    setApplicantProfileOpen(true);
+  };
+
   const applicantBanner = (
     <ApplicantBanner
       sticky={false}
@@ -217,7 +235,7 @@ const CptMrUser = () => {
       {applicantBanner}
 
       <QuickLinksModule
-        items={pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds)}
+        items={quickLinkItems}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
         onNavigate={(path) => {
@@ -226,7 +244,7 @@ const CptMrUser = () => {
         onNotify={(message) => setSnackbarMessage(message)}
         title="Quick Links"
         dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
-        onDialogItemClick={() => setApplicantProfileOpen(true)}
+        onDialogItemClick={handleApplicantProfileClick}
       />
 
       <ApplicantProfile

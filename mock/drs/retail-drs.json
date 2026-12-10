@@ -1,11 +1,11 @@
 {
     "success": true,
     "data": {
-        "applicationNo": "OS89577621",
+        "applicationNo": "OS30419323",
         "caseType": "Non-Medical",
-        "screenType": "CVT",
+        "screenType": "CPT_DE_NMR",
         "businessType": "RETAIL",
-        "roleType": "CVT_TASK",
+        "roleType": "CPT_DATA_ENTRY_NMR_TASK",
         "commonSection": [
             {
                 "name": "requirementManagement",
@@ -50,44 +50,8 @@
                 ],
                 "rows": [
                     {
-                        "status": "Pending",
-                        "ocrStatus": "",
-                        "team": "UW",
-                        "profile": "lifeassured1",
-                        "category": "Consent",
-                        "subCategory": "Digital consent",
-                        "document": "Consent",
-                        "reason": "Document not uplaoded",
-                        "fupCode": "DLA",
-                        "extraRemarks": "DLA-It is mandatory to submit digital consent of Life Assured (person insured by this policy) using OTP verification. A physical declaration form of Life Assured is considered invalid",
-                        "description": "DLA-It is mandatory to submit digital consent of Life Assured (person insured by this policy) using OTP verification. A physical declaration form of Life Assured is considered invalid",
-                        "requirementPoolType": "UW",
-                        "requirementId": 19307,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
-                        "memberType": "LA",
-                        "lifeNumber": "00"
-                    },
-                    {
                         "status": "Received",
-                        "ocrStatus": "Testing",
-                        "team": "COPS",
-                        "profile": "lifeassured1",
-                        "category": "KYC",
-                        "subCategory": "PAN Card",
-                        "document": "PAN /Form 60",
-                        "reason": "Documents not submitted",
-                        "fupCode": "PAL",
-                        "extraRemarks": "Digital KYP",
-                        "description": "PAL- Please submit PAN Card copy linked with your Aadhaar",
-                        "requirementPoolType": "COPS",
-                        "requirementId": 19306,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
-                        "memberType": "LA",
-                        "lifeNumber": "00"
-                    },
-                    {
-                        "status": "Received",
-                        "ocrStatus": "Testing",
+                        "ocrStatus": "pass",
                         "team": "UW",
                         "profile": "lifeassured1",
                         "category": "Consent",
@@ -95,71 +59,17 @@
                         "document": "Annuity",
                         "reason": "Document not uplaoded",
                         "fupCode": "OCD",
-                        "extraRemarks": "Digital KYP",
+                        "extraRemarks": "Consent",
                         "description": "OCD-Submit digital confirmation via Consent Code",
                         "requirementPoolType": "UW",
-                        "requirementId": 19305,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
+                        "requirementId": 18136,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
                         "memberType": "LA",
-                        "lifeNumber": "00"
+                        "lifeNumber": "01"
                     },
                     {
-                        "status": "Received",
-                        "ocrStatus": "Testing",
-                        "team": "UW",
-                        "profile": "lifeassured1",
-                        "category": "Internal",
-                        "subCategory": "Report",
-                        "document": "Agent report",
-                        "reason": "Document not uploaded",
-                        "fupCode": "ACR",
-                        "extraRemarks": "Digital KYP",
-                        "description": "ACR -Agent confidential report not uploaded",
-                        "requirementPoolType": "UW",
-                        "requirementId": 19304,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
-                        "memberType": "LA",
-                        "lifeNumber": "00"
-                    },
-                    {
-                        "status": "Received",
-                        "ocrStatus": "Testing",
-                        "team": "COPS",
-                        "profile": "lifeassured1",
-                        "category": "KYC",
-                        "subCategory": "Ageproof",
-                        "document": "PAN Card",
-                        "reason": "Documents not submitted",
-                        "fupCode": "AGE",
-                        "extraRemarks": "Digital KYP",
-                        "description": "AGE-Age proof of life assured (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
-                        "requirementPoolType": "COPS",
-                        "requirementId": 19303,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
-                        "memberType": "LA",
-                        "lifeNumber": "00"
-                    },
-                    {
-                        "status": "Received",
-                        "ocrStatus": "Testing",
-                        "team": "COPS",
-                        "profile": "lifeassured1",
-                        "category": "KYC",
-                        "subCategory": "PAN Card",
-                        "document": "Photo",
-                        "reason": "Documents not submitted",
-                        "fupCode": "KYP",
-                        "extraRemarks": "Digital KYP",
-                        "description": "KYP- Upload recent photograph of proposer",
-                        "requirementPoolType": "COPS",
-                        "requirementId": 19302,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
-                        "memberType": "LA",
-                        "lifeNumber": "00"
-                    },
-                    {
-                        "status": "Received",
-                        "ocrStatus": "Testing",
+                        "status": "RECEIVED",
+                        "ocrStatus": "FAIL",
                         "team": "COPS",
                         "profile": "lifeassured1",
                         "category": "KYC",
@@ -167,17 +77,35 @@
                         "document": "Driving License",
                         "reason": "Documents not submitted",
                         "fupCode": "ADP",
-                        "extraRemarks": "Digital KYP",
+                        "extraRemarks": "",
                         "description": "ADP-Address proof of the proposer matching with application form (Passport - front & back or Aadhaar - front & back or Driving License or Voter id)",
                         "requirementPoolType": "COPS",
-                        "requirementId": 19301,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
+                        "requirementId": 18132,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
                         "memberType": "LA",
-                        "lifeNumber": "00"
+                        "lifeNumber": "01"
                     },
                     {
-                        "status": "Received",
-                        "ocrStatus": "Testing",
+                        "status": "RECEIVED",
+                        "ocrStatus": "FAIL",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Address Proof",
+                        "document": "Driving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "ADP",
+                        "extraRemarks": "",
+                        "description": "ADP-Address proof of the proposer matching with application form (Passport - front & back or Aadhaar - front & back or Driving License or Voter id)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18125,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
                         "team": "COPS",
                         "profile": "lifeassured1",
                         "category": "KYC",
@@ -185,13 +113,193 @@
                         "document": "Drving License",
                         "reason": "Documents not submitted",
                         "fupCode": "IDM",
-                        "extraRemarks": "Digital KYP",
+                        "extraRemarks": "",
                         "description": "IDM- Upload valid ID proof of proposer (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
                         "requirementPoolType": "COPS",
-                        "requirementId": 19300,
-                        "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
+                        "requirementId": 18124,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
                         "memberType": "LA",
-                        "lifeNumber": "00"
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "Photo",
+                        "reason": "Documents not submitted",
+                        "fupCode": "KYP",
+                        "extraRemarks": "",
+                        "description": "KYP- Upload recent photograph of proposer",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18126,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Ageproof",
+                        "document": "PAN Card",
+                        "reason": "Documents not submitted",
+                        "fupCode": "AGE",
+                        "extraRemarks": "",
+                        "description": "AGE-Age proof of life assured (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18127,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Internal",
+                        "subCategory": "Report",
+                        "document": "Agent report",
+                        "reason": "Document not uploaded",
+                        "fupCode": "ACR",
+                        "extraRemarks": "",
+                        "description": "ACR -Agent confidential report not uploaded",
+                        "requirementPoolType": "UW",
+                        "requirementId": 18128,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Internal",
+                        "subCategory": "Report",
+                        "document": "Agent report",
+                        "reason": "Document not uploaded",
+                        "fupCode": "ACR",
+                        "extraRemarks": "",
+                        "description": "ACR -Agent confidential report not uploaded",
+                        "requirementPoolType": "UW",
+                        "requirementId": 18135,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Consent",
+                        "subCategory": "Customer declaration form",
+                        "document": "Annuity",
+                        "reason": "Document not uplaoded",
+                        "fupCode": "OCD",
+                        "extraRemarks": "",
+                        "description": "OCD-Submit digital confirmation via Consent Code",
+                        "requirementPoolType": "UW",
+                        "requirementId": 18129,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "PAN /Form 60",
+                        "reason": "Documents not submitted",
+                        "fupCode": "PAL",
+                        "extraRemarks": "",
+                        "description": "PAL- Please submit PAN Card copy linked with your Aadhaar",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18130,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "ID proof",
+                        "document": "Drving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "IDM",
+                        "extraRemarks": "",
+                        "description": "IDM- Upload valid ID proof of proposer (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18131,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "Photo",
+                        "reason": "Documents not submitted",
+                        "fupCode": "KYP",
+                        "extraRemarks": "",
+                        "description": "KYP- Upload recent photograph of proposer",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18133,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Ageproof",
+                        "document": "PAN Card",
+                        "reason": "Documents not submitted",
+                        "fupCode": "AGE",
+                        "extraRemarks": "",
+                        "description": "AGE-Age proof of life assured (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18134,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "PAN /Form 60",
+                        "reason": "Documents not submitted",
+                        "fupCode": "PAL",
+                        "extraRemarks": "",
+                        "description": "PAL- Please submit PAN Card copy linked with your Aadhaar",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18137,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
                     }
                 ]
             },
@@ -234,8 +342,8 @@
                         {
                             "id": "remarks",
                             "label": "BRE Remarks",
-                            "initial": "General Customer: income less than 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse",
-                            "final": "General Customer: income less than 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse"
+                            "initial": "Preferred Customer: Verify documented income greater than or equal to 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse",
+                            "final": "Preferred Customer: Verify documented income greater than or equal to 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse"
                         },
                         {
                             "id": "discrepancy",
@@ -246,8 +354,8 @@
                         {
                             "id": "timestamp",
                             "label": "BRE Timestamp",
-                            "initial": "07/12/2026, 1546hrs",
-                            "final": "07/12/2026, 1646hrs"
+                            "initial": "19/11/2026, 1258hrs",
+                            "final": "19/11/2026, 1259hrs"
                         }
                     ]
                 }
@@ -257,8 +365,8 @@
             {
                 "memberType": "lifeassured1",
                 "lifeType": "LA",
-                "customerType": null,
-                "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
+                "customerType": "HNI",
+                "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
                 "jontFlag": false,
                 "lifeNumber": "00",
                 "clientId": "NA",
@@ -321,7 +429,7 @@
                             },
                             {
                                 "name": "Loan Account No.",
-                                "value": "8954325467"
+                                "value": ""
                             },
                             {
                                 "name": "Share of loan",
@@ -362,7 +470,7 @@
                             },
                             {
                                 "name": "Customer Type",
-                                "value": ""
+                                "value": "HNI"
                             }
                         ]
                     },
@@ -399,8 +507,8 @@
                         "value": {
                             "memberType": "lifeassured1",
                             "lifeType": "LA",
-                            "customerType": null,
-                            "partyId": "1f651244-5478-45e7-acae-ded96d5ff34d",
+                            "customerType": "HNI",
+                            "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
                             "jontFlag": false,
                             "lifeNumber": "00",
                             "clientId": "NA",
@@ -443,7 +551,7 @@
                                     [
                                         {
                                             "label": "Applicant Name",
-                                            "value": "NARRA VENU"
+                                            "value": "MAX Damani"
                                         },
                                         {
                                             "key": "proposerSummary.dob",
@@ -469,7 +577,7 @@
                                         },
                                         {
                                             "label": "Country Of Residence",
-                                            "value": "Indian Resident"
+                                            "value": "RESIDENT I"
                                         },
                                         {
                                             "label": "Education",
@@ -478,11 +586,11 @@
                                         {
                                             "key": "proposerSummary.residentStatus",
                                             "label": "Resident Status",
-                                            "value": "Indian Resident"
+                                            "value": "RESIDENT I"
                                         },
                                         {
                                             "label": "Designation",
-                                            "value": "Manager"
+                                            "value": ""
                                         },
                                         {
                                             "label": "Disabled",
@@ -498,18 +606,18 @@
                                         },
                                         {
                                             "label": "Udid Number",
-                                            "value": "765489032654"
+                                            "value": ""
                                         }
                                     ],
                                     [
                                         {
                                             "label": "Uds Link",
-                                            "value": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=aklpeWErMS9nTkIzUFhMWUxzcnAwZz09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IkxUMVVZZmVGVUtSUTc0bENOa3Y5dWZ1QlhGWmQiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTY4MTg3MjIsImlhdCI6MTc5NjgxNjkyMiwianRpIjoiNjQyNjViNDUtY2M4MC00OGZhLTgzYWUtMjQzMmM2NTVlNTBiIn0.WAYGA9m8gllWeaXJ-PR8LDXVh96l2zDtxPidV0_Dx-nQWm_sCz-tRZRWzR_XiWONG3X6659q1YVGvXns1229td3nuOyRBhNLJW9B22fzVhptU0IhX63EYgf1fwQaeT0iVt8tsuGHooG1-ZvXvkRzz-kK79cEZL4ke983W4e2qBabQfcQN0XIZ66YOWAUGAoyGhb2pclZIVLGhk35Jyl8-3WPspckNwyJi48T-7K7lO0ZvKJKql8e9VQPkpXxyx3PGbY7FOzaLRhKrUnQ1MYWOCGW7t-3x7AOBSiNSoHe0v6-AGyHabqdFpebz7zMD_o4A4lm2GtfYgkqV31lQ1j3df_F117yL9VntQAqDWzkicHUy1sjtADkplA5kN2gjEpjzP1kzb8Ij4SINrLNPj4KZLeS6PSG6TV8W8JfbZgi1LRhDiJ1iCntB0QSshNm4AA5SmRpmoO9nhJAQ_KYhKSNVMlgEoL72nae3ixdkHxlKlWri_TTl0uyGw9dnyNt1hpUK2PP722eGDE4D01561nYuG_8Gj8VXodnACY31u2CU13Im_VRtzsY70Q_XDy6Zq9AJg5yJxKqhZQehLni90wBHnjds8UOLIOzV_Q1LJcCoqMMSwvdK361uIkZfDuvmD2nAw3_42FD0ul5xqj5I-CDc3S5OXN3BcPJtHSSylY5ikc"
+                                            "value": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=ZCttRGxOcmxnMFdRMkh3QlFkZ0FrUT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6Imd0VUllSG10b3ZXWVdDYlZBT0pEZFg5TUdETlgiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTY4NzUyNTcsImlhdCI6MTc5Njg3MzQ1NywianRpIjoiZDBjZGRiYWYtMTAxOC00YWNjLWJmMmUtNjdmNWZhZDFiMDcxIn0.APpxtONFzH_XQRckigcMOesOdgE_2zezUlIhl1Pvsk8qblzm5jVsKbau9deE5gLGQAzdnpH2H8VKQwAx5N-sp3ieL315rVuZ5O8CiJF6qnXTfx6KY5BIiHZ6twqhhruIHbWrxCz-rv0hU98BFjehpJ0jaj2PB64sJ7REpxbDV1ODoD3pojV1ItsStv-NzjpZ9Ut8sjMZp5zRNJf0ClyHlplWm7NiRJlC8JFim_n27d9M0wO_tbTkfpRx3LfjlW5U_qd8N9A4gp_vWQP2ro869yWKN1vcsBeBRBmiDQgZlJivKjStsuoODVuBWJdQkUX-hXL8p9xfAHb6VJzuotwo6F5G5bhJeCt3eEzhIJT879EvPd4P50ey-vxebVXinsl7Ku5MMFkbBk16VEBAcCvjXhh9REZ2-4sbVSqGqahu61XC_TEp1J322Ta6ku1HMgoQ0Hq_2J1pVQSaJLhMoqEezDKM0lMUvXoo2QHu8xv5ReOWBR7k8pCLdEX6GFjVyS2M2TW8QsCpAYv-VITKFs7XYkdBPccTbw9xgSYVcd6YnufGSFSwOAQKqpF-bsaOyF4G6iBouyXNSPh9JoQfy9VJ2shjpUskhEzOaSGmwQ9tWCQOLXV04tFKuPPUoy6muVx4YujBv39wQe5csi9PFHupyikdVgBKNLlG0rnHCe2dn9U"
                                         },
                                         {
                                             "key": "kycDetails.pranNo",
                                             "label": "Pran Number",
-                                            "value": "877653423760"
+                                            "value": ""
                                         },
                                         {
                                             "label": "Pran Number Verification",
@@ -518,12 +626,12 @@
                                         {
                                             "key": "kycDetails.panNumber",
                                             "label": "Pan Number",
-                                            "value": "BVCDS8765P"
+                                            "value": ""
                                         },
                                         {
                                             "key": "kycDetails.isPanValid",
                                             "label": "Pan Flag",
-                                            "value": "Y"
+                                            "value": ""
                                         },
                                         {
                                             "key": "kycDetails.aadharSeedingStatus",
@@ -532,7 +640,7 @@
                                         },
                                         {
                                             "label": "Identity Proof Type",
-                                            "value": "Aadhaar"
+                                            "value": "PAN"
                                         },
                                         {
                                             "label": "Identity Proof Expiry Date",
@@ -544,11 +652,11 @@
                                         },
                                         {
                                             "label": "Address Proof",
-                                            "value": "Aadhaar"
+                                            "value": "PAN"
                                         },
                                         {
                                             "label": "Income Proof",
-                                            "value": "Aadhaar"
+                                            "value": "PAN"
                                         },
                                         {
                                             "label": "Ckyc Number",
@@ -585,17 +693,17 @@
                                         {
                                             "key": "kycDetails.dobDocument",
                                             "label": "Dob Document",
-                                            "value": "PAN"
+                                            "value": ""
                                         },
                                         {
                                             "key": "kycDetails.genderDocument",
                                             "label": "Gender Document",
-                                            "value": "PSPT"
+                                            "value": ""
                                         },
                                         {
                                             "key": "kycDetails.pincodeDocument",
                                             "label": "Pincode Document",
-                                            "value": "VOTE"
+                                            "value": ""
                                         }
                                     ]
                                 ]
@@ -612,23 +720,23 @@
                                             },
                                             {
                                                 "label": "Address Line2",
-                                                "value": "basaweshwara villa"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Address Line3",
-                                                "value": "near ganesh temple"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Landmark",
-                                                "value": "Ganesh temple"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "City",
-                                                "value": "MUMBAI"
+                                                "value": "BELAGAVI"
                                             },
                                             {
                                                 "label": "State",
-                                                "value": "Maharashtra"
+                                                "value": "KRNT"
                                             },
                                             {
                                                 "label": "Country",
@@ -637,7 +745,7 @@
                                             {
                                                 "key": "address.communication.pinCode",
                                                 "label": "Pincode",
-                                                "value": "590064"
+                                                "value": "590003"
                                             }
                                         ]
                                     },
@@ -650,23 +758,23 @@
                                             },
                                             {
                                                 "label": "Address Line2",
-                                                "value": "basaweshwara villa"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Address Line3",
-                                                "value": "near ganesh temple"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Landmark",
-                                                "value": "Ganesh temple"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "City",
-                                                "value": "UDUPI"
+                                                "value": "BELAGAVI"
                                             },
                                             {
                                                 "label": "State",
-                                                "value": "Maharashtra"
+                                                "value": "KRNT"
                                             },
                                             {
                                                 "label": "Country",
@@ -675,7 +783,7 @@
                                             {
                                                 "key": "address.permanent.pinCode",
                                                 "label": "Pincode",
-                                                "value": "590036"
+                                                "value": "590003"
                                             }
                                         ]
                                     },
@@ -685,12 +793,12 @@
                                             {
                                                 "key": "contactDetails.mobileNo",
                                                 "label": "Mobile No",
-                                                "value": "9876546789"
+                                                "value": "8123238881"
                                             },
                                             {
                                                 "key": "contactDetails.emailId",
                                                 "label": "Email Id",
-                                                "value": "venu867@GMAIL.COM"
+                                                "value": "GA2003@GMAIL.COM"
                                             },
                                             {
                                                 "label": "Alternate Mobile",
@@ -702,7 +810,7 @@
                                             },
                                             {
                                                 "label": "Landline Number",
-                                                "value": "987659871"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Email Pref",
@@ -773,11 +881,11 @@
                                             },
                                             {
                                                 "label": "Bank Type",
-                                                "value": "ICICI BANK LTD C SCHEME (CSJ) ICIC0000012"
+                                                "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
                                             },
                                             {
                                                 "label": "Branch",
-                                                "value": "ICICI BANK LTD C SCHEME (CSJ) ICIC0000012"
+                                                "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
                                             },
                                             {
                                                 "label": "MICR Code",
@@ -796,52 +904,6 @@
                                 ]
                             }
                         }
-                    },
-                    {
-                        "name": "dvtDecision",
-                        "label": "DVT Decision",
-                        "value": {
-                            "dvtRemarks": "",
-                            "dvtDecision": "",
-                            "decisionCode": ""
-                        }
-                    },
-                    {
-                        "name": "pivvDetails",
-                        "label": "PIVV Details",
-                        "value": {
-                            "columns": [
-                                {
-                                    "key": "label",
-                                    "header": "FUP Code"
-                                },
-                                {
-                                    "header": "Profile"
-                                },
-                                {
-                                    "header": "Raised Date"
-                                },
-                                {
-                                    "header": "Raised Remark"
-                                },
-                                {
-                                    "header": "PIVV Decision"
-                                },
-                                {
-                                    "header": "PIVV Remark"
-                                }
-                            ],
-                            "rows": [
-                                {
-                                    "fupCode": "",
-                                    "profile": "",
-                                    "raisedDate": "",
-                                    "raisedRemark": "",
-                                    "pivvDecision": [],
-                                    "pivvRemark": ""
-                                }
-                            ]
-                        }
                     }
                 ],
                 "subSections": [
@@ -849,7 +911,7 @@
                         "name": "proposalFormAndDocuments",
                         "label": "Proposal Form and Document",
                         "value": {
-                            "link": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=aklpeWErMS9nTkIzUFhMWUxzcnAwZz09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IkxUMVVZZmVGVUtSUTc0bENOa3Y5dWZ1QlhGWmQiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTY4MTg3MjIsImlhdCI6MTc5NjgxNjkyMiwianRpIjoiNjQyNjViNDUtY2M4MC00OGZhLTgzYWUtMjQzMmM2NTVlNTBiIn0.WAYGA9m8gllWeaXJ-PR8LDXVh96l2zDtxPidV0_Dx-nQWm_sCz-tRZRWzR_XiWONG3X6659q1YVGvXns1229td3nuOyRBhNLJW9B22fzVhptU0IhX63EYgf1fwQaeT0iVt8tsuGHooG1-ZvXvkRzz-kK79cEZL4ke983W4e2qBabQfcQN0XIZ66YOWAUGAoyGhb2pclZIVLGhk35Jyl8-3WPspckNwyJi48T-7K7lO0ZvKJKql8e9VQPkpXxyx3PGbY7FOzaLRhKrUnQ1MYWOCGW7t-3x7AOBSiNSoHe0v6-AGyHabqdFpebz7zMD_o4A4lm2GtfYgkqV31lQ1j3df_F117yL9VntQAqDWzkicHUy1sjtADkplA5kN2gjEpjzP1kzb8Ij4SINrLNPj4KZLeS6PSG6TV8W8JfbZgi1LRhDiJ1iCntB0QSshNm4AA5SmRpmoO9nhJAQ_KYhKSNVMlgEoL72nae3ixdkHxlKlWri_TTl0uyGw9dnyNt1hpUK2PP722eGDE4D01561nYuG_8Gj8VXodnACY31u2CU13Im_VRtzsY70Q_XDy6Zq9AJg5yJxKqhZQehLni90wBHnjds8UOLIOzV_Q1LJcCoqMMSwvdK361uIkZfDuvmD2nAw3_42FD0ul5xqj5I-CDc3S5OXN3BcPJtHSSylY5ikc",
+                            "link": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=ZCttRGxOcmxnMFdRMkh3QlFkZ0FrUT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6Imd0VUllSG10b3ZXWVdDYlZBT0pEZFg5TUdETlgiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTY4NzUyNTcsImlhdCI6MTc5Njg3MzQ1NywianRpIjoiZDBjZGRiYWYtMTAxOC00YWNjLWJmMmUtNjdmNWZhZDFiMDcxIn0.APpxtONFzH_XQRckigcMOesOdgE_2zezUlIhl1Pvsk8qblzm5jVsKbau9deE5gLGQAzdnpH2H8VKQwAx5N-sp3ieL315rVuZ5O8CiJF6qnXTfx6KY5BIiHZ6twqhhruIHbWrxCz-rv0hU98BFjehpJ0jaj2PB64sJ7REpxbDV1ODoD3pojV1ItsStv-NzjpZ9Ut8sjMZp5zRNJf0ClyHlplWm7NiRJlC8JFim_n27d9M0wO_tbTkfpRx3LfjlW5U_qd8N9A4gp_vWQP2ro869yWKN1vcsBeBRBmiDQgZlJivKjStsuoODVuBWJdQkUX-hXL8p9xfAHb6VJzuotwo6F5G5bhJeCt3eEzhIJT879EvPd4P50ey-vxebVXinsl7Ku5MMFkbBk16VEBAcCvjXhh9REZ2-4sbVSqGqahu61XC_TEp1J322Ta6ku1HMgoQ0Hq_2J1pVQSaJLhMoqEezDKM0lMUvXoo2QHu8xv5ReOWBR7k8pCLdEX6GFjVyS2M2TW8QsCpAYv-VITKFs7XYkdBPccTbw9xgSYVcd6YnufGSFSwOAQKqpF-bsaOyF4G6iBouyXNSPh9JoQfy9VJ2shjpUskhEzOaSGmwQ9tWCQOLXV04tFKuPPUoy6muVx4YujBv39wQe5csi9PFHupyikdVgBKNLlG0rnHCe2dn9U",
                             "errorMessage": "successful"
                         }
                     },
@@ -877,7 +939,7 @@
                                 ],
                                 "ipru": [
                                     {
-                                        "policyNumber": "OS89579765",
+                                        "policyNumber": "OS30419322",
                                         "productName": "ICICI Pru Gold",
                                         "sumAssured": 2210000,
                                         "policyStatus": "IF",
@@ -886,6 +948,118 @@
                                         "claimsFlag": "",
                                         "mortalityClass": "",
                                         "installmentPremium": 107800,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS30413320",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 0,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS30413322",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 0,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS30413321",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 0,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS30413323",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 0,
                                         "clientRole": "LA",
                                         "companyName": "ICICI Prudential Life Insurance",
                                         "yearOfIssueApplication": "2026",
@@ -1028,52 +1202,7 @@
                                     "poolName": "Payment & ATS",
                                     "caseStatus": "Completed",
                                     "Decision": "",
-                                    "updatedDate": "2026-12-07T15:52:54",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "IT Exceptional Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-12-07T15:48:56",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "SYSTEM",
-                                    "userName": "",
-                                    "poolName": "AMR Non Medical Task",
-                                    "caseStatus": "Completed",
-                                    "Decision": "",
-                                    "updatedDate": "2026-12-07T16:13:35",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "NLVJ002",
-                                    "userName": "",
-                                    "poolName": "CVT Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-12-07T16:54:45",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "SYSTEM",
-                                    "userName": "",
-                                    "poolName": "AMR Non Medical Task",
-                                    "caseStatus": "Completed",
-                                    "Decision": "",
-                                    "updatedDate": "2026-12-09T18:14:36",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "NLVJ002",
-                                    "userName": "",
-                                    "poolName": "PIVV Task",
-                                    "caseStatus": "Completed",
-                                    "Decision": "",
-                                    "updatedDate": "2026-12-09T18:14:35",
+                                    "updatedDate": "2026-11-19T12:59:53",
                                     "comments": ""
                                 },
                                 {
@@ -1082,16 +1211,16 @@
                                     "poolName": "AMR Non Medical Task",
                                     "caseStatus": "Assigned",
                                     "Decision": "",
-                                    "updatedDate": "2026-12-09T18:14:37",
+                                    "updatedDate": "2026-11-19T12:59:59",
                                     "comments": ""
                                 },
                                 {
                                     "userId": "",
                                     "userName": "",
-                                    "poolName": "CVT Task",
+                                    "poolName": "CPT(Data Entry NMR) Task",
                                     "caseStatus": "Claimed",
                                     "Decision": "",
-                                    "updatedDate": "2026-12-09T18:14:37",
+                                    "updatedDate": "2026-11-19T13:08:07",
                                     "comments": ""
                                 }
                             ]

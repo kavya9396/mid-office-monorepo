@@ -128,10 +128,26 @@ describe("CPT Data Entry NMR screen", () => {
 
   it("opens the Applicant Profile dialog from the quick link", async () => {
     const user = userEvent.setup();
+    mocks.drs.mockReturnValue({ ...loaded, data: { ...loaded.data, applicants: [{ id: "lifeassured1" }] } });
     renderScreen();
     expect(screen.queryByTestId("profile-dialog")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Applicant Profile" }));
     expect(screen.getByTestId("profile-dialog")).toBeInTheDocument();
+  });
+
+  it("keeps the Applicant Profile quick link when the DRS has no such sub-section", () => {
+    mocks.drs.mockReturnValue({ ...loaded, data: { ...loaded.data, quickLinkItems: [] } });
+    renderScreen();
+    expect(screen.getByRole("button", { name: "Applicant Profile" })).toBeInTheDocument();
+  });
+
+  it("shows a no data message instead of the dialog when there is no applicant profile", async () => {
+    const user = userEvent.setup();
+    mocks.drs.mockReturnValue({ ...loaded, data: { ...loaded.data, quickLinkItems: [], applicants: [] } });
+    renderScreen();
+    await user.click(screen.getByRole("button", { name: "Applicant Profile" }));
+    expect(screen.queryByTestId("profile-dialog")).not.toBeInTheDocument();
+    expect(await screen.findByText("No data available for Applicant Profile.")).toBeInTheDocument();
   });
 
   it("has View Financial and Submit buttons", () => {
