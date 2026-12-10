@@ -33,13 +33,24 @@ vi.mock("@insurance-poc/common/detail-card", () => ({
   DetailCard: ({ title }: { title: string }) => <div data-testid="detail-card">{title}</div>,
 }));
 vi.mock("@insurance-poc/common/quick-links", () => ({
-  QuickLinksModule: ({ items }: { items: { id: string; label: string }[] }) => (
+  QuickLinksModule: ({
+    items,
+    onDialogItemClick,
+  }: {
+    items: { id: string; label: string }[];
+    onDialogItemClick: () => void;
+  }) => (
     <div data-testid="quick-links">
       {items.map((item) => (
-        <span key={item.id}>{item.label}</span>
+        <button key={item.id} onClick={onDialogItemClick}>
+          {item.label}
+        </button>
       ))}
     </div>
   ),
+}));
+vi.mock("@insurance-poc/common/applicant-profile", () => ({
+  ApplicantProfile: ({ open }: { open: boolean }) => (open ? <div data-testid="profile-dialog" /> : null),
 }));
 vi.mock("@insurance-poc/common/requirement-mgmt", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/common/requirement-mgmt")>(
@@ -139,6 +150,31 @@ describe("Group Data Entry NMR screen", () => {
     renderScreen();
     expect(screen.getByTestId("quick-links")).toBeInTheDocument();
     expect(screen.getByText("3 requirements")).toBeInTheDocument();
+  });
+
+  it("keeps the Applicant Profile quick link when the DRS has no such sub-section", () => {
+    renderScreen();
+    expect(screen.getByRole("button", { name: "Applicant Profile" })).toBeInTheDocument();
+  });
+
+  it("opens the Applicant Profile dialog when the DRS has applicant profile data", async () => {
+    const user = userEvent.setup();
+    mocks.drs.mockReturnValue({
+      ...loaded,
+      data: { ...loaded.data, quickLinks: { items: [], applicantProfile: [{ id: "lifeassured1" }] } },
+    });
+    renderScreen();
+    expect(screen.queryByTestId("profile-dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Applicant Profile" }));
+    expect(screen.getByTestId("profile-dialog")).toBeInTheDocument();
+  });
+
+  it("shows a no data message instead of the dialog when there is no applicant profile", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await user.click(screen.getByRole("button", { name: "Applicant Profile" }));
+    expect(screen.queryByTestId("profile-dialog")).not.toBeInTheDocument();
+    expect(await screen.findByText("No data available for Applicant Profile.")).toBeInTheDocument();
   });
 
   it("has View Financial and Submit buttons", () => {

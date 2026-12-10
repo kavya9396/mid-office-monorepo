@@ -32,6 +32,10 @@ const DPT_NMR_ROLE_TYPE = "GROUP_DATA_ENTRY_NMR_TASK";
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.dptNmr;
 
+const APPLICANT_PROFILE_LINK_ID = "applicant-profile";
+const APPLICANT_PROFILE_LINK_LABEL = "Applicant Profile";
+const NO_APPLICANT_PROFILE_MESSAGE = "No data available for Applicant Profile.";
+
 const DPT_NMR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
 
 /** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
@@ -166,6 +170,21 @@ const DptNmrUser = () => {
     </Box>
   );
 
+  // The DRS may omit the `applicantProfile` sub-section; the link must still be listed.
+  const drsQuickLinks = pickQuickLinks(drs.data.quickLinks.items, quickLinksConfig.linkIds);
+  const quickLinkItems = drsQuickLinks.some((item) => item.id === APPLICANT_PROFILE_LINK_ID)
+    ? drsQuickLinks
+    : [{ id: APPLICANT_PROFILE_LINK_ID, label: APPLICANT_PROFILE_LINK_LABEL }, ...drsQuickLinks];
+  const applicantProfiles = drs.data.quickLinks.applicantProfile ?? [];
+
+  const handleApplicantProfileClick = () => {
+    if (applicantProfiles.length === 0) {
+      setSnackbarMessage(NO_APPLICANT_PROFILE_MESSAGE);
+      return;
+    }
+    setApplicantProfileOpen(true);
+  };
+
   if (isFinancialRoute) {
     if (financialQuery.isLoading || financialQuery.isFetching) {
       return <CustomLoader message="Loading financial details" />;
@@ -202,7 +221,7 @@ const DptNmrUser = () => {
 
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(pickQuickLinks(drs.data.quickLinks.items, quickLinksConfig.linkIds), drs.data.quickLinks.proposalFormLink),
+          withProposalFormLink(quickLinkItems, drs.data.quickLinks.proposalFormLink),
           (message) => setSnackbarMessage(message),
           quickLinksConfig.dialogLinkIds,
         )}
@@ -214,11 +233,11 @@ const DptNmrUser = () => {
         onNotify={(message) => setSnackbarMessage(message)}
         title="Quick Links"
         dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
-        onDialogItemClick={() => setApplicantProfileOpen(true)}
+        onDialogItemClick={handleApplicantProfileClick}
       />
 
       <ApplicantProfile
-        applicants={drs.data.quickLinks.applicantProfile ?? []}
+        applicants={applicantProfiles}
         memberTabs
         variant="guw"
         tabs={DPT_NMR_PROFILE_TABS}
