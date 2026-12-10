@@ -10712,6 +10712,30 @@
       },
       {
         "code": "1",
+        "description": "IT issue",
+        "value": "IT issue",
+        "isActive": "Y",
+        "miscMastId": "492",
+        "type": "CMO_HOLD_RSN"
+      },
+      {
+        "code": "2",
+        "description": "Sr.UW opinion pending",
+        "value": "Sr.UW opinion pending",
+        "isActive": "Y",
+        "miscMastId": "493",
+        "type": "CMO_HOLD_RSN"
+      },
+      {
+        "code": "3",
+        "description": "Other",
+        "value": "Other",
+        "isActive": "Y",
+        "miscMastId": "494",
+        "type": "CMO_HOLD_RSN"
+      },
+      {
+        "code": "1",
         "description": "Not required",
         "value": "Not required",
         "isActive": "Y",

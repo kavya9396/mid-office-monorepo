@@ -80,6 +80,18 @@ vi.mock("@insurance-poc/common/cmo", () => ({
       <span data-testid="decision-status">{statusMessage ?? ""}</span>
     </div>
   ),
+  CmoDecisionActions: ({
+    onSubmit,
+    saveDisabled,
+  }: {
+    onSubmit: () => void;
+    saveDisabled: boolean;
+  }) => (
+    <button type="button" disabled={saveDisabled} onClick={onSubmit}>
+      Submit
+    </button>
+  ),
+  readCmoMemberProfiles: () => [],
 }));
 vi.mock("@insurance-poc/common/medical", () => ({
   Medical: ({ onBack }: { onBack: () => void }) => (
@@ -290,8 +302,6 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
       decision: "CLS_TASK",
       remarks: "",
     });
-    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/inbox"));
   });
 
@@ -416,12 +426,10 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
     );
   });
 
-  it("loads the CMO decision using the application and party ids", () => {
+  it("loads the CMO decision using the application number", () => {
     renderAt("/app/APP-1/drs");
     expect(mocks.cmoDecision).toHaveBeenCalledWith(
-      vendor
-        ? { applicationNumber: "APP-1", partyId: "P-1", vendorTest: undefined }
-        : { applicationNumber: "APP-1", partyId: "P-1" },
+      vendor ? { applicationNumber: "APP-1", vendorTest: undefined } : { applicationNumber: "APP-1" },
       { skip: false },
     );
   });
@@ -434,7 +442,7 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
       mocks.session.poolName = poolName;
       renderAt("/app/APP-1/drs");
       expect(mocks.cmoDecision).toHaveBeenCalledWith(
-        { applicationNumber: "APP-1", partyId: "P-1", vendorTest },
+        { applicationNumber: "APP-1", vendorTest },
         { skip: false },
       );
     });
@@ -502,10 +510,13 @@ describe.each(screens)("$name DRS screen", ({ Page, roleType, screenType, busine
     });
   }
 
-  it("does not load the CMO decision when the party id is empty", () => {
+  it("still loads the CMO decision when the DRS party id is empty", () => {
     mocks.cmoDrs.mockReturnValue({ ...readyState, data: { ...record, partyId: " " } });
     renderAt("/app/APP-1/drs");
-    expect(mocks.cmoDecision).toHaveBeenCalledWith(expect.anything(), { skip: true });
+    expect(mocks.cmoDecision).toHaveBeenCalledWith(
+      vendor ? { applicationNumber: "APP-1", vendorTest: undefined } : { applicationNumber: "APP-1" },
+      { skip: false },
+    );
   });
 
   it("passes the decision rows to the decision table", () => {

@@ -2,11 +2,16 @@ import { useState } from "react";
 import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
-import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
+import {
+  CmoDecisionActions,
+  DecisionHistory,
+  readCmoMemberProfiles,
+  type DecisionHistoryRow,
+} from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
 import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
-import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
+import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import {
   resolveCompleteTaskContext,
   resolveMmtCloseTaskDecisionCode,
@@ -118,6 +123,7 @@ function HoCmoReady({
       statusMessage={queryStatusMessage(decision.isError, decision.error)}
       applicationNumber={record.applicationNo}
       partyId={record.partyId}
+      memberProfiles={readCmoMemberProfiles(record.drsData.membersDetails)}
       onSaveSpecialMedical={async (request) => {
         const result = await saveMedical(request).unwrap();
         if (!result.error && result.response_code === 200) await decision.refetch();
@@ -153,20 +159,7 @@ function HoCmoReady({
             viewCardIds={["MEDICAL"]}
           />
           {decisionBody}
-          <CustomBox
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              width: "100%",
-              mt: 1.5,
-              mb: 2.5,
-            }}
-          >
-            <CustomButton variant="contained" disabled={saveDisabled} sx={{ borderRadius: "50px" }} onClick={onSubmit}>
-              Submit
-            </CustomButton>
-          </CustomBox>
+          <CmoDecisionActions saveDisabled={saveDisabled} onSubmit={onSubmit} />
           <QuickLinksModule
             items={buildQuickLinkItems(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), onNotify, quickLinksConfig.dialogLinkIds)}
             title="Quick Links"
@@ -233,10 +226,9 @@ export function HoCmoDrs() {
   const showDecisionTable = hasCmoDecisionSection(record?.drsData.membersDetails);
   const decisionRequest = {
     applicationNumber: record?.applicationNo?.trim() ?? "",
-    partyId: record?.partyId?.trim() ?? "",
   };
   const decision = useGetCmoDecisionQuery(decisionRequest, {
-    skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber, decisionRequest.partyId),
+    skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber),
   });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [saveDecision] = useSaveCmoDecisionMutation();
@@ -268,11 +260,11 @@ export function HoCmoDrs() {
     try {
       await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
-        partyId: record.partyId,
         createdBy: getSessionUser()?.username ?? "",
         poolName: record.screenType ?? "",
         rows: decisionRows,
         clearAssignTo: true,
+        defaultPartyId: record.partyId,
       })).unwrap();
       const completeInput = {
         appNo: record.applicationNo,
