@@ -1,17 +1,39 @@
 {
     "success": true,
     "data": {
-        "applicationNo": "OB90390582",
+        "applicationNo": "OS30419323",
         "caseType": "Non-Medical",
-        "screenType": "GUW_INFORMAL",
-        "businessType": "GROUP",
-        "roleType": "GUW_TASK",
+        "screenType": "SEARCH",
+        "businessType": "RETAIL",
         "commonSection": [
+            {
+                "name": "basicDetails",
+                "label": "Basic Details",
+                "value": {
+                    "applicationNumber": "OS30419323",
+                    "lastLoginDate": "2026-12-10T17:17:26.341902",
+                    "submitDate": "2026-11-08T00:00:00.0",
+                    "totalPremium": 7897,
+                    "sourceSystem": "DIGI"
+                }
+            },
+            {
+                "name": "applicationStatus",
+                "label": "Application Status",
+                "value": {
+                    "digidrive": "active",
+                    "requirement": "completed",
+                    "ocr": "pending",
+                    "bre": "completed",
+                    "underwriting": "active",
+                    "issuance": "pending"
+                }
+            },
             {
                 "name": "latestBreDecision",
                 "label": "BRE Decision",
                 "value": {
-                    "code": "RM",
+                    "code": "ST",
                     "columns": [
                         {
                             "key": "label",
@@ -36,26 +58,26 @@
                         {
                             "id": "decision",
                             "label": "BRE Decision",
-                            "initial": "RM",
-                            "final": "RM"
+                            "initial": "ST",
+                            "final": "ST"
                         },
                         {
                             "id": "remarks",
                             "label": "BRE Remarks",
-                            "initial": "ICICI Bank Limited Home Loan#Refer to Reinsurer#Health Adversity#Accuity Case#OID required of individual covers in group and retail from all insurers#Above NML#TSA Greater Than 5cr: GCD Required#Adverse Habbit: GCD Required#Single Pay Policy#CCR waiver for BOL application#GCD mandatory for Group/ MRTA login#TopCOs",
-                            "final": "Refer to Reinsurer#Accuity Case#OID required of individual covers in group and retail from all insurers#Above NML#TSA Greater Than 5cr: GCD Required#Single Pay Policy#CCR waiver for BOL application#TopCOs"
+                            "initial": "Preferred Customer: Verify documented income greater than or equal to 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse",
+                            "final": "Preferred Customer: Verify documented income greater than or equal to 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse"
                         },
                         {
                             "id": "discrepancy",
                             "label": "BRE Discrepancy",
-                            "initial": "GCD#MCF#MER#TMT#RUA#S12#HV1#AUS#CBC#H1C#ACY#OID#2TR#LDL#CAM",
-                            "final": "GCD#MCF#ACY#OID#MER#TMT#RUA#S12#HV1#AUS#CBC#H1C#2TR#LDL#CAM"
+                            "initial": "IDM#ADP#KYP#AGE#ACR#OCD#PAL",
+                            "final": "IDM#ADP#KYP#AGE#ACR#OCD#PAL"
                         },
                         {
                             "id": "timestamp",
                             "label": "BRE Timestamp",
-                            "initial": "24/11/2026, 1506hrs",
-                            "final": "24/11/2026, 1508hrs"
+                            "initial": "19/11/2026, 1258hrs",
+                            "final": "19/11/2026, 1259hrs"
                         }
                     ]
                 }
@@ -103,259 +125,256 @@
                 ],
                 "rows": [
                     {
-                        "status": "RECEIVED",
-                        "ocrStatus": "FAIL",
+                        "status": "Received",
+                        "ocrStatus": "pass",
                         "team": "UW",
-                        "profile": "",
-                        "category": "Financial",
-                        "subCategory": "Business insurance",
-                        "document": "Profit and loss a/c",
-                        "reason": "Income proof not given",
-                        "fupCode": "CAM",
-                        "extraRemarks": "MPH_NFL_Rules-Rule10",
-                        "description": "CAM-Credit appraisal memo from bank",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18293,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "RECEIVED",
-                        "ocrStatus": "FAIL",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Financial",
-                        "subCategory": "Student Life- fin",
-                        "document": "Loan",
-                        "reason": "Income proof not given",
-                        "fupCode": "LDL",
-                        "extraRemarks": "MPH_NFL_Rules-Rule10",
-                        "description": "LDL- Please submit Loan Disbursement/Sanction Letter you have received from your bank",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18292,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "ACCEPTED",
-                        "ocrStatus": "PASS",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "MER/VMER/TU",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "MER",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "MER-Physical Examination required",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18281,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "ACCEPTED",
-                        "ocrStatus": "PASS",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "Blood test",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "CBC",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "CBC-Need to go for Blood test",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18287,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "ACCEPTED",
-                        "ocrStatus": "PASS",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "Blood test",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "AUS",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "AUS-Blood Test",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18286,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "Blood test",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "RUA",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "RUA-Need to go for Urine test",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18283,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "Blood test",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "S12",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "S12-Need to go for Blood test",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18284,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "Blood test",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "HV1",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "HV1-Need to go for Blood test",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18285,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "Blood test",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "H1C",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "H1C-Need to go for Blood test",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18288,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "",
-                        "profile": "",
-                        "category": "2TR",
-                        "subCategory": "",
-                        "document": "",
-                        "reason": "",
-                        "fupCode": "2TR",
-                        "extraRemarks": "RevisedIncomeDocument",
-                        "description": "",
-                        "requirementPoolType": "",
-                        "requirementId": 18291,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "",
-                        "profile": "",
-                        "category": "MCF",
-                        "subCategory": "",
-                        "document": "",
-                        "reason": "",
-                        "fupCode": "MCF",
-                        "extraRemarks": "Credit_Assure_33",
-                        "description": "",
-                        "requirementPoolType": "",
-                        "requirementId": 18280,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "UW",
-                        "profile": "",
-                        "category": "Medicals",
-                        "subCategory": "Grid Medicals",
-                        "document": "Cardiac",
-                        "reason": "Mandatory medicals not done",
-                        "fupCode": "TMT",
-                        "extraRemarks": "MR_SPC_B1-Rule19,MR_SPC_B1-Rule19",
-                        "description": "TMT-Need to go for Treadmill Exercise ECG test",
-                        "requirementPoolType": "UW",
-                        "requirementId": 18282,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
-                    },
-                    {
-                        "status": "PENDING",
-                        "ocrStatus": "",
-                        "team": "UW",
-                        "profile": "",
+                        "profile": "lifeassured1",
                         "category": "Consent",
                         "subCategory": "Customer declaration form",
-                        "document": "Declaration form",
+                        "document": "Annuity",
                         "reason": "Document not uplaoded",
-                        "fupCode": "GCD",
-                        "extraRemarks": "Credit_Assure_33,Credit_Assure,SPC_Rider_Guidelines,SPC_Rider_Guidelines,PostProcessing_Action_Rules",
-                        "description": "GCD-Customer declaration form not uploaded",
+                        "fupCode": "OCD",
+                        "extraRemarks": "Consent",
+                        "description": "OCD-Submit digital confirmation via Consent Code",
                         "requirementPoolType": "UW",
-                        "requirementId": 18279,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
+                        "requirementId": 18136,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "RECEIVED",
+                        "ocrStatus": "FAIL",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Address Proof",
+                        "document": "Driving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "ADP",
+                        "extraRemarks": "",
+                        "description": "ADP-Address proof of the proposer matching with application form (Passport - front & back or Aadhaar - front & back or Driving License or Voter id)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18132,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "RECEIVED",
+                        "ocrStatus": "FAIL",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Address Proof",
+                        "document": "Driving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "ADP",
+                        "extraRemarks": "",
+                        "description": "ADP-Address proof of the proposer matching with application form (Passport - front & back or Aadhaar - front & back or Driving License or Voter id)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18125,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "ID proof",
+                        "document": "Drving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "IDM",
+                        "extraRemarks": "",
+                        "description": "IDM- Upload valid ID proof of proposer (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18124,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "Photo",
+                        "reason": "Documents not submitted",
+                        "fupCode": "KYP",
+                        "extraRemarks": "",
+                        "description": "KYP- Upload recent photograph of proposer",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18126,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Ageproof",
+                        "document": "PAN Card",
+                        "reason": "Documents not submitted",
+                        "fupCode": "AGE",
+                        "extraRemarks": "",
+                        "description": "AGE-Age proof of life assured (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18127,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
                     },
                     {
                         "status": "PENDING",
                         "ocrStatus": "",
                         "team": "UW",
-                        "profile": "",
+                        "profile": "lifeassured1",
                         "category": "Internal",
-                        "subCategory": "UAC",
-                        "document": "Acuity Check",
-                        "reason": "Acuity pending",
-                        "fupCode": "ACY",
-                        "extraRemarks": "Credit_Assure_146",
-                        "description": "ACY-Underwriter will check and close Accuity open cases ( our customer should not matched with the profile available in GWL and PEP in Accuity system)",
+                        "subCategory": "Report",
+                        "document": "Agent report",
+                        "reason": "Document not uploaded",
+                        "fupCode": "ACR",
+                        "extraRemarks": "",
+                        "description": "ACR -Agent confidential report not uploaded",
                         "requirementPoolType": "UW",
-                        "requirementId": 18289,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
+                        "requirementId": 18128,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
                     },
                     {
                         "status": "PENDING",
                         "ocrStatus": "",
                         "team": "UW",
-                        "profile": "",
-                        "category": "PSO OID",
-                        "subCategory": "Status",
-                        "document": "OID/PSO",
-                        "reason": "Policies with other insurance companies noted in Proposal status",
-                        "fupCode": "OID",
-                        "extraRemarks": "Credit_Assure_201",
-                        "description": "OID-Details of existing life insurance policies held by life assured required",
+                        "profile": "lifeassured1",
+                        "category": "Internal",
+                        "subCategory": "Report",
+                        "document": "Agent report",
+                        "reason": "Document not uploaded",
+                        "fupCode": "ACR",
+                        "extraRemarks": "",
+                        "description": "ACR -Agent confidential report not uploaded",
                         "requirementPoolType": "UW",
-                        "requirementId": 18290,
-                        "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
-                        "memberType": "lifeassured1"
+                        "requirementId": 18135,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Consent",
+                        "subCategory": "Customer declaration form",
+                        "document": "Annuity",
+                        "reason": "Document not uplaoded",
+                        "fupCode": "OCD",
+                        "extraRemarks": "",
+                        "description": "OCD-Submit digital confirmation via Consent Code",
+                        "requirementPoolType": "UW",
+                        "requirementId": 18129,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "PAN /Form 60",
+                        "reason": "Documents not submitted",
+                        "fupCode": "PAL",
+                        "extraRemarks": "",
+                        "description": "PAL- Please submit PAN Card copy linked with your Aadhaar",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18130,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "ID proof",
+                        "document": "Drving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "IDM",
+                        "extraRemarks": "",
+                        "description": "IDM- Upload valid ID proof of proposer (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18131,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "Photo",
+                        "reason": "Documents not submitted",
+                        "fupCode": "KYP",
+                        "extraRemarks": "",
+                        "description": "KYP- Upload recent photograph of proposer",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18133,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Ageproof",
+                        "document": "PAN Card",
+                        "reason": "Documents not submitted",
+                        "fupCode": "AGE",
+                        "extraRemarks": "",
+                        "description": "AGE-Age proof of life assured (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18134,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "PENDING",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "PAN /Form 60",
+                        "reason": "Documents not submitted",
+                        "fupCode": "PAL",
+                        "extraRemarks": "",
+                        "description": "PAL- Please submit PAN Card copy linked with your Aadhaar",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 18137,
+                        "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
                     }
                 ]
             }
@@ -368,11 +387,11 @@
                         "fields": [
                             {
                                 "name": "Name",
-                                "value": "NAVYA KUMARI"
+                                "value": "MAX Damani"
                             },
                             {
                                 "name": "App No.",
-                                "value": "OB90390582"
+                                "value": "OS30419323"
                             }
                         ]
                     },
@@ -385,15 +404,15 @@
                             },
                             {
                                 "name": "Marital status",
-                                "value": "Married"
+                                "value": "Divorced"
                             },
                             {
                                 "name": "Gender",
-                                "value": "Female"
+                                "value": "MALE"
                             },
                             {
                                 "name": "Age",
-                                "value": "31"
+                                "value": "46"
                             },
                             {
                                 "name": "Education",
@@ -401,27 +420,27 @@
                             },
                             {
                                 "name": "Occupation",
-                                "value": "PROF"
+                                "value": "SPVT"
                             },
                             {
                                 "name": "Organisation",
-                                "value": ""
+                                "value": "Tata Integration Systems"
                             },
                             {
                                 "name": "Declared income",
-                                "value": "1600000"
+                                "value": "1800000"
                             },
                             {
                                 "name": "City, State",
-                                "value": "CHENNAI, TMND"
+                                "value": "BELAGAVI, KRNT"
                             },
                             {
                                 "name": "Residence Status",
-                                "value": "IND"
+                                "value": "RESIDENT I"
                             },
                             {
                                 "name": "Residing Country",
-                                "value": "India"
+                                "value": "RESIDENT I"
                             }
                         ]
                     },
@@ -430,7 +449,11 @@
                         "fields": [
                             {
                                 "name": "Product",
-                                "value": "Group Loan Secure - GP1"
+                                "value": "ICICI Pru Gold - E43"
+                            },
+                            {
+                                "name": "Rider",
+                                "value": ""
                             },
                             {
                                 "name": "Channel",
@@ -438,7 +461,7 @@
                             },
                             {
                                 "name": "Sum Assured",
-                                "value": "90000000"
+                                "value": "2210000"
                             },
                             {
                                 "name": "MPH Name",
@@ -446,11 +469,11 @@
                             },
                             {
                                 "name": "Policy Term",
-                                "value": ""
+                                "value": "49"
                             },
                             {
                                 "name": "Annual Premium",
-                                "value": "175046"
+                                "value": "127204"
                             },
                             {
                                 "name": "PAD",
@@ -458,39 +481,39 @@
                             },
                             {
                                 "name": "Date of loan disbursement",
-                                "value": "2026-06-29T00:00"
+                                "value": ""
                             },
                             {
                                 "name": "Coverage option",
-                                "value": "Reducing Cover"
+                                "value": ""
                             },
                             {
                                 "name": "Loan type",
-                                "value": "L1"
+                                "value": ""
                             },
                             {
                                 "name": "Bank type",
-                                "value": "B1"
+                                "value": ""
                             },
                             {
                                 "name": "Loan term",
-                                "value": "360"
+                                "value": ""
                             },
                             {
                                 "name": "Loan Account No.",
-                                "value": "7656534986"
+                                "value": ""
                             },
                             {
                                 "name": "Share of loan",
-                                "value": "100"
+                                "value": ""
                             },
                             {
                                 "name": "Applicant status",
-                                "value": "Primary Borrower"
+                                "value": ""
                             },
                             {
                                 "name": "Loan amount",
-                                "value": "5100000"
+                                "value": ""
                             },
                             {
                                 "name": "Master policy holder code",
@@ -498,7 +521,7 @@
                             },
                             {
                                 "name": "Type of loan",
-                                "value": "Home Loan"
+                                "value": ""
                             }
                         ]
                     },
@@ -506,37 +529,12 @@
                         "id": 3,
                         "fields": [
                             {
-                                "name": "WOP - SA",
-                                "value": ""
-                            },
-                            {
-                                "name": "BTBB - SA",
-                                "value": ""
-                            },
-                            {
-                                "name": "TI Rider - SA",
-                                "value": ""
-                            },
-                            {
-                                "name": "ADBR - SA",
-                                "value": "0"
-                            },
-                            {
-                                "name": "CI Rider - SA",
-                                "value": ""
-                            }
-                        ]
-                    },
-                    {
-                        "id": 4,
-                        "fields": [
-                            {
                                 "name": "TSA",
-                                "value": "99000000"
+                                "value": "2210000"
                             },
                             {
                                 "name": "TRSA",
-                                "value": "99000000"
+                                "value": "2210000"
                             },
                             {
                                 "name": "TPSA",
@@ -544,30 +542,10 @@
                             },
                             {
                                 "name": "TFSA",
-                                "value": "565.5656227505913"
+                                "value": ""
                             },
                             {
                                 "name": "TSSA",
-                                "value": ""
-                            },
-                            {
-                                "name": "ADBR TSA",
-                                "value": ""
-                            },
-                            {
-                                "name": "ATPD TSA",
-                                "value": ""
-                            },
-                            {
-                                "name": "CI Rider TSA",
-                                "value": ""
-                            },
-                            {
-                                "name": "CI Rider TRSA",
-                                "value": ""
-                            },
-                            {
-                                "name": "BTBB TSA",
                                 "value": ""
                             }
                         ]
@@ -584,11 +562,11 @@
                             },
                             {
                                 "name": "Financial Eligibility",
-                                "value": ""
+                                "value": "0"
                             },
                             {
                                 "name": "Derived Income",
-                                "value": ""
+                                "value": "1800000"
                             },
                             {
                                 "name": "Verified Income",
@@ -596,7 +574,7 @@
                             },
                             {
                                 "name": "BIU Financial status (Match/Mismatch)",
-                                "value": ""
+                                "value": "false"
                             }
                         ],
                         "expandedAttributes": [
@@ -606,11 +584,11 @@
                             },
                             {
                                 "name": "Financial Eligibility",
-                                "value": ""
+                                "value": "0"
                             },
                             {
                                 "name": "Derived Income",
-                                "value": ""
+                                "value": "1800000"
                             },
                             {
                                 "name": "Verified Income",
@@ -618,7 +596,7 @@
                             },
                             {
                                 "name": "BIU Financial status (Match/Mismatch)",
-                                "value": ""
+                                "value": "false"
                             },
                             {
                                 "name": "BRE Remark",
@@ -626,15 +604,15 @@
                             },
                             {
                                 "name": "Counter Offer Value",
-                                "value": ""
+                                "value": "2210000"
                             },
                             {
                                 "name": "Additional SA",
-                                "value": ""
+                                "value": "0"
                             },
                             {
                                 "name": "Final Bureau Income",
-                                "value": ""
+                                "value": "1800000"
                             },
                             {
                                 "name": "Reinsurer Case",
@@ -657,7 +635,7 @@
                             },
                             {
                                 "name": "BIU Medical status (Match/Mismatch)",
-                                "value": ""
+                                "value": "N"
                             }
                         ],
                         "expandedAttributes": [
@@ -671,7 +649,7 @@
                             },
                             {
                                 "name": "BIU Medical status (Match/Mismatch)",
-                                "value": ""
+                                "value": "N"
                             },
                             {
                                 "name": "BRE Tele/Video MER Decision",
@@ -698,11 +676,11 @@
                         "attributes": [
                             {
                                 "name": "PEP Question Response (LA)",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "FATF/OFAC Country Login",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "Health Question Positive",
@@ -712,11 +690,11 @@
                         "expandedAttributes": [
                             {
                                 "name": "PEP Question Response (LA)",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "FATF/OFAC Country Login",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "Health Question Positive",
@@ -724,7 +702,7 @@
                             },
                             {
                                 "name": "PEP Question Response (PR)",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "Claim Registered",
@@ -740,11 +718,11 @@
                             },
                             {
                                 "name": "Criminal Question Response (LA)",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "Criminal Question Response (PR)",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "Face Match Score < 75%",
@@ -760,7 +738,7 @@
                             },
                             {
                                 "name": "Previous Policy Substandard",
-                                "value": ""
+                                "value": "No"
                             },
                             {
                                 "name": "Avocation Related Disclosure",
@@ -772,7 +750,7 @@
                             },
                             {
                                 "name": "Employment in Risky Industry",
-                                "value": ""
+                                "value": "LowRiskPremium"
                             }
                         ],
                         "tables": []
@@ -819,7 +797,7 @@
                         "name": "latestBreDecision",
                         "label": "BRE Decision",
                         "value": {
-                            "code": "RM",
+                            "code": "ST",
                             "columns": [
                                 {
                                     "key": "label",
@@ -844,83 +822,26 @@
                                 {
                                     "id": "decision",
                                     "label": "BRE Decision",
-                                    "initial": "RM",
-                                    "final": "RM"
+                                    "initial": "ST",
+                                    "final": "ST"
                                 },
                                 {
                                     "id": "remarks",
                                     "label": "BRE Remarks",
-                                    "initial": "ICICI Bank Limited Home Loan#Refer to Reinsurer#Health Adversity#Accuity Case#OID required of individual covers in group and retail from all insurers#Above NML#TSA Greater Than 5cr: GCD Required#Adverse Habbit: GCD Required#Single Pay Policy#CCR waiver for BOL application#GCD mandatory for Group/ MRTA login#TopCOs",
-                                    "final": "Refer to Reinsurer#Accuity Case#OID required of individual covers in group and retail from all insurers#Above NML#TSA Greater Than 5cr: GCD Required#Single Pay Policy#CCR waiver for BOL application#TopCOs"
+                                    "initial": "Preferred Customer: Verify documented income greater than or equal to 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse",
+                                    "final": "Preferred Customer: Verify documented income greater than or equal to 15L#Check Basic KYC Document Attestations#Original Verified KYC Document Required.#QSTN/Document Attached#TSSA value = 2210000#PB risk score not received#Travel questionnaire response non-adverse"
                                 },
                                 {
                                     "id": "discrepancy",
                                     "label": "BRE Discrepancy",
-                                    "initial": "GCD#MCF#MER#TMT#RUA#S12#HV1#AUS#CBC#H1C#ACY#OID#2TR#LDL#CAM",
-                                    "final": "GCD#MCF#ACY#OID#MER#TMT#RUA#S12#HV1#AUS#CBC#H1C#2TR#LDL#CAM"
+                                    "initial": "IDM#ADP#KYP#AGE#ACR#OCD#PAL",
+                                    "final": "IDM#ADP#KYP#AGE#ACR#OCD#PAL"
                                 },
                                 {
                                     "id": "timestamp",
                                     "label": "BRE Timestamp",
-                                    "initial": "24/11/2026, 1506hrs",
-                                    "final": "24/11/2026, 1508hrs"
-                                }
-                            ]
-                        }
-                    },
-                    {
-                        "name": "preIssuanceRequests",
-                        "label": "Pre Issuance Requests",
-                        "value": {
-                            "title": "Pre Issuance Requests",
-                            "columns": [
-                                {
-                                    "label": "Call Log Date"
-                                },
-                                {
-                                    "label": "Service Call ID"
-                                },
-                                {
-                                    "label": "CT"
-                                },
-                                {
-                                    "label": "ST"
-                                },
-                                {
-                                    "label": "Call Details"
-                                },
-                                {
-                                    "label": "User Pool"
-                                },
-                                {
-                                    "label": "Source"
-                                },
-                                {
-                                    "label": "View Change Details"
-                                }
-                            ],
-                            "rows": [
-                                {
-                                    "id": "SC-PI-10245",
-                                    "callLogDate": "30/09/2026 10:32 AM",
-                                    "serviceCallId": "SC-PI-10245",
-                                    "ct": "Service",
-                                    "st": "Open",
-                                    "callDetails": "Customer requested nominee correction.",
-                                    "userPool": "Pre Issuance GUW",
-                                    "source": "Customer Service",
-                                    "changeDetails": [
-                                        {
-                                            "fieldName": "Nominee Name",
-                                            "oldValue": "Priya Sangha",
-                                            "newValue": "Priya R. Sangha"
-                                        },
-                                        {
-                                            "fieldName": "Nominee Relationship",
-                                            "oldValue": "Spouse",
-                                            "newValue": "Wife"
-                                        }
-                                    ]
+                                    "initial": "19/11/2026, 1258hrs",
+                                    "final": "19/11/2026, 1259hrs"
                                 }
                             ]
                         }
@@ -932,15 +853,11 @@
                             "fields": [
                                 {
                                     "name": "Financial Decision",
-                                    "value": "NON-FSTP"
+                                    "value": ""
                                 },
                                 {
                                     "name": "Medical Decision",
-                                    "value": "STP"
-                                },
-                                {
-                                    "name": "LumiQ Decision",
-                                    "value": "STP"
+                                    "value": ""
                                 }
                             ]
                         }
@@ -1010,7 +927,6 @@
                         "name": "uwGuidelines",
                         "label": "UW Guidelines",
                         "value": {
-                            "title": "UW Guidelines",
                             "reasons": [
                                 {
                                     "reason": "",
@@ -1044,13 +960,17 @@
                                 },
                                 {
                                     "label": "Updated By"
+                                },
+                                {
+                                    "label": "Action"
                                 }
                             ],
                             "rows": [
                                 {
                                     "comments": "",
                                     "updatedDate": "",
-                                    "updatedBy": ""
+                                    "updatedBy": "",
+                                    "action": ""
                                 }
                             ]
                         }
@@ -1103,12 +1023,12 @@
                         "value": {
                             "memberType": "lifeassured1",
                             "lifeType": "LA",
-                            "customerType": "SHNI",
-                            "partyId": "00fc66d0-80b5-4b04-981a-5f904990f078",
+                            "customerType": "HNI",
+                            "partyId": "bb6ab925-56d3-4127-88c5-37992325b4a0",
                             "jontFlag": false,
-                            "lifeNumber": "",
+                            "lifeNumber": "00",
                             "clientId": "NA",
-                            "proposerLaRelation": "Self",
+                            "proposerLaRelation": "",
                             "jointLARelation": "",
                             "jointPRRelation": "",
                             "nriFlag": false,
@@ -1147,25 +1067,25 @@
                                     [
                                         {
                                             "label": "Applicant Name",
-                                            "value": "NAVYA KUMARI"
+                                            "value": "MAX Damani"
                                         },
                                         {
                                             "key": "proposerSummary.dob",
                                             "label": "Date Of Birth",
-                                            "value": "1995-03-14"
+                                            "value": "1980-11-08"
                                         },
                                         {
                                             "label": "Age",
-                                            "value": "31"
+                                            "value": "46"
                                         },
                                         {
                                             "key": "proposerSummary.gender",
                                             "label": "Gender",
-                                            "value": "Female"
+                                            "value": "MALE"
                                         },
                                         {
                                             "label": "Marital Status",
-                                            "value": "Married"
+                                            "value": "Divorced"
                                         },
                                         {
                                             "label": "Nationality",
@@ -1173,7 +1093,7 @@
                                         },
                                         {
                                             "label": "Country Of Residence",
-                                            "value": "India"
+                                            "value": "RESIDENT I"
                                         },
                                         {
                                             "label": "Education",
@@ -1182,7 +1102,7 @@
                                         {
                                             "key": "proposerSummary.residentStatus",
                                             "label": "Resident Status",
-                                            "value": "IND"
+                                            "value": "RESIDENT I"
                                         },
                                         {
                                             "label": "Designation",
@@ -1190,7 +1110,7 @@
                                         },
                                         {
                                             "label": "Disabled",
-                                            "value": ""
+                                            "value": "N"
                                         },
                                         {
                                             "label": "Percentage Of Impairment",
@@ -1208,12 +1128,12 @@
                                     [
                                         {
                                             "label": "Uds Link",
-                                            "value": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=dWxnNityK3NjT3ZXZDU1SDlabzg2QT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IllUOUNJa2xOVU9uQmZldUJkUVY4NFI2U3F1b1ciLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTU1NzkyMjksImlhdCI6MTc5NTU3NzQyOSwianRpIjoiOTgyZTQxM2QtMmJhMS00MmI3LWE0MjYtYTQzODIyMmQyMWRlIn0.rgIt2Sz-FeZ-CPnQyxQo1Sv2yMa6hskO4jvuUEJGvqcIkxMCEayqTC4dmpGBl4Nm25UYycy1R8_pLqeAhzMLGmmNfkFm5_lQMbUXXcR7Ebc__hMbou0KUWzY8P9OGZ-FNksV1Gz7Dans629c7UFMFYxf0vuDW5ADYEjDmc0FhptazIAAcyCmz2yycQarY-rVbDf0S25kSXAC0vb-V1X7cq9DozYJSdaOQorrvEOWfLobsHLEzNbA8APFHBrJGCPYTSO8Ly7BEj67omg2743YpzFAqToDYgot_j67rJgyvt8L_3FbN997S3m9WtOVn7nuv1szYhV_0v-YRDTfRFsbUMsbUXb5AcHO_8YZ3mu3jhSPZhRw6gxQKZmojOaZ6oW89GIow1T_hCe4o_F0leQcE_XzlZsTLFV4eP9hp9aREjh-BzknpMKI9G5DHZNeGon7iMDRnqFr8TdDwuAHM7ABV6AXXsYyvsl-jamsNgyQEJSPDU06E7W5ZLj9XHErZZO7qWrPtPTd4uJxXAWGMsKwS6FizSxdo-a_YUeH48CUAp3KJe2HTj1n3UITxu8KxzKdU8HIqbRcvghBW3nzRSLKOIH8ckoAqxuHHYJ1bzbZ4rzuDf7iAWeLu9JaXwlv_nS3QJkQw_xVFgYUcCXDVD4hhL0P4WVzXb5hDTL_VPUwR1Q"
+                                            "value": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=ZCttRGxOcmxnMFdRMkh3QlFkZ0FrUT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IllpdGZHcGZoSGJzaXMwaHM1OElBVEMydGhuVkEiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTY5MDUwNDYsImlhdCI6MTc5NjkwMzI0NiwianRpIjoiODFjNzBmMzktNGVkNy00N2U1LWEyZTEtYTNiOThhYWJlZjZmIn0.vIxHLOLwelNB0eY_d0RBE2EozJ1I5IiKjy8BYSA79UQ17ImjARr7Ds7QsMETCIWMgtvvlVOGOmPvnC7LaLsMBDBQSVXJXZMYZmDt3rUxV2iUAYE53Z3frWKmDhrHa8oR6iBurQSb3pI8gpSadXNUY0m0BIqmLj6st5chDEKA9TIoE_iEGGb8GaOsrJX6GZ1atD1B_pHi1oGHYs1NOG7mDwKuMhfejkwEJMZrQcLrzQKeaGbu7LcayP7Tp34bwLSVe1bW2AWGtLPlcQM8CzXADxDrz9k2wXLtjOeVVHYvJw3Bp_2Ccl6cvCyMRlx-TXeIQwjYNJ2ugdAXx4ZJ7WP07gV1dwx0f-t9DUUs_gb7-T-cwsiWopKySnWJi1Tl90e0E_aAU5mg0EFUr6hrhzP4ctbdjMgYgtREwdVkVM-1NhSBjrSsYl_QFZVemxNImWGUkhba-5ekktYPLfSNkNdyj54VNmks1bcdIMAzN5UaKJBOt74hLJcCC63HzCmkupgVWAlmwVc-8q6cXNzGJmn-hamZoef9iyharNZK7_BfBgGtSzLp9XsR0ZlCFDgC6O7pCuUlEA3HDrLQi6uomv0vHuMV7GyvmTYpJAzBEfLx66l03NjluMWhc6pc4YrmlQjbA57DPlANNawJ7cKG_j_8XJzO5sgJAzFPES3MUmqgRfA"
                                         },
                                         {
                                             "key": "kycDetails.pranNo",
                                             "label": "Pran Number",
-                                            "value": "123456789012"
+                                            "value": ""
                                         },
                                         {
                                             "label": "Pran Number Verification",
@@ -1222,12 +1142,12 @@
                                         {
                                             "key": "kycDetails.panNumber",
                                             "label": "Pan Number",
-                                            "value": "HGYBD6578P"
+                                            "value": ""
                                         },
                                         {
                                             "key": "kycDetails.isPanValid",
                                             "label": "Pan Flag",
-                                            "value": "Y"
+                                            "value": ""
                                         },
                                         {
                                             "key": "kycDetails.aadharSeedingStatus",
@@ -1236,11 +1156,11 @@
                                         },
                                         {
                                             "label": "Identity Proof Type",
-                                            "value": "ANM"
+                                            "value": "PAN"
                                         },
                                         {
                                             "label": "Identity Proof Expiry Date",
-                                            "value": ""
+                                            "value": "2099-12-31T00:00"
                                         },
                                         {
                                             "label": "Identity Proof Number",
@@ -1248,11 +1168,11 @@
                                         },
                                         {
                                             "label": "Address Proof",
-                                            "value": "ANM"
+                                            "value": "PAN"
                                         },
                                         {
                                             "label": "Income Proof",
-                                            "value": "ANM"
+                                            "value": "PAN"
                                         },
                                         {
                                             "label": "Ckyc Number",
@@ -1312,27 +1232,27 @@
                                         "value": [
                                             {
                                                 "label": "Address Line1",
-                                                "value": "dfsdde"
+                                                "value": "244"
                                             },
                                             {
                                                 "label": "Address Line2",
-                                                "value": "njwdjed"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Address Line3",
-                                                "value": "ddeedw"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Landmark",
-                                                "value": "asdfvgbhnm"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "City",
-                                                "value": "CHENNAI"
+                                                "value": "BELAGAVI"
                                             },
                                             {
                                                 "label": "State",
-                                                "value": "TMND"
+                                                "value": "KRNT"
                                             },
                                             {
                                                 "label": "Country",
@@ -1341,7 +1261,7 @@
                                             {
                                                 "key": "address.communication.pinCode",
                                                 "label": "Pincode",
-                                                "value": "603203"
+                                                "value": "590003"
                                             }
                                         ]
                                     },
@@ -1350,27 +1270,27 @@
                                         "value": [
                                             {
                                                 "label": "Address Line1",
-                                                "value": "jedj"
+                                                "value": "244"
                                             },
                                             {
                                                 "label": "Address Line2",
-                                                "value": "swhhjw"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Address Line3",
-                                                "value": "whbdh"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "Landmark",
-                                                "value": "dwjhjed"
+                                                "value": ""
                                             },
                                             {
                                                 "label": "City",
-                                                "value": "CHENNAI"
+                                                "value": "BELAGAVI"
                                             },
                                             {
                                                 "label": "State",
-                                                "value": "TMND"
+                                                "value": "KRNT"
                                             },
                                             {
                                                 "label": "Country",
@@ -1379,7 +1299,7 @@
                                             {
                                                 "key": "address.permanent.pinCode",
                                                 "label": "Pincode",
-                                                "value": "603203"
+                                                "value": "590003"
                                             }
                                         ]
                                     },
@@ -1389,12 +1309,12 @@
                                             {
                                                 "key": "contactDetails.mobileNo",
                                                 "label": "Mobile No",
-                                                "value": "65339962305"
+                                                "value": "8123238881"
                                             },
                                             {
                                                 "key": "contactDetails.emailId",
                                                 "label": "Email Id",
-                                                "value": "navya567@gmail.com"
+                                                "value": "GA2003@GMAIL.COM"
                                             },
                                             {
                                                 "label": "Alternate Mobile",
@@ -1444,17 +1364,17 @@
                                         ],
                                         "rows": [
                                             {
-                                                "nomineeId": "cc845641-38d9-4e3b-a3e1-89679469d4ac",
-                                                "name": "chaithanya M",
-                                                "firstName": "chaithanya",
-                                                "lastName": "M",
-                                                "dob": "1997-05-26T00:00",
-                                                "gender": "Female",
-                                                "relationship": "Wife",
-                                                "proposerNomineeRelation": "Wife",
+                                                "nomineeId": "30844f6f-5a1e-4320-83ff-4c8be9f6eb1f",
+                                                "name": "MADHI",
+                                                "firstName": "MADHI",
+                                                "lastName": "",
+                                                "dob": "1999-12-13T00:00",
+                                                "gender": "Male",
+                                                "relationship": "Brother",
+                                                "proposerNomineeRelation": "Brother",
                                                 "share": "100",
-                                                "accountNumber": "",
-                                                "ifsc": ""
+                                                "accountNumber": "6765575",
+                                                "ifsc": "ICIC0000012"
                                             }
                                         ]
                                     },
@@ -1508,7 +1428,7 @@
                                         },
                                         {
                                             "label": "Relationship With Life Assured",
-                                            "value": "Self"
+                                            "value": ""
                                         },
                                         {
                                             "label": "Type of Proposal",
@@ -1536,12 +1456,12 @@
                                     ],
                                     "rows": [
                                         {
-                                            "productId": "5f5e829a-e7fa-411f-90d9-8d622b465068",
-                                            "productCode": "GP1",
-                                            "productName": "Group Loan Secure",
-                                            "productType": "base",
-                                            "sumAssured": "90000000",
-                                            "term": "",
+                                            "productId": "c96bdcea-38a9-45b3-889a-5d8dccb3d5d4",
+                                            "productCode": "E43",
+                                            "productName": "ICICI Pru Gold",
+                                            "productType": "Retail",
+                                            "sumAssured": "2210000",
+                                            "term": "49",
                                             "foundSource": "",
                                             "partnertype": ""
                                         }
@@ -1563,11 +1483,11 @@
                                         },
                                         {
                                             "label": "Preferred Repository",
-                                            "value": ""
+                                            "value": "CAMSREP"
                                         },
                                         {
                                             "label": "Convert policies",
-                                            "value": "No"
+                                            "value": "Yes"
                                         }
                                     ]
                                 }
@@ -1593,33 +1513,41 @@
                                         "value": [
                                             {
                                                 "label": "Account Type",
-                                                "value": ""
+                                                "value": "Saving"
                                             },
                                             {
                                                 "label": "Bank Type",
-                                                "value": ""
+                                                "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
                                             },
                                             {
                                                 "label": "Branch",
-                                                "value": ""
+                                                "value": "ICICI BANK LTD                C SCHEME (CSJ) ICIC0000012"
                                             },
                                             {
                                                 "label": "MICR Code",
-                                                "value": ""
+                                                "value": "302229002"
                                             },
                                             {
                                                 "label": "IFSC Code",
-                                                "value": ""
+                                                "value": "ICIC0000012"
                                             },
                                             {
                                                 "label": "Account Number",
-                                                "value": ""
+                                                "value": "6765575"
                                             }
                                         ]
                                     }
                                 ]
                             }
                         }
+                    },
+                    {
+                        "name": "pendingStatus",
+                        "label": "Pending Status",
+                        "value": [
+                            "Pending with NML",
+                            "Pending with CPT"
+                        ]
                     },
                     {
                         "name": "auditTrail",
@@ -1652,190 +1580,19 @@
                                 {
                                     "userId": "SYSTEM",
                                     "userName": "",
-                                    "poolName": "ATS",
+                                    "poolName": "Payment & ATS",
                                     "caseStatus": "Completed",
                                     "Decision": "",
-                                    "updatedDate": "2026-11-24T15:08:31",
+                                    "updatedDate": "2026-11-19T12:59:53",
                                     "comments": ""
                                 },
                                 {
-                                    "userId": "SYSTEM",
+                                    "userId": "",
                                     "userName": "",
                                     "poolName": "AMR Non Medical Task",
-                                    "caseStatus": "Completed",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T22:32:59",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
                                     "caseStatus": "Assigned",
                                     "Decision": "",
-                                    "updatedDate": "2026-11-24T15:08:36",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "SYSTEM",
-                                    "userName": "",
-                                    "poolName": "AMR Medical Task",
-                                    "caseStatus": "Completed",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T22:36:49",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T16:08:36",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T17:08:36",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T18:08:35",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T19:08:36",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T20:08:35",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T21:08:36",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T22:08:36",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T23:08:38",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T00:08:39",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T01:08:39",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T02:08:40",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T03:08:40",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T04:08:40",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T05:08:40",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T06:08:42",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T07:08:43",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "Accuity Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-25T08:08:45",
+                                    "updatedDate": "2026-11-19T12:59:59",
                                     "comments": ""
                                 },
                                 {
@@ -1844,25 +1601,7 @@
                                     "poolName": "CPT(Data Entry NMR) Task",
                                     "caseStatus": "Claimed",
                                     "Decision": "",
-                                    "updatedDate": "2026-11-24T15:45:28",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "AMR Non Medical Task",
-                                    "caseStatus": "Assigned",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T22:33",
-                                    "comments": ""
-                                },
-                                {
-                                    "userId": "",
-                                    "userName": "",
-                                    "poolName": "GUW Task",
-                                    "caseStatus": "Claimed",
-                                    "Decision": "",
-                                    "updatedDate": "2026-11-24T22:33",
+                                    "updatedDate": "2026-11-19T13:08:07",
                                     "comments": ""
                                 }
                             ]
@@ -1903,27 +1642,107 @@
                                 "label": "Life Assured 1",
                                 "dedupePosidex": [
                                     {
-                                        "clientId": "",
-                                        "firstName": "",
-                                        "surname": "",
+                                        "clientId": "OS30419322",
+                                        "firstName": "MAX",
+                                        "surname": "Damani",
                                         "state": "",
                                         "city": "",
-                                        "dob": "",
+                                        "dob": "08-11-1980",
                                         "mobileNo": "",
                                         "landlineNo": "",
-                                        "recordType": "",
-                                        "matchPercentage": "",
+                                        "recordType": "ONLINE",
+                                        "matchPercentage": "DateOfBirth,CustomerName,Email_Id_P,Email_Id,Gender",
+                                        "riskIndicator": ""
+                                    },
+                                    {
+                                        "clientId": "OS30413320",
+                                        "firstName": "MADHURAMAN",
+                                        "surname": "Damani",
+                                        "state": "",
+                                        "city": "",
+                                        "dob": "08-11-1980",
+                                        "mobileNo": "",
+                                        "landlineNo": "",
+                                        "recordType": "ONLINE",
+                                        "matchPercentage": "DateOfBirth,Email_Id_P,Email_Id,Gender",
+                                        "riskIndicator": ""
+                                    },
+                                    {
+                                        "clientId": "OS30413322",
+                                        "firstName": "MADHURAMAN",
+                                        "surname": "Damani",
+                                        "state": "",
+                                        "city": "",
+                                        "dob": "08-11-1980",
+                                        "mobileNo": "",
+                                        "landlineNo": "",
+                                        "recordType": "ONLINE",
+                                        "matchPercentage": "DateOfBirth,Email_Id_P,Email_Id,Gender",
+                                        "riskIndicator": ""
+                                    },
+                                    {
+                                        "clientId": "OS30413321",
+                                        "firstName": "MADHURAMAN",
+                                        "surname": "Damani",
+                                        "state": "",
+                                        "city": "",
+                                        "dob": "08-11-1980",
+                                        "mobileNo": "",
+                                        "landlineNo": "",
+                                        "recordType": "ONLINE",
+                                        "matchPercentage": "DateOfBirth,Email_Id_P,Email_Id,Gender",
+                                        "riskIndicator": ""
+                                    },
+                                    {
+                                        "clientId": "OS30413323",
+                                        "firstName": "MADHURAMAN",
+                                        "surname": "Damani",
+                                        "state": "",
+                                        "city": "",
+                                        "dob": "08-11-1980",
+                                        "mobileNo": "",
+                                        "landlineNo": "",
+                                        "recordType": "ONLINE",
+                                        "matchPercentage": "DateOfBirth,Email_Id_P,Email_Id,Gender",
                                         "riskIndicator": ""
                                     }
                                 ],
                                 "ipru": [
                                     {
-                                        "policyNumber": "OS65356652",
-                                        "productName": "",
-                                        "sumAssured": 90000000,
+                                        "policyNumber": "OS30419322",
+                                        "productName": "ICICI Pru Gold",
+                                        "sumAssured": 2210000,
                                         "policyStatus": "IF",
                                         "uwDecision": "",
-                                        "applicationDate": "2026-08-07",
+                                        "applicationDate": "2026-11-08",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": 107800,
+                                        "clientRole": "LA",
+                                        "companyName": "ICICI Prudential Life Insurance",
+                                        "yearOfIssueApplication": "2026",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "policyNumber": "OS30413320",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
+                                        "policyStatus": "IF",
+                                        "uwDecision": "",
+                                        "applicationDate": "2026-11-08",
                                         "claimsFlag": "",
                                         "mortalityClass": "",
                                         "installmentPremium": 0,
@@ -1946,12 +1765,12 @@
                                         ]
                                     },
                                     {
-                                        "policyNumber": "OS65356489",
-                                        "productName": "",
-                                        "sumAssured": 90000000,
+                                        "policyNumber": "OS30413322",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
                                         "policyStatus": "IF",
                                         "uwDecision": "",
-                                        "applicationDate": "2026-08-07",
+                                        "applicationDate": "2026-11-08",
                                         "claimsFlag": "",
                                         "mortalityClass": "",
                                         "installmentPremium": 0,
@@ -1974,12 +1793,12 @@
                                         ]
                                     },
                                     {
-                                        "policyNumber": "OS65358765",
-                                        "productName": "",
-                                        "sumAssured": 90000000,
+                                        "policyNumber": "OS30413321",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
                                         "policyStatus": "IF",
                                         "uwDecision": "",
-                                        "applicationDate": "2026-08-07",
+                                        "applicationDate": "2026-11-08",
                                         "claimsFlag": "",
                                         "mortalityClass": "",
                                         "installmentPremium": 0,
@@ -2002,12 +1821,12 @@
                                         ]
                                     },
                                     {
-                                        "policyNumber": "OS65356348",
-                                        "productName": "",
-                                        "sumAssured": 90000000,
+                                        "policyNumber": "OS30413323",
+                                        "productName": "GP1-ICICI Pru Super Protect - Credit",
+                                        "sumAssured": 2210000,
                                         "policyStatus": "IF",
                                         "uwDecision": "",
-                                        "applicationDate": "2026-08-07",
+                                        "applicationDate": "2026-11-08",
                                         "claimsFlag": "",
                                         "mortalityClass": "",
                                         "installmentPremium": 0,
@@ -2124,7 +1943,7 @@
                         "label": "Risk Details",
                         "value": [
                             {
-                                "member": "Lifeassured1",
+                                "member": "Lifeassured0",
                                 "risk_details": {
                                     "label": "Risk Details",
                                     "memberDetails": {
@@ -2249,6 +2068,42 @@
                                 }
                             }
                         ]
+                    },
+                    {
+                        "name": "grievanceHistory",
+                        "label": "Grievance History",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "User Name"
+                                },
+                                {
+                                    "label": "User Role"
+                                },
+                                {
+                                    "label": "FUP Code"
+                                },
+                                {
+                                    "label": "Grievance Raised Remark"
+                                },
+                                {
+                                    "label": "Grievance Raised Date"
+                                },
+                                {
+                                    "label": "TPA Remarks"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "userName": "",
+                                    "userRole": "",
+                                    "fupCode": "",
+                                    "grievanceRaisedRemark": "",
+                                    "grievanceRaisedDate": "",
+                                    "tpaRemarks": ""
+                                }
+                            ]
+                        }
                     }
                 ],
                 "sectionType": [
@@ -2256,9 +2111,10 @@
                     "Card",
                     "Section",
                     "quickLinks"
-                ],
-                "photo": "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"
+                ]
             }
-        ]
+        ],
+        "pre-issuance": [],
+        "post-issuance": []
     }
 }

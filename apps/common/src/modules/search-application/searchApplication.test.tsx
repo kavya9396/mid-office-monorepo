@@ -53,7 +53,7 @@ describe("SearchApplicationDialog", () => {
     await user.type(input, "OB90390582");
     await user.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(onSubmit).toHaveBeenCalledWith("OB90390582");
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("OB90390582"));
   });
 });
 
@@ -63,14 +63,16 @@ describe("searchApplicationService", () => {
     expect(record.applicationNo).toBe("OB90390582");
     expect(record.applicantName).toBeDefined();
     expect(record.riskCards).toHaveLength(3);
-    expect(record.breData.breCode).toBe("RM");
-    expect(record.breData.initialDiscrepancy).toContain("GCD");
-    expect(record.breData.initialDiscrepancy).toContain("MCF");
-    expect(record.breData.finalDiscrepancy).toContain("GCD");
-    expect(record.breData.finalDiscrepancy).toContain("MCF");
+    const mockBre = searchApplicationMock.data.commonSection.find((s) => s.name === "latestBreDecision");
+    const mockRows = mockBre?.value?.rows ?? [];
+    const mockDecisionRow = mockRows.find((r) => r.id === "decision");
+    const mockDiscrepancyRow = mockRows.find((r) => r.id === "discrepancy");
+    expect(record.breData.breCode).toBe(mockDecisionRow?.final);
+    expect(record.breData.initialDiscrepancy).toEqual(mockDiscrepancyRow?.initial.split("#"));
+    expect(record.breData.finalDiscrepancy).toEqual(mockDiscrepancyRow?.final.split("#"));
     expect(record.sdtRow.financialDecision).toBeDefined();
     expect(record.sdtRow.medicalDecision).toBeDefined();
-    expect(record.sdtRow.lumiqDecision).toBe("STP");
+    expect(record.sdtRow.lumiqDecision).toBe("");
     expect(record.sdtRow.claimAuditCount).toBe(0);
     expect(record.sdtRow.specialRemarksCount).toBe(0);
     expect(record.sdtRow.uwGuidelinesCount).toBe(0);
@@ -78,17 +80,52 @@ describe("searchApplicationService", () => {
     expect(record.sections.claimAudit.title).toBe("Claim Audit");
     expect(record.sections.grievanceHistory.title).toBe("Grievance History");
     expect(record.uwData.decisionLabel).toBeDefined();
-    expect(record.uwData.decisionCode).toBe("STD");
+    // no field in the payload => nothing is invented
+    expect(record.uwData.decisionCode).toBe("");
   });
 
   it("maps preIssuanceRequests from membersDetails.sections (GUW/CUW API shape, not hardcoded)", () => {
-    const record = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
-    expect(record.preIssuanceRequests?.title).toBe("Pre Issuance Requests");
+    const payload = JSON.parse(JSON.stringify(searchApplicationMock)) as typeof searchApplicationMock;
+    const injected = {
+      name: "preIssuanceRequests",
+      label: "Pre Issuance Requests",
+      value: {
+        columns: [{ label: "Call Log Date" }, { label: "Service Call ID" }],
+        rows: [
+          {
+            callLogDate: "2026-11-01",
+            serviceCallId: "SC-PI-10245",
+            changeDetails: [
+              { fieldName: "Name", oldValue: "A", newValue: "B" },
+              { fieldName: "DOB", oldValue: "C", newValue: "D" },
+            ],
+          },
+        ],
+      },
+    };
+    (payload.data.membersDetails[0].sections as unknown[]).push(injected);
+    const record = mapSearchApplicationDrs(payload, "OB90390582");
+    expect(record.preIssuanceRequests?.title).toBe(injected.label);
     expect(record.preIssuanceRequests?.rows).toHaveLength(1);
     expect(record.preIssuanceRequests?.rows[0]?.serviceCallId).toBe("SC-PI-10245");
     expect(record.preIssuanceRequests?.rows[0]?.changeDetails).toHaveLength(2);
     expect(record.preIssuanceRequests?.columnHeaders?.callLogDate).toBe("Call Log Date");
   });
+
+  it("maps pendingStatus from the payload without inventing entries", () => {
+    const record = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
+    const mockPending = searchApplicationMock.data.membersDetails[0].subSections.find(
+      (s) => s.name === "pendingStatus",
+    );
+    expect(record.pendingStatus.title).toBe(mockPending?.label);
+    expect(record.pendingStatus.items).toEqual(mockPending?.value);
+
+    const withoutPending = JSON.parse(JSON.stringify(searchApplicationMock)) as typeof searchApplicationMock;
+    withoutPending.data.membersDetails[0].subSections =
+      withoutPending.data.membersDetails[0].subSections.filter((s) => s.name !== "pendingStatus");
+    expect(mapSearchApplicationDrs(withoutPending, "OB90390582").pendingStatus.items).toEqual([]);
+  });
+
 
   it("omits preIssuanceRequests when the API section has no rows", () => {
     expect(mapPreIssuanceRequestsSection({ title: "Pre Issuance Requests", columns: [], rows: [] })).toBeUndefined();
@@ -116,15 +153,29 @@ describe("searchApplicationService", () => {
   it("maps member subSections into the shared Quick Link data", () => {
     const { quickLinks } = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
     expect(quickLinks.applicantProfile).toHaveLength(1);
+    const mockProfile = searchApplicationMock.data.membersDetails[0].subSections.find(
+      (s) => s.name === "applicantProfile",
+    );
+    const mockProfileValue = mockProfile?.value as
+      | { personal_kyc?: { groups?: { label: string; value: string }[][] } }
+      | undefined;
+    const mockFirstField = mockProfileValue?.personal_kyc?.groups?.[0]?.[0];
     expect(quickLinks.applicantProfile?.[0].personalFields[0]).toEqual({
-      label: "Applicant Name",
-      value: "NAVYA KUMARI",
+      label: mockFirstField?.label,
+      value: mockFirstField?.value,
     });
     expect(quickLinks.previousPolicy?.members[0].label).toBe("Life Assured 1");
     expect(quickLinks.previousPolicy?.members[0].ipru.length).toBeGreaterThan(0);
     expect(quickLinks.auditTrail?.length).toBeGreaterThan(0);
-    expect(quickLinks.auditTrail?.[0].poolName).toBe("ATS");
-    expect(quickLinks.riskDetails?.[0].name).toBe("Lifeassured1");
+    const mockAuditRows = (
+      searchApplicationMock.data.membersDetails[0].subSections.find((s) => s.name === "auditTrail")
+        ?.value as { rows?: { poolName: string }[] } | undefined
+    )?.rows;
+    expect(quickLinks.auditTrail?.[0].poolName).toBe(mockAuditRows?.[0]?.poolName);
+    const mockRisk = searchApplicationMock.data.membersDetails[0].subSections.find(
+      (s) => s.name === "riskDetails",
+    )?.value as { member: string }[] | undefined;
+    expect(quickLinks.riskDetails?.[0].name).toBe(mockRisk?.[0]?.member);
     // the payload carries only an empty placeholder row for open tasks
     expect(quickLinks.openTasks).toEqual([]);
   });
@@ -150,7 +201,7 @@ describe("SearchApplicationDrsPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Loading application details...")).toBeInTheDocument();
+    expect(screen.getByText(/Loading application details/)).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByTestId("search-application-drs")).toBeInTheDocument();
@@ -159,7 +210,7 @@ describe("SearchApplicationDrsPage", () => {
     expect(screen.getByText(/Case UW Decision/i)).toBeInTheDocument();
     expect(screen.getByText("Financial Decision")).toBeInTheDocument();
     expect(screen.getByText("Medical Decision")).toBeInTheDocument();
-    expect(screen.getByTestId("pre-issuance-requests")).toBeInTheDocument();
+    expect(screen.queryByTestId("pre-issuance-requests")).not.toBeInTheDocument();
   });
 
   it("does not render Pre Issuance accordion when the mapped record has no requests", async () => {

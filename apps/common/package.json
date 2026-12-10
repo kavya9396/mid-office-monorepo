@@ -104,6 +104,11 @@
       "import": "./src/components/Quick Links/PreviousPolicy.tsx",
       "default": "./src/components/Quick Links/PreviousPolicy.tsx"
     },
+    "./pdr-section": {
+      "types": "./src/components/Quick Links/PdrSection.tsx",
+      "import": "./src/components/Quick Links/PdrSection.tsx",
+      "default": "./src/components/Quick Links/PdrSection.tsx"
+    },
     "./open-tasks": {
       "types": "./src/components/Quick Links/OpenTasks.tsx",
       "import": "./src/components/Quick Links/OpenTasks.tsx",

@@ -11,6 +11,7 @@ export type RetailQuickLinksScreen =
   | "cuw"
   | "cmo"
   | "reinstatement"
+  | "suw"
   | "mas"
   | "cvt"
   | "pivv"
@@ -38,7 +39,12 @@ export const RETAIL_QUICK_LINKS_CONFIG: Record<RetailQuickLinksScreen, ScreenQui
   },
   reinstatement: {
     defaultRoleType: "RETAIL_REINSTATEMENT_TASK",
-    linkIds: ["applicant-profile", "raise-grievance", "pdr-section", ...PAGE_QUICK_LINK_IDS],
+    linkIds: ["applicant-profile", "raise-grievance", ...PAGE_QUICK_LINK_IDS],
+    dialogLinkIds: ["applicant-profile", "raise-grievance", "pdr-section"],
+  },
+  suw: {
+    defaultRoleType: "SUW_TASK",
+    linkIds: ["applicant-profile", "raise-grievance", ...PAGE_QUICK_LINK_IDS],
     dialogLinkIds: ["applicant-profile", "raise-grievance", "pdr-section"],
   },
   mas: {

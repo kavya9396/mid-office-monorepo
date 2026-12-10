@@ -59,6 +59,7 @@ export function AppRoutes() {
           <Route path="/drs/:applicationNo/risk-details" element={<RetailRiskDetailsPage />} />
           <Route path="/drs/:applicationNo/applicant-profile" element={<RetailApplicantProfilePage />} />
           <Route path="/drs/:applicationNo/audit-trail" element={<RetailAuditTrailPage />} />
+          <Route path="/drs/:applicationNo/pdr-section" element={<ReinstatementPdrPage />} />
           <Route path="/previous-policy" element={<RetailPreviousPolicyPage />} />
           <Route path="/open-tasks" element={<RetailOpenTasksPage />} />
           <Route path="/request-history" element={<ReinstatementRequestHistoryPage />} />

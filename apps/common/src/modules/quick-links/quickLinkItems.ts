@@ -10,11 +10,12 @@ const SUB_SECTION_QUICK_LINK_IDS: ReadonlyArray<
   ["applicantProfile", "applicant-profile", "Applicant Profile"],
   ["proposalFormAndDocuments", "proposal-documents", "Proposal Form and Document"],
   ["previousPolicies", "previous-policies", "Previous Policies"],
+  ["pdrSection", "pdr-section", "PDR Section"],
+  ["pdrDetails", "pdr-section", "PDR Section"],
   ["openOtherTasks", "open-tasks", "Open Tasks"],
   ["riskDetails", "risk-details"],
   ["auditTrail", "audit-trail", "Audit Trail"],
   ["raiseGrievance", "raise-grievance"],
-  ["pdrDetails", "pdr-section"],
 ];
 
 type JsonRecord = Record<string, unknown>;
@@ -32,19 +33,43 @@ const recordList = (value: unknown): JsonRecord[] =>
  */
 export function mapSubSectionsToQuickLinks(membersDetails: unknown): QuickLinkItem[] {
   const labels = new Map<string, string>();
-  for (const member of recordList(membersDetails)) {
-    for (const section of recordList(member.subSections)) {
-      const name = typeof section.name === "string" ? section.name : "";
-      if (name === "") continue;
-      const label = typeof section.label === "string" ? section.label.trim() : "";
-      // A later member's non-empty label replaces an earlier empty one.
-      if (!labels.has(name) || (labels.get(name) === "" && label !== "")) labels.set(name, label);
+  const collect = (section: JsonRecord) => {
+    const name = typeof section.name === "string" ? section.name : "";
+    if (name === "") return;
+    const label = typeof section.label === "string" ? section.label.trim() : "";
+    // A later member's non-empty label replaces an earlier empty one.
+    if (!labels.has(name) || (labels.get(name) === "" && label !== "")) labels.set(name, label);
+  };
+
+  if (isRecord(membersDetails)) {
+    if (Array.isArray(membersDetails.subSections)) {
+      for (const section of recordList(membersDetails.subSections)) collect(section);
+    }
+    if (Array.isArray(membersDetails.membersDetails)) {
+      for (const member of recordList(membersDetails.membersDetails)) {
+        for (const section of recordList(member.subSections)) collect(section);
+      }
+    }
+  } else if (Array.isArray(membersDetails)) {
+    for (const item of recordList(membersDetails)) {
+      if (Array.isArray(item.subSections)) {
+        for (const section of recordList(item.subSections)) collect(section);
+      } else if (typeof item.name === "string") {
+        collect(item);
+      }
     }
   }
-  return SUB_SECTION_QUICK_LINK_IDS.flatMap(([name, id, fallbackLabel]) => {
+
+  const seenIds = new Set<string>();
+  const result: QuickLinkItem[] = [];
+  for (const [name, id, fallbackLabel] of SUB_SECTION_QUICK_LINK_IDS) {
     const label = labels.get(name);
-    return label === undefined ? [] : [{ id, label: label || fallbackLabel || name }];
-  });
+    if (label !== undefined && !seenIds.has(id)) {
+      seenIds.add(id);
+      result.push({ id, label: label || fallbackLabel || name });
+    }
+  }
+  return result;
 }
 
 /**
@@ -65,6 +90,7 @@ export const PAGE_QUICK_LINK_IDS: ReadonlyArray<string> = [
   "open-tasks",
   "risk-details",
   "audit-trail",
+  "pdr-section",
 ];
 
 /**

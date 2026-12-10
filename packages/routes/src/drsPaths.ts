@@ -42,6 +42,7 @@ export const QUICK_LINK_PAGES = [
   "open-tasks",
   "risk-details",
   "audit-trail",
+  "pdr-section",
 ] as const;
 
 export type QuickLinkPage = (typeof QUICK_LINK_PAGES)[number];

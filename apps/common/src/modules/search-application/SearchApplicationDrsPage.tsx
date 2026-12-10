@@ -14,6 +14,7 @@ import { RiskCards, type RiskCardData } from "../../components/RiskCards";
 import { BreCard } from "../../components/BreCard";
 import { DecisionComparisonTable } from "../../components/DecisionBar";
 import { PreIssuanceRequests } from "../../components/PreIssuanceRequests";
+import { PendingStatus } from "../../components/PendingStatus";
 import { SdtDecisionRow } from "../../components/SdtDecisionRow";
 import {
   SearchApplicationSectionDialogs,
@@ -59,7 +60,7 @@ export function SearchApplicationDrsPage() {
   const [searchParams] = useSearchParams();
 
   const applicationNo =
-    applicationNoParam?.trim() || searchParams.get("applicationNo")?.trim() || "OB90390582";
+    applicationNoParam?.trim() || searchParams.get("applicationNo")?.trim() || "";
 
   const isFinancialRoute = pathname.toLowerCase().includes("/search-application/financial");
   const isMedicalRoute = pathname.toLowerCase().includes("/search-application/medical");
@@ -175,6 +176,8 @@ export function SearchApplicationDrsPage() {
                 bgcolor: "#fff8f3",
               }}
             >
+              <PendingStatus title={record.pendingStatus.title} items={record.pendingStatus.items} />
+
               {/* Top row: Risk Cards + BRE Card */}
               <Box
                 sx={{

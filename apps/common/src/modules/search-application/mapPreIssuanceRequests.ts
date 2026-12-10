@@ -53,6 +53,7 @@ function headersByKey<K extends string>(
 /** Same shape as GUW/CUW `mapPreIssuanceRequestsSection`; omitted when there are no rows. */
 export function mapPreIssuanceRequestsSection(
   value: unknown,
+  sectionLabel = "",
 ): SearchApplicationPreIssuanceRequests | undefined {
   if (value == null) return undefined;
   const section = isRecord(value) ? value : {};
@@ -73,7 +74,7 @@ export function mapPreIssuanceRequestsSection(
   }));
   if (rows.length === 0) return undefined;
   return {
-    title: str(section.title) || "Pre Issuance Requests",
+    title: str(section.title) || sectionLabel,
     columnHeaders: headersByKey(PRE_ISSUANCE_COLUMN_KEYS, section.columns),
     rows,
   };
