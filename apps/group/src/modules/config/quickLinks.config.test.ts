@@ -21,8 +21,8 @@ describe("GROUP_QUICK_LINKS_CONFIG", () => {
       pickQuickLinks(drsItems, GROUP_QUICK_LINKS_CONFIG[task].linkIds).map((item) => item.id);
 
     expect(ids("dvt")).toEqual(["applicant-profile", "proposal-documents", "open-tasks"]);
-    expect(ids("dptNmr")).toEqual(["applicant-profile", "proposal-documents", "open-tasks"]);
-    expect(ids("dptMr")).toEqual(["applicant-profile", "proposal-documents", "open-tasks"]);
+    expect(ids("dptNmr")).toEqual(["applicant-profile"]);
+    expect(ids("dptMr")).toEqual(["applicant-profile"]);
     expect(ids("guw")).toEqual(["applicant-profile", "proposal-documents", "open-tasks", "raise-grievance"]);
   });
 });
