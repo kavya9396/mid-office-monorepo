@@ -38,6 +38,7 @@ import {
   useSaveReferralSheetMutation,
   useUploadReferralSheetPdfMutation,
   useSaveReinsurerReferralMutation,
+  useSaveCuwUwGuidelinesMutation,
   useGetUsersByRoleQuery,
   useSaveCuwParallelDecisionMutation,
 } from "../../services/drsApi";
@@ -70,6 +71,7 @@ import {
   loadCuwSubmittedDecision,
   saveCuwSubmittedDecision,
   toCuwValidationRequest,
+  toCuwUwGuidelinesSaveRequest,
   type CuwGuidelineCategory,
   type CuwPartyValidationRow,
   type CuwProductDetail,
@@ -857,6 +859,7 @@ export function CuwUwPanel({
   const [saveReferralSheet] = useSaveReferralSheetMutation();
   const [uploadReferralSheetPdf] = useUploadReferralSheetPdfMutation();
   const [saveReinsurerReferral] = useSaveReinsurerReferralMutation();
+  const [saveUwGuidelines] = useSaveCuwUwGuidelinesMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
   const activeReferralSheet = referralQuery.data?.referralSheet ?? referralSheet;
   const openReferralSheet = () => {
@@ -1442,9 +1445,9 @@ export function CuwUwPanel({
     const validationRequest = toCuwValidationRequest(requestApplicationNo, {
       partyId,
       decision: selectedDecision,
-      // Raise Referral: the selected Refer To values, e.g. ["IT", "HOD"]
+      // Raise Referral: the master CUW_REF_TO codes of the selected Refer To rows (not their descriptions)
       ...(dialogDecision === "REFERRAL"
-        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.label) }
+        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.target) }
         : {}),
       // Decision Details table rows only for Borderline Standard / Counter Offer / Extra Premium
       ...(hasCuwDecisionProducts(selectedDecision)
@@ -1585,7 +1588,7 @@ export function CuwUwPanel({
     setValidationRows((prev) => prev.map((r) => (guidelineRowKey(r) === key ? { ...r, ...patch } : r)));
   };
 
-  const handleGuidelinesConfirm = () => {
+  const handleGuidelinesConfirm = async () => {
     if (isBlocked) {
       notify(routingMessage || BLOCKER_MESSAGE, "error");
       return;
@@ -1593,6 +1596,17 @@ export function CuwUwPanel({
     if (!areJustificationsComplete(validationRows)) {
       notify(justificationIncompleteMessage(validationRows), "error");
       return;
+    }
+
+    // Save the picked reasons / remarks through the `uw-guidelines/save` API before the decision is held
+    const guidelinesSaveRequest = toCuwUwGuidelinesSaveRequest(drsApplicationNo || applicationNo, validationRows);
+    if (guidelinesSaveRequest) {
+      const saveResult = await saveUwGuidelines(guidelinesSaveRequest);
+      if ("error" in saveResult) {
+        console.error("[CuwUwPanel] uw-guidelines save failed:", saveResult.error);
+        notify("Unable to save the UW guidelines. Please try again.", "error");
+        return;
+      }
     }
 
     // Referral always takes priority over counter sign; final submit happens from that screen.

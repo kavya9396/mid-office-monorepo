@@ -260,6 +260,10 @@ export const retailBusinessUrls = {
   get cvtValidation(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_CVT_VALIDATION_API);
   },
+  /** UW Guidelines Save: the reasons / remarks picked for the validation rows. */
+  get uwGuidelinesSave(): string {
+    return configuredUrl(import.meta.env.VITE_RETAIL_UW_GUIDELINES_SAVE_API);
+  },
   get uwDecisionFetch(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_UW_DECISION_FETCH_API);
   },

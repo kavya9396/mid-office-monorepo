@@ -237,8 +237,11 @@ export function mapSearchApplicationDrs(
   const initialDiscrepancies = splitDiscrepancies(discrepancyRow?.initial);
   const finalDiscrepancies = splitDiscrepancies(discrepancyRow?.final);
 
-  const decisionRow = breRows.find((r) => r.id === "decision");
-  const finalDecision = str(decisionRow?.final) || breCode;
+  // Same fallback as the discrepancy row: the API row id may differ, the label is what View Detail shows.
+  const decisionRow =
+    breRows.find((r) => r.id === "decision") ??
+    breRows.find((r) => r.label.toLowerCase() === "bre decision");
+  const finalDecision = str(decisionRow?.final) || str(decisionRow?.initial) || breCode;
 
   // Requirements
   const reqSection = commonSection.find((s) => isRecord(s) && str(s.name) === "requirementManagement");

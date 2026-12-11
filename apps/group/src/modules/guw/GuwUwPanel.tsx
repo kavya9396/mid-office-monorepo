@@ -1879,9 +1879,9 @@ export function GuwUwPanel({
     const validationRequest = toGuwValidationRequest(requestApplicationNo, {
       partyId,
       decision: selectedDecision,
-      // Raise Referral: the selected Refer To values, e.g. ["IT", "HOD"]
+      // Raise Referral: the master GUW_REF_TO codes of the selected Refer To rows (not their descriptions)
       ...(dialogDecision === "REFERRAL"
-        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.label) }
+        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.target) }
         : {}),
       // Decision Details table rows only for Borderline Standard / Counter Offer / Extra Premium
       ...(hasGuwDecisionProducts(selectedDecision)

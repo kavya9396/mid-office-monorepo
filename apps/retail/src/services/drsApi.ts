@@ -60,6 +60,7 @@ import {
   type CuwAssigneeOption,
   type CuwDrsRecord,
   type CuwParallelDecisionRequest,
+  type CuwUwGuidelinesSaveRequest,
   type CuwUwDecisionRequest,
   type CuwUwDecisionResult,
   type PivvUwDecisionRequest,
@@ -906,6 +907,25 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
+    /** UW Guidelines popup > Save (`uw-guidelines/save`): the picked reasons and remarks; the response is not used. */
+    saveCuwUwGuidelines: build.mutation<unknown, CuwUwGuidelinesSaveRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = retailBusinessUrls.uwGuidelinesSave;
+        if (saveUrl.length === 0) {
+          return { error: customError("Retail UW guidelines save API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
     /** Referral Sheet popup > Save, second call: POST with `applicationNumber` and `partyId` query params; the response is not used. */
     uploadReferralSheetPdf: build.mutation<unknown, { applicationNumber: string; partyId: string }>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -1310,6 +1330,7 @@ export const {
   useSaveReferralSheetMutation,
   useUploadReferralSheetPdfMutation,
   useSaveReinsurerReferralMutation,
+  useSaveCuwUwGuidelinesMutation,
   useGetCuwUwDecisionMutation,
   useSavePivvUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,

@@ -1665,6 +1665,9 @@ export type CuwValidationType = "J" | "V" | "C";
 export interface CuwValidationRow {
   validationId: string;
   category: CuwGuidelineCategory;
+  /** `partyValidations[].partyId` / `memberType` of the party the row belongs to; only set for `partyValidations` rows. */
+  partyId?: string;
+  memberType?: string;
   /** Only set for rows of `partyValidations`; absent rows keep the category behaviour. */
   validationType?: CuwValidationType;
   reason: string;
@@ -1707,7 +1710,7 @@ export interface CuwSavedValidationRow extends CuwValidationRow {
 export interface CuwValidationPartyDecision {
   partyId: string;
   decision: string;
-  /** Raise Referral only: the Refer To values (master CUW_REF_TO) of the selected rows, e.g. ["IT", "HOD"]. */
+  /** Raise Referral only: the master CUW_REF_TO codes (not descriptions) of the selected rows. */
   refer_to?: string[];
   /** Decision Details table; only for Borderline Standard / Counter Offer / Extra Premium. */
   products?: CuwUwDecisionProduct[];
@@ -2645,6 +2648,69 @@ export function toCuwValidationRequest(
   };
 }
 
+/** Request of the `uw-guidelines/save` API: the reasons / remarks the user picked for the UW Guidelines rows. */
+export interface CuwUwGuidelinesSaveRequest {
+  applicationNo: string;
+  lob: typeof CUW_LOB;
+  role: string;
+  userId: string;
+  partyValidations: {
+    partyId: string;
+    memberType: string | null;
+    validations: {
+      validationId: number;
+      validationType: CuwValidationType;
+      action: string | null;
+      selectedReasonCode: number;
+      reasonRemarks: string;
+    }[];
+  }[];
+}
+
+/**
+ * Domain -> `uw-guidelines/save` request. Only the justification (J) and checklist (C) rows of `partyValidations`
+ * with a picked reason are sent, grouped by party. Returns `null` when there is nothing to save.
+ */
+export function toCuwUwGuidelinesSaveRequest(
+  applicationNo: string,
+  rows: CuwSavedValidationRow[],
+): CuwUwGuidelinesSaveRequest | null {
+  const parties = new Map<string, CuwUwGuidelinesSaveRequest["partyValidations"][number]>();
+  for (const row of rows) {
+    const validationId = Number(row.validationId);
+    const selectedReasonCode = Number(row.selectedReasonCode);
+    if (
+      !row.partyId ||
+      (row.validationType !== "J" && row.validationType !== "C") ||
+      row.selectedReasonCode === "" ||
+      !Number.isFinite(validationId) ||
+      !Number.isFinite(selectedReasonCode)
+    ) {
+      continue;
+    }
+    let party = parties.get(row.partyId);
+    if (!party) {
+      party = { partyId: row.partyId, memberType: row.memberType || null, validations: [] };
+      parties.set(row.partyId, party);
+    }
+    party.validations.push({
+      validationId,
+      validationType: row.validationType,
+      action: row.systemAction || null,
+      selectedReasonCode,
+      reasonRemarks: row.justificationRemark,
+    });
+  }
+  if (parties.size === 0) return null;
+  return {
+    applicationNo,
+    lob: CUW_LOB,
+    role: VALIDATION_ROLE,
+    userId: getSessionUser()?.username ?? "",
+    partyValidations: [...parties.values()],
+  };
+}
+
 function recordList(v: unknown): Record<string, unknown>[] {
   return Array.isArray(v) ? v.filter(isRecord) : [];
 }
@@ -2752,6 +2818,8 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
       partyGuidelineRows.push({
         validationId: str(item.validationId),
         category: "justification",
+        partyId: str(party.partyId),
+        memberType: str(party.memberType),
         validationType: typed,
         reason: str(item.reason),
         remark: str(item.remarks),
