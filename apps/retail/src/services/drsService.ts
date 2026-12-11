@@ -865,6 +865,9 @@ export interface PivvUwDecisionRequest {
   decision: string[];
   fupCode: string;
   uwRemarks: string;
+  userId: string;
+  taskId?: string;
+  instanceId?: string;
 }
 
 /** Saved decision returned by the PIVV `uw-decision` API. */
