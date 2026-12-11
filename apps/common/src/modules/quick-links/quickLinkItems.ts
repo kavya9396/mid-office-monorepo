@@ -83,14 +83,16 @@ export interface TaskQuickLinksConfig {
   dialogLinkIds: ReadonlyArray<string>;
 }
 
-/** Links that open their own page (or, for Proposal Form & Documents, the DRS link in a new tab). */
+/**
+ * Links that open their own page (or, for Proposal Form & Documents, the DRS link in a new tab).
+ * `pdr-section` is intentionally absent: it is only for the SUW / Reinstatement task, which lists it in its own config.
+ */
 export const PAGE_QUICK_LINK_IDS: ReadonlyArray<string> = [
   "proposal-documents",
   "previous-policies",
   "open-tasks",
   "risk-details",
   "audit-trail",
-  "pdr-section",
 ];
 
 /**

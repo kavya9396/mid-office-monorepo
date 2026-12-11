@@ -17,6 +17,12 @@ describe("RETAIL_QUICK_LINKS_CONFIG", () => {
     }
   });
 
+  it("shows PDR Section only for SUW and Reinstatement", () => {
+    for (const [task, config] of Object.entries(RETAIL_QUICK_LINKS_CONFIG)) {
+      expect(config.linkIds.includes("pdr-section")).toBe(task === "suw" || task === "reinstatement");
+    }
+  });
+
   it("shows only the configured links of the same DRS response, per task", () => {
     const ids = (task: keyof typeof RETAIL_QUICK_LINKS_CONFIG) =>
       pickQuickLinks(drsItems, RETAIL_QUICK_LINKS_CONFIG[task].linkIds).map((item) => item.id);

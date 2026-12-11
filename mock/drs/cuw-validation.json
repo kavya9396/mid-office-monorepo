@@ -1,32 +1,193 @@
 {
-  "applicationNo": "OS30418326",
-  "correlationId": "40d3d92c-29d3-4943-94ca-046b33c2d93a",
+
+  "applicationNo": "OS90377300",
+
+  "correlationId": "a65485e5-28ec-4473-90d2-3d470f8bf00d",
+
   "status": "Failure",
+
+  "blocker": "Y",
+
+  "blockerMessage": "Clear all validations",
+
   "partyValidations": [
+
     {
-      "partyId": "fea5ae74-32fa-487f-b854-dbe1f33d8999",
-      "memberType": "lifeassured1",
-      "referTo": "REF_CMO",
+
+      "partyId": "fc2ed99f-2f32-4464-ae7c-9e9d7db8d478",
+
+      "memberType": null,
+
+      "referTo": "REF_SRUW",
+
       "validations": [
+
         {
-          "validationId": 217,
-          "reason": "EMR Capping",
-          "remarks": "Please Decline case - Substandard life",
-          "action": null
+
+          "validationId": 98,
+
+          "reason": "Medical Sub standard",
+
+          "remarks": "Medical sub standard , Please provide Justification.",
+
+          "action": null,
+
+          "validationType": "J",
+
+          "justificationReason": [
+
+            {
+
+              "reasonCode": 1,
+
+              "reasonText": "As per Reinsurer Manual no rating applicable",
+
+              "selectedBefore": false
+
+            },
+
+            {
+
+              "reasonCode": 2,
+
+              "reasonText": "Incorrect Medical data entry done",
+
+              "selectedBefore": false
+
+            },
+
+            {
+
+              "reasonCode": 3,
+
+              "reasonText": "Other Reason",
+              "reasonRemark":"abc",
+
+              "selectedBefore": true
+
+            },
+
+            {
+
+              "reasonCode": 4,
+
+              "reasonText": "Income proof not required as customer financially viable basis income bureau.",
+
+              "selectedBefore": false
+
+            }
+
+          ]
+
         },
+
         {
-          "validationId": 237,
-          "reason": "Life Assured gender is Transgender",
-          "remarks": "Life Assured gender is Transgender, kindly take Reinsurer approval",
-          "action": "REF_REINS"
+
+          "validationId": 27,
+
+          "reason": "User detail not available in MCA Limit master table",
+
+          "remarks": "Your User ID not available in MCA limit master table, cannot take any terminal decision",
+
+          "action": "REF_SRUW",
+
+          "validationType": "V",
+
+          "justificationReason": []
+
         },
+
         {
-          "validationId": 238,
-          "reason": "Life Assured gender is Transgender",
-          "remarks": "Life Assured gender is Transgender, kindly take CMO Opinion",
-          "action": "REF_CMO"
+
+          "validationId": 28,
+
+          "reason": "User detail not available in IBM Limit master table",
+
+          "remarks": "Your User ID not available in IBM limit master table, cannot take any terminal decision",
+
+          "action": "REF_SRUW",
+
+          "validationType": "V",
+
+          "justificationReason": []
+
+        },
+
+        {
+
+          "validationId": 72,
+
+          "reason": "DRC Risk  Blank or Null Risk.",
+
+          "remarks": "DRC Risk value is Blank or Null Risk  - Kindly take counter sign",
+
+          "action": "REF_SRUW",
+
+          "validationType": "V",
+
+          "justificationReason": []
+
+        },
+
+        {
+
+          "validationId": 85,
+
+          "reason": "Base cover class XRT limit breached",
+
+          "remarks": "EMR loading Class 2 and above not allowed. Kindly decline the case.",
+
+          "action": null,
+
+          "validationType": "V",
+
+          "justificationReason": []
+
+        },
+
+        {
+
+          "validationId": 203,
+
+          "reason": null,
+
+          "remarks": "remarks",
+
+          "action": null,
+
+          "validationType": "C",
+
+          "justificationReason": [
+
+            {
+
+              "reasonCode": 172,
+
+              "reasonText": "YES",
+
+              "selectedBefore": false
+
+            },
+
+            {
+
+              "reasonCode": 249,
+
+              "reasonText": "NO",
+
+              "selectedBefore": false
+
+            }
+
+          ]
+
         }
+
       ]
+
     }
+
   ]
+
 }
+ 

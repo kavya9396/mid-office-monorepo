@@ -73,8 +73,12 @@ describe("filterQuickLinks", () => {
     expect(filterQuickLinks(items, ["applicant-profile"]).map((item) => item.id)).toEqual([
       "applicant-profile",
       "open-tasks",
-      "pdr-section",
     ]);
+  });
+
+  it("drops the PDR Section link unless the screen handles it", () => {
+    expect(filterQuickLinks(items).map((item) => item.id)).not.toContain("pdr-section");
+    expect(filterQuickLinks(items, ["pdr-section"]).map((item) => item.id)).toContain("pdr-section");
   });
 
   it("returns an empty list when the DRS provided no items", () => {

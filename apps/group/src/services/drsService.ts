@@ -1471,10 +1471,17 @@ export type GuwGuidelineCategory = "justification" | "checklist" | "hardAlert" |
 export interface GuwJustificationOption {
   code: string;
   text: string;
+  /** `justificationReason[].selectedBefore`: true = the reason was picked earlier, so the dropdown is prefilled. */
+  selectedBefore?: boolean;
+  /** `justificationReason[].reasonRemark`: the remark saved with the reason picked earlier. */
+  reasonRemark?: string;
 }
 
-/** `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only. */
-export type GuwValidationType = "J" | "V";
+/**
+ * `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only,
+ * C = checklist (every answer must be Yes).
+ */
+export type GuwValidationType = "J" | "V" | "C";
 
 /** One UW Guidelines table row, produced by the validation mapper. */
 export interface GuwValidationRow {
@@ -1501,6 +1508,9 @@ export interface GuwValidationResult {
   applicationNo: string;
   correlationId: string;
   success: boolean;
+  /** `blocker` = "Y": the user is blocked from doing anything; `blockerMessage` is shown instead. */
+  blocker: boolean;
+  blockerMessage: string;
   referralRequired: boolean;
   counterSignRequired: boolean;
   mandatoryReferTo?: string;
@@ -2531,10 +2541,12 @@ function readJustificationOptions(
   item: Record<string, unknown>,
   typed: GuwValidationType | undefined,
 ): GuwJustificationOption[] {
-  if (typed === "J") {
+  if (typed === "J" || typed === "C") {
     return recordList(item.justificationReason).map((o) => ({
       code: str(o.reasonCode),
       text: str(o.reasonText),
+      selectedBefore: ["true", "yes", "y"].includes(str(o.selectedBefore).trim().toLowerCase()),
+      reasonRemark: str(o.reasonRemark),
     }));
   }
   if (typed === "V") return [];
@@ -2545,7 +2557,7 @@ function readJustificationOptions(
 function mapPartyGuidelineRow(item: Record<string, unknown>): GuwValidationRow {
   const validationType = str(item.validationType).toUpperCase();
   const typed: GuwValidationType | undefined =
-    validationType === "J" || validationType === "V" ? validationType : undefined;
+    validationType === "J" || validationType === "V" || validationType === "C" ? validationType : undefined;
   return {
     validationId: str(item.validationId),
     category: "justification",
@@ -2613,6 +2625,8 @@ export function fromGuwValidationResponse(dto: unknown): GuwValidationResult {
     applicationNo: str(src.applicationNo),
     correlationId: str(src.correlationId),
     success: str(src.status).toUpperCase() === "SUCCESS",
+    blocker: str(src.blocker).trim().toUpperCase() === "Y",
+    blockerMessage: str(src.blockerMessage),
     referralRequired: src.referralReqd === "Y" || hasReferralAction,
     counterSignRequired: src.counterSignReqd === "Y" || hasCounterSignAction,
     mandatoryReferTo,

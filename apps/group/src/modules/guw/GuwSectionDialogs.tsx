@@ -12,7 +12,7 @@ import {
   saveGuwSubmittedDecision,
 } from "../../services/drsService";
 import { GuwGuidelinesTable } from "./GuwGuidelinesTable";
-import { JUSTIFICATION_INCOMPLETE_MESSAGE, areJustificationsComplete } from "./GuwUwPanel";
+import { areJustificationsComplete, justificationIncompleteMessage } from "./GuwUwPanel";
 import { useLazyGetMmtGrievancesQuery } from "../../services/mmtGrievanceApi";
 import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
 
@@ -188,7 +188,7 @@ export function GuwSectionDialogs({
                 sx={{ fontWeight: "bold", px: 4 }}
                 onClick={() => {
                   if (!areJustificationsComplete(guidelineRows)) {
-                    notify(JUSTIFICATION_INCOMPLETE_MESSAGE);
+                    notify(justificationIncompleteMessage(guidelineRows));
                     return;
                   }
                   const held = loadGuwSubmittedDecision(validationKey);
