@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMasterData, setMasterData } from "@insurance-poc/utils";
 import {
+  filterSpecialMedicalOptions,
+  getSpecialMedicalOptions,
+  occupiedSpecialMedicalSlots,
   resolveSpecialMedicalEditSection,
   resolveSpecialMedicalEditSectionForRow,
   resolveSpecialMedicalTestCode,
@@ -26,6 +29,30 @@ const loadSpecialMedicalMaster = () =>
 
 afterEach(() => {
   clearMasterData();
+});
+
+describe("filterSpecialMedicalOptions for existing specialTests", () => {
+  it("hides master options when the same section and party are on the decision table", () => {
+    loadSpecialMedicalMaster();
+    const options = getSpecialMedicalOptions();
+    const occupied = occupiedSpecialMedicalSlots([
+      { fields: { section: "ecg", medicalType: "ECG", testCode: "ECG", partyId: "party-a" } },
+    ]);
+    expect(occupied).toEqual([{ sectionKey: "ecg", partyId: "party-a" }]);
+    const filteredForA = filterSpecialMedicalOptions(options, occupied, "party-a");
+    expect(filteredForA.map((item) => item.value)).not.toContain("ECG");
+    expect(filteredForA.map((item) => item.value)).toContain("Personal_Report");
+    const filteredForB = filterSpecialMedicalOptions(options, occupied, "party-b");
+    expect(filteredForB.map((item) => item.value)).toContain("ECG");
+  });
+
+  it("maps 2DECHO row ids to the 2decho section key per party", () => {
+    loadSpecialMedicalMaster();
+    const occupied = occupiedSpecialMedicalSlots([
+      { fields: { section: "2decho", medicalType: "2DECHO", testCode: "2DECHO", fupCode: "2DECHO", partyId: "p1" } },
+    ]);
+    expect(occupied).toContainEqual({ sectionKey: "2decho", partyId: "p1" });
+  });
 });
 
 describe("specialMedicalSectionForTestCode", () => {

@@ -19,13 +19,15 @@ async function fetchDecision(request: CmoDecisionFetchRequest) {
 }
 
 describe("Group CMO decision API", () => {
-  const request = { applicationNumber: "OS90377743", partyId: "067a1194-7c5a-4f4d-881c-259e655b3200" };
+  const request = { applicationNumber: "OS90377743" };
+  const partyId = "067a1194-7c5a-4f4d-881c-259e655b3200";
 
   it("maps the shared fetch for HO CMO and Ref CMO", async () => {
     const result = await fetchDecision(request);
-    expect(result.data).toHaveLength(1);
+    expect(result.data).toHaveLength(2);
     expect(result.data?.[0].fields).toMatchObject({
       section: "2decho",
+      partyId,
       medicalType: "2DECHO",
       testCode: "2DECHO",
       cmoDecision: "Accepted",
@@ -40,6 +42,7 @@ describe("Group CMO decision API", () => {
     const result = await fetchDecision({ ...request, vendorTest: "ECG" });
     expect(result.data?.[0].fields).toMatchObject({
       section: "ecg",
+      partyId,
       medicalType: "ECG",
       testCode: "ECG",
       cmoRemarks: "ECG report reviewed.",
@@ -50,6 +53,7 @@ describe("Group CMO decision API", () => {
     const result = await fetchDecision({ ...request, vendorTest: "TMT" });
     expect(result.data?.[0].fields).toMatchObject({
       section: "tmt",
+      partyId,
       medicalType: "TMT",
       testCode: "TMT",
       cmoRemarks: "TMT report reviewed.",
@@ -60,7 +64,6 @@ describe("Group CMO decision API", () => {
     const fetched = await fetchDecision(request);
     const body = buildCmoDecisionSaveBody({
       applicationNumber: request.applicationNumber,
-      partyId: request.partyId,
       createdBy: "UW002",
       poolName: "HO_CMO",
       rows: fetched.data ?? [],
@@ -68,12 +71,12 @@ describe("Group CMO decision API", () => {
     });
     expect(body).toMatchObject({
       applicationNumber: request.applicationNumber,
-      partyId: request.partyId,
       createdBy: "UW002",
       poolName: "HO_CMO",
     });
     expect(body.specialTests[0]).toMatchObject({
       section: "2decho",
+      partyId,
       cmoDecision: "Accepted",
       cmoRemarks: "Echo report reviewed.",
       assignTo: null,
@@ -88,7 +91,6 @@ describe("Group CMO decision API", () => {
     const fetched = await fetchDecision({ ...request, vendorTest: "ECG" });
     const body = buildCmoDecisionSaveBody({
       applicationNumber: request.applicationNumber,
-      partyId: request.partyId,
       createdBy: "UW002",
       poolName: "VENDOR_CMO",
       rows: fetched.data ?? [],
@@ -96,5 +98,6 @@ describe("Group CMO decision API", () => {
     });
     expect(body.poolName).toBe("VENDOR_CMO");
     expect(body.specialTests[0].assignTo).toBe("IPRU84213");
+    expect(body.specialTests[0].partyId).toBe(partyId);
   });
 });

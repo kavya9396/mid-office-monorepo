@@ -22,6 +22,7 @@ import {
   getCmoDecisionOptions,
   isReferToSecondOpinion,
 } from "./cmoDecisionOptions";
+import type { CmoMemberProfile } from "./cmoMemberProfiles";
 import { resolveSpecialMedicalTestCode } from "./specialMedicalOptions";
 import { cmoDecisionFieldKey, type CmoRemarksHistoryEntry, type DecisionHistoryRow } from "./types";
 import {
@@ -64,6 +65,8 @@ type DecisionHistoryProps = Readonly<{
   applicationNumber?: string;
   /** DRS applicant party id sent on medical-data/save from Add Special Medical. */
   partyId?: string;
+  /** When multiple DRS members exist, Add uses per-profile party ids (see `readCmoMemberProfiles`). */
+  memberProfiles?: readonly CmoMemberProfile[];
   onSaveSpecialMedical?: (request: MedicalSaveRequest) => Promise<MedicalSaveResponse>;
   /** Vendor edit: fetch the applicant's medical record when the edit icon is clicked. */
   onFetchMedical?: FetchMedicalDetails;
@@ -74,6 +77,8 @@ type DecisionHistoryProps = Readonly<{
   onNotify?: (message: string, severity?: "success" | "error" | "info") => void;
   /** First column with an Edit icon. Vendor CMO only. Opens the special-medical form for the row `testCode`. */
   showActionColumn?: boolean;
+  /** Table header Add control and Add Special Medical dialog. Vendor CMO sets this to false. */
+  showAddButton?: boolean;
   /** Bumped after a successful cmo-decision save and fetch so the table drops the session draft. */
   draftResetKey?: number;
 }>;
@@ -282,8 +287,10 @@ const DecisionHistory = ({
   onReferToSecondOpinionChange,
   onRowsChange,
   showActionColumn = false,
+  showAddButton = true,
   applicationNumber = "",
   partyId = "",
+  memberProfiles = [],
   onSaveSpecialMedical,
   onFetchMedical,
   onSaveEditedMedical,
@@ -358,7 +365,7 @@ const DecisionHistory = ({
   const referToSecondOpinion =
     items.some((row) => isReferToSecondOpinion(row.fields[DECISION_FIELD] ?? "")) ||
     (showActionColumn && editRowId !== null && isReferToSecondOpinion(draftDecision)) ||
-    (showActionColumn && addOpen && isReferToSecondOpinion(addDraftDecision));
+    (showActionColumn && showAddButton && addOpen && isReferToSecondOpinion(addDraftDecision));
   useEffect(() => {
     onReferToSecondOpinionChange?.(referToSecondOpinion);
   }, [onReferToSecondOpinionChange, referToSecondOpinion]);
@@ -533,7 +540,7 @@ const DecisionHistory = ({
         emptyMessage={statusMessage.length > 0 ? statusMessage : "No data available"}
         getRowId={(row) => row.id}
         headerAction={
-          readOnly ? null : (
+          readOnly || !showAddButton ? null : (
             <CustomButton
               variant="outlined"
               onClick={() => setAddOpen(true)}
@@ -606,44 +613,48 @@ const DecisionHistory = ({
         }}
       />
 
-      <AddMedicalReportDialog
-        open={addOpen}
-        onClose={() => {
-          setAddDraftDecision("");
-          setAddOpen(false);
-        }}
-        applicationNumber={applicationNumber}
-        partyId={partyId}
-        onSaveSpecialMedical={onSaveSpecialMedical}
-        showCmoDecisionFields={showActionColumn}
-        assignToOptions={assignToOptions}
-        assignToLoading={assignToLoading}
-        assignToMessage={assignToMessage}
-        onCmoDecisionChange={setAddDraftDecision}
-        readCmoDraft={(medicalTest, sectionKey) => readVendorDraftForRow(items, medicalTest, sectionKey)}
-        draftRevision={draftRevision}
-        onSpecialMedicalSaved={(message, decision) => {
-          if (decision) rememberDecision(decision);
-          setAddDraftDecision("");
-          setAddOpen(false);
-          if (message.length > 0) onNotify?.(message, "success");
-        }}
-        onSave={(draft) => {
-          setItems((current) => [
-            ...current,
-            {
-              id: `${Date.now()}`,
-              fields: {
-                [MEDICAL_TYPE_FIELD]: draft.medicalTest,
-                [RAISED_DATE_FIELD]: formatRaisedDate(draft.testDate),
-                [REMARKS_FIELD]: draft.remarks,
+      {showAddButton ? (
+        <AddMedicalReportDialog
+          open={addOpen}
+          onClose={() => {
+            setAddDraftDecision("");
+            setAddOpen(false);
+          }}
+          applicationNumber={applicationNumber}
+          partyId={partyId}
+          onSaveSpecialMedical={onSaveSpecialMedical}
+          showCmoDecisionFields={showActionColumn}
+          assignToOptions={assignToOptions}
+          assignToLoading={assignToLoading}
+          assignToMessage={assignToMessage}
+          onCmoDecisionChange={setAddDraftDecision}
+          readCmoDraft={(medicalTest, sectionKey) => readVendorDraftForRow(items, medicalTest, sectionKey)}
+          draftRevision={draftRevision}
+          decisionTableRows={items}
+          memberProfiles={memberProfiles}
+          onSpecialMedicalSaved={(message, decision) => {
+            if (decision) rememberDecision(decision);
+            setAddDraftDecision("");
+            setAddOpen(false);
+            if (message.length > 0) onNotify?.(message, "success");
+          }}
+          onSave={(draft) => {
+            setItems((current) => [
+              ...current,
+              {
+                id: `${Date.now()}`,
+                fields: {
+                  [MEDICAL_TYPE_FIELD]: draft.medicalTest,
+                  [RAISED_DATE_FIELD]: formatRaisedDate(draft.testDate),
+                  [REMARKS_FIELD]: draft.remarks,
+                },
+                remarksHistory: [],
               },
-              remarksHistory: [],
-            },
-          ]);
-          setAddOpen(false);
-        }}
-      />
+            ]);
+            setAddOpen(false);
+          }}
+        />
+      ) : null}
 
       <CustomDialog
         open={historyRow !== null}

@@ -25,12 +25,10 @@ export function skipCmoDecisionQuery(
   pageKind: CmoPageKind,
   showDecisionTable: boolean,
   applicationNumber: string,
-  partyId: string,
 ): boolean {
   if (pageKind !== "ready") return true;
   if (!showDecisionTable) return true;
-  if (applicationNumber.length === 0) return true;
-  return partyId.length === 0;
+  return applicationNumber.length === 0;
 }
 
 export function cmoRiskCards(pageKind: CmoPageKind, cards: readonly RiskCardData[] | undefined): RiskCardData[] {
