@@ -79,6 +79,7 @@ export type CmoDrsQueryArg = {
   screenType?: string;
   businessType?: string;
   memberId?: string;
+  photoRequired?: string;
 };
 
 /** Mock CMO payloads, keyed by inbox `roleType`. */
@@ -149,6 +150,7 @@ export type RetailDrsQueryArg = {
   roleType?: string;
   screenType?: string;
   businessType?: string;
+  photoRequired?: string;
 };
 
 export type SaveRetailDrsRequirementsArg = {
@@ -222,6 +224,7 @@ function buildDrsRequestBody(arg: RetailDrsQueryArg) {
     roleType: arg.roleType || taskConfig.roleType,
     screenType: arg.screenType || taskConfig.screenType,
     businessType: arg.businessType || taskConfig.businessType,
+    photoRequired: arg.photoRequired ?? "Y",
   };
 }
 
@@ -559,6 +562,7 @@ export const retailDrsApi = createApi({
           screenType: taskConfig.screenType,
           businessType: taskConfig.businessType,
           preloginId: arg.preloginId,
+          photoRequired: "Y",
         };
         console.log("[getPreLoginDrs] request payload:", requestBody);
         if (useMock) {
@@ -750,7 +754,21 @@ export const retailDrsApi = createApi({
           const mockRole = (arg.taskType ?? arg.roleType ?? getDrsRoleType())?.trim().toUpperCase();
           if (mockRole === "HOD" || mockRole === "HOD_TASK") return { data: cuwHodDrsMock as unknown };
           if (mockRole === "SR_UW" || mockRole === "SR_UW_TASK") return { data: cuwSrUwDrsMock as unknown };
-          if (mockRole === "RETAIL_REINSTATEMENT_TASK") return { data: suwReinstatementDrsMock as unknown };
+          if (
+            mockRole === "RETAIL_REINSTATEMENT_TASK" ||
+            mockRole === "REINSTATEMENT_TASK" ||
+            mockRole === "REINSTATEMENT" ||
+            mockRole === "REINSTATEMENT_USER" ||
+            mockRole === "SUW_TASK" ||
+            mockRole === "SUW" ||
+            mockRole === "SUW_USER" ||
+            mockRole === "SUW_REINSTATEMENT_TASK" ||
+            mockRole === "SUW_REINSTATEMENT_USER" ||
+            arg.applicationNo === "OS31229864" ||
+            arg.applicationNo === "OB90377122"
+          ) {
+            return { data: suwReinstatementDrsMock as unknown };
+          }
           return { data: cuwDrsMock as unknown };
         }
         const drsDataUrl = retailBusinessUrls.drsData;
@@ -1177,6 +1195,7 @@ export const retailDrsApi = createApi({
           roleType: arg.roleType?.trim() || taskConfig.roleType,
           screenType: arg.screenType?.trim() || taskConfig.screenType,
           businessType: arg.businessType?.trim() || taskConfig.businessType,
+          photoRequired: arg.photoRequired?.trim() || "Y",
         };
         try {
           if (useMock) {
@@ -1214,6 +1233,7 @@ export const retailDrsApi = createApi({
           roleType: arg.roleType?.trim() || taskConfig.roleType,
           screenType: arg.screenType?.trim() || taskConfig.screenType,
           businessType: arg.businessType?.trim() || taskConfig.businessType,
+          photoRequired: arg.photoRequired?.trim() || "Y",
         };
         try {
           if (useMock) {

@@ -12,7 +12,7 @@ import {
   saveCuwSubmittedDecision,
 } from "../../services/drsService";
 import { CuwGuidelinesTable } from "./CuwGuidelinesTable";
-import { JUSTIFICATION_INCOMPLETE_MESSAGE, areJustificationsComplete } from "./CuwUwPanel";
+import { areJustificationsComplete, justificationIncompleteMessage } from "./CuwUwPanel";
 import { useLazyGetRetailMmtGrievancesQuery } from "../../services/mmtGrievanceService";
 import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
 
@@ -188,7 +188,7 @@ export function CuwSectionDialogs({
                 sx={{ fontWeight: "bold", px: 4 }}
                 onClick={() => {
                   if (!areJustificationsComplete(guidelineRows)) {
-                    notify(JUSTIFICATION_INCOMPLETE_MESSAGE);
+                    notify(justificationIncompleteMessage(guidelineRows));
                     return;
                   }
                   const held = loadCuwSubmittedDecision(validationKey);

@@ -9,10 +9,23 @@ import { useGetCmoDrsQuery, useGetMasDrsQuery, useGetRetailDrsQuery } from "../.
 import type { QuickLinksSubSections } from "./quickLinksData";
 
 // Quick links that have their own page route (opened as a new page; Header back returns to the DRS)
-const PAGE_LINK_IDS = new Set(["previous-policies", "open-tasks", "risk-details", "audit-trail"]);
+const PAGE_LINK_IDS = new Set(["previous-policies", "open-tasks", "risk-details", "audit-trail", "pdr-section"]);
 
 // CUW / HOD / Sr UW / Reinstatement read the CUW DRS payload; CVT and other Retail screens read the retail DRS payload.
-const CUW_ROLE_TYPES = new Set(["CUW_TASK", "CUW", "HOD_TASK", "HOD", "SR_UW_TASK", "SR_UW", "RETAIL_REINSTATEMENT_TASK"]);
+const CUW_ROLE_TYPES = new Set([
+  "CUW_TASK",
+  "CUW",
+  "HOD_TASK",
+  "HOD",
+  "SR_UW_TASK",
+  "SR_UW",
+  "RETAIL_REINSTATEMENT_TASK",
+  "REINSTATEMENT_TASK",
+  "REINSTATEMENT_USER",
+  "SUW_TASK",
+  "SUW",
+  "SUW_USER",
+]);
 
 const isCuwRole = (roleType: string) => CUW_ROLE_TYPES.has(roleType.toUpperCase());
 

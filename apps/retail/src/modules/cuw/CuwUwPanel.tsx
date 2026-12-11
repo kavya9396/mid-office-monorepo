@@ -500,13 +500,30 @@ const isJustificationComplete = (row: CuwSavedValidationRow) =>
       row.selectedReasonCode !== OTHER_REASON_CODE ||
       row.justificationRemark.trim() !== "");
 
+// validationType "C" (checklist): the only accepted answer is Yes
+const isChecklistAnswerNotYes = (row: CuwSavedValidationRow) =>
+  row.validationType === "C" &&
+  row.selectedReasonCode !== "" &&
+  row.justificationOptions.find((o) => o.code === row.selectedReasonCode)?.text.trim().toLowerCase() !== "yes";
+
+export const CHECKLIST_NOT_YES_MESSAGE = "All checklist answers must be Yes to proceed";
+
 export const areJustificationsComplete = (rows: CuwSavedValidationRow[]) =>
-  rows.filter(isJustificationRow).every(isJustificationComplete);
+  rows.filter(isJustificationRow).every((row) => isJustificationComplete(row) && !isChecklistAnswerNotYes(row));
+
+/** Message for the first problem found in the justification / checklist answers. */
+export const justificationIncompleteMessage = (rows: CuwSavedValidationRow[]) =>
+  rows.filter(isJustificationRow).some(isChecklistAnswerNotYes)
+    ? CHECKLIST_NOT_YES_MESSAGE
+    : JUSTIFICATION_INCOMPLETE_MESSAGE;
 
 const hasBlockerAlert = (rows: CuwValidationRow[]) =>
   rows.some((r) => r.category === "hardAlert" && r.systemAction.trim().toLowerCase() === BLOCKER_ACTION);
 
-/** Starts every row empty, restoring what the user saved earlier for the same validation row. */
+/**
+ * Restores what the user saved earlier for the same validation row; otherwise the row starts empty, except
+ * that a reason flagged `selectedBefore` by the API is prefilled together with its `reasonRemark`.
+ */
 function mergeSavedRows(
   rows: CuwValidationRow[],
   saved: CuwSavedValidationRow[] = [],
@@ -514,12 +531,20 @@ function mergeSavedRows(
   return rows.map((row) => {
     const previous = saved.find((s) => guidelineRowKey(s) === guidelineRowKey(row));
     if (!previous || !row.justificationOptions.some((o) => o.code === previous.selectedReasonCode)) {
-      return { ...row, selectedReasonCode: "", justificationRemark: "" };
+      const preselected = row.justificationOptions.find((o) => o.selectedBefore);
+      return {
+        ...row,
+        selectedReasonCode: preselected?.code ?? "",
+        justificationRemark: preselected?.reasonRemark ?? "",
+      };
     }
+    // A saved selection without a remark still takes the API remark of that reason when it was selected before
+    const savedOption = row.justificationOptions.find((o) => o.code === previous.selectedReasonCode);
     return {
       ...row,
       selectedReasonCode: previous.selectedReasonCode,
-      justificationRemark: previous.justificationRemark,
+      justificationRemark:
+        previous.justificationRemark || (savedOption?.selectedBefore ? savedOption.reasonRemark ?? "" : ""),
     };
   });
 }
@@ -1017,7 +1042,7 @@ export function CuwUwPanel({
       : approverBaseDecision || dialogDecision;
 
   // Message shown on UW Guidelines when the user must refer / counter sign instead of deciding
-  const isBlocked = hasBlockerAlert(validationRows);
+  const isBlocked = Boolean(validation?.blocker) || hasBlockerAlert(validationRows);
   // REFER_TO of the validation response: Raise Referral is limited to that row (when the master has it)
   const mandatoryReferTo = validation?.mandatoryReferTo;
   const lockedReferTo =
@@ -1026,7 +1051,7 @@ export function CuwUwPanel({
       : undefined;
   const routingMessage = (() => {
     if (!validation) return "";
-    if (isBlocked) return BLOCKER_MESSAGE;
+    if (isBlocked) return validation.blocker && validation.blockerMessage ? validation.blockerMessage : BLOCKER_MESSAGE;
     if (validation.referralRequired) {
       const referTarget = lockedReferTo
         ? (referralRows.find((r) => referralRowMatches(r, lockedReferTo))?.label ?? lockedReferTo)
@@ -1434,6 +1459,20 @@ export function CuwUwPanel({
       const result = await validateCuwDecision(validationRequest).unwrap();
       setValidation(result);
 
+      // blocker = "Y": nothing else is checked. The UW Guidelines open with the blocker message, and Save stays
+      // disabled (`isBlocked`) so the user cannot move on; without rows there is nothing to show, so a toast is used
+      if (result.blocker) {
+        if (result.rows.length === 0) {
+          notify(result.blockerMessage || BLOCKER_MESSAGE, "error");
+          return;
+        }
+        setValidationRows(mergeSavedRows(result.rows, submittedDecision?.validationRows));
+        setGuidelinesConfirmed(false);
+        setDialogStep(2);
+        setDialogOpen(true);
+        return;
+      }
+
       if (result.success) {
         await finalizeSubmit();
         return;
@@ -1547,9 +1586,12 @@ export function CuwUwPanel({
   };
 
   const handleGuidelinesConfirm = () => {
-    if (isBlocked) return;
+    if (isBlocked) {
+      notify(routingMessage || BLOCKER_MESSAGE, "error");
+      return;
+    }
     if (!areJustificationsComplete(validationRows)) {
-      notify(JUSTIFICATION_INCOMPLETE_MESSAGE, "error");
+      notify(justificationIncompleteMessage(validationRows), "error");
       return;
     }
 
@@ -2200,14 +2242,12 @@ export function CuwUwPanel({
                 <CustomButton
                   variant="contained"
                   onClick={handleGuidelinesConfirm}
-                  disabled={isBlocked}
                   sx={{
                     background: "#e45f14",
                     color: "#fff",
                     fontWeight: "bold",
                     px: 4,
                     "&:hover": { background: "#c94f0d" },
-                    "&.Mui-disabled": { background: "#eadfd9", color: "#a79f9b" },
                   }}
                 >
                   Save

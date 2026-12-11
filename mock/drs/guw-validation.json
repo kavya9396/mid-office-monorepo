@@ -6,7 +6,7 @@
 
   "status": "Failure",
 
-  "blocker": "Y",
+  "blocker": "N",
 
   "blockerMessage": "VALID_BLOCK_ERR1",
 
@@ -61,6 +61,7 @@
               "reasonCode": 3,
 
               "reasonText": "Other Reason",
+              "reasonRemark":"abc",
 
               "selectedBefore": true
 

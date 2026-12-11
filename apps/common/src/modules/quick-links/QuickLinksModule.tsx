@@ -95,6 +95,7 @@ const QUICK_LINK_PAGE_BY_ID: Record<string, QuickLinkPage> = {
   "risk-detail": "risk-details",
   "audit-trail": "audit-trail",
   audit: "audit-trail",
+  "pdr-section": "pdr-section",
 };
 
 /**

@@ -14,8 +14,10 @@ import {
 import {
   clearDrsTaskIds,
   getDrsRoleLabel,
+  getDrsTaskIds,
   getDrsRoleType,
   getMasterList,
+  getSessionUser,
   readApiErrorMessage,
 } from "@insurance-poc/utils";
 import {
@@ -137,6 +139,7 @@ const PivvUser = () => {
     const remarks = (remarkByRow[String(row.id)] ?? row.pivvRemark ?? "").trim();
     const partyId = drs.data.applicants[0]?.partyId ?? drs.data.memberContext?.partyId ?? "";
     // uw-decision first; the complete-task API is called only when it succeeds.
+    const { taskId, instanceId } = getDrsTaskIds();
     const uwDecisionPayload: PivvUwDecisionRequest = {
       applicationNumber: applicationNo,
       lob: CUW_LOB,
@@ -147,6 +150,9 @@ const PivvUser = () => {
       decision: decisionByRow[String(row.id)] ?? [],
       fupCode: row.fupCode,
       uwRemarks: remarks,
+      userId: getSessionUser()?.username ?? "",
+      ...(taskId ? { taskId } : {}),
+      ...(instanceId ? { instanceId } : {}),
     };
     console.log("[PivvUser] Submit - uw-decision request:", uwDecisionPayload);
     try {

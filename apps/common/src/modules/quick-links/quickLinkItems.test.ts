@@ -28,8 +28,21 @@ describe("mapSubSectionsToQuickLinks", () => {
     const links = mapSubSectionsToQuickLinks([
       member({ name: "unknownSection", label: "Unknown" }),
       member({ name: "riskDetails", label: "Risk Details" }),
+      member({ name: "pdrSection", label: "PDR Section" }),
     ]);
-    expect(links).toEqual([{ id: "risk-details", label: "Risk Details" }]);
+    expect(links).toEqual([
+      { id: "pdr-section", label: "PDR Section" },
+      { id: "risk-details", label: "Risk Details" },
+    ]);
+  });
+
+  it("maps pdrSection and pdrDetails to pdr-section with fallback label", () => {
+    expect(mapSubSectionsToQuickLinks([member({ name: "pdrSection" })])).toEqual([
+      { id: "pdr-section", label: "PDR Section" },
+    ]);
+    expect(mapSubSectionsToQuickLinks([member({ name: "pdrDetails" })])).toEqual([
+      { id: "pdr-section", label: "PDR Section" },
+    ]);
   });
 
   it("uses a readable default label when the DRS sends no label", () => {
@@ -52,6 +65,7 @@ describe("filterQuickLinks", () => {
   const items = [
     { id: "applicant-profile", label: "Applicant Profile" },
     { id: "open-tasks", label: "Open Tasks" },
+    { id: "pdr-section", label: "PDR Section" },
     { id: "raise-grievance", label: "Raise Grievance" },
   ];
 
@@ -60,6 +74,11 @@ describe("filterQuickLinks", () => {
       "applicant-profile",
       "open-tasks",
     ]);
+  });
+
+  it("drops the PDR Section link unless the screen handles it", () => {
+    expect(filterQuickLinks(items).map((item) => item.id)).not.toContain("pdr-section");
+    expect(filterQuickLinks(items, ["pdr-section"]).map((item) => item.id)).toContain("pdr-section");
   });
 
   it("returns an empty list when the DRS provided no items", () => {

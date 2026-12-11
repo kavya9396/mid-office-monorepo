@@ -68,6 +68,7 @@ export type GroupDrsQueryArg =
       screenType?: string;
       businessType?: string;
       taskType?: string;
+      photoRequired?: string;
     };
 
 /** Request of `parallel-decision` GET (HOD / Sr UW Underwriting Decision History). */
@@ -146,6 +147,7 @@ export type CmoDrsQueryArg = {
   screenType?: string;
   businessType?: string;
   memberId?: string;
+  photoRequired?: string;
 };
 
 /** Mock CMO payloads, keyed by inbox `roleType`. */
@@ -187,6 +189,7 @@ function buildDrsRequestBody(arg: GroupDrsQueryArg) {
     roleType: (typeof arg !== "string" && arg.roleType) || taskConfig.roleType,
     screenType: (typeof arg !== "string" && arg.screenType) || taskConfig.screenType,
     businessType: (typeof arg !== "string" && arg.businessType) || taskConfig.businessType,
+    photoRequired: (typeof arg !== "string" && arg.photoRequired) || "Y",
   };
 }
 
@@ -1212,6 +1215,7 @@ export const groupDrsApi = createApi({
           roleType: arg.roleType?.trim() || taskConfig.roleType,
           screenType: arg.screenType?.trim() || taskConfig.screenType,
           businessType: arg.businessType?.trim() || taskConfig.businessType,
+          photoRequired: arg.photoRequired?.trim() || "Y",
         };
         try {
           if (useMock) {
@@ -1249,6 +1253,7 @@ export const groupDrsApi = createApi({
           roleType: arg.roleType?.trim() || taskConfig.roleType,
           screenType: arg.screenType?.trim() || taskConfig.screenType,
           businessType: arg.businessType?.trim() || taskConfig.businessType,
+          photoRequired: arg.photoRequired?.trim() || "Y",
         };
         try {
           if (useMock) {

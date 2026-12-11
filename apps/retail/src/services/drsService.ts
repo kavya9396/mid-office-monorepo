@@ -865,6 +865,9 @@ export interface PivvUwDecisionRequest {
   decision: string[];
   fupCode: string;
   uwRemarks: string;
+  userId: string;
+  taskId?: string;
+  instanceId?: string;
 }
 
 /** Saved decision returned by the PIVV `uw-decision` API. */
@@ -1646,10 +1649,17 @@ export type CuwGuidelineCategory = "justification" | "checklist" | "hardAlert" |
 export interface CuwJustificationOption {
   code: string;
   text: string;
+  /** `justificationReason[].selectedBefore`: true = the reason was picked earlier, so the dropdown is prefilled. */
+  selectedBefore?: boolean;
+  /** `justificationReason[].reasonRemark`: the remark saved with the reason picked earlier. */
+  reasonRemark?: string;
 }
 
-/** `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only. */
-export type CuwValidationType = "J" | "V";
+/**
+ * `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only,
+ * C = checklist (every answer must be Yes).
+ */
+export type CuwValidationType = "J" | "V" | "C";
 
 /** One UW Guidelines table row, produced by the validation mapper. */
 export interface CuwValidationRow {
@@ -1676,6 +1686,9 @@ export interface CuwValidationResult {
   applicationNo: string;
   correlationId: string;
   success: boolean;
+  /** `blocker` = "Y": the user is blocked from doing anything; `blockerMessage` is shown instead. */
+  blocker: boolean;
+  blockerMessage: string;
   referralRequired: boolean;
   counterSignRequired: boolean;
   mandatoryReferTo?: string;
@@ -2721,13 +2734,15 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
       const action = str(item.action);
       const validationType = str(item.validationType).toUpperCase();
       const typed: CuwValidationType | undefined =
-        validationType === "J" || validationType === "V" ? validationType : undefined;
+        validationType === "J" || validationType === "V" || validationType === "C" ? validationType : undefined;
       // J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons
       let justificationOptions: CuwJustificationOption[];
-      if (typed === "J") {
+      if (typed === "J" || typed === "C") {
         justificationOptions = recordList(item.justificationReason).map((o) => ({
           code: str(o.reasonCode),
           text: str(o.reasonText),
+          selectedBefore: ["true", "yes", "y"].includes(str(o.selectedBefore).trim().toLowerCase()),
+          reasonRemark: str(o.reasonRemark),
         }));
       } else if (typed === "V") {
         justificationOptions = [];
@@ -2777,6 +2792,8 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
     applicationNo: str(src.applicationNo),
     correlationId: str(src.correlationId),
     success: str(src.status).toUpperCase() === "SUCCESS",
+    blocker: str(src.blocker).trim().toUpperCase() === "Y",
+    blockerMessage: str(src.blockerMessage),
     referralRequired: src.referralReqd === "Y" || hasReferralAction,
     counterSignRequired: src.counterSignReqd === "Y" || hasCounterSignAction,
     mandatoryReferTo,
