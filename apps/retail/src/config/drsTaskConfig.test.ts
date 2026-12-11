@@ -20,6 +20,8 @@ describe("Retail DRS task config - screen routing", () => {
     ["MMT_TASK", "TPA"],
     ["REINSURER_TASK", "REINSURER"],
     ["MAS_TASK", "MAS"],
+    ["IT_TASK", "IT"],
+    ["IT_EXCEPTIONAL_TASK", "IT"],
     ["TELE_MER_TASK", "TELE_MER"],
     ["TELE_MER", "TELE_MER"],
   ])("opens the %s task on the %s screen", (roleType, screenType) => {
