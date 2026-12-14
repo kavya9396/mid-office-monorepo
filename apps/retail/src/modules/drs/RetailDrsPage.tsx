@@ -7,6 +7,7 @@ import {
 } from "@insurance-poc/utils";
 import { MmtGrievanceDrsPage } from "./MmtGrievanceDrsPage";
 import CvtUser from "./CvtUser";
+import CvtReinstatementUser from "./CvtReinstatementUser";
 import CptNmrUser from "./CptNmrUser";
 import CptMrUser from "./CptMrUser";
 import PreIssuanceCvtUser from "./PreIssuanceCvtUser";
@@ -96,6 +97,7 @@ function ReferralEntry({ roleType }: Readonly<{ roleType: string }>) {
 const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   CUW: CuwEntry,
   CVT: CvtUser,
+  CVT_REINSTATEMENT: CvtReinstatementUser,
   MMT: MmtGrievanceDrsPage,
 TPA: () => <TpaDrsPage showApiFailureReason />,
   CPT_DE_NMR: CptNmrUser,

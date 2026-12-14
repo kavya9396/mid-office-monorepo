@@ -19,7 +19,9 @@ describe("RETAIL_QUICK_LINKS_CONFIG", () => {
 
   it("shows PDR Section only for SUW and Reinstatement", () => {
     for (const [task, config] of Object.entries(RETAIL_QUICK_LINKS_CONFIG)) {
-      expect(config.linkIds.includes("pdr-section")).toBe(task === "suw" || task === "reinstatement");
+      expect(config.linkIds.includes("pdr-section")).toBe(
+        task === "suw" || task === "reinstatement" || task === "cvtReinstatement",
+      );
     }
   });
 

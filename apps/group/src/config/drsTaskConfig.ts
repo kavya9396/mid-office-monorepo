@@ -47,8 +47,9 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
     screenType: "REF_CMO",
     businessType: "GROUP",
   },
-  HO_CMO_TASK: {
-    roleType: "HO_CMO_TASK",
+  // Inbox task is CMO_TASK. Special and Referral still open this screen. HO_CMO_TASK is the previous task name.
+  CMO_TASK: {
+    roleType: "CMO_TASK",
     screenType: "HO_CMO",
     businessType: "GROUP",
   },

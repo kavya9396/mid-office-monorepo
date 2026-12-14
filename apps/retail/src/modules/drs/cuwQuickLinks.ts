@@ -30,7 +30,7 @@ const CUW_ROLE_TYPES = new Set([
 const isCuwRole = (roleType: string) => CUW_ROLE_TYPES.has(roleType.toUpperCase());
 
 /** Role-list roleType for the single HO CMO and Vendor CMO screens. */
-const CMO_ROLE_TYPES = new Set(["HO_CMO_TASK", "VENDOR_CMO_TASK", "REF_CMO_TASK"]);
+const CMO_ROLE_TYPES = new Set(["CMO_TASK", "VENDOR_CMO_TASK", "REF_CMO_TASK"]);
 const MAS_ROLE_TYPES = new Set(["MAS_TASK"]);
 
 /**

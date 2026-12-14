@@ -21,6 +21,7 @@ import {
 } from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../config/drsTaskConfig";
 import retailDrsMock from "../modules/drs/mock/retailDrs.json";
+import cvtReinstatementDrsMock from "../modules/drs/mock/cvtReinstatementDrs.json";
 import retailUwDecisionHistoryMock from "../../../../mock/drs/retail-uw-decision-history.json";
 import cuwDrsMock from "../../../../mock/drs/cuw-informal-drs.json";
 import cuwHodDrsMock from "../../../../mock/drs/cuw-hod-drs.json";
@@ -85,7 +86,7 @@ export type CmoDrsQueryArg = {
 
 /** Mock CMO payloads, keyed by inbox `roleType`. */
 const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
-  HO_CMO_TASK: hoCmoDrsMock,
+  CMO_TASK: hoCmoDrsMock,
   VENDOR_CMO_TASK: vendorCmoDrsMock,
   REF_CMO_TASK: refCmoDrsMock,
 };
@@ -532,6 +533,13 @@ export const retailDrsApi = createApi({
           if (role === "TELE_MER_TASK" || role === "TELE_MER" || screen === "TELE_MER") {
             return { data: mapRetailDrsPayload(telemerDrsMock) };
           }
+          if (
+            role === "CVT_REINSTATEMENT_TASK" ||
+            role === "CVT_REINSTATEMENT" ||
+            screen === "CVT_REINSTATEMENT"
+          ) {
+            return { data: mapRetailDrsPayload(cvtReinstatementDrsMock) };
+          }
           return { data: mapRetailDrsPayload(retailDrsMock) };
         }
         const drsDataUrl = retailBusinessUrls.drsData;
@@ -765,6 +773,8 @@ export const retailDrsApi = createApi({
             mockRole === "SUW_USER" ||
             mockRole === "SUW_REINSTATEMENT_TASK" ||
             mockRole === "SUW_REINSTATEMENT_USER" ||
+            mockRole === "CVT_REINSTATEMENT_TASK" ||
+            mockRole === "CVT_REINSTATEMENT" ||
             arg.applicationNo === "OS31229864" ||
             arg.applicationNo === "OB90377122"
           ) {
