@@ -125,7 +125,7 @@ function DecisionField({
 
 // Placeholder profile image (inline SVG).
 
-/** Retail DRS for `roleType` `PRELOGIN_TASK`. */
+/** Retail DRS for `roleType` `PRE_LOGIN_CUW_TASK`. */
 const PreLoginUser = () => {
   const { applicationNo: applicationNoParam } = useParams();
   const applicationNo = applicationNoParam?.trim() ?? "";

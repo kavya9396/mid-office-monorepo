@@ -334,7 +334,7 @@ export function buildRequirementsSavePayload(arg: SaveRetailDrsRequirementsArg) 
  * `data.membersDetails[].sections[requirementManagement].rows`; `requirementId` is sent only for existing rows.
  */
 export function buildPreLoginRequirementsSavePayload(arg: SavePreLoginRequirementsArg) {
-  const taskConfig = getRetailDrsTaskConfig("PRELOGIN_TASK");
+  const taskConfig = getRetailDrsTaskConfig("PRE_LOGIN_CUW_TASK");
   const rowsToSave = arg.initialRequirements
     ? arg.requirements.filter((item) => isRequirementRowChangedOrNew(item, arg.initialRequirements))
     : arg.requirements;
@@ -369,7 +369,7 @@ export function buildPreLoginRequirementsSavePayload(arg: SavePreLoginRequiremen
  * `medicalDecision` is sent only when the approval requires medical (sample doc, section 2).
  */
 export function buildPreLoginDecisionSavePayload(arg: SavePreLoginDecisionArg) {
-  const taskConfig = getRetailDrsTaskConfig("PRELOGIN_TASK");
+  const taskConfig = getRetailDrsTaskConfig("PRE_LOGIN_CUW_TASK");
   const { approvalRequired, financialDecision, medicalDecision, uwRemarks } = arg.decision;
   const medicalRequired = approvalRequired.toLowerCase().includes("medical");
 
@@ -557,7 +557,7 @@ export const retailDrsApi = createApi({
     /** PreLogin DRS fetch. POST `drs-data` with `X-LOB: R`; body is `{ applicationNo: "", screenType, businessType, preloginId }`. */
     getPreLoginDrs: build.query<PreLoginDrsData, PreLoginDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
-        const taskConfig = getRetailDrsTaskConfig("PRELOGIN_TASK");
+        const taskConfig = getRetailDrsTaskConfig("PRE_LOGIN_CUW_TASK");
         const requestBody = {
           applicationNo: "",
           screenType: taskConfig.screenType,

@@ -215,7 +215,7 @@
         "roleType": "PIVV_TASK"
       }
     ],
-    "PRELOGIN_TASK": [
+    "PRE_LOGIN_CUW_TASK": [
       {
         "id": 9,
         "applicationNo": "d61e6a3e-fabd-460e-a729-ee87f367cca9",
@@ -232,7 +232,7 @@
         "atRiskTime": "2026-11-03T10:06:15Z",
         "businessType": "RETAIL",
         "role": "RETAIL_PRELOGIN_USER",
-        "roleType": "PRELOGIN_TASK"
+        "roleType": "PRE_LOGIN_CUW_TASK"
       }
     ],
     "MAS_TASK": [
