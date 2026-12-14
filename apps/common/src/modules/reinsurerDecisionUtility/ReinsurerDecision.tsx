@@ -175,7 +175,7 @@ const ReinsurerDecision: React.FC = () => {
     const request = {
       data: records,
       lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
-      userName: getSessionUser()?.userId ?? '',
+      userName: getSessionUser()?.username ?? '',
       reinsurerName: {
         name: item?.name ?? '',
         value: item?.value ?? '',
@@ -218,7 +218,7 @@ const ReinsurerDecision: React.FC = () => {
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', md: 'repeat(2,1fr)' },
+                  gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 360px) 1fr' },
                   columnGap: '24px',
                   rowGap: '20px',
                   alignItems: 'end',
@@ -234,7 +234,7 @@ const ReinsurerDecision: React.FC = () => {
                   onChange={setSelected}
                 />
 
-                <Box sx={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', gap: '12px', flexWrap: { xs: 'wrap', md: 'nowrap' }, '& .MuiButton-root': { whiteSpace: 'nowrap', flexShrink: 0 } }}>
                   <CustomButton
                     variant="outlined"
                     onClick={handleDownloadTemplate}

@@ -183,7 +183,7 @@ const BulkComments: React.FC = () => {
         description: '',
       })),
       lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
-      userName: getSessionUser()?.userId ?? '',
+      userName: getSessionUser()?.username ?? '',
       comments: {
         name: selectedComment?.name ?? '',
         value: selectedComment?.description ?? '',
@@ -228,7 +228,7 @@ const BulkComments: React.FC = () => {
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', md: 'repeat(2,1fr)' },
+                  gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 360px) 1fr' },
                   columnGap: '24px',
                   rowGap: '20px',
                   alignItems: 'end',
@@ -245,7 +245,7 @@ const BulkComments: React.FC = () => {
                 />
 
                 {/* Actions Area for Download & Upload */}
-                <Box sx={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', gap: '12px', flexWrap: { xs: 'wrap', md: 'nowrap' }, '& .MuiButton-root': { whiteSpace: 'nowrap', flexShrink: 0 } }}>
                   <CustomButton
                     variant="outlined"
                     onClick={handleDownloadTemplate}

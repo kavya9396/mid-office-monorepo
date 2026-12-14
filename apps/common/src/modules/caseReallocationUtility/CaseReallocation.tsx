@@ -202,7 +202,7 @@ const CaseReallocation: React.FC = () => {
           description: item?.description ?? '',
         },
         lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
-        userName: getSessionUser()?.userId ?? '',
+        userName: getSessionUser()?.username ?? '',
       }).unwrap();
       const successful = result.results.filter((r) => r.status === 'SUCCESS').map((r) => r.applicationNumber);
       const failed = result.results.filter((r) => r.status !== 'SUCCESS').map((r) => r.applicationNumber);

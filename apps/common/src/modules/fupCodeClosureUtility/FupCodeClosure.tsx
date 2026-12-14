@@ -236,7 +236,7 @@ const FupCodeClosure: React.FC = () => {
     // Excel extract -> MS request
     const request = {
       lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
-      userName: getSessionUser()?.userId ?? '',
+      userName: getSessionUser()?.username ?? '',
       data: rows.map((r) => ({
         applicationNumber: r.APPLICATION_NUMBER,
         fupCode: r.FUP_CODE,

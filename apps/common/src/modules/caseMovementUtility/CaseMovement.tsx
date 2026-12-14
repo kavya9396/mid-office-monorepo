@@ -175,7 +175,7 @@ const AdminCaseMovementUtility: React.FC = () => {
         applicationNumber: Array.from(selected),
         lob: getLob(),
         remarks: remarks.trim(),
-        userName: getSessionUser()?.userId ?? '',
+        userName: getSessionUser()?.username ?? '',
       }).unwrap();
 
       const succeeded = new Set(result.results.filter((r) => r.status === 'SUCCESS').map((r) => r.applicationNumber));
