@@ -14,7 +14,10 @@ export type ReferralSheetDialogProps = {
   open: boolean;
   onClose: () => void;
   initialForm: ReferralSheetForm;
-  onSave: (form: ReferralSheetForm) => Promise<boolean>;
+  /** Not used when `readOnly`. */
+  onSave?: (form: ReferralSheetForm) => Promise<boolean>;
+  /** Shows the same sheet with every field read-only, no Save and no mandatory markers; the footer has only Close. */
+  readOnly?: boolean;
 };
 
 type TextFieldKey =
@@ -57,6 +60,28 @@ const compactInputSx = {
   "& .MuiInputBase-input": { fontSize: "11px", padding: "3px 8px", textOverflow: "ellipsis" },
   "& .MuiFormHelperText-root": { marginLeft: 0, marginTop: "2px", fontSize: "10px" },
 } as const;
+
+// Read-only fields: plain grey value boxes - no hover / focus highlight, no text cursor, no caret
+const READ_ONLY_BORDER = "#e4dedb";
+
+const readOnlyInputSx = {
+  ...compactInputSx,
+  "& .MuiOutlinedInput-root": {
+    ...compactInputSx["& .MuiOutlinedInput-root"],
+    backgroundColor: "#f7f5f3",
+    cursor: "default",
+    "& fieldset": { borderColor: READ_ONLY_BORDER },
+    "&:hover fieldset": { borderColor: READ_ONLY_BORDER },
+    "&.Mui-focused fieldset": { borderColor: READ_ONLY_BORDER, borderWidth: "1px" },
+  },
+  "& .MuiInputBase-input": {
+    ...compactInputSx["& .MuiInputBase-input"],
+    cursor: "default",
+    caretColor: "transparent",
+  },
+  "& .MuiInputBase-inputMultiline": { cursor: "default", caretColor: "transparent" },
+} as const;
+
 
 const POLICY_COLUMNS: { key: keyof ReferralSheetPolicyRow; label: string }[] = [
   { key: "policyOrApplicationId", label: "Application No." },
@@ -116,7 +141,16 @@ function SectionCard({ title, children }: Readonly<{ title: string; children: Re
   );
 }
 
-export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Readonly<ReferralSheetDialogProps>) {
+export function ReferralSheetDialog({
+  open,
+  onClose,
+  initialForm,
+  onSave,
+  readOnly = false,
+}: Readonly<ReferralSheetDialogProps>) {
+  const readOnlySlotProps = readOnly ? ({ input: { readOnly: true } } as const) : undefined;
+  const fieldSx = readOnly ? readOnlyInputSx : compactInputSx;
+
   const [form, setForm] = useState<ReferralSheetForm>(initialForm);
   const [saving, setSaving] = useState<boolean>(false);
   const [errors, setErrors] = useState<Partial<Record<MandatoryKey, string>>>({});
@@ -134,7 +168,7 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
     return (
       <CustomTextField
         labelText={labelText}
-        mandatory={mandatoryKey !== null}
+        mandatory={mandatoryKey !== null && !readOnly}
         value={form[key]}
         onChange={(e) => setField(key, e.target.value)}
         multiline={rows !== undefined}
@@ -143,7 +177,8 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
         fullWidth
         error={Boolean(error)}
         helperText={error}
-        sx={compactInputSx}
+        sx={fieldSx}
+        slotProps={readOnlySlotProps}
         data-testid={`referral-sheet-${key}`}
       />
     );
@@ -194,6 +229,7 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
     }));
 
   const handleSave = async () => {
+    if (readOnly || !onSave) return;
     const nextErrors: Partial<Record<MandatoryKey, string>> = {};
     (Object.keys(MANDATORY_MESSAGES) as MandatoryKey[]).forEach((key) => {
       if (!form[key].trim()) nextErrors[key] = MANDATORY_MESSAGES[key];
@@ -220,14 +256,20 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
       actionsSx={{ m: 1 }}
       contentSx={{ m: 1 }}
       actions={
-        <>
-          <CustomButton variant="outlined" onClick={onClose} disabled={saving}>
-            Cancel
+        readOnly ? (
+          <CustomButton variant="outlined" onClick={onClose}>
+            Close
           </CustomButton>
-          <CustomButton variant="contained" onClick={() => void handleSave()} disabled={saving}>
-            {saving ? "Saving..." : "Save"}
-          </CustomButton>
-        </>
+        ) : (
+          <>
+            <CustomButton variant="outlined" onClick={onClose} disabled={saving}>
+              Cancel
+            </CustomButton>
+            <CustomButton variant="contained" onClick={() => void handleSave()} disabled={saving}>
+              {saving ? "Saving..." : "Save"}
+            </CustomButton>
+          </>
+        )
       }
     >
       <CustomBox
@@ -322,7 +364,8 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
                           value={row[column.key]}
                           onChange={(e) => setPolicyField(rowIndex, column.key, e.target.value)}
                           fullWidth
-                          sx={compactInputSx}
+                          sx={fieldSx}
+                          slotProps={readOnlySlotProps}
                         />
                       </td>
                     ))}
@@ -367,7 +410,8 @@ export function ReferralSheetDialog({ open, onClose, initialForm, onSave }: Read
                           value={partyValue(ref, field.key)}
                           onChange={(e) => onPartyChange(ref, field.key, e.target.value)}
                           fullWidth
-                          sx={compactInputSx}
+                          sx={fieldSx}
+                          slotProps={readOnlySlotProps}
                           data-testid={`referral-sheet-${rowKey}-${field.key}`}
                         />
                       </td>

@@ -17,6 +17,7 @@ import type {
   RequirementFilterField,
   RequirementLabels,
 } from "./types";
+import { normalizeRequirementStatus } from "./requirementStatusData";
 
 /* ------------------------------------------------------------------ */
 /* Header strip                                                         */
@@ -124,8 +125,11 @@ export function RequirementFilterBar({
               key={status}
               label={status}
               count={count}
-              variant={statusVariants[status] ?? "All"}
-              selected={selectedStatuses.includes(status)}
+              variant={
+                statusVariants[status] ??
+                (statusVariants[normalizeRequirementStatus(status)] ?? "All")
+              }
+              selected={selectedStatuses.some((s) => s.toUpperCase() === status.toUpperCase())}
               onClick={() => onToggleStatus(status)}
             />
           ))}

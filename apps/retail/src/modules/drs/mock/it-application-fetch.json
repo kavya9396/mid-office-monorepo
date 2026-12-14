@@ -1,17 +1,31 @@
 {
-  "success": true,
+  "status": "SUCCESS",
+  "message": "IT ticket fetched successfully",
   "data": {
+    "ticketId": 4,
+    "referenceNumber": "IT-2026-000004",
     "applicationNo": "OB90318170",
-    "refrenceNumber": "REF-TO-BE-UPDATED",
-    "raisedBy": "Applicant",
-    "raisedDate": "2026-12-02",
-    "userRole": "Applicant",
-    "errorStep": "Application Processing",
-    "errorCode": "TO-BE-IDENTIFIED",
-    "userRemarks": "Unable to proceed with the application due to an error. Kindly investigate and resolve the issue.",
-    "errorDescription": "An error occurred while processing the application. Further investigation is required to identify the root cause.",
-    "ticketType": "Technical Issue",
-    "riskCategory": "Medium",
-    "priority": "Medium"
+    "taskId": "ABC1234",
+    "raisedBy": "bpm.user",
+    "raisedDate": "2026-12-09T14:48:52.563461",
+    "userRole": "BPM",
+    "errorStep": "BRE",
+    "errorCode": "500",
+    "userRemarks": "Screening failed",
+    "errorDescription": "Upstream timeout",
+    "ticketType": "TECHNICAL",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "closedDate": null,
+    "updatedBy": null,
+    "remarkHistory": [
+      {
+        "remarkId": 2,
+        "status": "OPEN",
+        "remarks": "Screening failed",
+        "updatedBy": "bpm.user",
+        "createdAt": "2026-12-09T14:48:52.574285"
+      }
+    ]
   }
 }

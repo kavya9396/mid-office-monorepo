@@ -76,15 +76,15 @@ describe("LoginPage", () => {
     });
   });
 
-  it("renders the login form, business tabs and legal links", () => {
+  it("renders the login form and business tabs without legal links", () => {
     renderAuth(<LoginPage />);
 
     expect(screen.getByText("Log in to access your account")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retail" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Group" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log In" })).toBeDisabled();
-    expect(screen.getByText("Privacy Policy")).toBeInTheDocument();
-    expect(screen.getByText("Terms and Conditions")).toBeInTheDocument();
+    expect(screen.queryByText("Privacy Policy")).not.toBeInTheDocument();
+    expect(screen.queryByText("Terms and Conditions")).not.toBeInTheDocument();
   });
 
   it("shows client-side validation and enables Log In only for a valid form", async () => {

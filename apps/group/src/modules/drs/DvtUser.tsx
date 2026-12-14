@@ -4,7 +4,6 @@ import { drsRoutePath } from "@insurance-poc/routes";
 import {
   clearBreRetriggerCount,
   clearDrsTaskIds,
-  formatDateTime,
   canInvokeBreRetrigger,
   getDrsRoleLabel,
   getDrsRoleType,
@@ -49,6 +48,7 @@ import {
   type RequirementItem,
 } from "@insurance-poc/common/requirement-mgmt";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import {
   requirementStatusOrder,
@@ -82,6 +82,7 @@ import {
 import { GROUP_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { GROUP_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
+import { formatBreTimestamp } from "./breFormat";
 import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
 
 const CARD_TITLES: Record<CardType, string> = {
@@ -262,8 +263,8 @@ const buildBreRows = (rows: BreRow[], finals: BreRetriggerFinalOverrides): Compa
     const finalRaw = readBreRowFinal(finals, row.id, row.final);
     return {
       label: row.label,
-      initial: row.id === "timestamp" ? formatDateTime(row.initial) : row.initial,
-      final: row.id === "timestamp" ? formatDateTime(finalRaw) : finalRaw,
+      initial: row.id === "timestamp" ? formatBreTimestamp(row.initial) || row.initial : row.initial,
+      final: row.id === "timestamp" ? formatBreTimestamp(finalRaw) || finalRaw : finalRaw,
       diff: BRE_DIFF_BY_ROW_ID[row.id],
     };
   });
@@ -654,9 +655,9 @@ const DvtUser = () => {
 
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(quickLinksConfig.items, drs.data.quickLinks.proposalFormLink),
+          withProposalFormLink(pickQuickLinks(drs.data.quickLinks.items, quickLinksConfig.linkIds), drs.data.quickLinks.proposalFormLink),
           (message) => setSnackbarMessage(message),
-          ["applicant-profile"],
+          quickLinksConfig.dialogLinkIds,
         )}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || params.get("role")?.trim() || quickLinksConfig.defaultRoleType}
@@ -664,7 +665,7 @@ const DvtUser = () => {
           void navigate(path);
         }}
         onNotify={(message) => setSnackbarMessage(message)}
-        dialogItemIds={["applicant-profile"]}
+        dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
         onDialogItemClick={() => setApplicantProfileOpen(true)}
         title="Quick Links"
       />

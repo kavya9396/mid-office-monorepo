@@ -61,6 +61,10 @@ export function AppRoutes() {
           <Route path="/drs/financial" element={<LegacyDrsRedirect />} />
           <Route path="/drs/medical" element={<LegacyDrsRedirect />} />
           {/* <Route path="/applicant-profile" element={<GroupApplicantProfilePage />} /> */}
+          <Route path="/drs/:applicationNo/previous-policy" element={<GroupPreviousPolicyPage />} />
+          <Route path="/drs/:applicationNo/open-tasks" element={<GroupOpenTasksPage />} />
+          <Route path="/drs/:applicationNo/risk-details" element={<GroupRiskDetailsPage />} />
+          <Route path="/drs/:applicationNo/audit-trail" element={<GroupAuditTrailPage />} />
           <Route path="/previous-policy" element={<GroupPreviousPolicyPage />} />
           <Route path="/open-tasks" element={<GroupOpenTasksPage />} />
           <Route path="/risk-details" element={<GroupRiskDetailsPage />} />

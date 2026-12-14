@@ -10,7 +10,7 @@ import {
 } from "@insurance-poc/utils";
 import Box from "@mui/material/Box";
 import { CustomButton, CustomDialog, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { groupPaths } from "@insurance-poc/routes";
 import type { RiskCardData } from "@insurance-poc/common/risk-cards";
 import { GuwSectionDialogs, type GuwSectionDialogKey } from "../guw/GuwSectionDialogs";
@@ -32,19 +32,7 @@ import {
   useGuwSaveRequirements,
 } from "./useGuwDrs";
 
-// Placeholder profile image (inline SVG).
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
-
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-const GUW_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
-
 const GuwUser = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -113,10 +101,11 @@ const GuwUser = () => {
             {/* Banner with photo */}
             <ApplicantBanner
               name={readyRecord.applicantName}
-              photoUrl={PROFILE_IMAGE_URL}
+              photoUrl={readyRecord.photoUrl ?? undefined}
+              photoPreview={Boolean(readyRecord.photoUrl)}
+              showAvatar
               applicationNo={readyRecord.applicationNo}
               rowDetails={readyRecord.rowDetails}
-              rowDetailsOptions={GUW_BANNER_OPTIONS}
             />
 
             {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
@@ -143,6 +132,7 @@ const GuwUser = () => {
                   }
                   onOpenSection={setSectionDialog}
                   onClaimAudit={() => void claimAudit.open(readyRecord)}
+                  historyRows={historyRows}
                 />
                 <GuwDecisionSection
                   record={readyRecord}
@@ -150,7 +140,6 @@ const GuwUser = () => {
                   memberStorageKey={memberStorageKey}
                   postSubmitUrl={postSubmitUrl}
                   roleLabel={roleLabel}
-                  historyRows={historyRows}
                   claimAuditOverride={claimAudit.override}
                   notify={notify}
                   onNavigate={(path) => navigate(path)}

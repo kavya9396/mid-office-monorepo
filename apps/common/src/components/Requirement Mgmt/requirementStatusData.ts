@@ -2,7 +2,8 @@
  * Maps API / mock codes to the labels used by requirement filter chips and `Badge` variants.
  * Matches `normaliseStatus` in Retail `drsService` and Group `requirementData`.
  */
-export function normalizeRequirementStatus(status: string): string {
+export function normalizeRequirementStatus(status?: string | null): string {
+  if (!status || typeof status !== "string") return "";
   const value = status.trim().toUpperCase();
   if (value === "PENDING") return "Pending";
   if (value === "WAIVE" || value === "WAIVED") return "Waived";

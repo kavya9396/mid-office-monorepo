@@ -28,6 +28,39 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision section header", () => {
     expect(readCmoDecisionSection([null, { sections: "x" }])).toEqual({ title: "", columns: [] });
   });
 
+  it("uses only the first profile when multiple members are present", () => {
+    expect(
+      readCmoDecisionSection([
+        {
+          sections: [{
+            name: "hoCmoMedicalDecision",
+            label: "Life 1 Decision",
+            value: { columns: [{ label: "Medical Type" }] },
+          }],
+        },
+        {
+          sections: [{
+            name: "hoCmoMedicalDecision",
+            label: "Life 2 Decision",
+            value: { columns: [{ label: "CMO Decision" }] },
+          }],
+        },
+      ]),
+    ).toEqual({ title: "Life 1 Decision", columns: ["Medical Type"] });
+    expect(
+      readCmoDecisionSection([
+        { sections: [] },
+        {
+          sections: [{
+            name: "hoCmoMedicalDecision",
+            label: "Second only",
+            value: { columns: [{ label: "Medical Type" }] },
+          }],
+        },
+      ]),
+    ).toEqual({ title: "", columns: [] });
+  });
+
   it("uses the section label and columns from the response, for any section name", () => {
     expect(readCmoDecisionSection([{
       sections: [{
@@ -176,28 +209,38 @@ describe("HO CMO / Ref CMO / Vendor CMO - decision rows", () => {
     expect(rows[0].remarksHistory[0].assignTo).toBe("Alpana");
     const body = buildCmoDecisionSaveBody({
       applicationNumber: "OB90262886",
-      partyId: "party-1",
       createdBy: "UW002",
       poolName: "VENDOR_CMO",
       rows,
       clearAssignTo: false,
+      defaultPartyId: "party-1",
     });
     expect(body.specialTests[0].assignTo).toBe("IPRU84213");
+    expect(body.specialTests[0].partyId).toBe("party-1");
   });
 
-  it("saves the Assigned To column value", () => {
+  it("saves partyId from each special test row", () => {
     const rows = mapCmoDecisionRows({
-      data: { specialTests: [{ testDtlId: 1, section: "ecg", assignedTo: "IPRU84213", cmoDecision: "Accepted", cmoRemarks: "ok" }] },
+      data: {
+        specialTests: [{
+          testDtlId: 1,
+          section: "ecg",
+          partyId: "party-ecg",
+          assignedTo: "IPRU84213",
+          cmoDecision: "Accepted",
+          cmoRemarks: "ok",
+        }],
+      },
     });
     const body = buildCmoDecisionSaveBody({
       applicationNumber: "OB90262886",
-      partyId: "party-1",
       createdBy: "UW002",
       poolName: "VENDOR_CMO",
       rows,
       clearAssignTo: false,
     });
     expect(body.specialTests[0].assignTo).toBe("IPRU84213");
+    expect(body.specialTests[0].partyId).toBe("party-ecg");
   });
 
   it("returns no rows for an unusable or empty payload", () => {

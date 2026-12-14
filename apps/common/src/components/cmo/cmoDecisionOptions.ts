@@ -5,6 +5,12 @@ const CMO_DECISION_TYPE = "CMO_DEC";
 
 export const CMO_DECISION_MASTER_EMPTY_MESSAGE = "Need to add data in master";
 
+const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
+
+export function isReferToSecondOpinion(value: string): boolean {
+  return value.trim().toLowerCase().replaceAll(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
+}
+
 function isActive(entry: MasterListEntry): boolean {
   return entry.isActive.trim().toUpperCase() === "Y";
 }

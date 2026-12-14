@@ -121,11 +121,31 @@ const WIDE_TABLE_SX = {
 const LETTER_RE = /^([a-g]\))\s+([\s\S]*)$/;
 const ROMAN_RE = /^(\(?[ivx]+\))\s+([\s\S]*)$/;
 
-/** Splits a leading "a)" / "(i)" label off the text (the prototype shows it in its own column). */
-function splitLabel(desc: string, depth: number): { label: string; text: string } {
+/** Splits a leading "a)" / "(i)" label off the text or derives it from the question ID. */
+function splitLabel(desc: string, depth: number, id?: string): { label: string; text: string } {
   const match = (depth >= 2 ? ROMAN_RE : LETTER_RE).exec(desc);
-  return match ? { label: match[1], text: match[2] } : { label: "", text: desc };
+  if (match) return { label: match[1], text: match[2] };
+
+  if (id) {
+    if (id.includes("_")) {
+      const roman = id.split("_")[1];
+      if (roman) {
+        return { label: depth >= 2 ? `(${roman})` : `${roman})`, text: desc };
+      }
+    }
+    const letterMatch = id.match(/^[0-9]+([a-z])$/i);
+    if (letterMatch) {
+      return { label: `${letterMatch[1].toLowerCase()})`, text: desc };
+    }
+  }
+
+  return { label: "", text: desc };
 }
+
+const parseOrder = (id: string): number => {
+  const match = id.match(/\d+/);
+  return match ? parseInt(match[0], 10) : 0;
+};
 
 const isInputType = (question: PdrQuestion) =>
   question.questionType === "TEXT" || question.questionType === "NUMBER";
@@ -236,7 +256,7 @@ function HealthRow({
   const kids = ctx.childrenOf(question.id);
   const inlineKids = kids.filter(isInputType);
   const groupKids = kids.filter((kid) => !isInputType(kid));
-  const { label, text } = splitLabel(question.questionDesc, depth);
+  const { label, text } = splitLabel(question.questionDesc, depth, question.id);
   const response = ctx.answers[question.id]?.response ?? "";
   const hasChoice = question.questionType === "SINGLESELECT";
   return (
@@ -308,7 +328,8 @@ function NumberedQuestion({ question, ctx }: Readonly<{ question: PdrQuestion; c
       {ctx.errors[question.id] && <CustomTypography sx={ERROR_SX}>{ctx.errors[question.id]}</CustomTypography>}
     </Box>
   );
-  const num = <Box sx={NUM_SX}>{question.id}.</Box>;
+  const orderNum = parseOrder(question.id);
+  const num = <Box sx={NUM_SX}>{orderNum > 0 ? `${orderNum}.` : `${question.id}.`}</Box>;
 
   if (question.questionType === "SINGLESELECT") {
     return (
@@ -324,6 +345,7 @@ function NumberedQuestion({ question, ctx }: Readonly<{ question: PdrQuestion; c
   }
 
   if (kids.length > 0 && kids.every(isInputType)) {
+    const isQ1 = question.id === "q1" || question.id === "1";
     return (
       <Box data-testid={`pdr-question-${question.id}`} sx={QUESTION_ROW_SX}>
         {num}
@@ -332,7 +354,9 @@ function NumberedQuestion({ question, ctx }: Readonly<{ question: PdrQuestion; c
           sx={{
             gridColumn: { xs: "2", sm: "2 / 4" },
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
+            gridTemplateColumns: isQ1
+              ? { xs: "1fr", sm: "repeat(2, minmax(0, 320px))" }
+              : { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
             gap: "8px",
             mt: "2px",
           }}
@@ -448,9 +472,23 @@ function OtherProposalsQuestion({
         <Box component="table" sx={WIDE_TABLE_SX}>
           <thead>
             <tr>
-              {section.columns.map((column) => (
-                <th key={column.key}>{column.label}</th>
-              ))}
+              {section.columns.map((column) => {
+                if (column.key === "medicalPolicy") {
+                  return (
+                    <th key={column.key}>
+                      Medical Policy<br /><Box component="small" sx={{ fontWeight: 400, fontSize: "9px" }}>Yes / No</Box>
+                    </th>
+                  );
+                }
+                if (column.key === "inForceOrLapsed") {
+                  return (
+                    <th key={column.key}>
+                      In Force/ Lapsed<br />(Mention year of Lapse/ Revival Applied For)
+                    </th>
+                  );
+                }
+                return <th key={column.key}>{column.label}</th>;
+              })}
             </tr>
           </thead>
           <tbody>
@@ -460,23 +498,27 @@ function OtherProposalsQuestion({
                   column.key === "medicalPolicy" ? (
                     <td key={column.key}>
                       <Box sx={{ display: "flex", gap: "3px" }}>
-                        {YES_NO.map((option) => (
-                          <Box
-                            key={option.key}
-                            component="label"
-                            sx={{ display: "flex", gap: "2px", alignItems: "center", whiteSpace: "nowrap", fontSize: 10 }}
-                          >
+                        {YES_NO.map((option) => {
+                          const val = (row[column.key] ?? "").toUpperCase();
+                          const isChecked = val === option.key || (option.key === "YES" && val === "Y") || (option.key === "NO" && val === "N");
+                          return (
                             <Box
-                              component="input"
-                              type="radio"
-                              name={`pdr-other-medical-${index}`}
-                              checked={row[column.key] === option.key}
-                              onChange={() => onChange(index, column.key, option.key)}
-                              sx={RADIO_SX}
-                            />
-                            {option.label}
-                          </Box>
-                        ))}
+                              key={option.key}
+                              component="label"
+                              sx={{ display: "flex", gap: "2px", alignItems: "center", whiteSpace: "nowrap", fontSize: 10, cursor: "pointer" }}
+                            >
+                              <Box
+                                component="input"
+                                type="radio"
+                                name={`pdr-other-medical-${index}`}
+                                checked={isChecked}
+                                onChange={() => onChange(index, column.key, option.key)}
+                                sx={RADIO_SX}
+                              />
+                              {option.label}
+                            </Box>
+                          );
+                        })}
                       </Box>
                     </td>
                   ) : (
@@ -558,9 +600,9 @@ function PdrForm({ record, pdr }: Readonly<{ record: CuwDrsRecord; pdr: PdrDetai
   const items: TopItem[] = [
     ...visible
       .filter((question) => question.parentId === null)
-      .map((question): TopItem => ({ kind: "question", order: Number(question.id), question })),
-    ...(pdr.habits ? [{ kind: "habits", order: Number(pdr.habits.id) } as const] : []),
-    ...(pdr.otherProposals ? [{ kind: "other", order: Number(pdr.otherProposals.id) } as const] : []),
+      .map((question): TopItem => ({ kind: "question", order: parseOrder(question.id), question })),
+    ...(pdr.habits ? [{ kind: "habits", order: parseOrder(pdr.habits.id) } as const] : []),
+    ...(pdr.otherProposals ? [{ kind: "other", order: parseOrder(pdr.otherProposals.id) } as const] : []),
   ].sort((a, b) => a.order - b.order);
 
   const handleSave = async () => {

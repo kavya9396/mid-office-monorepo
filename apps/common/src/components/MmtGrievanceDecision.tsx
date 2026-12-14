@@ -102,13 +102,12 @@ export function MmtGrievanceDecision({
           disabled
         />
       </CustomBox>
-      <CustomBox sx={{ display: "flex", justifyContent: "center", pt: 0.35 }}>
+      <CustomBox sx={{ display: "flex", justifyContent: "center", mt: 1.25 }}>
         <CustomButton
           type="button"
           variant="contained"
           disabled={!allRemarksFilled || submitting}
           onClick={handleSubmit}
-          sx={{ minWidth: 175, minHeight: 32, fontSize: "12px", fontWeight: 700 }}
         >
           Submit
         </CustomButton>

@@ -11,10 +11,12 @@ import {
 import { drsRoutePath } from "@insurance-poc/routes";
 import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
 import { Medical } from "@insurance-poc/common/medical";
-import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import {
   RequirementMgmt,
   isNewRequirement,
@@ -28,20 +30,19 @@ import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
 /** Row 0 is the product / loan line, row 1 the policy / agent line, row 2 the rider sums assured. */
-const CPT_MR_BANNER_OPTIONS: RowDetailsOptions = {
-  valueOnlyRowIds: [0],
-  rowLabels: { 2: "Riders" },
-};
-
 const CPT_MR_ROLE_TYPE = "CPT_DATA_ENTRY_MR_TASK";
 
-const CPT_MR_DEFAULT_ROLE_LABEL = "CPT Data Entry MR User";
+
 
 /** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
 const CPT_MR_SUBMIT_DECISION = "CLS_TASK";
 
 /** Only Applicant Profile is shown in Quick Links on the CPT MR DRS. */
-const CPT_MR_QUICK_LINKS: QuickLinkItem[] = [{ id: "applicant-profile", label: "Applicant Profile" }];
+const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cptMr;
+
+const APPLICANT_PROFILE_LINK_ID = "applicant-profile";
+const APPLICANT_PROFILE_LINK_LABEL = "Applicant Profile";
+const NO_APPLICANT_PROFILE_MESSAGE = "No data available for Applicant Profile.";
 
 /** Applicant Profile popup tabs (same set as the CVT DRS life assured profile). */
 const CPT_MR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
@@ -151,12 +152,25 @@ const CptMrUser = () => {
     void navigate({ pathname: drsBasePath, search });
   };
 
+  // The DRS may omit the `applicantProfile` sub-section; the link must still be listed.
+  const drsQuickLinks = pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds);
+  const quickLinkItems = drsQuickLinks.some((item) => item.id === APPLICANT_PROFILE_LINK_ID)
+    ? drsQuickLinks
+    : [{ id: APPLICANT_PROFILE_LINK_ID, label: APPLICANT_PROFILE_LINK_LABEL }, ...drsQuickLinks];
+
+  const handleApplicantProfileClick = () => {
+    if (applicants.length === 0) {
+      setSnackbarMessage(NO_APPLICANT_PROFILE_MESSAGE);
+      return;
+    }
+    setApplicantProfileOpen(true);
+  };
+
   const applicantBanner = (
     <ApplicantBanner
       sticky={false}
       applicationNo={applicationNo}
       rowDetails={drs.data.rowDetails}
-      rowDetailsOptions={CPT_MR_BANNER_OPTIONS}
     />
   );
 
@@ -221,16 +235,16 @@ const CptMrUser = () => {
       {applicantBanner}
 
       <QuickLinksModule
-        items={CPT_MR_QUICK_LINKS}
+        items={quickLinkItems}
         applicationNo={applicationNo}
-        roleType={getDrsRoleLabel() || CPT_MR_DEFAULT_ROLE_LABEL}
+        roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
         onNavigate={(path) => {
           void navigate(path);
         }}
         onNotify={(message) => setSnackbarMessage(message)}
         title="Quick Links"
-        dialogItemIds={["applicant-profile"]}
-        onDialogItemClick={() => setApplicantProfileOpen(true)}
+        dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
+        onDialogItemClick={handleApplicantProfileClick}
       />
 
       <ApplicantProfile

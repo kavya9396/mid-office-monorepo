@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { drsRoutePath, drsUrl, parseDrsApplicationNo, tpaMedicalRoutePath } from "@insurance-poc/routes";
+import {
+  drsRoutePath,
+  drsUrl,
+  parseDrsApplicationNo,
+  parseQuickLinkApplicationNo,
+  quickLinkRoutePath,
+  tpaMedicalRoutePath,
+} from "@insurance-poc/routes";
+
+describe("quickLinkRoutePath", () => {
+  it("builds /drs/{applicationNo}/{page} paths", () => {
+    expect(quickLinkRoutePath("OS30413327", "audit-trail")).toBe("/drs/OS30413327/audit-trail");
+    expect(quickLinkRoutePath("OS30413327", "previous-policy")).toBe("/drs/OS30413327/previous-policy");
+  });
+
+  it("parses the application number back from the pathname", () => {
+    expect(parseQuickLinkApplicationNo("/drs/OS30413327/audit-trail")).toBe("OS30413327");
+    expect(parseQuickLinkApplicationNo("/drs/OS30413327/open-tasks/")).toBe("OS30413327");
+    expect(parseQuickLinkApplicationNo("/app/OS30413327/drs")).toBeNull();
+    expect(parseQuickLinkApplicationNo("/audit-trail")).toBeNull();
+  });
+});
 
 describe("drsRoutePath", () => {
   it("builds app-scoped DRS paths", () => {

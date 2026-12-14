@@ -4,15 +4,49 @@
   "message": "1 special test(s) fetched",
   "data": {
     "applicationNumber": "OS90377743",
-    "partyId": "067a1194-7c5a-4f4d-881c-259e655b3200",
     "specialTests": [
       {
         "section": "2decho",
+        "partyId": "626eb384-705e-498a-b9a1-6e3506cd9fd7",
         "medicalType": "2DECHO",
         "testCode": "2DECHO",
         "testDtlId": 1001,
         "fupCode": "2DECHO",
-        "profile": null,
+        "profile": "Life Assured",
+        "raisedDate": "2026-09-18",
+        "receivedDate": "2026-09-18",
+        "repeatTestCounter": 0,
+        "currentDecision": {
+          "assignToName":"Alpana",
+          "cmoDecision": "Accepted",
+          "cmoRemarks": "Echo report reviewed.",
+          "userName": "Dr. Alpana Gandhi",
+          "ntid": "IPRU84213",
+          "poolName": "Vendor CMO",
+          "assignTo": "IPRU84213",
+          "updatedOn": "2026-09-20T07:12:30"
+        },
+        "history": [
+          {
+            "assignToName":"Alpana",
+            "userName": "Dr. Alpana Gandhi",
+            "ntid": "IPRU84213",
+            "poolName": "Vendor CMO",
+            "decision": "Accepted",
+            "remarks": "Echo report reviewed.",
+            "assignTo": "IPRU84213",
+            "updatedOn": "2026-09-20T07:12:30"
+          }
+        ]
+      },
+      {
+        "section": "ecg",
+        "partyId": "626eb384-705e-498a-b9a1-6e3506cd9fd6",
+        "medicalType": "ECG",
+        "testCode": "ECG",
+        "testDtlId": 1001,
+        "fupCode": "ECG",
+        "profile": "Life Assured",
         "raisedDate": "2026-09-18",
         "receivedDate": "2026-09-18",
         "repeatTestCounter": 0,

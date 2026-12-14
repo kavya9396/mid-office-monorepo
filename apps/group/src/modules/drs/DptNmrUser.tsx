@@ -5,8 +5,11 @@ import { CustomButton, CustomLoader, CustomSnackbar, DeleteIcon } from "@insuran
 import { drsRoutePath } from "@insurance-poc/routes";
 import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
 import { DetailCard } from "@insurance-poc/common/detail-card";
+import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import { Financial } from "@insurance-poc/common/financial";
+import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import {
   RequirementMgmt,
   isNewRequirement,
@@ -28,6 +31,12 @@ import { requirementStatusOrder, requirementStatusVariants } from "./requirement
 const DPT_NMR_ROLE_TYPE = "GROUP_DATA_ENTRY_NMR_TASK";
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.dptNmr;
+
+const APPLICANT_PROFILE_LINK_ID = "applicant-profile";
+const APPLICANT_PROFILE_LINK_LABEL = "Applicant Profile";
+const NO_APPLICANT_PROFILE_MESSAGE = "No data available for Applicant Profile.";
+
+const DPT_NMR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
 
 /** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
 const DPT_NMR_SUBMIT_DECISION = "CLS_TASK";
@@ -93,6 +102,7 @@ const DptNmrUser = () => {
   const [saveGroupDrsRequirements] = useSaveGroupDrsRequirementsMutation();
   const [completeGroupTask, completeGroupTaskState] = useCompleteGroupTaskMutation();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
 
   const handleSubmit = async () => {
     if (completeGroupTaskState.isLoading) return;
@@ -160,6 +170,21 @@ const DptNmrUser = () => {
     </Box>
   );
 
+  // The DRS may omit the `applicantProfile` sub-section; the link must still be listed.
+  const drsQuickLinks = pickQuickLinks(drs.data.quickLinks.items, quickLinksConfig.linkIds);
+  const quickLinkItems = drsQuickLinks.some((item) => item.id === APPLICANT_PROFILE_LINK_ID)
+    ? drsQuickLinks
+    : [{ id: APPLICANT_PROFILE_LINK_ID, label: APPLICANT_PROFILE_LINK_LABEL }, ...drsQuickLinks];
+  const applicantProfiles = drs.data.quickLinks.applicantProfile ?? [];
+
+  const handleApplicantProfileClick = () => {
+    if (applicantProfiles.length === 0) {
+      setSnackbarMessage(NO_APPLICANT_PROFILE_MESSAGE);
+      return;
+    }
+    setApplicantProfileOpen(true);
+  };
+
   if (isFinancialRoute) {
     if (financialQuery.isLoading || financialQuery.isFetching) {
       return <CustomLoader message="Loading financial details" />;
@@ -196,8 +221,9 @@ const DptNmrUser = () => {
 
       <QuickLinksModule
         items={buildQuickLinkItems(
-          withProposalFormLink(quickLinksConfig.items, drs.data.quickLinks.proposalFormLink),
+          withProposalFormLink(quickLinkItems, drs.data.quickLinks.proposalFormLink),
           (message) => setSnackbarMessage(message),
+          quickLinksConfig.dialogLinkIds,
         )}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel() || params.get("role")?.trim() || quickLinksConfig.defaultRoleType}
@@ -206,6 +232,17 @@ const DptNmrUser = () => {
         }}
         onNotify={(message) => setSnackbarMessage(message)}
         title="Quick Links"
+        dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
+        onDialogItemClick={handleApplicantProfileClick}
+      />
+
+      <ApplicantProfile
+        applicants={applicantProfiles}
+        memberTabs
+        variant="guw"
+        tabs={DPT_NMR_PROFILE_TABS}
+        open={applicantProfileOpen}
+        onClose={() => setApplicantProfileOpen(false)}
       />
 
       <RequirementMgmt

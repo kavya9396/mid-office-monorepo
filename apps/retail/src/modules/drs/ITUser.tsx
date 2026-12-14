@@ -1,13 +1,20 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   colors,
   CustomBox,
   CustomButton,
   CustomLoader,
+  CustomSnackbar,
   CustomTypography,
 } from "@insurance-poc/ui";
+import { clearDrsTaskIds, getDrsTaskIds, readApiErrorMessage } from "@insurance-poc/utils";
 import type { FieldData } from "@insurance-poc/common/field-card";
+import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useGetItApplicationQuery, type ItApplication } from "../../services/itApplicationApi";
+
+/** Decision sent to the complete-task API when the IT user retries (no decision field on this screen). */
+const IT_RETRY_DECISION = "CLS_TASK";
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -49,10 +56,30 @@ const ITUser = () => {
   const applicationNo = applicationNoParam?.trim() ?? "";
   const navigate = useNavigate();
 
+  // Captured once so clearing the session task ids after Retry does not re-key the query.
+  const [taskId] = useState(() => getDrsTaskIds().taskId);
   const itApplication = useGetItApplicationQuery(
-    { applicationNo },
-    { skip: applicationNo.length === 0, refetchOnMountOrArgChange: true },
+    { taskId },
+    { skip: taskId.length === 0, refetchOnMountOrArgChange: true },
   );
+  const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
+  const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+
+  const handleRetry = async () => {
+    if (completeRetailTaskState.isLoading) return;
+    if (applicationNo.length === 0) {
+      setSnackbarMessage("Application number is missing.");
+      return;
+    }
+    const payload = { appNo: applicationNo, decision: IT_RETRY_DECISION, remarks: "" };
+    try {
+      await completeRetailTask(payload).unwrap();
+      clearDrsTaskIds();
+      void navigate("/inbox", { replace: true });
+    } catch (reason: unknown) {
+      setSnackbarMessage(readApiErrorMessage(reason) || "Unable to complete the task.");
+    }
+  };
 
   if (itApplication.isLoading) {
     return <CustomLoader message="Loading application" />;
@@ -174,10 +201,20 @@ const ITUser = () => {
         <CustomButton variant="outlined" onClick={() => void navigate("/inbox")}>
           Close
         </CustomButton>
-        <CustomButton variant="contained" onClick={() => void itApplication.refetch()}>
+        <CustomButton
+          variant="contained"
+          onClick={() => void handleRetry()}
+          disabled={completeRetailTaskState.isLoading}
+        >
           Retry
         </CustomButton>
       </CustomBox>
+
+      <CustomSnackbar
+        open={Boolean(snackbarMessage)}
+        message={snackbarMessage ?? ""}
+        onClose={() => setSnackbarMessage(null)}
+      />
     </CustomBox>
   );
 };

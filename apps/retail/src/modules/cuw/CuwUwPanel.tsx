@@ -20,7 +20,12 @@ import {
 } from "@insurance-poc/ui";
 import { retailPaths, replaceUrl } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
-import { ReferralSheetDialog, toReferralSheetRequest, type ReferralSheetForm } from "@insurance-poc/common/referral-sheet";
+import {
+  ReferralSheetDialog,
+  toReferralSheetRequest,
+  toReinsurerReferralSaveRequest,
+  type ReferralSheetForm,
+} from "@insurance-poc/common/referral-sheet";
 import { getDrsRoleType, getDrsTaskIds, getMasterList, getSessionUser } from "@insurance-poc/utils";
 import {
   findPendingValidationMessage,
@@ -31,6 +36,9 @@ import {
   useGetCuwUwDecisionMutation,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useUploadReferralSheetPdfMutation,
+  useSaveReinsurerReferralMutation,
+  useSaveCuwUwGuidelinesMutation,
   useGetUsersByRoleQuery,
   useSaveCuwParallelDecisionMutation,
 } from "../../services/drsApi";
@@ -63,6 +71,7 @@ import {
   loadCuwSubmittedDecision,
   saveCuwSubmittedDecision,
   toCuwValidationRequest,
+  toCuwUwGuidelinesSaveRequest,
   type CuwGuidelineCategory,
   type CuwPartyValidationRow,
   type CuwProductDetail,
@@ -73,6 +82,7 @@ import {
 } from "../../services/drsService";
 import { useValidateCuwDecisionMutation } from "../../services/cvtValidationApi";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
+import { isReferralAvailableForFupCodes, readFupCodes } from "@insurance-poc/common/referral-fup-codes";
 import type { MmtGrievanceMemberContext } from "../../services/mmtGrievanceService";
 import type { RaiseGrievanceData } from "../drs/quickLinksData";
 import { CuwRaiseGrievanceDialog } from "./CuwRaiseGrievanceDialog";
@@ -90,6 +100,11 @@ export interface CuwUwGrievanceConfig {
 }
 
 export interface CuwUwPanelProps {
+  /**
+   * Requirement Management rows of the member. Raise Referral offers Tele MER, Video MER, CMO, Risk and Accuity
+   * only when a requirement has one of their FUP codes.
+   */
+  requirements?: readonly RequirementItem[];
   /** Enables the MMT Grievance referral row (Edit opens the Raise Grievance screen). */
   grievance?: CuwUwGrievanceConfig;
   /** Member's `product_details` rows; the Decision Details table and the `productCode` sent to the APIs come from here. */
@@ -194,9 +209,6 @@ interface SubmittedDecision {
 
 /** "XXE - Counter Offer with Exclusion" -> "XXE" (the code is the part before the first " - "). */
 const codeOfDecisionCodeText = (text: string) => text.split(" - ")[0].trim();
-
-/** Decision code sent to `uw-decision` by the Raise Requirement button. */
-const RAISE_REQUIREMENT_DECISION_CODE = "XS";
 
 /** Case UW Decisions that show the Decision Code dropdown (options from the `uw_decision_mapping` master). */
 const DECISION_CODE_DECISIONS = ["STD", "BOR_STD", "REJ", "DC", "POSTP", "CO", "EP"];
@@ -352,10 +364,12 @@ const ACTION_DECISION_OPTIONS = [
  * `code` (the decision code that is sent), `label` the master value. Read at render time because the master data
  * is only in session after login.
  */
-const readReferralTypeOptions = (includeMmtGrievance: boolean) =>
+const readReferralTypeOptions = (includeMmtGrievance: boolean, fupCodes: ReadonlySet<string>) =>
   readCuwReferralOptions()
     // MMT Grievance needs the Raise Grievance screen inputs; without them the row is not offered
     .filter((option) => includeMmtGrievance || option.kind !== "MMT_GRIEVANCE")
+    // These rows are offered only when Requirement Management has one of their FUP codes (shared config)
+    .filter((option) => isReferralAvailableForFupCodes(option.kind, fupCodes))
     .map((option) => ({ value: option.value, label: option.label }));
 
 // The referral rows are matched by the master code of their kind (codes come from `readCuwReferralCodes`)
@@ -375,7 +389,7 @@ const hasAssigneeDropdown = (codes: CuwReferralCodes, target: string) =>
 
 // Referrals whose Reason dropdown is disabled
 const isReasonDisabledReferral = (codes: CuwReferralCodes, target: string) =>
-  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE", "TELE_MER");
+  isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE", "TELE_MER", "VMER", "RAISE_REQUIREMENT");
 
 // Rows left alone by "select all": Tele MER / Video MER are mutually exclusive, MMT Grievance opens its own screen
 const isSelectAllSkippedReferral = (codes: CuwReferralCodes, target: string) =>
@@ -488,13 +502,30 @@ const isJustificationComplete = (row: CuwSavedValidationRow) =>
       row.selectedReasonCode !== OTHER_REASON_CODE ||
       row.justificationRemark.trim() !== "");
 
+// validationType "C" (checklist): the only accepted answer is Yes
+const isChecklistAnswerNotYes = (row: CuwSavedValidationRow) =>
+  row.validationType === "C" &&
+  row.selectedReasonCode !== "" &&
+  row.justificationOptions.find((o) => o.code === row.selectedReasonCode)?.text.trim().toLowerCase() !== "yes";
+
+export const CHECKLIST_NOT_YES_MESSAGE = "All checklist answers must be Yes to proceed";
+
 export const areJustificationsComplete = (rows: CuwSavedValidationRow[]) =>
-  rows.filter(isJustificationRow).every(isJustificationComplete);
+  rows.filter(isJustificationRow).every((row) => isJustificationComplete(row) && !isChecklistAnswerNotYes(row));
+
+/** Message for the first problem found in the justification / checklist answers. */
+export const justificationIncompleteMessage = (rows: CuwSavedValidationRow[]) =>
+  rows.filter(isJustificationRow).some(isChecklistAnswerNotYes)
+    ? CHECKLIST_NOT_YES_MESSAGE
+    : JUSTIFICATION_INCOMPLETE_MESSAGE;
 
 const hasBlockerAlert = (rows: CuwValidationRow[]) =>
   rows.some((r) => r.category === "hardAlert" && r.systemAction.trim().toLowerCase() === BLOCKER_ACTION);
 
-/** Starts every row empty, restoring what the user saved earlier for the same validation row. */
+/**
+ * Restores what the user saved earlier for the same validation row; otherwise the row starts empty, except
+ * that a reason flagged `selectedBefore` by the API is prefilled together with its `reasonRemark`.
+ */
 function mergeSavedRows(
   rows: CuwValidationRow[],
   saved: CuwSavedValidationRow[] = [],
@@ -502,12 +533,20 @@ function mergeSavedRows(
   return rows.map((row) => {
     const previous = saved.find((s) => guidelineRowKey(s) === guidelineRowKey(row));
     if (!previous || !row.justificationOptions.some((o) => o.code === previous.selectedReasonCode)) {
-      return { ...row, selectedReasonCode: "", justificationRemark: "" };
+      const preselected = row.justificationOptions.find((o) => o.selectedBefore);
+      return {
+        ...row,
+        selectedReasonCode: preselected?.code ?? "",
+        justificationRemark: preselected?.reasonRemark ?? "",
+      };
     }
+    // A saved selection without a remark still takes the API remark of that reason when it was selected before
+    const savedOption = row.justificationOptions.find((o) => o.code === previous.selectedReasonCode);
     return {
       ...row,
       selectedReasonCode: previous.selectedReasonCode,
-      justificationRemark: previous.justificationRemark,
+      justificationRemark:
+        previous.justificationRemark || (savedOption?.selectedBefore ? savedOption.reasonRemark ?? "" : ""),
     };
   });
 }
@@ -549,9 +588,9 @@ function violatesMandatoryReferral(
  * Only one Raise Referral row is pre-selected: CMO / other rows first, then Sr UW, HOD, Reinsurer.
  * Among CMO / other rows the response order decides.
  */
-function pickReferralRow(targets: string[]): string | null {
+function pickReferralRow(targets: string[], fupCodes: ReadonlySet<string>): string | null {
   // Guideline-driven pre-selection never targets MMT Grievance (it needs the Raise Grievance screen)
-  const referralOptions = readReferralTypeOptions(false);
+  const referralOptions = readReferralTypeOptions(false, fupCodes);
   const exclusiveReferrals = readExclusiveReferrals(readCuwReferralCodes());
   let best: { priority: number; row: string } | null = null;
   for (const target of targets) {
@@ -594,6 +633,7 @@ export function GuidelineCategoryIcon({ category }: Readonly<{ category: CuwGuid
 
 export function CuwUwPanel({
   grievance,
+  requirements,
   products,
   applicationNo = "",
   drsApplicationNo = "",
@@ -616,6 +656,8 @@ export function CuwUwPanel({
 }: Readonly<CuwUwPanelProps>) {
   // Master codes of the Raise Referral rows (read each render: the master data is only in session after login)
   const referralCodes = readCuwReferralCodes();
+  const fupCodes = readFupCodes(requirements);
+  const fupCodesKey = [...fupCodes].sort().join(",");
   const isReferralCode = (code: string) => readCuwReferralOptions().some((option) => option.value === code);
   const DECISION_OPTIONS = readDecisionOptions();
   const SMOKER_FLAG_OPTIONS = readSmokerFlagOptions();
@@ -665,7 +707,6 @@ export function CuwUwPanel({
   const [partyValidationRows, setPartyValidationRows] = useState<CuwPartyValidationRow[]>([]);
   const [validateCuwDecision] = useValidateCuwDecisionMutation();
   const [getUwDecision] = useGetCuwUwDecisionMutation();
-  const [raisingRequirement, setRaisingRequirement] = useState<boolean>(false);
   const [saveParallelDecision] = useSaveCuwParallelDecisionMutation();
 
   // Decision Code dropdown: options come from the masters `uw_decision_mapping` API, loaded when a Case UW Decision is picked
@@ -768,7 +809,7 @@ export function CuwUwPanel({
     const savedReason = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Reason")?.value ?? "";
     const savedRemarks = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Remarks")?.value ?? "";
     const savedAssigned = initialSubmittedDecision?.fields.find((f) => f.label === "Assigned To")?.value ?? "";
-    return readReferralTypeOptions(grievance !== undefined).map((opt) => ({
+    return readReferralTypeOptions(grievance !== undefined, fupCodes).map((opt) => ({
       target: opt.value,
       label: opt.label,
       selected: names.includes(opt.label.toLowerCase()) || names.includes(opt.value.toLowerCase()),
@@ -777,6 +818,25 @@ export function CuwUwPanel({
       assignedTo: savedAssigned,
     }));
   });
+  // Requirement Management can change: keep the referral rows in step with the FUP codes that are present
+  useEffect(() => {
+    setReferralRows((prev) => {
+      const wanted = readReferralTypeOptions(grievance !== undefined, readFupCodes(requirements));
+      if (wanted.length === prev.length && wanted.every((opt, i) => opt.value === prev[i].target)) return prev;
+      return wanted.map(
+        (opt) =>
+          prev.find((r) => r.target === opt.value) ?? {
+            target: opt.value,
+            label: opt.label,
+            selected: false,
+            reason: "",
+            remarks: "",
+            assignedTo: "",
+          },
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fupCodesKey stands for the FUP codes
+  }, [fupCodesKey, grievance !== undefined]);
   // "Assigned To" users come from the users-by-role API; a role is fetched only once HOD / Sr UW is picked
   const hodPicked =
     referralRows.some((r) => isCuwReferralKind(referralCodes, r.target, "HOD") && r.selected) ||
@@ -797,6 +857,9 @@ export function CuwUwPanel({
   );
   const referralDocuments = referralQuery.data?.documents ?? [];
   const [saveReferralSheet] = useSaveReferralSheetMutation();
+  const [uploadReferralSheetPdf] = useUploadReferralSheetPdfMutation();
+  const [saveReinsurerReferral] = useSaveReinsurerReferralMutation();
+  const [saveUwGuidelines] = useSaveCuwUwGuidelinesMutation();
   const [referralSheetOpen, setReferralSheetOpen] = useState<boolean>(false);
   const activeReferralSheet = referralQuery.data?.referralSheet ?? referralSheet;
   const openReferralSheet = () => {
@@ -982,7 +1045,7 @@ export function CuwUwPanel({
       : approverBaseDecision || dialogDecision;
 
   // Message shown on UW Guidelines when the user must refer / counter sign instead of deciding
-  const isBlocked = hasBlockerAlert(validationRows);
+  const isBlocked = Boolean(validation?.blocker) || hasBlockerAlert(validationRows);
   // REFER_TO of the validation response: Raise Referral is limited to that row (when the master has it)
   const mandatoryReferTo = validation?.mandatoryReferTo;
   const lockedReferTo =
@@ -991,7 +1054,7 @@ export function CuwUwPanel({
       : undefined;
   const routingMessage = (() => {
     if (!validation) return "";
-    if (isBlocked) return BLOCKER_MESSAGE;
+    if (isBlocked) return validation.blocker && validation.blockerMessage ? validation.blockerMessage : BLOCKER_MESSAGE;
     if (validation.referralRequired) {
       const referTarget = lockedReferTo
         ? (referralRows.find((r) => referralRowMatches(r, lockedReferTo))?.label ?? lockedReferTo)
@@ -1124,7 +1187,7 @@ export function CuwUwPanel({
     setApproverAssignedTo("");
     setReferralReason("");
     setReferralRows(
-      readReferralTypeOptions(grievance !== undefined).map((opt) => ({
+      readReferralTypeOptions(grievance !== undefined, fupCodes).map((opt) => ({
         target: opt.value,
         label: opt.label,
         selected: false,
@@ -1326,9 +1389,28 @@ export function CuwUwPanel({
         notify("Please select at least one document", "error");
         return;
       }
+
+      // Reinsurer save API: the picked reinsurer UW names and the ticked documents
+      const saveResult = await saveReinsurerReferral(
+        toReinsurerReferralSaveRequest({
+          applicationNumber: reinsurerReferralApplicationNo,
+          lob: CUW_LOB,
+          reinsurers: reinsurerRows,
+          documents: referralDocuments.map((doc, rowIndex) => ({
+            udsUrnNumber: doc.udsUrnNumber,
+            fileName: doc.fileName,
+            url: doc.url,
+            selected: reinsurerDocChecks[rowIndex]?.some(Boolean) ?? false,
+          })),
+        }),
+      );
+      if ("error" in saveResult) {
+        notify("Failed to save the reinsurer referral", "error");
+        return;
+      }
     }
 
-    // No further API call here: the decision is held and the main Submit validates and submits it
+    // The decision is held and the main Submit validates and submits it
     saveAndClose();
   };
 
@@ -1363,9 +1445,9 @@ export function CuwUwPanel({
     const validationRequest = toCuwValidationRequest(requestApplicationNo, {
       partyId,
       decision: selectedDecision,
-      // Raise Referral: the selected Refer To values, e.g. ["IT", "HOD"]
+      // Raise Referral: the master CUW_REF_TO codes of the selected Refer To rows (not their descriptions)
       ...(dialogDecision === "REFERRAL"
-        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.label) }
+        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.target) }
         : {}),
       // Decision Details table rows only for Borderline Standard / Counter Offer / Extra Premium
       ...(hasCuwDecisionProducts(selectedDecision)
@@ -1379,6 +1461,20 @@ export function CuwUwPanel({
     try {
       const result = await validateCuwDecision(validationRequest).unwrap();
       setValidation(result);
+
+      // blocker = "Y": nothing else is checked. The UW Guidelines open with the blocker message, and Save stays
+      // disabled (`isBlocked`) so the user cannot move on; without rows there is nothing to show, so a toast is used
+      if (result.blocker) {
+        if (result.rows.length === 0) {
+          notify(result.blockerMessage || BLOCKER_MESSAGE, "error");
+          return;
+        }
+        setValidationRows(mergeSavedRows(result.rows, submittedDecision?.validationRows));
+        setGuidelinesConfirmed(false);
+        setDialogStep(2);
+        setDialogOpen(true);
+        return;
+      }
 
       if (result.success) {
         await finalizeSubmit();
@@ -1468,7 +1564,7 @@ export function CuwUwPanel({
         );
       } else {
         // Only one referral row is pre-selected (CMO / other, then Sr UW, HOD, Reinsurer)
-        const picked = pickReferralRow(referralTargetsOf(validationRows));
+        const picked = pickReferralRow(referralTargetsOf(validationRows), fupCodes);
         setReferralRows((prev) => prev.map((r) => ({ ...r, selected: r.target === picked })));
         setReinsurerEditOpen(picked !== null && isCuwReferralKind(referralCodes, picked, "REINSURER"));
       }
@@ -1492,11 +1588,25 @@ export function CuwUwPanel({
     setValidationRows((prev) => prev.map((r) => (guidelineRowKey(r) === key ? { ...r, ...patch } : r)));
   };
 
-  const handleGuidelinesConfirm = () => {
-    if (isBlocked) return;
-    if (!areJustificationsComplete(validationRows)) {
-      notify(JUSTIFICATION_INCOMPLETE_MESSAGE, "error");
+  const handleGuidelinesConfirm = async () => {
+    if (isBlocked) {
+      notify(routingMessage || BLOCKER_MESSAGE, "error");
       return;
+    }
+    if (!areJustificationsComplete(validationRows)) {
+      notify(justificationIncompleteMessage(validationRows), "error");
+      return;
+    }
+
+    // Save the picked reasons / remarks through the `uw-guidelines/save` API before the decision is held
+    const guidelinesSaveRequest = toCuwUwGuidelinesSaveRequest(drsApplicationNo || applicationNo, validationRows);
+    if (guidelinesSaveRequest) {
+      const saveResult = await saveUwGuidelines(guidelinesSaveRequest);
+      if ("error" in saveResult) {
+        console.error("[CuwUwPanel] uw-guidelines save failed:", saveResult.error);
+        notify("Unable to save the UW guidelines. Please try again.", "error");
+        return;
+      }
     }
 
     // Referral always takes priority over counter sign; final submit happens from that screen.
@@ -1640,53 +1750,6 @@ export function CuwUwPanel({
     setTimeout(() => {
       replaceUrl(redirectUrl);
     }, 700);
-  };
-
-  // Raise Requirement: saves the case through the `uw-decision` API with decisionCode XS
-  const handleRaiseRequirement = async () => {
-    if (raisingRequirement) return;
-    if (!partyId) {
-      notify("Unable to raise requirement: party is missing.", "error");
-      return;
-    }
-    const { taskId, instanceId } = getDrsTaskIds();
-    const currentUsername = getSessionUser()?.username ?? "";
-    const uwDecisionRequest = {
-      ...buildCuwUwDecisionRequest({
-        applicationNo: drsApplicationNo || applicationNo,
-        partyId,
-        roleType: getDrsRoleType(),
-        screenType: CUW_UW_DECISION_SCREEN_TYPE,
-        userId: currentUsername,
-        createdBy: currentUsername,
-        taskId,
-        instanceId,
-        decision: RAISE_REQUIREMENT_DECISION_CODE,
-        decisionCode: RAISE_REQUIREMENT_DECISION_CODE,
-        uwRemarks: remarks,
-        reasons: [],
-        holdReason: "",
-        postponePeriod: "",
-        reconsiderPossible: "",
-        reconsiderAfter: "",
-        reconsiderReqType: "",
-        reconsiderReqDetails: "",
-        rows: [],
-      }),
-    };
-    console.log("[CuwUwPanel] raise requirement uw-decision payload:", uwDecisionRequest);
-    setRaisingRequirement(true);
-    try {
-      const response = await getUwDecision(uwDecisionRequest);
-      if ("error" in response) {
-        console.error("[CuwUwPanel] raise requirement uw-decision failed:", response.error);
-        notify("Unable to raise requirement. Please try again.", "error");
-        return;
-      }
-      notify("Requirement raised successfully", "success");
-    } finally {
-      setRaisingRequirement(false);
-    }
   };
 
   // Main Submit: final submit of the decision already saved from the dialog
@@ -2021,19 +2084,6 @@ export function CuwUwPanel({
             </CustomButton>
           ))}
           <CustomButton
-            variant="outlined"
-            disabled={raisingRequirement}
-            onClick={() => void handleRaiseRequirement()}
-            sx={{
-              borderColor: "#e45f14",
-              color: "#e45f14",
-              fontWeight: "bold",
-              "&:hover": { borderColor: "#c94f0d", background: "rgba(228, 95, 20, 0.06)" },
-            }}
-          >
-            Raise Requirement
-          </CustomButton>
-          <CustomButton
             variant="contained"
             onClick={handleMainSubmit}
             sx={{
@@ -2206,14 +2256,12 @@ export function CuwUwPanel({
                 <CustomButton
                   variant="contained"
                   onClick={handleGuidelinesConfirm}
-                  disabled={isBlocked}
                   sx={{
                     background: "#e45f14",
                     color: "#fff",
                     fontWeight: "bold",
                     px: 4,
                     "&:hover": { background: "#c94f0d" },
-                    "&.Mui-disabled": { background: "#eadfd9", color: "#a79f9b" },
                   }}
                 >
                   Save
@@ -2508,20 +2556,24 @@ export function CuwUwPanel({
                               />
                             </td>
                             <td style={{ padding: "6px 8px", border: "1px solid #ded9d6" }}>
-                              <CustomSelect
-                                value={row.assignedTo}
-                                onChange={(val) => {
-                                  setReferralRows((prev) => {
-                                    const copy = [...prev];
-                                    copy[index] = { ...copy[index], assignedTo: val };
-                                    return copy;
-                                  });
-                                }}
-                                options={assigneeOptionsForRole(assigneeRoleForReferralRow(row.target))}
-                                disabled={!canAssign || !row.selected || isRowDisabled}
-                                placeholder="Select User"
-                                fullWidth
-                              />
+                              {canAssign ? (
+                                <CustomSelect
+                                  value={row.assignedTo}
+                                  onChange={(val) => {
+                                    setReferralRows((prev) => {
+                                      const copy = [...prev];
+                                      copy[index] = { ...copy[index], assignedTo: val };
+                                      return copy;
+                                    });
+                                  }}
+                                  options={assigneeOptionsForRole(assigneeRoleForReferralRow(row.target))}
+                                  disabled={!row.selected || isRowDisabled}
+                                  placeholder="Select User"
+                                  fullWidth
+                                />
+                              ) : (
+                                "-"
+                              )}
                             </td>
                             <td style={{ padding: "6px 8px", border: "1px solid #ded9d6", textAlign: "center" }}>
                               <CustomButton
@@ -3507,6 +3559,14 @@ export function CuwUwPanel({
             const result = await saveReferralSheet(toReferralSheetRequest(form));
             if ("error" in result) {
               notify("Failed to save the referral sheet", "error");
+              return false;
+            }
+            const uploadResult = await uploadReferralSheetPdf({
+              applicationNumber: reinsurerReferralApplicationNo,
+              partyId,
+            });
+            if ("error" in uploadResult) {
+              notify("Failed to upload the referral sheet PDF", "error");
               return false;
             }
             notify("Referral sheet saved successfully", "success");

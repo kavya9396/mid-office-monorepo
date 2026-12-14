@@ -1,4 +1,6 @@
 import type { AuditTrailItem } from "@insurance-poc/common/audit-trail";
+import { mapSubSectionsToQuickLinks } from "@insurance-poc/common/quick-link-items";
+import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
 import type { OpenTaskItem } from "@insurance-poc/common/open-tasks";
 import type { PreviousPolicyData } from "@insurance-poc/common/previous-policy";
 import type { RiskMember } from "@insurance-poc/common/risk-details";
@@ -28,6 +30,8 @@ export interface RaiseGrievanceData {
 
 /** Data of the Quick Link pages, read from `data.membersDetails[].subSections[]` (DVT). */
 export interface QuickLinksSubSections {
+  /** Quick links built from the `subSections[]` present in the payload (`name` -> link, `label` -> text). */
+  items?: QuickLinkItem[];
   raiseGrievance?: RaiseGrievanceData;
   previousPolicy?: PreviousPolicyData;
   openTasks?: OpenTaskItem[];
@@ -56,8 +60,15 @@ const subSectionValues = (members: JsonRecord[], name: string): unknown[] =>
     .filter((value) => value !== undefined);
 
 /** Rows of a table section: either a bare list or `{ columns, rows }`. */
-const tableRows = (value: unknown): JsonRecord[] =>
-  Array.isArray(value) ? recordList(value) : isRecord(value) ? recordList(value.rows) : [];
+const tableRows = (value: unknown): JsonRecord[] => {
+  if (Array.isArray(value)) return recordList(value);
+  if (isRecord(value)) {
+    const rows = recordList(value.rows);
+    if (rows.length > 0) return rows;
+    return recordList(value.value);
+  }
+  return [];
+};
 
 /**
  * Mapped rows of the first member that has any non-empty row; `[]` when members have the
@@ -181,8 +192,9 @@ function mapApplicantProfile(
   profile: JsonRecord,
   memberLabel: string,
   index: number,
+  memberPhoto?: unknown,
 ): LifeAssuredApplicant {
-  const applicant = mapApplicantProfileValue(profile);
+  const applicant = mapApplicantProfileValue(profile, memberPhoto);
   return {
     ...applicant,
     id: applicant.memberType || `member-${index + 1}`,
@@ -198,7 +210,14 @@ function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | u
     const memberField = recordList(
       recordList(member.rowDetails).find((row) => row.id === 0)?.fields,
     ).find((field) => str(field.name) === "Member");
-    return [mapApplicantProfile(profile, str(memberField?.value) || `Life Assured ${index + 1}`, index)];
+    return [
+      mapApplicantProfile(
+        profile,
+        str(memberField?.value) || `Life Assured ${index + 1}`,
+        index,
+        member.photo,
+      ),
+    ];
   });
   return applicants.length > 0 ? applicants : undefined;
 }
@@ -211,6 +230,7 @@ function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | u
 export function mapMembersQuickLinks(membersDetails: unknown): QuickLinksSubSections {
   const members = recordList(membersDetails);
   return {
+    items: mapSubSectionsToQuickLinks(membersDetails),
     previousPolicy: mapMembersPreviousPolicy(membersDetails),
     openTasks: mapOpenTasks(subSectionValues(members, "openOtherTasks")),
     requestHistory: mapOpenTasks(subSectionValues(members, "requestHistory")),

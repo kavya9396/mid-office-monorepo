@@ -3,6 +3,7 @@ import Typography from "@mui/material/Typography";
 import { DecisionComparisonTable } from "@insurance-poc/common/decision-bar";
 import { BreCard } from "@insurance-poc/common/bre-card";
 import { PreIssuanceRequests } from "@insurance-poc/common/pre-issuance-requests";
+import { UnderwritingDecisionHistory } from "@insurance-poc/common/underwriting-decision-history";
 import {
   RequirementMgmt,
   isNewRequirement,
@@ -10,7 +11,7 @@ import {
 } from "@insurance-poc/common/requirement-mgmt";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CustomDialog, DeleteIcon } from "@insurance-poc/ui";
-import type { GuwDrsRecord } from "../../services/drsService";
+import type { GuwDrsRecord, ReferralDecisionHistoryRow } from "../../services/drsService";
 import { GuwSdtRow } from "../guw/GuwSdtRow";
 import type { GuwSectionDialogKey } from "../guw/GuwSectionDialogs";
 import { requirementStatusOrder, requirementStatusVariants } from "../drs/requirementData";
@@ -96,6 +97,7 @@ type GuwDrsSummaryProps = {
   onValidatePreIssuance: (serviceCallId: string) => void;
   onOpenSection: (section: GuwSectionDialogKey) => void;
   onClaimAudit: () => void;
+  historyRows: ReferralDecisionHistoryRow[];
 };
 
 /** Summary wrap: risk cards + BRE card, Pre Issuance Requests and the SDT row. */
@@ -110,6 +112,7 @@ export const GuwDrsSummary = ({
   onValidatePreIssuance,
   onOpenSection,
   onClaimAudit,
+  historyRows,
 }: Readonly<GuwDrsSummaryProps>) => (
   <Box sx={{ p: "6px 4px 0" }}>
     <Box
@@ -160,6 +163,8 @@ export const GuwDrsSummary = ({
           onValidate={(row) => onValidatePreIssuance(row.serviceCallId)}
         />
       ) : null}
+
+      <UnderwritingDecisionHistory rows={historyRows} sx={{ mt: "8px" }} />
 
       {/* SDT row: financial/medical decision + action buttons */}
       <Box sx={{ mt: "7px" }}>

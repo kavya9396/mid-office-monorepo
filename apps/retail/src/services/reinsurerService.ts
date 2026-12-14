@@ -4,22 +4,61 @@ import {
   type ReinsurerDecisionValues,
   type ReinsurerDrsRecord,
 } from "@insurance-poc/common/reinsurer";
-import { readApiErrorMessage, useMock } from "@insurance-poc/utils";
-import { CUW_LOB } from "./drsService";
+import { getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
+import { getRetailDrsTaskConfig } from "../config/drsTaskConfig";
+import {
+  buildCuwUwDecisionProducts,
+  buildCuwUwDecisionRequest,
+  CUW_LOB,
+  type CuwDecisionFormInput,
+  type CuwUwDecisionRequest,
+} from "./drsService";
 
 /**
  * Retail Reinsurer service. Opening the screen calls the DRS data API (applicant banner) and then the
  * Reinsurer fetch API (`VITE_REINSURER_FETCH_API`, request `{ applicationNumber, lob, partyId }`).
- * Back TO CUW / Save & close are only mocked: their endpoints are not specified yet
- * (see docs/spec/screens/retail-reinsurer.md, "Open questions").
+ * Back TO CUW / Save & close call the CUW `uw-decision` API (`VITE_RETAIL_UW_DECISION_API`); the
+ * decision codes and the reinsurer-specific payload are open questions
+ * (see docs/spec/screens/retail-reinsurer.md).
  */
 
-const NOT_CONFIGURED = "Reinsurer API is not configured. Use mock mode (VITE_USE_MOCK).";
+/** Decision code sent with Back TO CUW (open question: confirm with the backend). */
+const BACK_TO_CUW_DECISION = "BACK_TO_CUW";
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+const REINSURER_TASK_TYPE = "REINSURER_TASK";
+
+/** `partyId` of the member opened last, per application; the submit actions only receive the application number. */
+const partyIdByApplication = new Map<string, string>();
+
+function emptyDecisionForm(applicationNo: string, decision: string, uwRemarks: string): CuwDecisionFormInput {
+  const session = getSessionUser();
+  const { roleType, screenType } = getRetailDrsTaskConfig(REINSURER_TASK_TYPE);
+  return {
+    applicationNo,
+    partyId: partyIdByApplication.get(applicationNo) ?? "",
+    roleType,
+    screenType,
+    createdBy: session?.username ?? "",
+    decision,
+    uwRemarks,
+    reasons: [],
+    holdReason: "",
+    postponePeriod: "",
+    reconsiderPossible: "",
+    reconsiderAfter: "",
+    reconsiderReqType: "",
+    reconsiderReqDetails: "",
+    rows: [],
+  };
+}
+
+async function sendUwDecision(request: CuwUwDecisionRequest): Promise<void> {
+  const { store } = await import("../app/store");
+  const { retailDrsApi } = await import("./drsApi");
+  const result = await store.dispatch(retailDrsApi.endpoints.getCuwUwDecision.initiate(request));
+  if ("error" in result && result.error) {
+    throw new Error(readApiErrorMessage(result.error, "Unable to submit the UW decision."));
+  }
 }
 
 /** `null` = not found; never falls back to another record. */
@@ -37,6 +76,7 @@ export async function fetchRetailReinsurerDrs(applicationNo: string): Promise<Re
     throw new Error(readApiErrorMessage(drsResult.error, "Unable to load the Retail DRS."));
   }
   const drs = drsResult.data;
+  partyIdByApplication.set(applicationNo, drs.memberContext.partyId ?? "");
 
   const fetchRequest = store.dispatch(
     retailDrsApi.endpoints.getReinsurerFetch.initiate(
@@ -57,20 +97,44 @@ export async function fetchRetailReinsurerDrs(applicationNo: string): Promise<Re
   });
 }
 
-export async function submitRetailReinsurerBackToCuw(
-  _applicationNo: string,
-  _values: BackToCuwValues,
-): Promise<string> {
-  if (!useMock) throw new Error(NOT_CONFIGURED);
-  await wait(200);
+/** Back TO CUW: `uw-decision` with `decision` BACK_TO_CUW, the chosen reason and the remark. */
+export async function submitRetailReinsurerBackToCuw(applicationNo: string, values: BackToCuwValues): Promise<string> {
+  const request = buildCuwUwDecisionRequest(emptyDecisionForm(applicationNo, BACK_TO_CUW_DECISION, values.remark));
+  request.reason = values.reason;
+  await sendUwDecision(request);
   return "Back TO CUW details submitted successfully.";
 }
 
+/**
+ * Save & close: one `uw-decision` request. `decision` / `decisionCode` / `uwRemarks` come from the first row;
+ * `products` carries every row (`productCode`, `deciType` = Reinsurer Decision).
+ */
 export async function submitRetailReinsurerDecision(
-  _applicationNo: string,
-  _values: ReinsurerDecisionValues[],
+  applicationNo: string,
+  values: ReinsurerDecisionValues[],
 ): Promise<string> {
-  if (!useMock) throw new Error(NOT_CONFIGURED);
-  await wait(200);
+  const [first] = values;
+  const form = emptyDecisionForm(applicationNo, first?.decision ?? "", first?.remarks ?? "");
+  const request = buildCuwUwDecisionRequest(form);
+  request.products = buildCuwUwDecisionProducts(
+    applicationNo,
+    form.partyId,
+    form.createdBy,
+    values.map((value) => ({
+      productName: "",
+      productCode: value.productCode,
+      isRider: false,
+      productType: "",
+      type: value.decision,
+      bstdCode: "",
+      sa: "",
+      changedSa: "",
+      pt: "",
+      changedPt: "",
+      loadingClass: "",
+      loadingReason: "",
+    })),
+  );
+  await sendUwDecision(request);
   return "Reinsurer details saved successfully.";
 }

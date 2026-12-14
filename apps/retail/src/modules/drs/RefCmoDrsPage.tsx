@@ -1,12 +1,29 @@
 import { useState } from "react";
 import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
-import { DecisionHistory, type DecisionHistoryRow } from "@insurance-poc/common/cmo";
+import {
+  CmoDecisionActions,
+  DecisionHistory,
+  readCmoMemberProfiles,
+  type DecisionHistoryRow,
+} from "@insurance-poc/common/cmo";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
-import { CustomBox, CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { getDrsApplicationNo, getDrsMemberId, getDrsRoleLabel, getDrsRoleType, getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
+import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
+import {
+  resolveCompleteTaskContext,
+  resolveMmtCloseTaskDecisionCode,
+} from "@insurance-poc/common/complete-task";
+import {
+  getDrsApplicationNo,
+  getDrsMemberId,
+  getDrsRoleLabel,
+  getDrsRoleType,
+  getSessionUser,
+  readApiErrorMessage,
+} from "@insurance-poc/utils";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
@@ -14,22 +31,20 @@ import type { CuwDrsRecord } from "../../services/drsService";
 import { CmoPageChrome } from "./CmoPageChrome";
 import { CmoViewMedical } from "./CmoViewMedical";
 import { buildCmoDecisionSaveBody, hasCmoDecisionSection, readCmoDecisionSection, type CmoDecisionSection } from "./cmoDecisionSection";
-import { cmoDrsPath, cmoPageKind, cmoRiskCards, queryStatusMessage, skipCmoDecisionQuery } from "./cmoPageState";
+import {
+  cmoDrsPath,
+  cmoPageKind,
+  cmoRiskCards,
+  completeCmoSubmitAndGoToInbox,
+  queryStatusMessage,
+  skipCmoDecisionQuery,
+} from "./cmoPageState";
 import { buildQuickLinkItems } from "./cuwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery } from "../../services/drsApi";
+import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useSaveRetailMedicalMutation } from "../../services/medicalApi";
 
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
-
-const BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
 
 const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cmo;
 
@@ -110,6 +125,7 @@ function RefCmoReady({
       statusMessage={queryStatusMessage(decision.isError, decision.error)}
       applicationNumber={record.applicationNo}
       partyId={record.partyId}
+      memberProfiles={readCmoMemberProfiles(record.drsData.membersDetails)}
       onSaveSpecialMedical={async (request) => {
         const result = await saveMedical(request).unwrap();
         if (!result.error && result.response_code === 200) await decision.refetch();
@@ -124,10 +140,11 @@ function RefCmoReady({
     <>
       <ApplicantBanner
         name={record.applicantName}
-        photoUrl={PROFILE_IMAGE_URL}
+        photoUrl={record.photoUrl ?? undefined}
+        photoPreview={Boolean(record.photoUrl)}
+        showAvatar
         applicationNo={record.applicationNo}
         rowDetails={record.rowDetails}
-        rowDetailsOptions={BANNER_OPTIONS}
       />
       {isMedicalRoute ? (
         <CmoViewMedical
@@ -147,25 +164,9 @@ function RefCmoReady({
             viewCardIds={["MEDICAL"]}
           />
           {decisionBody}
-          <CustomBox
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              width: "100%",
-              mt: 1.5,
-              mb: 2.5,
-            }}
-          >
-            <CustomButton variant="contained" disabled={saveDisabled} sx={{ borderRadius: "50px" }} onClick={onSubmit}>
-              Submit
-            </CustomButton>
-          </CustomBox>
+          <CmoDecisionActions saveDisabled={saveDisabled} onSubmit={onSubmit} />
           <QuickLinksModule
-            items={buildQuickLinkItems(quickLinksConfig.items, onNotify, [
-              "applicant-profile",
-              "raise-grievance",
-            ])}
+            items={buildQuickLinkItems(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), onNotify, quickLinksConfig.dialogLinkIds)}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
@@ -173,7 +174,7 @@ function RefCmoReady({
               void navigate(path);
             }}
             onNotify={onNotify}
-            dialogItemIds={["applicant-profile", "raise-grievance"]}
+            dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
             onDialogItemClick={(item) => {
               if (item.id === "raise-grievance") onOpenRaiseGrievance();
               else onOpenApplicantProfile();
@@ -230,13 +231,13 @@ export function RefCmoDrsPage() {
   const showDecisionTable = hasCmoDecisionSection(record?.drsData.membersDetails);
   const decisionRequest = {
     applicationNumber: record?.applicationNo?.trim() ?? "",
-    partyId: record?.partyId?.trim() ?? "",
   };
   const decision = useGetCmoDecisionQuery(decisionRequest, {
-    skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber, decisionRequest.partyId),
+    skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber),
   });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [saveDecision] = useSaveCmoDecisionMutation();
+  const [completeRetailTask] = useCompleteRetailTaskMutation();
   const [saveMedical] = useSaveRetailMedicalMutation();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
@@ -249,20 +250,39 @@ export function RefCmoDrsPage() {
     setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
+  const handleSnackbarClose = () => {
+    setSnackbarOpen(false);
+  };
   const submitDecision = async () => {
     if (!record || !showDecisionTable || submitting) return;
     setSubmitting(true);
+    const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+    if (typeof closeTaskDecision !== "string") {
+      notify(closeTaskDecision.error, "error");
+      setSubmitting(false);
+      return;
+    }
     try {
-      const result = await saveDecision(buildCmoDecisionSaveBody({
+      await saveDecision(buildCmoDecisionSaveBody({
         applicationNumber: record.applicationNo,
-        partyId: record.partyId,
         createdBy: getSessionUser()?.username ?? "",
-        poolName: record.screenType,
+        poolName: record.screenType ?? "",
         rows: decisionRows,
         clearAssignTo: true,
+        defaultPartyId: record.partyId,
       })).unwrap();
-      if (result.message.length > 0) notify(result.message, "success");
-      await decision.refetch();
+      const completeInput = {
+        appNo: record.applicationNo,
+        decision: closeTaskDecision,
+        remarks: "",
+      };
+      const resolved = resolveCompleteTaskContext(completeInput);
+      if ("error" in resolved) {
+        notify(resolved.error, "error");
+        return;
+      }
+      await completeRetailTask(completeInput).unwrap();
+      completeCmoSubmitAndGoToInbox(navigate);
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
     } finally {
@@ -307,7 +327,7 @@ export function RefCmoDrsPage() {
         open={snackbarOpen}
         message={snackbarMessage}
         severity={snackbarSeverity}
-        onClose={() => setSnackbarOpen(false)}
+        onClose={handleSnackbarClose}
         autoHideDuration={2000}
       />
     </CustomBox>

@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { Box, Typography } from "@mui/material";
-import { colors, CustomDialog } from "@insurance-poc/ui";
+import { colors } from "@insurance-poc/ui";
+import { resolveMemberPhotoSrc } from "@insurance-poc/utils";
+import { MemberPhoto } from "../MemberPhoto";
 
 type ProfileImageProps = {
   /** Applicant label shown under the photo. */
   label: string;
-  /** Photo url. When empty the first letter of the label is shown. */
+  /** Raw DRS `photo` base64 and/or a display URL (`profileImage`). */
   image?: string;
 };
 
 export function ProfileImage({ label, image }: Readonly<ProfileImageProps>) {
-  const [open, setOpen] = useState(false);
+  const resolved = useMemo(() => resolveMemberPhotoSrc(image) ?? undefined, [image]);
 
   return (
     <Box
@@ -26,10 +28,9 @@ export function ProfileImage({ label, image }: Readonly<ProfileImageProps>) {
       }}
     >
       <Box
-        component="button"
-        type="button"
-        aria-label="View applicant photo"
-        onClick={() => image && setOpen(true)}
+        component={resolved ? "div" : "button"}
+        type={resolved ? undefined : "button"}
+        aria-label={resolved ? undefined : "No applicant photo"}
         sx={{
           width: 80,
           maxWidth: "100%",
@@ -45,14 +46,14 @@ export function ProfileImage({ label, image }: Readonly<ProfileImageProps>) {
           color: "primary.main",
           fontSize: 28,
           fontWeight: 800,
-          cursor: image ? "pointer" : "default",
+          cursor: resolved ? "pointer" : "default",
         }}
       >
-        {image ? (
-          <Box
-            component="img"
-            src={image}
-            alt="Applicant"
+        {resolved ? (
+          <MemberPhoto
+            photo={image}
+            alt={`${label} photo`}
+            preview
             sx={{ width: "100%", height: "100%", objectFit: "contain" }}
           />
         ) : (
@@ -62,29 +63,6 @@ export function ProfileImage({ label, image }: Readonly<ProfileImageProps>) {
       <Typography sx={{ color: "primary.main", fontSize: 11, fontWeight: 700, textAlign: "center" }}>
         {label}
       </Typography>
-
-      <CustomDialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Profile Image"
-        maxWidth="xs"
-        contentSx={{ display: "flex", justifyContent: "center", alignItems: "center", p: 3 }}
-      >
-        {image && (
-          <Box
-            component="img"
-            src={image}
-            alt="Profile preview"
-            sx={{
-              display: "block",
-              maxWidth: "100%",
-              maxHeight: "40vh",
-              objectFit: "contain",
-              borderRadius: "8px",
-            }}
-          />
-        )}
-      </CustomDialog>
     </Box>
   );
 }

@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Box, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { Badge, UserProfileIcon } from "@insurance-poc/ui";
+import { resolveMemberPhotoSrc } from "@insurance-poc/utils";
+import { ProfilePhotoPreviewDialog } from "../ProfilePhotoPreviewDialog";
 
 /* ------------------------------------------------------------------ */
 /* ApplicantBanner — spec: docs/spec/screens/00-shared-layout.md §4    */
@@ -48,85 +51,69 @@ export interface BannerRowDetail {
   fields: readonly { name: string; value?: string | number | null }[];
 }
 
-export interface RowDetailsOptions {
-  /** Row ids to leave out (e.g. the name / app-no row already shown elsewhere). */
-  skipRowIds?: readonly (string | number)[];
-  /** Row ids rendered in bold weight. */
-  emphasisRowIds?: readonly (string | number)[];
-  /** Separator between fields of a row. Default " / ". */
-  separator?: string;
-  /** Separator between a field name and its value. Default " - ". */
-  nameValueSeparator?: string;
-  /** Field names to omit within rows (e.g. "Name", "App No.") when already shown in banner header. */
-  skipFieldNames?: readonly string[];
-  /** Optional custom labels to prefix on specific row ids (e.g. { 2: "Riders", 4: "Sum at Risk" }). */
-  rowLabels?: Record<string | number, string>;
-  /** Row ids where only the value should be shown (without name - value prefix). */
-  valueOnlyRowIds?: readonly (string | number)[];
+const NAME_FIELD = "name";
+const APP_NO_FIELDS = ["app no.", "app no"];
+
+const fieldText = (value: string | number | null | undefined): string =>
+  value == null ? "" : String(value);
+
+/** The `Name` and `App No.` fields of `rowDetails`; they feed the headline and the badge, not the rows. */
+function readIdentityFields(rowDetails: readonly BannerRowDetail[] | null | undefined) {
+  const fields = (rowDetails ?? []).flatMap((row) => row.fields);
+  const nameField = fields.find((field) => field.name.trim().toLowerCase() === NAME_FIELD);
+  const appNoField = fields.find((field) => APP_NO_FIELDS.includes(field.name.trim().toLowerCase()));
+  return {
+    name: nameField ? fieldText(nameField.value) : undefined,
+    appNoLabel: appNoField ? `${appNoField.name} - ${fieldText(appNoField.value) || "-"}` : undefined,
+  };
 }
 
 /**
- * Converts API `rowDetails` into banner rows, rendering each field as
- * "**{name}** - {value}" (the name in bold; an empty value renders "{name} -") joined by the row separator.
+ * Converts API `rowDetails` into banner rows, one per API row, rendering every field as
+ * "**{name}** - {value}" (an empty value renders "{name} -"). The `Name` and `App No.` fields are left
+ * out because the banner header shows them. Nothing else is added, skipped or relabelled.
  */
 export function rowDetailsToBannerRows(
   rowDetails: readonly BannerRowDetail[] | null | undefined,
-  options: RowDetailsOptions = {},
 ): BannerRow[] {
-  const {
-    skipRowIds = [],
-    emphasisRowIds = [],
-    separator = " / ",
-    nameValueSeparator = " - ",
-    skipFieldNames = [],
-    rowLabels = {},
-    valueOnlyRowIds = [],
-  } = options;
-  return (rowDetails ?? [])
-    .filter((row) => !skipRowIds.includes(row.id))
-    .map((row) => {
-      const isValueOnly = valueOnlyRowIds.includes(row.id);
-      const fields = row.fields
-        .filter((field) => !skipFieldNames.includes(field.name))
-        .map((field, index) => {
-          const value = field.value == null ? "" : String(field.value);
-          if (isValueOnly) {
-            return {
-              id: `${row.id}-${index}`,
-              value: value || "—",
-            };
-          }
-          return {
-            id: `${row.id}-${index}`,
-            label: field.name,
-            labelSeparator: value ? nameValueSeparator : " -",
-            value,
-          };
-        });
-
-      return {
-        id: String(row.id),
-        label: row.label ?? rowLabels[row.id],
-        separator,
-        emphasis: emphasisRowIds.includes(row.id),
-        fields,
-      };
-    });
+  const isIdentityField = (fieldName: string) => {
+    const key = fieldName.trim().toLowerCase();
+    return key === NAME_FIELD || APP_NO_FIELDS.includes(key);
+  };
+  return (rowDetails ?? []).map((row) => ({
+    id: String(row.id),
+    label: row.label,
+    fields: row.fields
+      .filter((field) => !isIdentityField(field.name))
+      .map((field, index) => {
+        const value = fieldText(field.value);
+        return {
+          id: `${row.id}-${index}`,
+          label: field.name,
+          labelSeparator: value ? " - " : " -",
+          value,
+        };
+      }),
+  }));
 }
 
 export interface ApplicantBannerProps {
   applicationNo?: string;
-  /** Overrides the default "App No. - {applicationNo}" badge text. */
+  /** Overrides the badge text (default: the `App No.` field of `rowDetails`, else "App No. - {applicationNo}"). */
   applicationLabel?: string;
   /** Pre-built rows. Rendered before any `rowDetails` rows. */
   rows?: readonly BannerRow[];
-  /** API `rowDetails` passed through as-is; mapped with `rowDetailsOptions`. */
+  /** API `rowDetails` passed through as-is; the `Name` / `App No.` fields feed the headline and badge. */
   rowDetails?: readonly BannerRowDetail[] | null;
-  rowDetailsOptions?: RowDetailsOptions;
+  /** Name headline when `rowDetails` has no `Name` field. */
   name?: string;
   /** When set (non-blank) the photo column is shown; otherwise only data is shown. */
   photoUrl?: string | null;
+  /** Raw DRS `photo` base64; converted automatically when `photoUrl` is not set. */
+  photo?: string | null;
   photoAlt?: string;
+  /** Clicking the profile photo opens a full-size preview (only when a `photoUrl` is shown). */
+  photoPreview?: boolean;
   /** Show the gradient avatar column with a default user icon when there is no photo. */
   showAvatar?: boolean;
   children?: ReactNode;
@@ -167,10 +154,12 @@ function RowContent({ row }: Readonly<{ row: BannerRow }>) {
 interface BannerAvatarProps {
   photoUrl?: string;
   alt: string;
+  onPhotoClick?: () => void;
 }
 
 /** Gradient photo column: the applicant photo, or a default user icon when there is no photo. */
-function BannerAvatar({ photoUrl, alt }: Readonly<BannerAvatarProps>) {
+function BannerAvatar({ photoUrl, alt, onPhotoClick }: Readonly<BannerAvatarProps>) {
+  const isClickable = Boolean(photoUrl && onPhotoClick);
   return (
     <Box
       sx={{
@@ -184,6 +173,19 @@ function BannerAvatar({ photoUrl, alt }: Readonly<BannerAvatarProps>) {
           component="img"
           src={photoUrl}
           alt={alt}
+          role={isClickable ? "button" : undefined}
+          tabIndex={isClickable ? 0 : undefined}
+          onClick={isClickable ? onPhotoClick : undefined}
+          onKeyDown={
+            isClickable
+              ? (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onPhotoClick?.();
+                  }
+                }
+              : undefined
+          }
           sx={{
             width: "76px",
             height: "76px",
@@ -192,6 +194,7 @@ function BannerAvatar({ photoUrl, alt }: Readonly<BannerAvatarProps>) {
             borderRadius: "50%",
             background: "rgba(255, 255, 255, .22)",
             objectFit: "cover",
+            cursor: isClickable ? "pointer" : undefined,
           }}
         />
       ) : (
@@ -279,23 +282,29 @@ export function ApplicantBanner({
   applicationLabel,
   rows = [],
   rowDetails,
-  rowDetailsOptions,
   name,
   photoUrl,
+  photo,
   photoAlt,
+  photoPreview = false,
   showAvatar = false,
   children,
   sticky = true,
   stickyTop = 0,
   sx = [],
 }: Readonly<ApplicantBannerProps>) {
-  const normalizedPhotoUrl = photoUrl?.trim();
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
+  const normalizedPhotoUrl = resolveMemberPhotoSrc(photo, photoUrl) ?? undefined;
   const hasPhoto = Boolean(normalizedPhotoUrl) || showAvatar;
-  const hasName = Boolean(name?.trim());
-  const visibleRows = [...rows, ...rowDetailsToBannerRows(rowDetails, rowDetailsOptions)].filter(
+  const openPhotoPreview = photoPreview && Boolean(normalizedPhotoUrl);
+  const identity = readIdentityFields(rowDetails);
+  const headlineName = (identity.name?.trim() || name?.trim()) ?? "";
+  const badgeLabel = applicationLabel ?? identity.appNoLabel;
+  const hasName = headlineName.length > 0;
+  const visibleRows = [...rows, ...rowDetailsToBannerRows(rowDetails)].filter(
     (row) => row.fields.length > 0,
   );
-  const defaultPhotoAlt = hasName ? `${name} photo` : "Applicant photo";
+  const defaultPhotoAlt = hasName ? `${headlineName} photo` : "Applicant photo";
   const firstRow = hasName ? undefined : visibleRows[0];
   const remainingRows = hasName ? visibleRows : visibleRows.slice(1);
 
@@ -329,7 +338,13 @@ export function ApplicantBanner({
           color: "#000",
         }}
       >
-        {hasPhoto && <BannerAvatar photoUrl={normalizedPhotoUrl} alt={photoAlt ?? defaultPhotoAlt} />}
+        {hasPhoto && (
+          <BannerAvatar
+            photoUrl={normalizedPhotoUrl}
+            alt={photoAlt ?? defaultPhotoAlt}
+            onPhotoClick={openPhotoPreview ? () => setPhotoPreviewOpen(true) : undefined}
+          />
+        )}
 
         <Box
           sx={{
@@ -342,12 +357,12 @@ export function ApplicantBanner({
           }}
         >
           <Box sx={{ pr: "180px", minWidth: 0, overflowWrap: "anywhere" }}>
-            <BannerHeadline name={hasName ? name : undefined} firstRow={firstRow} />
+            <BannerHeadline name={hasName ? headlineName : undefined} firstRow={firstRow} />
           </Box>
 
           <BannerApplicationBadge
             applicationNo={applicationNo}
-            applicationLabel={applicationLabel}
+            applicationLabel={badgeLabel}
             hasPhoto={hasPhoto}
           />
 
@@ -366,6 +381,14 @@ export function ApplicantBanner({
           {children}
         </Box>
       </Box>
+      {openPhotoPreview && (
+        <ProfilePhotoPreviewDialog
+          open={photoPreviewOpen}
+          onClose={() => setPhotoPreviewOpen(false)}
+          photoUrl={normalizedPhotoUrl}
+          alt={photoAlt ?? defaultPhotoAlt}
+        />
+      )}
     </Box>
   );
 }

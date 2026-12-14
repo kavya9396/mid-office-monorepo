@@ -10,7 +10,17 @@ import { CmoDecisionFields } from "./CmoDecisionFields";
 import type { CmoDecisionDraft } from "./EditSpecialMedicalDialog";
 import { SpecialMedicalField, specialMedicalFieldErrors } from "./SpecialMedicalField";
 import { draftFromSpecialMedical, findSpecialMedicalSection, submitSpecialMedicalSave } from "./specialMedicalForm";
-import { getSpecialMedicalOptions, SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE, SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE } from "./specialMedicalOptions";
+import { isReferToSecondOpinion } from "./cmoDecisionOptions";
+import type { DecisionHistoryRow } from "./types";
+import type { CmoMemberProfile } from "./cmoMemberProfiles";
+import {
+  filterSpecialMedicalOptions,
+  getSpecialMedicalOptions,
+  occupiedSpecialMedicalSlots,
+  SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE,
+  SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE,
+  SPECIAL_MEDICAL_NONE_REMAINING_MESSAGE,
+} from "./specialMedicalOptions";
 
 export type AddedCmoDecision = CmoDecisionDraft & {
   medicalTest: string;
@@ -47,12 +57,14 @@ type AddMedicalReportDialogProps = Readonly<{
   assignToMessage?: string;
   /** Fired while a Vendor decision is selected so Assign To users can load. */
   onCmoDecisionChange?: (decision: string) => void;
-  /** Writes the three CMO fields onto the one row this medical test belongs to. */
-  onCmoDraftChange?: (decision: AddedCmoDecision) => void;
   /** Current draft for the selected medical test, so the dialog matches the table and edit dialog. */
   readCmoDraft?: (medicalTest: string, sectionKey: string) => CmoDecisionDraft | undefined;
   /** Changes whenever a row's remarks, decision, or assign-to changes. */
   draftRevision?: string;
+  /** HO / Ref CMO: current decision rows (from cmo-decision fetch) used to hide duplicate special tests in Add. */
+  decisionTableRows?: readonly DecisionHistoryRow[];
+  /** DRS members for Add; when length > 1 shows Select Profile and scopes the special-test filter. */
+  memberProfiles?: readonly CmoMemberProfile[];
 }>;
 
 const dialogTitle = (specialMedical: string) => {
@@ -73,11 +85,13 @@ const AddMedicalReportDialog = ({
   assignToLoading = false,
   assignToMessage = "",
   onCmoDecisionChange,
-  onCmoDraftChange,
   readCmoDraft,
   draftRevision = "",
+  decisionTableRows = [],
+  memberProfiles = [],
 }: Readonly<AddMedicalReportDialogProps>) => {
   const [specialMedical, setSpecialMedical] = useState("");
+  const [selectedProfilePartyId, setSelectedProfilePartyId] = useState("");
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -85,22 +99,90 @@ const AddMedicalReportDialog = ({
   const [remarks, setRemarks] = useState("");
   const [decision, setDecision] = useState("");
   const [assignTo, setAssignTo] = useState("");
-  const assignToLabel = assignToOptions.find((option) => option.value === assignTo)?.label ?? assignTo;
   const readCmoDraftRef = useRef(readCmoDraft);
   readCmoDraftRef.current = readCmoDraft;
-  const specialMedicalOptions = useMemo(() => (open ? getSpecialMedicalOptions() : []), [open]);
+  const showProfileSelect = memberProfiles.length > 1;
+  const savePartyId = useMemo(() => {
+    if (memberProfiles.length === 1) return memberProfiles[0]?.partyId ?? "";
+    if (showProfileSelect) return selectedProfilePartyId.trim();
+    return partyId.trim();
+  }, [memberProfiles, showProfileSelect, selectedProfilePartyId, partyId]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (memberProfiles.length === 1) {
+      setSelectedProfilePartyId(memberProfiles[0]?.partyId ?? "");
+      return;
+    }
+    if (memberProfiles.length > 1) {
+      setSelectedProfilePartyId((current) => {
+        if (current && memberProfiles.some((profile) => profile.partyId === current)) return current;
+        return memberProfiles[0]?.partyId ?? "";
+      });
+      return;
+    }
+    setSelectedProfilePartyId(partyId.trim());
+  }, [open, memberProfiles, partyId]);
+
+  const profileOptions = useMemo(
+    () => memberProfiles.map((profile) => ({ label: profile.memberType, value: profile.partyId })),
+    [memberProfiles],
+  );
+
+  const masterSpecialMedicalOptions = useMemo(() => (open ? getSpecialMedicalOptions() : []), [open]);
+  const specialMedicalOptions = useMemo(() => {
+    if (!open) return [];
+    if (showCmoDecisionFields) return masterSpecialMedicalOptions;
+    return filterSpecialMedicalOptions(
+      masterSpecialMedicalOptions,
+      occupiedSpecialMedicalSlots(decisionTableRows),
+      savePartyId,
+    );
+  }, [open, showCmoDecisionFields, masterSpecialMedicalOptions, decisionTableRows, savePartyId]);
   const specialSection = useMemo(
     () => findSpecialMedicalSection(specialMedical),
     [specialMedical],
   );
 
-  const missingMasterData = open && specialMedicalOptions.length === 0;
+  const missingMasterData = open && masterSpecialMedicalOptions.length === 0;
+  const noSpecialMedicalRemaining =
+    open && !showCmoDecisionFields && masterSpecialMedicalOptions.length > 0 && specialMedicalOptions.length === 0;
   const missingMedicalFields = specialMedical.length > 0 && !specialSection;
   const missingFieldsMessage = missingMedicalFields ? SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE : undefined;
-  const specialMedicalMessage = missingMasterData ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE : missingFieldsMessage;
+  const specialMedicalMessage = missingMasterData
+    ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
+    : noSpecialMedicalRemaining
+      ? SPECIAL_MEDICAL_NONE_REMAINING_MESSAGE
+      : missingFieldsMessage;
+
+  useEffect(() => {
+    if (!open || specialMedical.length === 0) return;
+    if (specialMedicalOptions.some((option) => option.value === specialMedical)) return;
+    setSpecialMedical("");
+    setFieldValues({});
+    setFieldErrors({});
+    setSaveMessage("");
+    setRemarks("");
+    setDecision("");
+    setAssignTo("");
+  }, [open, specialMedical, specialMedicalOptions]);
+
+  useEffect(() => {
+    if (!open || !showProfileSelect) return;
+    if (specialMedical.length === 0) return;
+    if (specialMedicalOptions.some((option) => option.value === specialMedical)) return;
+    setSpecialMedical("");
+    setFieldValues({});
+    setFieldErrors({});
+    setSaveMessage("");
+    setRemarks("");
+    setDecision("");
+    setAssignTo("");
+  }, [open, showProfileSelect, specialMedical, specialMedicalOptions, selectedProfilePartyId]);
 
   const reset = () => {
     setSpecialMedical("");
+    setSelectedProfilePartyId("");
     setFieldValues({});
     setFieldErrors({});
     setSaving(false);
@@ -124,21 +206,16 @@ const AddMedicalReportDialog = ({
     setAssignTo(linked.assignTo);
   }, [open, showCmoDecisionFields, specialSection, specialMedical, draftRevision]);
 
-  const publishDraft = (next: CmoDecisionDraft) => {
-    if (!showCmoDecisionFields || !specialSection) return;
-    onCmoDraftChange?.({
-      medicalTest: specialMedical,
-      sectionKey: specialSection.key,
-      ...next,
-    });
-  };
-
   const saveSpecialMedical = async () => {
     if (!specialSection) return;
     const errors = specialMedicalFieldErrors(specialSection, fieldValues);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setSaveMessage(MEDICAL_MESSAGES.validationFailed);
+      return;
+    }
+    if (savePartyId.length === 0) {
+      setSaveMessage("Select a profile before saving.");
       return;
     }
     if (!onSaveSpecialMedical) {
@@ -152,7 +229,7 @@ const AddMedicalReportDialog = ({
       section: specialSection,
       fieldValues,
       applicationNumber,
-      partyId,
+      partyId: savePartyId,
       save: onSaveSpecialMedical,
     });
     setSaving(false);
@@ -167,7 +244,7 @@ const AddMedicalReportDialog = ({
           sectionKey: specialSection.key,
           remarks,
           decision,
-          assignTo,
+          assignTo: isReferToSecondOpinion(decision) ? assignTo : "",
         }
       : undefined;
     reset();
@@ -200,12 +277,24 @@ const AddMedicalReportDialog = ({
         ) : null
       }
     >
-      <CustomBox>
+      <CustomBox
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: showProfileSelect ? "1fr 1fr" : "1fr" },
+          gap: 2,
+        }}
+      >
         <CustomSelect
           label="Special Medical (Optional)"
-          placeholder={missingMasterData ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE : "Select"}
+          placeholder={
+            missingMasterData
+              ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
+              : noSpecialMedicalRemaining
+                ? SPECIAL_MEDICAL_NONE_REMAINING_MESSAGE
+                : "Select"
+          }
           fullWidth
-          disabled={missingMasterData}
+          disabled={missingMasterData || noSpecialMedicalRemaining}
           error={Boolean(specialMedicalMessage)}
           helperText={specialMedicalMessage}
           value={specialMedical}
@@ -222,6 +311,19 @@ const AddMedicalReportDialog = ({
             setAssignTo(linked?.assignTo ?? "");
           }}
         />
+        {showProfileSelect ? (
+          <CustomSelect
+            label="Select Profile"
+            placeholder="Select"
+            fullWidth
+            value={selectedProfilePartyId}
+            options={profileOptions}
+            onChange={(value) => {
+              setSelectedProfilePartyId(value);
+              setSaveMessage("");
+            }}
+          />
+        ) : null}
       </CustomBox>
 
       {specialSection ? (
@@ -260,22 +362,12 @@ const AddMedicalReportDialog = ({
           remarks={remarks}
           decision={decision}
           assignTo={assignTo}
-          assignToLabel={assignToLabel}
           assignToOptions={assignToOptions}
           assignToLoading={assignToLoading}
           assignToMessage={assignToMessage}
-          onRemarksChange={(next) => {
-            setRemarks(next);
-            publishDraft({ remarks: next, decision, assignTo });
-          }}
-          onDecisionSelect={(value) => {
-            setDecision(value);
-            publishDraft({ remarks, decision: value, assignTo });
-          }}
-          onAssignToSelect={(value) => {
-            setAssignTo(value);
-            publishDraft({ remarks, decision, assignTo: value });
-          }}
+          onRemarksChange={setRemarks}
+          onDecisionSelect={setDecision}
+          onAssignToSelect={setAssignTo}
         />
       ) : null}
       {saveMessage.length > 0 ? (

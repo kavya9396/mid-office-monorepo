@@ -6,6 +6,7 @@ import {
   type MasDecisionSection,
 } from "@insurance-poc/common/mas";
 import type { DecisionHistoryRow } from "@insurance-poc/common/decision-history";
+import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import {
   absoluteApiBaseUrl,
@@ -29,15 +30,17 @@ import suwReinstatementPdrSaveMock from "../../../../mock/drs/suw-reinstatement-
 import type { PdrSaveRequest, PdrSaveResult } from "../modules/reinstatement/pdr.types";
 import cuwUwDecisionMock from "../../../../mock/drs/cuw-uw-decision.json";
 import pivvUwDecisionMock from "../../../../mock/drs/pivv-uw-decision.json";
+import pivvUwDecisionFetchMock from "../../../../mock/drs/pivv-uw-decision-fetch.json";
 import cuwClaimAuditListMock from "../../../../mock/drs/cuw-claim-audit-list.json";
 import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
-import type { ReferralSheetRequest } from "@insurance-poc/common/referral-sheet";
+import type { ReferralSheetRequest, ReinsurerReferralSaveRequest } from "@insurance-poc/common/referral-sheet";
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
 import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import masDrsMock from "../modules/drs/mock/mas-drs.json";
+import preLoginDrsMock from "../modules/drs/mock/prelogin-drs.json";
 import telemerDrsMock from "../modules/drs/mock/telemer-drs.json";
 import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import type { CvtEditApplicantValues } from "../modules/drs/CvtEditApplicantDialog";
@@ -45,20 +48,25 @@ import {
   CUW_LOB,
   mapCuwUwDecisions,
   mapPivvUwDecision,
+  mapPivvDetailsFromUwDecision,
   mapDecisionHistory,
   mapRawRequirementRows,
   mapReinsurerReferral,
   mapReferralDecisionHistory,
   mapCuwDrsPayload,
   mapRetailDrsPayload,
+  mapPreLoginDrsPayload,
   mapUsersByRole,
   type CuwAssigneeOption,
   type CuwDrsRecord,
   type CuwParallelDecisionRequest,
+  type CuwUwGuidelinesSaveRequest,
   type CuwUwDecisionRequest,
   type CuwUwDecisionResult,
   type PivvUwDecisionRequest,
   type PivvUwDecisionResult,
+  type PreLoginDecision,
+  type PreLoginDrsData,
   type ReferralDecisionHistoryRow,
   type ReinsurerReferralData,
   type ReinsurerReferralRequest,
@@ -72,6 +80,7 @@ export type CmoDrsQueryArg = {
   screenType?: string;
   businessType?: string;
   memberId?: string;
+  photoRequired?: string;
 };
 
 /** Mock CMO payloads, keyed by inbox `roleType`. */
@@ -115,11 +124,34 @@ export type RetailUwDecisionHistoryRequest = {
   applicationNumber: string;
 };
 
+/** PreLogin DRS fetch request. `preloginId` is the `:applicationNo` route param; `applicationNo` is sent empty. */
+export type PreLoginDrsQueryArg = {
+  preloginId: string;
+};
+
+export type SavePreLoginDecisionArg = {
+  preloginId: string;
+  /** Customer (`membersDetails[].customerDetailId`) the decision belongs to. */
+  customerDetailId: string;
+  decision: PreLoginDecision;
+  userId?: string;
+};
+
+export type SavePreLoginRequirementsArg = {
+  preloginId: string;
+  /** Customer (`membersDetails[].customerDetailId`) the requirement rows belong to. */
+  customerDetailId: string;
+  requirements: RequirementItem[];
+  initialRequirements?: RequirementItem[];
+  userId?: string;
+};
+
 export type RetailDrsQueryArg = {
   applicationNo: string;
   roleType?: string;
   screenType?: string;
   businessType?: string;
+  photoRequired?: string;
 };
 
 export type SaveRetailDrsRequirementsArg = {
@@ -193,6 +225,7 @@ function buildDrsRequestBody(arg: RetailDrsQueryArg) {
     roleType: arg.roleType || taskConfig.roleType,
     screenType: arg.screenType || taskConfig.screenType,
     businessType: arg.businessType || taskConfig.businessType,
+    photoRequired: arg.photoRequired ?? "Y",
   };
 }
 
@@ -294,6 +327,76 @@ export function buildRequirementsSavePayload(arg: SaveRetailDrsRequirementsArg) 
   };
 
   return payload;
+}
+
+/**
+ * PreLogin requirement save body (`PUT drs-data`). Changed / new rows of one customer go under
+ * `data.membersDetails[].sections[requirementManagement].rows`; `requirementId` is sent only for existing rows.
+ */
+export function buildPreLoginRequirementsSavePayload(arg: SavePreLoginRequirementsArg) {
+  const taskConfig = getRetailDrsTaskConfig("PRE_LOGIN_CUW_TASK");
+  const rowsToSave = arg.initialRequirements
+    ? arg.requirements.filter((item) => isRequirementRowChangedOrNew(item, arg.initialRequirements))
+    : arg.requirements;
+
+  return {
+    preloginId: arg.preloginId,
+    screenType: taskConfig.screenType,
+    businessType: taskConfig.businessType,
+    userId: arg.userId ?? getSessionUser()?.username ?? "uw.user",
+    data: {
+      membersDetails: [
+        {
+          customerDetailId: arg.customerDetailId,
+          sections: [
+            {
+              name: "requirementManagement",
+              rows: rowsToSave.map((item) => {
+                // The customer is identified by `customerDetailId`, so the party / member type are not sent.
+                const { partyId: _partyId, memberType: _memberType, ...row } = toRequirementRequestItem(item);
+                return { customerDetailId: arg.customerDetailId, ...row };
+              }),
+            },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+/**
+ * PreLogin decision save body (`PUT drs-data`): one `preloginDecision` section for one customer.
+ * `medicalDecision` is sent only when the approval requires medical (sample doc, section 2).
+ */
+export function buildPreLoginDecisionSavePayload(arg: SavePreLoginDecisionArg) {
+  const taskConfig = getRetailDrsTaskConfig("PRE_LOGIN_CUW_TASK");
+  const { approvalRequired, financialDecision, medicalDecision, uwRemarks } = arg.decision;
+  const medicalRequired = approvalRequired.toLowerCase().includes("medical");
+
+  return {
+    preloginId: arg.preloginId,
+    screenType: taskConfig.screenType,
+    businessType: taskConfig.businessType,
+    userId: arg.userId ?? getSessionUser()?.username ?? "uw.user",
+    data: {
+      membersDetails: [
+        {
+          customerDetailId: arg.customerDetailId,
+          sections: [
+            {
+              name: "preloginDecision",
+              value: {
+                customerDetailId: arg.customerDetailId,
+                financialDecision,
+                ...(medicalRequired ? { medicalDecision } : {}),
+                uwRemarks,
+              },
+            },
+          ],
+        },
+      ],
+    },
+  };
 }
 
 const PERSONAL_KYC_MAPPINGS: FieldMapping[] = [
@@ -451,6 +554,151 @@ export const retailDrsApi = createApi({
         }
       },
     }),
+    /** PreLogin DRS fetch. POST `drs-data` with `X-LOB: R`; body is `{ applicationNo: "", screenType, businessType, preloginId }`. */
+    getPreLoginDrs: build.query<PreLoginDrsData, PreLoginDrsQueryArg>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        const taskConfig = getRetailDrsTaskConfig("PRE_LOGIN_CUW_TASK");
+        const requestBody = {
+          applicationNo: "",
+          screenType: taskConfig.screenType,
+          businessType: taskConfig.businessType,
+          preloginId: arg.preloginId,
+          photoRequired: "Y",
+        };
+        console.log("[getPreLoginDrs] request payload:", requestBody);
+        if (useMock) {
+          console.log("[getPreLoginDrs] response (mock):", preLoginDrsMock);
+          try {
+            return { data: mapPreLoginDrsPayload(preLoginDrsMock) };
+          } catch (reason: unknown) {
+            return { error: customError(readError(reason)) };
+          }
+        }
+        const drsDataUrl = retailBusinessUrls.drsData;
+        if (drsDataUrl.length === 0) {
+          return { error: customError("Retail DRS data API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: drsDataUrl,
+          method: "POST",
+          body: requestBody,
+          headers: { accept: "*/*", "Content-Type": "application/json", "X-LOB": "R" },
+        });
+        if (result.error) {
+          console.log("[getPreLoginDrs] response error:", result.error);
+          return { error: result.error };
+        }
+        console.log("[getPreLoginDrs] response:", result.data);
+
+        try {
+          return { data: mapPreLoginDrsPayload(result.data) };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
+    /** PreLogin requirement add / update. PUT `drs-data` with `X-LOB: R`; the response is the full PreLogin fetch body. */
+    savePreLoginRequirements: build.mutation<RequirementItem[], SavePreLoginRequirementsArg>({
+      async queryFn(arg, api, _extra, baseQuery) {
+        const body = buildPreLoginRequirementsSavePayload(arg);
+        console.log("[savePreLoginRequirements] PUT payload to send:", body);
+
+        const findMember = (members: PreLoginDrsData["members"]) =>
+          members.find((member) => member.customerDetailId === arg.customerDetailId);
+
+        if (useMock) {
+          api.dispatch(
+            retailDrsApi.util.updateQueryData("getPreLoginDrs", { preloginId: arg.preloginId }, (draft) => {
+              const member = findMember(draft.members);
+              if (member) member.requirements = arg.requirements;
+              draft.requirements = draft.members.flatMap((item) => item.requirements);
+            }),
+          );
+          return { data: arg.requirements };
+        }
+
+        const drsDataUrl = retailBusinessUrls.drsData;
+        if (drsDataUrl.length === 0) {
+          return { error: customError("Retail DRS data API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: drsDataUrl,
+          method: "PUT",
+          body,
+          headers: { accept: "*/*", "Content-Type": "application/json", "X-LOB": "R" },
+        });
+        if (result.error) {
+          console.log("[savePreLoginRequirements] response error:", result.error);
+          return { error: result.error };
+        }
+        console.log("[savePreLoginRequirements] response:", result.data);
+
+        let refreshed: PreLoginDrsData;
+        try {
+          refreshed = mapPreLoginDrsPayload(result.data);
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+        // The response carries every member again, so the whole fetch cache is replaced.
+        api.dispatch(
+          retailDrsApi.util.updateQueryData("getPreLoginDrs", { preloginId: arg.preloginId }, (draft) => {
+            Object.assign(draft, refreshed);
+          }),
+        );
+        return { data: findMember(refreshed.members)?.requirements ?? [] };
+      },
+    }),
+    /** PreLogin decision submit. PUT `drs-data` with `X-LOB: R`; the response is the full PreLogin fetch body. */
+    savePreLoginDecision: build.mutation<PreLoginDecision, SavePreLoginDecisionArg>({
+      async queryFn(arg, api, _extra, baseQuery) {
+        const body = buildPreLoginDecisionSavePayload(arg);
+        console.log("[savePreLoginDecision] PUT payload to send:", body);
+
+        if (useMock) {
+          api.dispatch(
+            retailDrsApi.util.updateQueryData("getPreLoginDrs", { preloginId: arg.preloginId }, (draft) => {
+              const member = draft.members.find((item) => item.customerDetailId === arg.customerDetailId);
+              if (member) member.decision = arg.decision;
+            }),
+          );
+          return { data: arg.decision };
+        }
+
+        const drsDataUrl = retailBusinessUrls.drsData;
+        if (drsDataUrl.length === 0) {
+          return { error: customError("Retail DRS data API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: drsDataUrl,
+          method: "PUT",
+          body,
+          headers: { accept: "*/*", "Content-Type": "application/json", "X-LOB": "R" },
+        });
+        if (result.error) {
+          console.log("[savePreLoginDecision] response error:", result.error);
+          return { error: result.error };
+        }
+        console.log("[savePreLoginDecision] response:", result.data);
+
+        let refreshed: PreLoginDrsData;
+        try {
+          refreshed = mapPreLoginDrsPayload(result.data);
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+        // The response carries every member again, so the whole fetch cache is replaced.
+        api.dispatch(
+          retailDrsApi.util.updateQueryData("getPreLoginDrs", { preloginId: arg.preloginId }, (draft) => {
+            Object.assign(draft, refreshed);
+          }),
+        );
+        const saved = refreshed.members.find((member) => member.customerDetailId === arg.customerDetailId);
+        return { data: saved?.decision ?? arg.decision };
+      },
+    }),
     /** Decision History of the application (CVT page load). */
     getRetailUwDecisionHistory: build.query<DecisionHistoryRow[], RetailUwDecisionHistoryRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -475,6 +723,31 @@ export const retailDrsApi = createApi({
         return { data: mapDecisionHistory(result.data) };
       },
     }),
+    /** PIVV Details of the primary applicant (CVT page load via uw-decision/fetch). */
+    getRetailPivvDetails: build.query<PivvDetailRow[], { applicationNumber: string; partyId: string }>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: mapPivvDetailsFromUwDecision(pivvUwDecisionFetchMock) };
+        const fetchUrl = retailBusinessUrls.uwDecisionFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("UW decision fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: {
+            applicationNumber: arg.applicationNumber,
+            partyId: arg.partyId,
+            level: "member",
+            screenType: "PIVV",
+            lob: RETAIL_LOB,
+          },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: mapPivvDetailsFromUwDecision(result.data) };
+      },
+    }),
     /** Raw DRS payload for CUW / HOD / Sr UW; mapped by `drsService` (same request body as CVT). */
     getCuwDrsPayload: build.query<unknown, RetailDrsQueryArg & { taskType?: string }>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -482,7 +755,21 @@ export const retailDrsApi = createApi({
           const mockRole = (arg.taskType ?? arg.roleType ?? getDrsRoleType())?.trim().toUpperCase();
           if (mockRole === "HOD" || mockRole === "HOD_TASK") return { data: cuwHodDrsMock as unknown };
           if (mockRole === "SR_UW" || mockRole === "SR_UW_TASK") return { data: cuwSrUwDrsMock as unknown };
-          if (mockRole === "RETAIL_REINSTATEMENT_TASK") return { data: suwReinstatementDrsMock as unknown };
+          if (
+            mockRole === "RETAIL_REINSTATEMENT_TASK" ||
+            mockRole === "REINSTATEMENT_TASK" ||
+            mockRole === "REINSTATEMENT" ||
+            mockRole === "REINSTATEMENT_USER" ||
+            mockRole === "SUW_TASK" ||
+            mockRole === "SUW" ||
+            mockRole === "SUW_USER" ||
+            mockRole === "SUW_REINSTATEMENT_TASK" ||
+            mockRole === "SUW_REINSTATEMENT_USER" ||
+            arg.applicationNo === "OS31229864" ||
+            arg.applicationNo === "OB90377122"
+          ) {
+            return { data: suwReinstatementDrsMock as unknown };
+          }
           return { data: cuwDrsMock as unknown };
         }
         const drsDataUrl = retailBusinessUrls.drsData;
@@ -510,15 +797,13 @@ export const retailDrsApi = createApi({
         }
 
         const appNo = (arg.appNo ?? arg.applicationNumber ?? "").trim();
-        const params: Record<string, string> = { appNo };
+        const params: Record<string, string> = {};
         if (arg.partyId?.trim()) params.partyId = arg.partyId.trim();
         if (arg.screenType?.trim()) params.screenType = arg.screenType.trim();
         if (arg.lob?.trim()) params.lob = arg.lob.trim();
 
-        const fetchUrl = parallelDecisionUrl.endsWith("/") ? parallelDecisionUrl : `${parallelDecisionUrl}/`;
-
         const result = await baseQuery({
-          url: fetchUrl,
+          url: `${parallelDecisionUrl.replace(/\/+$/, "")}/${encodeURIComponent(appNo)}`,
           method: "GET",
           params,
           headers: { accept: "*/*" },
@@ -584,8 +869,27 @@ export const retailDrsApi = createApi({
         return { data: result.data };
       },
     }),
-    /** Referral Sheet popup > Save: the whole (edited) sheet form is the request body; the response is not used. */
+    /** Referral Sheet popup > Save (`referral/update`): the edited sheet fields are the request body; the response is not used. */
     saveReferralSheet: build.mutation<unknown, ReferralSheetRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = retailBusinessUrls.reinsurerReferralUpdate;
+        if (saveUrl.length === 0) {
+          return { error: customError("Reinsurer referral update API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Raise Referral main Save (Reinsurer, `referral/sheet/save`): the picked reinsurer UW names and ticked documents; the response is not used. */
+    saveReinsurerReferral: build.mutation<unknown, ReinsurerReferralSaveRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) return { data: null };
         const saveUrl = retailBusinessUrls.referralSheetSave;
@@ -598,6 +902,44 @@ export const retailDrsApi = createApi({
           method: "POST",
           body: arg,
           headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** UW Guidelines popup > Save (`uw-guidelines/save`): the picked reasons and remarks; the response is not used. */
+    saveCuwUwGuidelines: build.mutation<unknown, CuwUwGuidelinesSaveRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const saveUrl = retailBusinessUrls.uwGuidelinesSave;
+        if (saveUrl.length === 0) {
+          return { error: customError("Retail UW guidelines save API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: saveUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Referral Sheet popup > Save, second call: POST with `applicationNumber` and `partyId` query params; the response is not used. */
+    uploadReferralSheetPdf: build.mutation<unknown, { applicationNumber: string; partyId: string }>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const uploadUrl = retailBusinessUrls.referralSheetPdfUpload;
+        if (uploadUrl.length === 0) {
+          return { error: customError("Referral sheet PDF upload API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: uploadUrl,
+          method: "POST",
+          params: { applicationNumber: arg.applicationNumber, partyId: arg.partyId },
+          headers: { accept: "*/*" },
         });
         if (result.error) return { error: result.error };
         return { data: result.data };
@@ -873,6 +1215,7 @@ export const retailDrsApi = createApi({
           roleType: arg.roleType?.trim() || taskConfig.roleType,
           screenType: arg.screenType?.trim() || taskConfig.screenType,
           businessType: arg.businessType?.trim() || taskConfig.businessType,
+          photoRequired: arg.photoRequired?.trim() || "Y",
         };
         try {
           if (useMock) {
@@ -910,6 +1253,7 @@ export const retailDrsApi = createApi({
           roleType: arg.roleType?.trim() || taskConfig.roleType,
           screenType: arg.screenType?.trim() || taskConfig.screenType,
           businessType: arg.businessType?.trim() || taskConfig.businessType,
+          photoRequired: arg.photoRequired?.trim() || "Y",
         };
         try {
           if (useMock) {
@@ -976,15 +1320,22 @@ export const retailDrsApi = createApi({
 
 export const {
   useGetRetailDrsQuery,
+  useGetPreLoginDrsQuery,
+  useSavePreLoginRequirementsMutation,
+  useSavePreLoginDecisionMutation,
   useGetCuwUwDecisionHistoryQuery,
   useGetUsersByRoleQuery,
   useLazyGetCuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,
+  useUploadReferralSheetPdfMutation,
+  useSaveReinsurerReferralMutation,
+  useSaveCuwUwGuidelinesMutation,
   useGetCuwUwDecisionMutation,
   useSavePivvUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,
   useGetRetailUwDecisionHistoryQuery,
+  useGetRetailPivvDetailsQuery,
   useSaveRetailDrsRequirementsMutation,
   useSaveRetailDrsApplicantMutation,
   useGetCmoDrsQuery,

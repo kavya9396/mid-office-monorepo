@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ApplicantBanner, type RowDetailsOptions } from "@insurance-poc/common/applicant-banner";
+import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { resolveCompleteTaskContext } from "@insurance-poc/common/complete-task";
 import {
   MasDecisionFormSection,
@@ -10,9 +10,9 @@ import {
   type MasDecisionFormValues,
 } from "@insurance-poc/common/mas";
 import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import {
-  clearDrsTaskIds,
   getDrsApplicationNo,
   getDrsMemberId,
   getDrsRoleLabel,
@@ -22,22 +22,12 @@ import {
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteGroupTaskMutation } from "../../services/completeTaskApi";
 import { useGetMasDrsQuery, useSaveGroupDrsMasDecisionMutation } from "../../services/drsApi";
+import { completeDrsSubmitAndGoToInbox } from "./cmoPageState";
 import { GuwRaiseGrievanceDialog } from "../guw/GuwRaiseGrievanceDialog";
 import { GROUP_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { CmoPageChrome } from "./CmoPageChrome";
 import { cmoPageKind } from "./cmoPageState";
 import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
-
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 8 2.8 8 7z"/></svg>',
-)}`;
-
-const BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
 
 const quickLinksConfig = GROUP_QUICK_LINKS_CONFIG.mas;
 
@@ -111,10 +101,8 @@ export function MasDrsScreen() {
       return;
     }
     try {
-      const result = await completeGroupTask(completeInput).unwrap();
-      notify(result.message || "Task completed successfully.", "success");
-      clearDrsTaskIds();
-      void navigate("/inbox");
+      await completeGroupTask(completeInput).unwrap();
+      completeDrsSubmitAndGoToInbox(navigate);
     } catch (error: unknown) {
       notify(readApiErrorMessage(error), "error");
     }
@@ -128,10 +116,11 @@ export function MasDrsScreen() {
         <>
           <ApplicantBanner
             name={record.applicantName}
-            photoUrl={PROFILE_IMAGE_URL}
+            photoUrl={record.photoUrl ?? undefined}
+            photoPreview={Boolean(record.photoUrl)}
+            showAvatar
             applicationNo={record.applicationNo}
             rowDetails={record.rowDetails}
-            rowDetailsOptions={BANNER_OPTIONS}
           />
           <CustomBox sx={{ p: "6px 4px 20px", display: "flex", flexDirection: "column", gap: 1.5 }}>
             {showMasForm ? (
@@ -145,9 +134,9 @@ export function MasDrsScreen() {
             ) : null}
             <QuickLinksModule
               items={buildQuickLinkItems(
-                withProposalFormLink(quickLinksConfig.items, record.quickLinks.proposalFormLink),
+                withProposalFormLink(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), record.quickLinks.proposalFormLink),
                 notify,
-                ["raise-grievance"],
+                quickLinksConfig.dialogLinkIds,
               )}
               title="Quick Links"
               applicationNo={applicationNo}
@@ -156,7 +145,7 @@ export function MasDrsScreen() {
                 void navigate(path);
               }}
               onNotify={notify}
-              dialogItemIds={["raise-grievance"]}
+              dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
               onDialogItemClick={(item) => {
                 if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
               }}

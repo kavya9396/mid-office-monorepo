@@ -4,20 +4,20 @@
   "message": "1 special test(s) fetched",
   "data": {
     "applicationNumber": "OS90377743",
-    "partyId": "067a1194-7c5a-4f4d-881c-259e655b3200",
     "specialTests": [
       {
         "section": "ecg",
+        "partyId": "067a1194-7c5a-4f4d-881c-259e655b3200",
         "medicalType": "ECG",
         "testCode": "ECG",
         "testDtlId": 1002,
         "fupCode": "ECG",
-        "profile": null,
+        "profile": "Life Assured",
         "raisedDate": "2026-09-18",
         "receivedDate": "2026-09-18",
         "repeatTestCounter": 0,
         "currentDecision": {
-          "assignToName":"Alpana",
+          "assignToName": "Alpana",
           "cmoDecision": "Accepted",
           "cmoRemarks": "ECG report reviewed.",
           "userName": "Dr. Alpana Gandhi",
@@ -28,7 +28,7 @@
         },
         "history": [
           {
-            "assignToName":"Alpana",
+            "assignToName": "Alpana",
             "userName": "Dr. Alpana Gandhi",
             "ntid": "IPRU84213",
             "poolName": "Vendor CMO",

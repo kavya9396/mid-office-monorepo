@@ -64,6 +64,7 @@ import {
   type FinancialSaveResponse,
 } from "./financialSavePayload";
 import { retriggerBre } from "../../services/breRetrigger";
+import { openUdsDocuments } from "../../services/udsDocuments";
 
 export * from "./financial.config";
 export * from "./financialSavePayload";
@@ -1364,10 +1365,16 @@ export function Financial({
   const handleViewDocuments = useCallback(() => {
     if (onViewDocuments) {
       onViewDocuments();
-    } else {
-      setSnackbar({ message: FINANCIAL_MESSAGES.documentsUnavailable, severity: "error" });
+      return;
     }
-  }, [onViewDocuments]);
+    void openUdsDocuments(
+      applicationNumber,
+      "financial",
+      FINANCIAL_MESSAGES.documentsUnavailable,
+    ).then((failure) => {
+      if (failure) setSnackbar({ message: failure.error, severity: "error" });
+    });
+  }, [onViewDocuments, applicationNumber]);
 
   // Reload values and clear edit / review state only when the sections themselves change
   // (not when the highlighted section changes while scrolling).

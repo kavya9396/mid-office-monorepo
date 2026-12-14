@@ -4,6 +4,12 @@ export interface RetailDrsTaskConfig {
   businessType: string;
 }
 
+const IT_TASK_CONFIG: RetailDrsTaskConfig = {
+  roleType: "IT_TASK",
+  screenType: "IT",
+  businessType: "RETAIL",
+};
+
 const HOD_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "HOD_TASK",
   screenType: "HOD",
@@ -12,7 +18,7 @@ const HOD_TASK_CONFIG: RetailDrsTaskConfig = {
 
 const SR_UW_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "SR_UW_TASK",
-  screenType: "SR_UW",
+  screenType: "SRUW",
   businessType: "RETAIL",
 };
 
@@ -28,9 +34,14 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   SR_UW_TASK: SR_UW_TASK_CONFIG,
   SR_UW: SR_UW_TASK_CONFIG,
 
-  RETAIL_REINSTATEMENT_TASK: {
-    roleType: "RETAIL_REINSTATEMENT_TASK",
+  REINSTATEMENT_TASK: {
+    roleType: "REINSTATEMENT_TASK",
     screenType: "REINSTATEMENT",
+    businessType: "RETAIL",
+  },
+  SUW_TASK: {
+    roleType: "SUW_TASK",
+    screenType: "SUW",
     businessType: "RETAIL",
   },
   CVT_TASK: {
@@ -84,8 +95,8 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "REINSURER",
     businessType: "RETAIL",
   },
-  PRELOGIN_TASK: {
-    roleType: "PRELOGIN_TASK",
+  PRE_LOGIN_CUW_TASK: {
+    roleType: "PRE_LOGIN_CUW_TASK",
     screenType: "PRELOGIN",
     businessType: "RETAIL",
   },
@@ -94,11 +105,9 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "PRE_ISSUANCE_CVT",
     businessType: "RETAIL",
    },
-  IT_TASK: {
-    roleType: "IT_TASK",
-    screenType: "IT",
-    businessType: "RETAIL",
-  },
+  // IT_TASK and IT_EXCEPTIONAL_TASK both open the IT screen (ticket is fetched by taskId).
+  IT_TASK: IT_TASK_CONFIG,
+  IT_EXCEPTIONAL_TASK: IT_TASK_CONFIG,
   MAS_TASK: {
     roleType: "MAS_TASK",
     screenType: "MAS",

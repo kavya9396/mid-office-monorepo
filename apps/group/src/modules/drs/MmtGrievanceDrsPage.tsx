@@ -2,17 +2,15 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ApplicantBanner,
-  type RowDetailsOptions,
 } from "@insurance-poc/common/applicant-banner";
 import { GrievanceHistory } from "@insurance-poc/common/grievance-history";
 import { MmtGrievanceDecision } from "@insurance-poc/common/mmt-grievance-decision";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
-import { groupPaths } from "@insurance-poc/routes";
 import {
-  MMT_TASK_COMPLETE_DECISION,
   resolveCompleteTaskContext,
+  resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
-import { clearDrsTaskIds, getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
+import { getDrsRoleType, readApiErrorMessage } from "@insurance-poc/utils";
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteGroupTaskMutation } from "../../services/completeTaskApi";
 import { useGetGroupDrsQuery } from "../../services/drsApi";
@@ -21,17 +19,7 @@ import {
   useSaveMmtGrievancesMutation,
 } from "../../services/mmtGrievanceApi";
 import type { GrievanceHistoryRow } from "@insurance-poc/common/grievance-history";
-
-const MMT_BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders" },
-};
-
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
+import { completeDrsSubmitAndGoToInbox } from "./cmoPageState";
 
 /** MMT Grievance DRS — `/app/:applicationNo/drs` with task context from session. */
 export function MmtGrievanceDrsPage() {
@@ -64,21 +52,31 @@ export function MmtGrievanceDrsPage() {
     severity: "success" | "error";
   }>({ open: false, message: "", severity: "success" });
 
+  const handleSnackbarClose = () => {
+    setSnackbar((current) => ({ ...current, open: false }));
+  };
+
   async function handleSubmit(rows: GrievanceHistoryRow[]): Promise<void> {
     if (!memberContext) {
       return;
     }
     if (saveState.isLoading || completeGroupTaskState.isLoading) return;
 
+    const closeTaskDecision = resolveMmtCloseTaskDecisionCode();
+    if (typeof closeTaskDecision !== "string") {
+      setSnackbar({ open: true, message: closeTaskDecision.error, severity: "error" });
+      return;
+    }
+
     try {
-      const result = await saveGrievances({ context: memberContext, rows }).unwrap();
+      await saveGrievances({ context: memberContext, rows }).unwrap();
       const remarks = rows
         .map((row) => (row.tpaRemark ?? "").trim())
         .filter((remark) => remark.length > 0)
         .join("; ");
       const completeInput = {
         appNo: applicationNo,
-        decision: MMT_TASK_COMPLETE_DECISION,
+        decision: closeTaskDecision,
         remarks,
       };
       const resolved = resolveCompleteTaskContext(completeInput);
@@ -87,14 +85,8 @@ export function MmtGrievanceDrsPage() {
         return;
       }
       try {
-        const completeResult = await completeGroupTask(completeInput).unwrap();
-        clearDrsTaskIds();
-        setSnackbar({
-          open: true,
-          message: completeResult.message || result.message,
-          severity: "success",
-        });
-        void navigate(groupPaths.inbox);
+        await completeGroupTask(completeInput).unwrap();
+        completeDrsSubmitAndGoToInbox(navigate);
       } catch (error: unknown) {
         setSnackbar({
           open: true,
@@ -131,7 +123,7 @@ export function MmtGrievanceDrsPage() {
         open={snackbar.open}
         message={snackbar.message}
         severity={snackbar.severity}
-        onClose={() => setSnackbar((current) => ({ ...current, open: false }))}
+        onClose={handleSnackbarClose}
       />
 
       {applicationNo.length === 0 ? (
@@ -146,10 +138,11 @@ export function MmtGrievanceDrsPage() {
         <>
           <ApplicantBanner
             name={drs.data.applicantName}
-            photoUrl={PROFILE_IMAGE_URL}
+            photoUrl={drs.data.photoUrl ?? undefined}
+            photoPreview={Boolean(drs.data.photoUrl)}
+            showAvatar
             applicationNo={drs.data.applicationNo}
             rowDetails={drs.data.rowDetails}
-            rowDetailsOptions={MMT_BANNER_OPTIONS}
           />
           <CustomBox sx={{ px: 0.5, pb: 1.5, display: "grid", gap: 1.25 }}>
             <GrievanceHistory

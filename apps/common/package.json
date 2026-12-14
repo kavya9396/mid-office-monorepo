@@ -64,6 +64,11 @@
       "import": "./src/components/PreIssuanceRequests.tsx",
       "default": "./src/components/PreIssuanceRequests.tsx"
     },
+    "./underwriting-decision-history": {
+      "types": "./src/components/UnderwritingDecisionHistory.tsx",
+      "import": "./src/components/UnderwritingDecisionHistory.tsx",
+      "default": "./src/components/UnderwritingDecisionHistory.tsx"
+    },
     "./uw-guidelines": {
       "types": "./src/components/UwGuidelines.tsx",
       "import": "./src/components/UwGuidelines.tsx",
@@ -79,15 +84,30 @@
       "import": "./src/components/Requirement Mgmt/RequirementMgmt.tsx",
       "default": "./src/components/Requirement Mgmt/RequirementMgmt.tsx"
     },
+    "./referral-fup-codes": {
+      "types": "./src/config/referralFupCodes.config.ts",
+      "import": "./src/config/referralFupCodes.config.ts",
+      "default": "./src/config/referralFupCodes.config.ts"
+    },
     "./quick-links": {
       "types": "./src/modules/quick-links/QuickLinksModule.tsx",
       "import": "./src/modules/quick-links/QuickLinksModule.tsx",
       "default": "./src/modules/quick-links/QuickLinksModule.tsx"
     },
+    "./quick-link-items": {
+      "types": "./src/modules/quick-links/quickLinkItems.ts",
+      "import": "./src/modules/quick-links/quickLinkItems.ts",
+      "default": "./src/modules/quick-links/quickLinkItems.ts"
+    },
     "./previous-policy": {
       "types": "./src/components/Quick Links/PreviousPolicy.tsx",
       "import": "./src/components/Quick Links/PreviousPolicy.tsx",
       "default": "./src/components/Quick Links/PreviousPolicy.tsx"
+    },
+    "./pdr-section": {
+      "types": "./src/components/Quick Links/PdrSection.tsx",
+      "import": "./src/components/Quick Links/PdrSection.tsx",
+      "default": "./src/components/Quick Links/PdrSection.tsx"
     },
     "./open-tasks": {
       "types": "./src/components/Quick Links/OpenTasks.tsx",
@@ -188,6 +208,16 @@
       "types": "./src/components/Header/ApplicantBanner.tsx",
       "import": "./src/components/Header/ApplicantBanner.tsx",
       "default": "./src/components/Header/ApplicantBanner.tsx"
+    },
+    "./profile-photo-preview": {
+      "types": "./src/components/ProfilePhotoPreviewDialog.tsx",
+      "import": "./src/components/ProfilePhotoPreviewDialog.tsx",
+      "default": "./src/components/ProfilePhotoPreviewDialog.tsx"
+    },
+    "./member-photo": {
+      "types": "./src/components/MemberPhoto.tsx",
+      "import": "./src/components/MemberPhoto.tsx",
+      "default": "./src/components/MemberPhoto.tsx"
     },
     "./header": {
       "types": "./src/components/layout/Header.tsx",

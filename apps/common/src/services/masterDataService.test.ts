@@ -15,6 +15,7 @@ describe("parseMasterDataResponse", () => {
     expect(payload.data.gender).toHaveLength(1);
     expect(payload.unknownTypes).toEqual([]);
   });
+
 });
 
 describe("fetchAndStoreMasterData", () => {

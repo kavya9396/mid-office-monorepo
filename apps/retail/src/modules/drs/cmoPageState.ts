@@ -1,6 +1,7 @@
+import type { NavigateFunction } from "react-router-dom";
 import type { RiskCardData } from "@insurance-poc/common/risk-cards";
 import { drsRoutePath } from "@insurance-poc/routes";
-import { readApiErrorMessage } from "@insurance-poc/utils";
+import { clearDrsTaskIds, readApiErrorMessage } from "@insurance-poc/utils";
 
 export type CmoPageKind = "missing-id" | "loading" | "not-found" | "ready";
 
@@ -24,12 +25,10 @@ export function skipCmoDecisionQuery(
   pageKind: CmoPageKind,
   showDecisionTable: boolean,
   applicationNumber: string,
-  partyId: string,
 ): boolean {
   if (pageKind !== "ready") return true;
   if (!showDecisionTable) return true;
-  if (applicationNumber.length === 0) return true;
-  return partyId.length === 0;
+  return applicationNumber.length === 0;
 }
 
 export function cmoRiskCards(pageKind: CmoPageKind, cards: readonly RiskCardData[] | undefined): RiskCardData[] {
@@ -46,4 +45,14 @@ export function cmoDrsPath(applicationNo: string, section?: "medical"): string {
 export function queryStatusMessage(isError: boolean, error: unknown): string {
   if (!isError) return "";
   return readApiErrorMessage(error);
+}
+
+/** Successful DRS task submit: clear session task context and leave the DRS route (same as DVT / CMO). */
+export function completeDrsSubmitAndGoToInbox(navigate: NavigateFunction): void {
+  clearDrsTaskIds();
+  void navigate("/inbox", { replace: true });
+}
+
+export function completeCmoSubmitAndGoToInbox(navigate: NavigateFunction): void {
+  completeDrsSubmitAndGoToInbox(navigate);
 }

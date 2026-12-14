@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "data": [
+    {
+      "uwDecisionId": 114,
+      "level": "member",
+      "screenType": "PIVV",
+      "applicationNumber": "OS90387169",
+      "partyId": "47a752fd-2b9b-48fc-b325-e5a6f87055bb",
+      "roleType": "PIVV_TASK",
+      "caseUwDecision": "1",
+      "decisionCode": [
+        "1",
+        "2"
+      ],
+      "decision": [
+        "Customer not speaking",
+        "Another person spoken"
+      ],
+      "fupCode": "PIV",
+      "uwRemarks": "test",
+      "reasons": [],
+      "outlier": "",
+      "smokerStatus": "",
+      "createdAt": "2026-12-08T12:47:26.447701",
+      "createdBy": "SYSTEM",
+      "updatedAt": "2026-12-08T12:47:26.447701",
+      "updatedBy": "SYSTEM"
+    }
+  ]
+}

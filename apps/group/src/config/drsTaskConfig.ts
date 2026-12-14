@@ -12,7 +12,7 @@ const HOD_TASK_CONFIG: GroupDrsTaskConfig = {
 
 const SR_UW_TASK_CONFIG: GroupDrsTaskConfig = {
   roleType: "SR_UW_TASK",
-  screenType: "SR_UW",
+  screenType: "SRUW",
   businessType: "GROUP",
 };
 

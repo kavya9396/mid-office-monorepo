@@ -1,18 +1,15 @@
 import { CustomBox, CustomSelect, CustomTextField } from "@insurance-poc/ui";
 
-import { CMO_DECISION_MASTER_EMPTY_MESSAGE, getCmoDecisionOptions } from "./cmoDecisionOptions";
-
-const REFER_TO_SECOND_OPINION = "refer to 2nd opinion";
-
-function isReferToSecondOpinion(value: string): boolean {
-  return value.trim().toLowerCase().replaceAll(/\s+/g, " ") === REFER_TO_SECOND_OPINION;
-}
+import {
+  CMO_DECISION_MASTER_EMPTY_MESSAGE,
+  getCmoDecisionOptions,
+  isReferToSecondOpinion,
+} from "./cmoDecisionOptions";
 
 type CmoDecisionFieldsProps = Readonly<{
   remarks: string;
   decision: string;
   assignTo: string;
-  assignToLabel: string;
   assignToOptions: readonly { label: string; value: string }[];
   assignToLoading: boolean;
   assignToMessage: string;
@@ -25,7 +22,6 @@ export function CmoDecisionFields({
   remarks,
   decision,
   assignTo,
-  assignToLabel,
   assignToOptions,
   assignToLoading,
   assignToMessage,
@@ -62,23 +58,22 @@ export function CmoDecisionFields({
         helperText={missingCmoDecisions ? CMO_DECISION_MASTER_EMPTY_MESSAGE : undefined}
         value={decision}
         options={cmoDecisionOptions}
-        onChange={onDecisionSelect}
+        onChange={(value) => {
+          onDecisionSelect(value);
+          if (!isReferToSecondOpinion(value)) onAssignToSelect("");
+        }}
       />
-      {referToSecondOpinion ? (
-        <CustomSelect
-          label="Assign To"
-          fullWidth
-          placeholder={assignToLoading ? "Loading" : "Select"}
-          disabled={assignToLoading}
-          error={assignToMessage.length > 0}
-          helperText={assignToMessage || undefined}
-          value={assignTo}
-          options={[...assignToOptions]}
-          onChange={onAssignToSelect}
-        />
-      ) : (
-        <CustomTextField labelText="Assign To" fullWidth value={assignToLabel} disabled />
-      )}
+      <CustomSelect
+        label="Assign To"
+        fullWidth
+        placeholder={referToSecondOpinion ? (assignToLoading ? "Loading" : "Select") : "—"}
+        disabled={!referToSecondOpinion || assignToLoading}
+        error={referToSecondOpinion && assignToMessage.length > 0}
+        helperText={referToSecondOpinion ? assignToMessage || undefined : undefined}
+        value={referToSecondOpinion ? assignTo : ""}
+        options={referToSecondOpinion ? [...assignToOptions] : []}
+        onChange={onAssignToSelect}
+      />
     </CustomBox>
   );
 }

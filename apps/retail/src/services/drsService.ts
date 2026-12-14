@@ -5,7 +5,8 @@ import {
   grievanceColumns,
   type GrievanceHistoryRow,
 } from "@insurance-poc/common/grievance-history";
-import type { LifeAssuredApplicant } from "@insurance-poc/common/life-assured";
+import type { FieldData, LifeAssuredApplicant } from "@insurance-poc/common/life-assured";
+import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
 import type { PivvDetailRow } from "@insurance-poc/common/pivv-details";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import type { ComparisonRow } from "@insurance-poc/common/decision-bar";
@@ -21,6 +22,7 @@ import {
   applyBusinessApiAuthHeaders,
   formatDateTime,
   formatIndianCurrency,
+  memberPhotoToDataUrl,
   getDrsRoleType,
   getDrsTaskIds,
   getMasterList,
@@ -71,9 +73,14 @@ export async function fetchRetailDrsRecord(
 ): Promise<DrsRecord | undefined> {
   await wait(250);
 
-  return retailMock.records.find(
-    (record) => record.applicationNo === applicationNo,
-  );
+  const raw = retailMock as unknown as { records?: DrsRecord[]; data?: DrsRecord };
+  if (Array.isArray(raw.records)) {
+    return raw.records.find((record) => record.applicationNo === applicationNo);
+  }
+  if (raw.data && raw.data.applicationNo === applicationNo) {
+    return raw.data;
+  }
+  return undefined;
 }
 
 export type CardDetail = {
@@ -116,11 +123,17 @@ export type RetailDrsData = {
   pivvDetails: PivvDetailRow[];
   /** `proposalFormAndDocuments.value.link` of the members' `subSections`; opened in a new tab. */
   proposalFormLink?: string;
+  /** Quick links built from the members' `subSections` (`name` -> link, `label` -> text). */
+  quickLinkItems?: QuickLinkItem[];
+  /** Subsections used by Quick Link pages (previous policy, open tasks, audit trail, risk details). */
+  quickLinks?: QuickLinksSubSections;
   applicants: LifeAssuredApplicant[];
   profileOptions: Array<{ label: string; value: string }>;
   /** Edit Applicant dialog initial values per applicant id. */
   editValues: Record<string, CvtEditApplicantValues>;
   applicantName: string;
+  /** Primary member `photo` as a display URL; `null` when absent. */
+  photoUrl: string | null;
   grievanceHistoryTitle: string;
   tpaGrievanceTitle: string;
   grievanceHistoryColumns: Column<GrievanceHistoryRow>[];
@@ -498,6 +511,39 @@ export function mapDecisionHistory(payload: unknown): DecisionHistoryRow[] {
     .filter((row) => Object.values(row).some((value) => value !== ""));
 }
 
+/**
+ * Maps the response of `uw-decision/fetch` (screenType: "PIVV") into `PivvDetailRow[]`.
+ */
+export function mapPivvDetailsFromUwDecision(payload: unknown): PivvDetailRow[] {
+  const root = isRecord(payload) && "data" in payload ? payload.data : payload;
+  let list: unknown[] = [];
+  if (Array.isArray(root)) {
+    list = root;
+  } else if (isRecord(root)) {
+    list = [root];
+  }
+  return list
+    .filter(isRecord)
+    .map((row, index) => {
+      const rawDecisions = row.decision;
+      const decisions = Array.isArray(rawDecisions)
+        ? rawDecisions.map((d) => String(d ?? "").trim()).filter((d) => d.length > 0)
+        : typeof rawDecisions === "string" && rawDecisions.trim().length > 0
+          ? [rawDecisions.trim()]
+          : [];
+      return {
+        id: readText(row.uwDecisionId) || `pivv-uw-${index + 1}`,
+        fupCode: firstText(row, ["fupCode", "fup_code"]),
+        profile: firstText(row, ["profile", "level", "roleType"]),
+        raisedDate: formatDateTime(firstText(row, ["createdAt", "updatedAt", "raisedDate", "date"])),
+        raisedRemark: firstText(row, ["raisedRemark", "raised_remark"]),
+        decisions,
+        pivvRemark: firstText(row, ["uwRemarks", "remarks", "pivvRemark"]),
+      };
+    })
+    .filter((row) => row.fupCode !== "" || row.decisions.length > 0 || row.pivvRemark !== "");
+}
+
 export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   if (!isRecord(value)) throw invalidResponse();
   const data = isRecord(value.data) ? value.data : value;
@@ -513,6 +559,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   const historySection = findNamedSection(data.commonSection, "grievanceHistory");
   const tpaSection = findNamedSection(data.commonSection, "tpaGrievanceDetails");
   const subSections = mapApplicantSubSection(primaryMember);
+  const memberQuickLinks = mapMembersQuickLinks(membersDetails);
   const partyId = subSections.partyId.trim();
   const lifeNumber = subSections.lifeNumber.trim();
 
@@ -523,11 +570,14 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     breDecision: readBre(findSection(data.commonSection, "latestBreDecision")),
     requirements: mapRawRequirementRows(findSection(data.commonSection, "requirementManagement")),
     pivvDetails: readPivvDetails(data.commonSection),
-    proposalFormLink: mapMembersQuickLinks(membersDetails).proposalFormLink,
+    proposalFormLink: memberQuickLinks.proposalFormLink,
+    quickLinkItems: memberQuickLinks.items,
+    quickLinks: memberQuickLinks,
     applicants,
     profileOptions: readProfileOptions(membersDetails),
     editValues,
     applicantName: fieldValue(nameRow?.fields, "Name"),
+    photoUrl: memberPhotoToDataUrl(primaryMember?.photo),
     grievanceHistoryTitle: readText(historySection?.label) || "Grievance History",
     tpaGrievanceTitle: readText(tpaSection?.label) || "TPA Grievance Details",
     grievanceHistoryColumns: buildGrievanceColumns(historySection?.value),
@@ -542,6 +592,113 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
       transactionId: readText(data.transactionId).trim() || null,
     },
   };
+}
+
+
+/** Decision values of one PreLogin customer (`applicantProfile.value.decision`). */
+export type PreLoginDecision = {
+  approvalRequired: string;
+  financialDecision: string;
+  medicalDecision: string;
+  uwRemarks: string;
+};
+
+/** One PreLogin customer (`membersDetails[]`): its tab label, Personal / Medical fields and decision. */
+export type PreLoginMember = {
+  customerDetailId: string;
+  memberType: string;
+  tabLabel: string;
+  personalFields: FieldData[];
+  medicalFields: FieldData[];
+  decision: PreLoginDecision;
+  /** This customer's `sections` -> `requirementManagement` rows. */
+  requirements: RequirementItem[];
+};
+
+export type PreLoginDrsData = RetailDrsData & { members: PreLoginMember[] };
+
+/** `applicantProfile.value.personal` key -> label, in display order. */
+const PRELOGIN_PERSONAL_FIELDS: Array<[string, string]> = [
+  ["profileType", "Profile Type"],
+  ["customerType", "Customer Type"],
+  ["name", "Name"],
+  ["dob", "DOB"],
+  ["gender", "Gender"],
+  ["occupation", "Occupation"],
+  ["companyName", "Company Name"],
+  ["website", "Website"],
+  ["linkedinProfile", "LinkedIn Profile"],
+  ["designation", "Designation"],
+  ["earnedIncome", "Earned Income"],
+  ["pep", "PEP"],
+  ["proposerName", "Proposer Name"],
+  ["pan", "PAN"],
+  ["mobileNo", "Mobile No"],
+  ["emailId", "Email ID"],
+  ["insuranceType", "Insurance Type"],
+  ["recordType", "Record Type"],
+];
+
+/** `applicantProfile.value.medical` key -> label, in display order. */
+const PRELOGIN_MEDICAL_FIELDS: Array<[string, string]> = [
+  ["pastMedicalHistory", "Past Medical History"],
+  ["currentMedicalHistory", "Current Medical History"],
+  ["medicalRemarks", "Medical Remarks"],
+];
+
+function toProfileFields(source: unknown, mapping: Array<[string, string]>): FieldData[] {
+  const values = isRecord(source) ? source : {};
+  return mapping.map(([key, label]) => ({ label, value: readText(values[key]).trim() || "-" }));
+}
+
+/** `lifeassured1` -> "Life Assured 1"; any other member type is shown as sent. */
+function memberTabLabel(memberType: string): string {
+  const match = /^lifeassured(\d*)$/i.exec(memberType);
+  if (!match) return memberType;
+  return match[1] ? `Life Assured ${match[1]}` : "Life Assured";
+}
+
+function toPreLoginDecision(source: unknown): PreLoginDecision {
+  const value = isRecord(source) ? source : {};
+  return {
+    approvalRequired: readText(value.approvalRequired).trim(),
+    financialDecision: readText(value.financialDecision).trim(),
+    medicalDecision: readText(value.medicalDecision).trim(),
+    uwRemarks: readText(value.uwRemarks).trim(),
+  };
+}
+
+function mapPreLoginMembers(membersDetails: unknown[]): PreLoginMember[] {
+  return membersDetails.filter(isRecord).map((member, index) => {
+    const profile = findSection(member.subSections, "applicantProfile");
+    const profileValue = isRecord(profile?.value) ? profile.value : {};
+    const memberType = readText(member.memberType).trim();
+    return {
+      customerDetailId: readText(member.customerDetailId).trim() || `member-${index + 1}`,
+      memberType,
+      tabLabel: memberTabLabel(memberType) || `Member ${index + 1}`,
+      personalFields: toProfileFields(profileValue.personal, PRELOGIN_PERSONAL_FIELDS),
+      medicalFields: toProfileFields(profileValue.medical, PRELOGIN_MEDICAL_FIELDS),
+      decision: toPreLoginDecision(profileValue.decision),
+      requirements: mapRawRequirementRows(findSection(member.sections, "requirementManagement")),
+    };
+  });
+}
+
+/**
+ * PreLogin `drs-data` -> `PreLoginDrsData`. Same as Retail, except the requirements are per customer:
+ * they are read from each `membersDetails[].sections` -> `requirementManagement` -> `rows`
+ * (`commonSection` is empty for PRELOGIN). `members` carries one entry per customer for the member tabs.
+ */
+export function mapPreLoginDrsPayload(value: unknown): PreLoginDrsData {
+  const mapped = mapRetailDrsPayload(value);
+  const root = isRecord(value) ? value : {};
+  const data = isRecord(root.data) ? root.data : root;
+  const membersDetails = Array.isArray(data.membersDetails) ? data.membersDetails : [];
+  const requirements = membersDetails.filter(isRecord).flatMap((member) =>
+    mapRawRequirementRows(findSection(member.sections, "requirementManagement")),
+  );
+  return { ...mapped, requirements, members: mapPreLoginMembers(membersDetails) };
 }
 
 export function readMemberTypes(membersDetails: unknown): string[] {
@@ -699,12 +856,18 @@ export interface CuwUwDecisionResult {
 
 /** Request of the PIVV `uw-decision` API: one FUP code with one or more decisions. */
 export interface PivvUwDecisionRequest {
-  applicationNo: string;
+  applicationNumber: string;
   lob: typeof CUW_LOB;
+  level: string;
+  partyId: string;
+  screenType: string;
   roleType: string;
   decision: string[];
   fupCode: string;
   uwRemarks: string;
+  userId: string;
+  taskId?: string;
+  instanceId?: string;
 }
 
 /** Saved decision returned by the PIVV `uw-decision` API. */
@@ -943,6 +1106,8 @@ export const CUW_REFERRAL_KINDS = [
   "TELE_MER",
   "VIDEO_MER",
   "MMT_GRIEVANCE",
+  "VMER",
+  "RAISE_REQUIREMENT",
 ] as const;
 
 export type CuwReferralKind = (typeof CUW_REFERRAL_KINDS)[number];
@@ -962,6 +1127,8 @@ const CUW_REFERRAL_KIND_BY_MASTER_VALUE: Record<string, CuwReferralKind | undefi
   "video mer": "VIDEO_MER",
   "mmt grievance": "MMT_GRIEVANCE",
   mmt: "MMT_GRIEVANCE",
+  vmer: "VMER",
+  "raise requirement": "RAISE_REQUIREMENT",
 };
 
 /** One Raise Referral row from the master: `value` is the master code, `label` the master value. */
@@ -1021,6 +1188,8 @@ export function readCuwReferralCodes(options: CuwReferralOption[] = readCuwRefer
     TELE_MER: "",
     VIDEO_MER: "",
     MMT_GRIEVANCE: "",
+    VMER: "",
+    RAISE_REQUIREMENT: "",
   };
   for (const option of options) {
     if (option.kind && codes[option.kind] === "") codes[option.kind] = option.value;
@@ -1480,15 +1649,25 @@ export type CuwGuidelineCategory = "justification" | "checklist" | "hardAlert" |
 export interface CuwJustificationOption {
   code: string;
   text: string;
+  /** `justificationReason[].selectedBefore`: true = the reason was picked earlier, so the dropdown is prefilled. */
+  selectedBefore?: boolean;
+  /** `justificationReason[].reasonRemark`: the remark saved with the reason picked earlier. */
+  reasonRemark?: string;
 }
 
-/** `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only. */
-export type CuwValidationType = "J" | "V";
+/**
+ * `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only,
+ * C = checklist (every answer must be Yes).
+ */
+export type CuwValidationType = "J" | "V" | "C";
 
 /** One UW Guidelines table row, produced by the validation mapper. */
 export interface CuwValidationRow {
   validationId: string;
   category: CuwGuidelineCategory;
+  /** `partyValidations[].partyId` / `memberType` of the party the row belongs to; only set for `partyValidations` rows. */
+  partyId?: string;
+  memberType?: string;
   /** Only set for rows of `partyValidations`; absent rows keep the category behaviour. */
   validationType?: CuwValidationType;
   reason: string;
@@ -1510,6 +1689,9 @@ export interface CuwValidationResult {
   applicationNo: string;
   correlationId: string;
   success: boolean;
+  /** `blocker` = "Y": the user is blocked from doing anything; `blockerMessage` is shown instead. */
+  blocker: boolean;
+  blockerMessage: string;
   referralRequired: boolean;
   counterSignRequired: boolean;
   mandatoryReferTo?: string;
@@ -1528,7 +1710,7 @@ export interface CuwSavedValidationRow extends CuwValidationRow {
 export interface CuwValidationPartyDecision {
   partyId: string;
   decision: string;
-  /** Raise Referral only: the Refer To values (master CUW_REF_TO) of the selected rows, e.g. ["IT", "HOD"]. */
+  /** Raise Referral only: the master CUW_REF_TO codes (not descriptions) of the selected rows. */
   refer_to?: string[];
   /** Decision Details table; only for Borderline Standard / Counter Offer / Extra Premium. */
   products?: CuwUwDecisionProduct[];
@@ -1602,6 +1784,8 @@ export interface CuwDrsRecord {
   applicationLabel: string;
   /** `data.rowDetails[]` exactly as returned by the API; rendered by ApplicantBanner. */
   rowDetails: BannerRowDetail[];
+  /** `membersDetails[].photo` converted to a display URL; `null` when absent. */
+  photoUrl: string | null;
   /** `data.cardDetails[]` mapped for the common `RiskCards` component. */
   riskCards: RiskCardData[];
   sdtRow: CuwSdtRow;
@@ -1787,6 +1971,18 @@ const BRE_ROW_DIFF: Record<string, ComparisonRow["diff"]> = {
   discrepancy: "tokens",
 };
 
+/** BRE card status chips ("All" + one per requirement status) counted from the requirement rows. */
+export function buildBreStatusChips(requirements: ReadonlyArray<{ status: string }>): CuwBreStatusChip[] {
+  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
+  return [
+    { label: "All", count: requirements.length },
+    ...statuses.map((label) => ({
+      label,
+      count: requirements.filter((r) => r.status.toLowerCase() === label.toLowerCase()).length,
+    })),
+  ];
+}
+
 /**
  * Map `sections.latestBreDecision` â€” `code`, `columns` (table headers) and `rows`
  * (BRE Status / Decision / Remarks / Discrepancy / Timestamp, each with initial + final).
@@ -1802,15 +1998,9 @@ function mapBreData(latestSection: unknown, requirements: unknown[]): CuwBreData
   const finalDecision = textOf(rows.find((r) => str(r.id) === "decision")?.final);
 
   // Status chips from the requirements array
-  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
-  const reqs = requirements.filter(isRecord);
-  const chips: CuwBreStatusChip[] = [
-    { label: "All", count: reqs.length },
-    ...statuses.map((label) => ({
-      label,
-      count: reqs.filter((r) => str(r.status).toLowerCase() === label.toLowerCase()).length,
-    })),
-  ];
+  const chips = buildBreStatusChips(
+    requirements.filter(isRecord).map((r) => ({ status: str(r.status) })),
+  );
 
   return {
     breCode: finalDecision || str(latest.code),
@@ -2239,6 +2429,7 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
     applicantName,
     applicationLabel: `App No. - ${applicationNo}`,
     rowDetails,
+    photoUrl: memberPhotoToDataUrl(data.photo),
     riskCards,
     sdtRow: mapSdtRow(findSectionValue(sections, "sdtDecision"), dialogSections),
     breData: mapBreData(findSectionValue(commonSection, "latestBreDecision"), rawReqs),
@@ -2457,6 +2648,69 @@ export function toCuwValidationRequest(
   };
 }
 
+/** Request of the `uw-guidelines/save` API: the reasons / remarks the user picked for the UW Guidelines rows. */
+export interface CuwUwGuidelinesSaveRequest {
+  applicationNo: string;
+  lob: typeof CUW_LOB;
+  role: string;
+  userId: string;
+  partyValidations: {
+    partyId: string;
+    memberType: string | null;
+    validations: {
+      validationId: number;
+      validationType: CuwValidationType;
+      action: string | null;
+      selectedReasonCode: number;
+      reasonRemarks: string;
+    }[];
+  }[];
+}
+
+/**
+ * Domain -> `uw-guidelines/save` request. Only the justification (J) and checklist (C) rows of `partyValidations`
+ * with a picked reason are sent, grouped by party. Returns `null` when there is nothing to save.
+ */
+export function toCuwUwGuidelinesSaveRequest(
+  applicationNo: string,
+  rows: CuwSavedValidationRow[],
+): CuwUwGuidelinesSaveRequest | null {
+  const parties = new Map<string, CuwUwGuidelinesSaveRequest["partyValidations"][number]>();
+  for (const row of rows) {
+    const validationId = Number(row.validationId);
+    const selectedReasonCode = Number(row.selectedReasonCode);
+    if (
+      !row.partyId ||
+      (row.validationType !== "J" && row.validationType !== "C") ||
+      row.selectedReasonCode === "" ||
+      !Number.isFinite(validationId) ||
+      !Number.isFinite(selectedReasonCode)
+    ) {
+      continue;
+    }
+    let party = parties.get(row.partyId);
+    if (!party) {
+      party = { partyId: row.partyId, memberType: row.memberType || null, validations: [] };
+      parties.set(row.partyId, party);
+    }
+    party.validations.push({
+      validationId,
+      validationType: row.validationType,
+      action: row.systemAction || null,
+      selectedReasonCode,
+      reasonRemarks: row.justificationRemark,
+    });
+  }
+  if (parties.size === 0) return null;
+  return {
+    applicationNo,
+    lob: CUW_LOB,
+    role: VALIDATION_ROLE,
+    userId: getSessionUser()?.username ?? "",
+    partyValidations: [...parties.values()],
+  };
+}
+
 function recordList(v: unknown): Record<string, unknown>[] {
   return Array.isArray(v) ? v.filter(isRecord) : [];
 }
@@ -2546,13 +2800,15 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
       const action = str(item.action);
       const validationType = str(item.validationType).toUpperCase();
       const typed: CuwValidationType | undefined =
-        validationType === "J" || validationType === "V" ? validationType : undefined;
+        validationType === "J" || validationType === "V" || validationType === "C" ? validationType : undefined;
       // J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons
       let justificationOptions: CuwJustificationOption[];
-      if (typed === "J") {
+      if (typed === "J" || typed === "C") {
         justificationOptions = recordList(item.justificationReason).map((o) => ({
           code: str(o.reasonCode),
           text: str(o.reasonText),
+          selectedBefore: ["true", "yes", "y"].includes(str(o.selectedBefore).trim().toLowerCase()),
+          reasonRemark: str(o.reasonRemark),
         }));
       } else if (typed === "V") {
         justificationOptions = [];
@@ -2562,6 +2818,8 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
       partyGuidelineRows.push({
         validationId: str(item.validationId),
         category: "justification",
+        partyId: str(party.partyId),
+        memberType: str(party.memberType),
         validationType: typed,
         reason: str(item.reason),
         remark: str(item.remarks),
@@ -2602,6 +2860,8 @@ export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
     applicationNo: str(src.applicationNo),
     correlationId: str(src.correlationId),
     success: str(src.status).toUpperCase() === "SUCCESS",
+    blocker: str(src.blocker).trim().toUpperCase() === "Y",
+    blockerMessage: str(src.blockerMessage),
     referralRequired: src.referralReqd === "Y" || hasReferralAction,
     counterSignRequired: src.counterSignReqd === "Y" || hasCounterSignAction,
     mandatoryReferTo,

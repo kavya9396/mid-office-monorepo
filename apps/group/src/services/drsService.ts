@@ -2,6 +2,7 @@ import {
   applyBusinessApiAuthHeaders,
   formatDateTime,
   formatIndianCurrency,
+  memberPhotoToDataUrl,
   getDrsRoleType,
   getDrsTaskIds,
   getMasterList,
@@ -82,6 +83,8 @@ export type GroupDrsData = {
   /** Banner rows from the primary member (`membersDetails[].rowDetails`). */
   rowDetails: BannerRowDetail[];
   applicantName: string;
+  /** Primary member `photo` as a display URL; `null` when absent. */
+  photoUrl: string | null;
   grievanceHistoryTitle: string;
   tpaGrievanceTitle: string;
   grievanceHistoryColumns: Column<GrievanceHistoryRow>[];
@@ -543,6 +546,7 @@ export function mapGroupDrsPayload(value: unknown): GroupDrsData {
     quickLinks: mapMembersQuickLinks(data.membersDetails),
     rowDetails,
     applicantName: fieldValue(nameRow?.fields, "Name"),
+    photoUrl: memberPhotoToDataUrl(primaryMember?.photo),
     grievanceHistoryTitle: readText(historySection?.label).trim() || "Grievance History",
     tpaGrievanceTitle: readText(tpaSection?.label).trim() || "TPA Grievance Details",
     grievanceHistoryColumns: buildGrievanceColumns(historySection?.value),
@@ -911,6 +915,8 @@ export const GUW_REFERRAL_KINDS = [
   "TELE_MER",
   "VIDEO_MER",
   "MMT_GRIEVANCE",
+  "VMER",
+  "RAISE_REQUIREMENT",
 ] as const;
 
 export type GuwReferralKind = (typeof GUW_REFERRAL_KINDS)[number];
@@ -930,6 +936,8 @@ const GUW_REFERRAL_KIND_BY_MASTER_VALUE: Record<string, GuwReferralKind | undefi
   "video mer": "VIDEO_MER",
   "mmt grievance": "MMT_GRIEVANCE",
   mmt: "MMT_GRIEVANCE",
+  vmer: "VMER",
+  "raise requirement": "RAISE_REQUIREMENT",
 };
 
 /** One Raise Referral row from the master: `value` is the master code, `label` the master value. */
@@ -989,6 +997,8 @@ export function readGuwReferralCodes(options: GuwReferralOption[] = readGuwRefer
     TELE_MER: "",
     VIDEO_MER: "",
     MMT_GRIEVANCE: "",
+    VMER: "",
+    RAISE_REQUIREMENT: "",
   };
   for (const option of options) {
     if (option.kind && codes[option.kind] === "") codes[option.kind] = option.value;
@@ -1461,10 +1471,17 @@ export type GuwGuidelineCategory = "justification" | "checklist" | "hardAlert" |
 export interface GuwJustificationOption {
   code: string;
   text: string;
+  /** `justificationReason[].selectedBefore`: true = the reason was picked earlier, so the dropdown is prefilled. */
+  selectedBefore?: boolean;
+  /** `justificationReason[].reasonRemark`: the remark saved with the reason picked earlier. */
+  reasonRemark?: string;
 }
 
-/** `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only. */
-export type GuwValidationType = "J" | "V";
+/**
+ * `partyValidations[].validations[].validationType`: J = justification (reason + mandatory remark), V = display only,
+ * C = checklist (every answer must be Yes).
+ */
+export type GuwValidationType = "J" | "V" | "C";
 
 /** One UW Guidelines table row, produced by the validation mapper. */
 export interface GuwValidationRow {
@@ -1491,6 +1508,9 @@ export interface GuwValidationResult {
   applicationNo: string;
   correlationId: string;
   success: boolean;
+  /** `blocker` = "Y": the user is blocked from doing anything; `blockerMessage` is shown instead. */
+  blocker: boolean;
+  blockerMessage: string;
   referralRequired: boolean;
   counterSignRequired: boolean;
   mandatoryReferTo?: string;
@@ -1583,6 +1603,8 @@ export interface GuwDrsRecord {
   applicationLabel: string;
   /** `data.rowDetails[]` exactly as returned by the API; rendered by ApplicantBanner. */
   rowDetails: BannerRowDetail[];
+  /** `membersDetails[].photo` converted to a display URL; `null` when absent. */
+  photoUrl: string | null;
   /** `data.cardDetails[]` mapped for the common `RiskCards` component. */
   riskCards: RiskCardData[];
   sdtRow: GuwSdtRow;
@@ -1764,6 +1786,18 @@ const BRE_ROW_DIFF: Record<string, ComparisonRow["diff"]> = {
   discrepancy: "tokens",
 };
 
+/** BRE card status chips ("All" + one per requirement status) counted from the requirement rows. */
+export function buildBreStatusChips(requirements: ReadonlyArray<{ status: string }>): GuwBreStatusChip[] {
+  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
+  return [
+    { label: "All", count: requirements.length },
+    ...statuses.map((label) => ({
+      label,
+      count: requirements.filter((r) => r.status.toLowerCase() === label.toLowerCase()).length,
+    })),
+  ];
+}
+
 /**
  * Map `sections.latestBreDecision` — `code`, `columns` (table headers) and `rows`
  * (BRE Status / Decision / Remarks / Discrepancy / Timestamp, each with initial + final).
@@ -1779,15 +1813,9 @@ function mapBreData(latestSection: unknown, requirements: unknown[]): GuwBreData
   const finalDecision = textOf(rows.find((r) => str(r.id) === "decision")?.final);
 
   // Status chips from the requirements array
-  const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
-  const reqs = requirements.filter(isRecord);
-  const chips: GuwBreStatusChip[] = [
-    { label: "All", count: reqs.length },
-    ...statuses.map((label) => ({
-      label,
-      count: reqs.filter((r) => str(r.status).toLowerCase() === label.toLowerCase()).length,
-    })),
-  ];
+  const chips = buildBreStatusChips(
+    requirements.filter(isRecord).map((r) => ({ status: str(r.status) })),
+  );
 
   return {
     breCode: finalDecision || str(latest.code),
@@ -2216,6 +2244,7 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
     applicantName,
     applicationLabel: `App No. - ${applicationNo}`,
     rowDetails,
+    photoUrl: memberPhotoToDataUrl(data.photo),
     riskCards,
     sdtRow: mapSdtRow(findSectionValue(sections, "sdtDecision"), dialogSections),
     breData: mapBreData(findSectionValue(commonSection, "latestBreDecision"), rawReqs),
@@ -2512,10 +2541,12 @@ function readJustificationOptions(
   item: Record<string, unknown>,
   typed: GuwValidationType | undefined,
 ): GuwJustificationOption[] {
-  if (typed === "J") {
+  if (typed === "J" || typed === "C") {
     return recordList(item.justificationReason).map((o) => ({
       code: str(o.reasonCode),
       text: str(o.reasonText),
+      selectedBefore: ["true", "yes", "y"].includes(str(o.selectedBefore).trim().toLowerCase()),
+      reasonRemark: str(o.reasonRemark),
     }));
   }
   if (typed === "V") return [];
@@ -2526,7 +2557,7 @@ function readJustificationOptions(
 function mapPartyGuidelineRow(item: Record<string, unknown>): GuwValidationRow {
   const validationType = str(item.validationType).toUpperCase();
   const typed: GuwValidationType | undefined =
-    validationType === "J" || validationType === "V" ? validationType : undefined;
+    validationType === "J" || validationType === "V" || validationType === "C" ? validationType : undefined;
   return {
     validationId: str(item.validationId),
     category: "justification",
@@ -2594,6 +2625,8 @@ export function fromGuwValidationResponse(dto: unknown): GuwValidationResult {
     applicationNo: str(src.applicationNo),
     correlationId: str(src.correlationId),
     success: str(src.status).toUpperCase() === "SUCCESS",
+    blocker: str(src.blocker).trim().toUpperCase() === "Y",
+    blockerMessage: str(src.blockerMessage),
     referralRequired: src.referralReqd === "Y" || hasReferralAction,
     counterSignRequired: src.counterSignReqd === "Y" || hasCounterSignAction,
     mandatoryReferTo,

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  CustomAccordion,
   CustomBox,
   CustomButton,
   CustomDialog,
@@ -65,7 +66,6 @@ export function PreIssuanceRequests({
   columnHeaders,
   onValidate,
 }: Readonly<PreIssuanceRequestsProps>) {
-  const [open, setOpen] = useState(true);
   const [changeRow, setChangeRow] = useState<PreIssuanceRequestRow | null>(null);
 
   const columns: Column<PreIssuanceRequestRow>[] = [
@@ -128,67 +128,26 @@ export function PreIssuanceRequests({
   ];
 
   return (
-    <CustomBox
-      data-testid="pre-issuance-requests"
-      sx={{
-        mt: "8px",
-        overflow: "hidden",
-        border: "1px solid #eadfd9",
-        borderRadius: "10px",
-        background: "#fff",
-      }}
-    >
-      <CustomBox
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            setOpen((previous) => !previous);
-          }
-        }}
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          width: "100%",
-          minHeight: "38px",
-          p: "8px 12px",
-          boxSizing: "border-box",
-          background: "#fff3e9",
-          color: "#5b261c",
-          cursor: "pointer",
-          fontSize: "13px",
-          fontWeight: 900,
-          textAlign: "left",
-          "&:focus-visible": { outline: "2px solid #e45f14", outlineOffset: "-2px" },
-        }}
-      >
+    <CustomBox data-testid="pre-issuance-requests" sx={{ mt: "8px" }}>
+      <CustomAccordion title={title} defaultExpanded titleFontSize={13} detailPadding={0}>
         <CustomBox
-          component="span"
-          aria-hidden="true"
           sx={{
-            mr: "8px",
-            fontSize: "18px",
-            lineHeight: 1,
-            transition: "transform .2s",
-            transform: open ? "rotate(90deg)" : "none",
+            overflow: "auto",
+            /* CustomTable Paper uses 14px radius; flush with accordion body to avoid corner gaps. */
+            "& .MuiPaper-root": {
+              borderRadius: 0,
+              border: "none",
+              boxShadow: "none",
+            },
           }}
         >
-          ›
-        </CustomBox>
-        {title}
-      </CustomBox>
-      {open && (
-        <CustomBox sx={{ overflow: "auto" }}>
           <CustomTable<PreIssuanceRequestRow>
             columns={columns}
             data={rows}
             getRowId={(row) => row.id}
           />
         </CustomBox>
-      )}
+      </CustomAccordion>
 
       <CustomDialog
         open={changeRow !== null}

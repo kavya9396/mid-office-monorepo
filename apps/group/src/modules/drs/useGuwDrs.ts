@@ -14,6 +14,7 @@ import {
 } from "../../services/drsApi";
 import {
   GUW_LOB,
+  buildBreStatusChips,
   fetchGuwDrs,
   mapClaimAuditListPayload,
   type GuwClaimAuditSection,
@@ -177,7 +178,16 @@ export const useGuwSaveRequirements = (
         ...(record ? { drsData: record.drsData, caseType: record.caseType } : {}),
       }).unwrap();
       setPage((prev) =>
-        prev.kind === "ready" ? { kind: "ready", record: { ...prev.record, requirements: saved } } : prev,
+        prev.kind === "ready"
+          ? {
+              kind: "ready",
+              record: {
+                ...prev.record,
+                requirements: saved,
+                breData: { ...prev.record.breData, statusChips: buildBreStatusChips(saved) },
+              },
+            }
+          : prev,
       );
       notify("Requirements saved successfully.");
     } catch (err: unknown) {

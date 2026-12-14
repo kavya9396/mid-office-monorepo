@@ -9,11 +9,12 @@ import {
   CustomSnackbar,
 } from "@insurance-poc/ui";
 import { searchApplicationRoutePath } from "@insurance-poc/routes";
-import { ApplicantBanner, type RowDetailsOptions } from "../../components/Header/ApplicantBanner";
+import { ApplicantBanner } from "../../components/Header/ApplicantBanner";
 import { RiskCards, type RiskCardData } from "../../components/RiskCards";
 import { BreCard } from "../../components/BreCard";
 import { DecisionComparisonTable } from "../../components/DecisionBar";
 import { PreIssuanceRequests } from "../../components/PreIssuanceRequests";
+import { PendingStatus } from "../../components/PendingStatus";
 import { SdtDecisionRow } from "../../components/SdtDecisionRow";
 import {
   SearchApplicationSectionDialogs,
@@ -25,6 +26,7 @@ import {
   requirementStatusVariants,
 } from "../../components/Requirement Mgmt/RequirementMgmt";
 import { QuickLinksModule } from "../quick-links/QuickLinksModule";
+import { filterQuickLinks } from "../quick-links/quickLinkItems";
 import { ApplicantProfile } from "../../components/Quick Links/ApplicantProfile";
 import Medical from "../Medical/Medical";
 import { Financial } from "../Financial/Financial";
@@ -34,22 +36,10 @@ import {
 } from "./searchApplicationService";
 import {
   SEARCH_APPLICATION_DIALOG_LINK_IDS,
-  SEARCH_APPLICATION_QUICK_LINKS,
   SEARCH_APPLICATION_ROLE_LABEL,
   withProposalFormLink,
   withSearchApplicationSource,
 } from "./searchApplicationQuickLinks";
-
-const PROFILE_IMAGE_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#302a27"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg>',
-)}`;
-
-const BANNER_OPTIONS: RowDetailsOptions = {
-  emphasisRowIds: [1],
-  valueOnlyRowIds: [0],
-  skipFieldNames: ["Name", "App No.", "App No"],
-  rowLabels: { 2: "Riders", 3: "Sum at Risk" },
-};
 
 type PageState =
   | { kind: "loading" }
@@ -70,7 +60,7 @@ export function SearchApplicationDrsPage() {
   const [searchParams] = useSearchParams();
 
   const applicationNo =
-    applicationNoParam?.trim() || searchParams.get("applicationNo")?.trim() || "OB90390582";
+    applicationNoParam?.trim() || searchParams.get("applicationNo")?.trim() || "";
 
   const isFinancialRoute = pathname.toLowerCase().includes("/search-application/financial");
   const isMedicalRoute = pathname.toLowerCase().includes("/search-application/medical");
@@ -134,7 +124,7 @@ export function SearchApplicationDrsPage() {
 
   const { quickLinks } = record;
   const quickLinkItems = withProposalFormLink(
-    SEARCH_APPLICATION_QUICK_LINKS,
+    filterQuickLinks(quickLinks.items, SEARCH_APPLICATION_DIALOG_LINK_IDS),
     quickLinks.proposalFormLink,
   );
 
@@ -165,10 +155,11 @@ export function SearchApplicationDrsPage() {
       {/* Sticky Applicant Banner — always visible on all sub-routes */}
       <ApplicantBanner
         name={record.applicantName}
-        photoUrl={PROFILE_IMAGE_URL}
+        photoUrl={record.photoUrl ?? undefined}
+        photoPreview={Boolean(record.photoUrl)}
+        showAvatar
         applicationNo={record.applicationNo}
         rowDetails={record.rowDetails}
-        rowDetailsOptions={BANNER_OPTIONS}
       />
 
       {isSubPage ? (
@@ -185,6 +176,8 @@ export function SearchApplicationDrsPage() {
                 bgcolor: "#fff8f3",
               }}
             >
+              <PendingStatus title={record.pendingStatus.title} items={record.pendingStatus.items} />
+
               {/* Top row: Risk Cards + BRE Card */}
               <Box
                 sx={{

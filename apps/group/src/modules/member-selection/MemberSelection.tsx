@@ -83,14 +83,6 @@ const TONE_PILL_STYLE: Record<
   2: { border: "#d9ccf2", bg: "#f4f0ff", color: "#6c4aa0" },
 };
 
-/* ------------------------------------------------------------------ */
-/* Banner labels for the product (id 1) and rider (id 2) rows           */
-/* ------------------------------------------------------------------ */
-const MEMBER_SELECTION_ROW_LABELS: Record<number, string> = {
-  1: "Product",
-  2: "Riders",
-};
-
 /* Member selection page: no Raise Referral / Counter Sign buttons (only the member DRS page has them) */
 const MEMBER_SELECTION_ACTION_OPTIONS = [{ value: "HOLD", label: "Hold" }];
 
@@ -235,7 +227,6 @@ export function MemberSelection() {
       <ApplicantBanner
         applicationNo={record?.applicationNo ?? ""}
         rowDetails={productRows}
-        rowDetailsOptions={{ rowLabels: MEMBER_SELECTION_ROW_LABELS }}
       />
 
       {/* Member selection card */}
@@ -465,6 +456,7 @@ export function MemberSelection() {
       {/* GUW: Case UW Decision - same functionality as the member DRS page; final submit goes to the inbox */}
       {!referralConfig && record && (
         <GuwUwPanel
+          requirements={record.requirements}
           products={record.products}
           applicationNo={applicationNo}
           caseType={record.caseType}

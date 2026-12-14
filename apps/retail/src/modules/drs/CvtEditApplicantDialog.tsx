@@ -15,8 +15,11 @@ import {
 import { getMasterList, RegexPatterns } from "@insurance-poc/utils";
 import {
   buildNsdlNotice,
+  formatMessage,
   PAN_API_FAILED_MESSAGE,
+  PAN_NOT_VALIDATED_MESSAGE,
   PAN_VALIDATION_FAILED_MESSAGE,
+  requiredMessage,
   type PanValidationInput,
   type PanValidationResult,
 } from "@insurance-poc/common/life-assured";
@@ -147,7 +150,7 @@ const validate = (values: CvtEditApplicantValues): FieldErrors => {
   const errors: FieldErrors = {};
 
   REQUIRED_KEYS.forEach((key) => {
-    if (!values[key].trim()) errors[key] = `${LABELS[key]} is required`;
+    if (!values[key].trim()) errors[key] = requiredMessage(LABELS[key]);
   });
   SELECT_KEYS.forEach((key) => {
     if (!values[key].trim()) errors[key] = `Please select ${LABELS[key]}`;
@@ -162,10 +165,7 @@ const validate = (values: CvtEditApplicantValues): FieldErrors => {
   }
 
   const pan = values.panNumber.trim().toUpperCase();
-  if (pan) {
-    if (pan.length !== 10) errors.panNumber = "PAN Number must be exactly 10 characters";
-    else if (!RegexPatterns.pan.test(pan)) errors.panNumber = "Enter a valid PAN Number";
-  }
+  if (pan && !RegexPatterns.pan.test(pan)) errors.panNumber = formatMessage(LABELS.panNumber, "pan");
 
   const pran = values.pranNumber.trim();
   if (pran && !/^\d{12}$/.test(pran)) errors.pranNumber = "PRAN Number must be exactly 12 digits";
@@ -181,9 +181,9 @@ const validate = (values: CvtEditApplicantValues): FieldErrors => {
 
 type Notice = { message: string; severity: "success" | "error" | "warning" | "info" };
 
-const PAN_REVALIDATE_BEFORE_SAVE_MESSAGE = "Please revalidate PAN before saving";
-
 const isPanFlagNo = (flag: string): boolean => ["no", "n"].includes(flag.trim().toLowerCase());
+
+const isPanFlagValidated = (flag: string): boolean => ["yes", "y", "verified"].includes(flag.trim().toLowerCase());
 
 /** One edited field shown in the Save confirmation popup. */
 type ChangeRow = { field: string; oldValue: string; newValue: string };
@@ -223,6 +223,8 @@ export function CvtEditApplicantDialog({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingSave, setPendingSave] = useState<PendingSave | null>(null);
   const [validatingPan, setValidatingPan] = useState(false);
+  // The last NSDL call failed: Save is allowed without a validated PAN until the next Revalidate result.
+  const [panApiFailed, setPanApiFailed] = useState(false);
 
   const clearError = (key: FieldKey) =>
     setErrors((current) => {
@@ -237,12 +239,11 @@ export function CvtEditApplicantDialog({
     const value = sanitize(key, rawValue);
     setValues((current) => {
       const next = { ...current, [key]: value };
-      // Editing PAN Number or DOB makes the stored PAN flag stale
-      if (key === "panNumber" || key === "dob") {
+      // Editing PAN Number or DOB after a validation sends the flag back to "No" so the PAN is validated again
+      if ((key === "panNumber" || key === "dob") && isPanFlagValidated(current.panFlag)) {
         const changed =
-          next.panNumber.trim().toUpperCase() !== initialValues.panNumber.trim().toUpperCase() ||
-          next.dob !== initialValues.dob;
-        next.panFlag = changed ? "No" : initialValues.panFlag;
+          next.panNumber.trim().toUpperCase() !== current.panNumber.trim().toUpperCase() || next.dob !== current.dob;
+        if (changed) next.panFlag = "No";
       }
       return next;
     });
@@ -256,6 +257,7 @@ export function CvtEditApplicantDialog({
 
   /** Applies an NSDL result: the PAN flag follows `panValid`, the notice shows the API message. */
   const applyPanResult = (result: PanValidationResult) => {
+    setPanApiFailed(Boolean(result.apiFailed));
     if (result.apiFailed) {
       setValues((current) => ({ ...current, panFlag: "No" }));
       setNotice({ message: PAN_API_FAILED_MESSAGE, severity: "info" });
@@ -273,18 +275,15 @@ export function CvtEditApplicantDialog({
   const handleRevalidatePan = async () => {
     const pan = values.panNumber.trim().toUpperCase();
     if (!pan) {
-      setErrors((current) => ({ ...current, panNumber: "PAN Number is required" }));
-      setNotice({ message: "Please enter PAN Number before revalidation", severity: "warning" });
+      setErrors((current) => ({ ...current, panNumber: requiredMessage(LABELS.panNumber) }));
       return;
     }
     if (!RegexPatterns.pan.test(pan)) {
-      setErrors((current) => ({ ...current, panNumber: "Enter a valid PAN Number" }));
-      setNotice({ message: "Please enter a valid PAN Number", severity: "warning" });
+      setErrors((current) => ({ ...current, panNumber: formatMessage(LABELS.panNumber, "pan") }));
       return;
     }
     if (!values.dob) {
-      setErrors((current) => ({ ...current, dob: "DOB is required" }));
-      setNotice({ message: "Please enter DOB before revalidation", severity: "warning" });
+      setErrors((current) => ({ ...current, dob: requiredMessage(LABELS.dob) }));
       return;
     }
     clearError("panNumber");
@@ -307,15 +306,17 @@ export function CvtEditApplicantDialog({
   };
 
   const handleSave = () => {
-    // PAN flag "No" means the PAN is not validated: revalidate it before anything else is checked or saved.
-    if (isPanFlagNo(values.panFlag)) {
-      setNotice({ message: PAN_REVALIDATE_BEFORE_SAVE_MESSAGE, severity: "warning" });
-      return;
-    }
-
+    // Inline field validation first; the PAN-not-validated notice only shows once the fields are valid.
     const nextErrors = validate(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+
+    // PAN flag "No" means the PAN is not validated: revalidate it before saving.
+    // An API failure on the last Revalidate never blocks Save.
+    if (onValidatePan && isPanFlagNo(values.panFlag) && !panApiFailed) {
+      setNotice({ message: PAN_NOT_VALIDATED_MESSAGE, severity: "error" });
+      return;
+    }
 
     const nextValues = { ...values, panNumber: values.panNumber.trim().toUpperCase() };
     const rows = [...PERSONAL_KYC_FIELDS, ...CONTACT_ADDRESS_FIELDS]

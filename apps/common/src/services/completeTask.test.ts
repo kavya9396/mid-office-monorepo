@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearDrsTaskIds,
+  clearMasterData,
   setDrsTaskIds,
+  setMasterData,
   setSessionUser,
 } from "@insurance-poc/utils";
 import {
   buildCompleteTaskRequestBody,
   resolveCompleteTaskContext,
+  completeInboxTaskWithCloseDecision,
+  resolveMmtCloseTaskDecisionCode,
   type CompleteTaskBaseQuery,
+  type CompleteTaskMutationTrigger,
 } from "./completeTask";
 
 describe("complete task request", () => {
@@ -41,6 +46,80 @@ describe("complete task request", () => {
         decision: "Accept",
         remarks: "Ok",
       },
+    });
+  });
+
+  it("reads MMT close-task decision code from misc CLOSE_TASK master", () => {
+    clearMasterData();
+    setMasterData({
+      data: {
+        misc: [
+          {
+            code: "CLS_TASK",
+            description: "Close Task",
+            value: "Close Task",
+            isActive: "Y",
+            type: "CLOSE_TASK",
+          },
+        ],
+      },
+      unknownTypes: [],
+    });
+    expect(resolveMmtCloseTaskDecisionCode()).toBe("CLS_TASK");
+  });
+
+  it("uses value when code is empty on CLOSE_TASK rows", () => {
+    clearMasterData();
+    setMasterData({
+      data: {
+        misc: [
+          {
+            code: "",
+            description: "Close Task",
+            value: "CLS_TASK",
+            isActive: "Y",
+            type: "CLOSE_TASK",
+          },
+        ],
+      },
+      unknownTypes: [],
+    });
+    expect(resolveMmtCloseTaskDecisionCode()).toBe("CLS_TASK");
+  });
+
+  it("returns an error when CLOSE_TASK misc master is missing", () => {
+    clearMasterData();
+    const resolved = resolveMmtCloseTaskDecisionCode();
+    expect(resolved).toEqual({
+      error: "Close task decision is not available. Refresh master data and try again.",
+    });
+  });
+
+  it("completes inbox task with CLOSE_TASK master decision", async () => {
+    clearMasterData();
+    setMasterData({
+      data: {
+        misc: [
+          {
+            code: "CLS_TASK",
+            description: "Close Task",
+            value: "Close Task",
+            isActive: "Y",
+            type: "CLOSE_TASK",
+          },
+        ],
+      },
+      unknownTypes: [],
+    });
+    const completeTask: CompleteTaskMutationTrigger = vi.fn(() => ({
+      unwrap: () => Promise.resolve({ message: "Closed" }),
+    }));
+    const outcome = await completeInboxTaskWithCloseDecision("APP-1", completeTask);
+    expect(outcome).toEqual({ ok: true, message: "Closed" });
+    expect(completeTask).toHaveBeenCalledWith({
+      appNo: "APP-1",
+      decision: "CLS_TASK",
+      remarks: "",
     });
   });
 

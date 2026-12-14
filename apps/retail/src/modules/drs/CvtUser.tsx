@@ -14,7 +14,6 @@ import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
   clearDrsTaskIds,
-  formatDateTime,
   getDrsRoleLabel,
   getDrsRoleType,
   getMasterList,
@@ -24,7 +23,9 @@ import {
 } from "@insurance-poc/utils";
 import { Financial } from "@insurance-poc/common/financial";
 import { Medical } from "@insurance-poc/common/medical";
-import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { QuickLinksModule } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
+import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { DecisionHistory } from "@insurance-poc/common/decision-history";
 import { PivvDetails } from "@insurance-poc/common/pivv-details";
 import {
@@ -35,7 +36,6 @@ import {
 import {
   ApplicantBanner,
   type BannerRowDetail,
-  type RowDetailsOptions,
 } from "@insurance-poc/common/applicant-banner";
 import { DecisionSection, type DecisionSubmitPayload } from "@insurance-poc/common/decision-section";
 import { ValidationList, type ValidationRow } from "@insurance-poc/common/validation-list";
@@ -57,6 +57,7 @@ import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useFetchCvtValidationMutation } from "../../services/cvtValidationApi";
 import {
   useGetRetailDrsQuery,
+  useGetRetailPivvDetailsQuery,
   useGetRetailUwDecisionHistoryQuery,
   useSaveRetailDrsApplicantMutation,
   useSaveRetailDrsRequirementsMutation,
@@ -70,21 +71,13 @@ import {
 import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { CvtEditApplicantDialog } from "./CvtEditApplicantDialog";
+import { formatBreTimestamp } from "./breFormat";
 import { withProposalFormLink } from "./cuwQuickLinks";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
 /** Row 0 is the product / loan line, row 1 the policy / agent line, row 2 the rider sums assured. */
-const CVT_BANNER_OPTIONS: RowDetailsOptions = {
-  valueOnlyRowIds: [0],
-  rowLabels: { 2: "Riders" },
-};
-
-/** Quick links shown on the CVT DRS. Open Tasks and Audit Trail open their page; Proposal Form & Documents opens the DRS link in a new tab. */
-const CVT_QUICK_LINKS: QuickLinkItem[] = [
-  { id: "proposal-documents", label: "Proposal Form & Documents" },
-  { id: "open-tasks", label: "Open Tasks" },
-  { id: "audit-trail", label: "Audit Trail" },
-];
+/** Quick links the CVT DRS can open (presence and label come from the DRS `subSections`). Proposal Form & Documents opens the DRS link in a new tab. */
+const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cvt;
 
 /** `misc` master row type holding the CVT decision options. */
 const CVT_DECISION_MISC_TYPE = "CVT_TERM_DESC";
@@ -201,6 +194,11 @@ const CvtUser = () => {
   const applicants = drs.data?.applicants ?? [];
   const selectedApplicant = applicants.find((applicant) => applicant.id === currentApplicantId) ?? applicants[0];
   const activePartyId = selectedApplicant?.partyId ?? "";
+  const primaryPartyId = applicants[0]?.partyId ?? drs.data?.memberContext?.partyId ?? "";
+  const pivvDetailsQuery = useGetRetailPivvDetailsQuery(
+    { applicationNumber: applicationNo, partyId: primaryPartyId },
+    { skip: applicationNo.length === 0 || primaryPartyId.length === 0 },
+  );
   const financialQuery = useGetRetailFinancialDetailsQuery(
     { applicationNumber: applicationNo, partyId: activePartyId },
     { skip: !isFinancialRoute || !applicationNo || !activePartyId },
@@ -350,7 +348,7 @@ const CvtUser = () => {
     );
   }
 
-  const { rowDetails, breDecision, requirements, pivvDetails, editValues } = drs.data;
+  const { rowDetails, breDecision, requirements, editValues } = drs.data;
   const applicantOptions = applicants.map((applicant) => ({ key: applicant.id, label: applicant.label }));
 
   const handleSaveEditApplicant = async (applicantId: string, values: Parameters<typeof saveRetailDrsApplicant>[0]["values"]) => {
@@ -425,7 +423,6 @@ const CvtUser = () => {
     <ApplicantBanner
       applicationNo={applicationNo}
       rowDetails={rowDetails}
-      rowDetailsOptions={CVT_BANNER_OPTIONS}
     />
   );
 
@@ -477,8 +474,8 @@ const CvtUser = () => {
     const finalRaw = readBreRowFinal(row.id, row.final);
     return {
       label: row.label,
-      initial: row.id === "timestamp" ? formatDateTime(row.initial) : row.initial,
-      final: row.id === "timestamp" ? formatDateTime(finalRaw) : finalRaw,
+      initial: row.id === "timestamp" ? formatBreTimestamp(row.initial) : row.initial,
+      final: row.id === "timestamp" ? formatBreTimestamp(finalRaw) : finalRaw,
       diff: BRE_DIFF_BY_ROW_ID[row.id],
     };
   });
@@ -500,9 +497,9 @@ const CvtUser = () => {
       {applicantBanner}
 
       <QuickLinksModule
-        items={withProposalFormLink(CVT_QUICK_LINKS, drs.data.proposalFormLink)}
+        items={withProposalFormLink(pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds), drs.data.proposalFormLink)}
         applicationNo={applicationNo}
-        roleType={getDrsRoleLabel()}
+        roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
         onNavigate={(path) => {
           void navigate(path);
         }}
@@ -579,7 +576,7 @@ const CvtUser = () => {
         }}
       />
 
-      <PivvDetails rows={pivvDetails} />
+      <PivvDetails rows={pivvDetailsQuery.data ?? []} />
 
       <DecisionHistory rows={decisionHistoryQuery.data ?? []} />
 

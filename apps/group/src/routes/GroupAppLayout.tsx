@@ -3,7 +3,12 @@ import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-
 import Box from "@mui/material/Box";
 import { Header } from "@insurance-poc/common/header";
 import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
-import { drsRoutePath, parseDrsApplicationNo, searchApplicationRoutePath } from "@insurance-poc/routes";
+import {
+  drsRoutePath,
+  parseDrsApplicationNo,
+  parseQuickLinkApplicationNo,
+  searchApplicationRoutePath,
+} from "@insurance-poc/routes";
 import { SEARCH_APPLICATION_SOURCE, SEARCH_APPLICATION_SOURCE_PARAM } from "@insurance-poc/common/search-application";
 import {
   absorbDrsQueryFromSearch,
@@ -39,7 +44,7 @@ export function GroupAppLayout() {
   const fallbackApplicationNo = sessionApplicationNo.length > 0 ? sessionApplicationNo : queryApplicationNo;
   let applicationNo: string | undefined;
   if (!isInbox) {
-    applicationNo = pathApplicationNo ?? fallbackApplicationNo;
+    applicationNo = pathApplicationNo ?? parseQuickLinkApplicationNo(normalizedPath) ?? fallbackApplicationNo;
   }
   const drsPath = applicationNo ? drsRoutePath(applicationNo) : undefined;
   let role: string | undefined;
@@ -78,7 +83,7 @@ export function GroupAppLayout() {
   /** Quick Link pages opened from the Search Application DRS go back to that DRS. */
   const searchApplicationSourceNo =
     params.get(SEARCH_APPLICATION_SOURCE_PARAM) === SEARCH_APPLICATION_SOURCE
-      ? params.get("applicationNo")?.trim()
+      ? parseQuickLinkApplicationNo(normalizedPath) ?? params.get("applicationNo")?.trim()
       : undefined;
   const memberSelectionBackPath: string | undefined = (() => {
     if (searchApplicationSourceNo) return searchApplicationRoutePath(searchApplicationSourceNo);

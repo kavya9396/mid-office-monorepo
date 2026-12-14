@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { retailPaths } from "@insurance-poc/routes";
+import { setMasterData } from "@insurance-poc/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderUi } from "../../test/renderUi";
 import MmtGrievanceDrsPage from "./MmtGrievanceDrsPage";
@@ -97,7 +97,7 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/app/:applicationNo/drs" element={<MmtGrievanceDrsPage />} />
         <Route path="/noapp" element={<MmtGrievanceDrsPage />} />
-        <Route path={retailPaths.inbox} element={<Where />} />
+        <Route path="/inbox" element={<Where />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -125,6 +125,20 @@ const grievancesReady = {
 describe("Retail MMT Grievance DRS screen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setMasterData({
+      data: {
+        misc: [
+          {
+            code: "CLS_TASK",
+            description: "Close Task",
+            value: "Close Task",
+            isActive: "Y",
+            type: "CLOSE_TASK",
+          },
+        ],
+      },
+      unknownTypes: [],
+    });
     mocks.roleType = "GRIEVANCE_TASK";
     mocks.saveState.isLoading = false;
     mocks.completeState.isLoading = false;
@@ -220,7 +234,7 @@ describe("Retail MMT Grievance DRS screen", () => {
     const user = userEvent.setup();
     renderAt("/app/APP-1/drs");
     await user.click(screen.getByRole("button", { name: "Submit grievances" }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(retailPaths.inbox));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/inbox"));
     expect(mocks.save).toHaveBeenCalledWith({ context: memberContext, rows: [{ id: "o1" }] });
     expect(mocks.completeTask).toHaveBeenCalledWith({
       appNo: "APP-1",

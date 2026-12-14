@@ -20,7 +20,6 @@ export type CmoVendorTest = "ECG" | "TMT";
 
 export type CmoDecisionFetchRequest = {
   applicationNumber: string;
-  partyId: string;
   /** Selects the Vendor CMO mock. Not sent on the live fetch body. */
   vendorTest?: CmoVendorTest;
 };
@@ -65,17 +64,14 @@ function failureFrom(value: unknown): FetchBaseQueryError {
   return customError(fallback.length > 0 ? fallback : "Unable to load the CMO decision.");
 }
 
-/** HO CMO and Vendor CMO decision table. Body is applicationNumber and partyId from the DRS response. */
+/** HO CMO and Vendor CMO decision table. Fetch body is `{ applicationNumber }` only. */
 export const cmoDecisionApi = createApi({
   reducerPath: "cmoDecisionApi",
   baseQuery: createBusinessBaseQuery(absoluteApiBaseUrl),
   endpoints: (build) => ({
     getCmoDecision: build.query<DecisionHistoryRow[], CmoDecisionFetchRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
-        const request = {
-          applicationNumber: arg.applicationNumber,
-          partyId: arg.partyId,
-        };
+        const request = { applicationNumber: arg.applicationNumber };
         if (useMock) {
           let mock = cmoDecisionFetchMock;
           if (arg.vendorTest === "ECG") mock = vendorCmoEcgFetchMock;
@@ -105,7 +101,7 @@ export const cmoDecisionApi = createApi({
         }
       },
     }),
-    /** Saves the decision table, then the screen refetches cmo-decision. */
+    /** Saves the decision table (Submit). HO/Ref refetch cmo-decision only after a successful medical save, not after Submit. */
     saveCmoDecision: build.mutation<CmoDecisionSaveResult, CmoDecisionSaveBody>({
       async queryFn(body, _api, _extra, baseQuery) {
         if (useMock) {

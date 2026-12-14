@@ -52,12 +52,10 @@ function decisionSectionFromMember(member: unknown): CmoDecisionSection | undefi
 }
 
 export function readCmoDecisionSection(membersDetails: unknown): CmoDecisionSection {
-  if (!Array.isArray(membersDetails)) return emptySection();
-  for (const member of membersDetails) {
-    const found = decisionSectionFromMember(member);
-    if (found) return found;
-  }
-  return emptySection();
+  if (!Array.isArray(membersDetails) || membersDetails.length === 0) return emptySection();
+  // Multi-life: decision table metadata comes from the first `membersDetails[]` profile only.
+  const found = decisionSectionFromMember(membersDetails[0]);
+  return found ?? emptySection();
 }
 
 /** True when DRS sends a named decision section. A null `value` or empty `columns` still counts. */
@@ -195,6 +193,7 @@ export function readDrsScreenType(payload: unknown): string {
 
 export type CmoDecisionSaveTest = {
   section: string;
+  partyId: string;
   cmoDecision: string;
   cmoRemarks: string;
   assignTo: string | null;
@@ -202,7 +201,6 @@ export type CmoDecisionSaveTest = {
 
 export type CmoDecisionSaveBody = {
   applicationNumber: string;
-  partyId: string;
   createdBy: string;
   poolName: string;
   specialTests: CmoDecisionSaveTest[];
@@ -227,10 +225,11 @@ function assignToField(fields: Record<string, string>, clearAssignTo: boolean): 
   return assigned;
 }
 
-function saveTest(row: DecisionHistoryRow, clearAssignTo: boolean): CmoDecisionSaveTest {
+function saveTest(row: DecisionHistoryRow, clearAssignTo: boolean, defaultPartyId: string): CmoDecisionSaveTest {
   const fields = row.fields ?? {};
   return {
     section: trimmedField(fields, "section"),
+    partyId: trimmedField(fields, "partyId") || defaultPartyId,
     cmoDecision: trimmedField(fields, "cmoDecision"),
     cmoRemarks: remarksField(fields),
     assignTo: assignToField(fields, clearAssignTo),
@@ -240,17 +239,18 @@ function saveTest(row: DecisionHistoryRow, clearAssignTo: boolean): CmoDecisionS
 /** Decision-table rows into the cmo-decision save body. HO CMO always sends `assignTo: null`. */
 export function buildCmoDecisionSaveBody(input: {
   applicationNumber: string;
-  partyId: string;
   createdBy: string;
   poolName: string;
   rows: readonly DecisionHistoryRow[];
   clearAssignTo: boolean;
+  /** Used when a row has no `partyId` from cmo-decision fetch (e.g. new draft rows). */
+  defaultPartyId?: string;
 }): CmoDecisionSaveBody {
+  const defaultPartyId = input.defaultPartyId?.trim() ?? "";
   return {
     applicationNumber: input.applicationNumber.trim(),
-    partyId: input.partyId.trim(),
     createdBy: input.createdBy.trim(),
     poolName: input.poolName.trim(),
-    specialTests: input.rows.map((row) => saveTest(row, input.clearAssignTo)),
+    specialTests: input.rows.map((row) => saveTest(row, input.clearAssignTo, defaultPartyId)),
   };
 }

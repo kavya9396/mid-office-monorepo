@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { parseQuickLinkApplicationNo } from "@insurance-poc/routes";
 import { loadSearchApplicationRecord } from "./searchApplicationService";
 import {
   SEARCH_APPLICATION_SOURCE,
@@ -15,12 +16,13 @@ export interface SearchApplicationQuickLinksState {
 }
 
 /**
- * Data for the shared Quick Link pages (`/previous-policy`, `/open-tasks`, `/risk-details`, `/audit-trail`)
- * when they are opened from the Search Application DRS (`?source=search-application&applicationNo=…`).
+ * Data for the shared Quick Link pages (`/drs/{applicationNo}/previous-policy`, `/open-tasks`, `/risk-details`,
+ * `/audit-trail`) when they are opened from the Search Application DRS (`?source=search-application`).
  */
 export function useSearchApplicationQuickLinks(): SearchApplicationQuickLinksState {
   const [params] = useSearchParams();
-  const applicationNo = params.get("applicationNo")?.trim() ?? "";
+  const { pathname } = useLocation();
+  const applicationNo = parseQuickLinkApplicationNo(pathname) ?? params.get("applicationNo")?.trim() ?? "";
   const active =
     params.get(SEARCH_APPLICATION_SOURCE_PARAM) === SEARCH_APPLICATION_SOURCE && applicationNo.length > 0;
   const [state, setState] = useState<{ applicationNo: string; data?: SearchApplicationQuickLinks } | null>(null);

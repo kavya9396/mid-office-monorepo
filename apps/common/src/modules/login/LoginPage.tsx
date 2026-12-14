@@ -346,7 +346,7 @@ export function LoginPage() {
     <>
       {loadingMasters && <CustomLoader message="Opening inbox" fullScreen />}
 
-      <AuthShell subtitle="Log in to access your account" showLegalLinks contentOverflow="hidden">
+      <AuthShell subtitle="Log in to access your account" contentOverflow="hidden">
         <CredentialsForm
           businessType={businessType}
           onBusinessTypeChange={setBusinessType}
