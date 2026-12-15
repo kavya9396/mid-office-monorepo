@@ -90,8 +90,8 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "REINSURER",
     businessType: "RETAIL",
   },
-  PRELOGIN_TASK: {
-    roleType: "PRELOGIN_TASK",
+  PRE_LOGIN_CUW_TASK: {
+    roleType: "PRE_LOGIN_CUW_TASK",
     screenType: "PRELOGIN",
     businessType: "RETAIL",
   },
