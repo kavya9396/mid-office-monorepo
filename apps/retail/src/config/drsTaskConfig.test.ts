@@ -14,6 +14,7 @@ describe("Retail DRS task config - screen routing", () => {
     ["SR_UW_TASK", "CUW"],
     ["SR_UW", "CUW"],
     ["CVT_TASK", "CVT"],
+    ["CVT_REINSTATEMENT_TASK", "CVT_REINSTATEMENT"],
     ["CPT_DATA_ENTRY_NMR_TASK", "CPT_DE_NMR"],
     ["CPT_DATA_ENTRY_MR_TASK", "CPT_DE_MR"],
     ["PIVV_TASK", "PIVV"],

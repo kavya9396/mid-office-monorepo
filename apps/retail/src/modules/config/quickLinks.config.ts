@@ -14,6 +14,7 @@ export type RetailQuickLinksScreen =
   | "suw"
   | "mas"
   | "cvt"
+  | "cvtReinstatement"
   | "pivv"
   | "cptNmr"
   | "cptMr";
@@ -56,6 +57,11 @@ export const RETAIL_QUICK_LINKS_CONFIG: Record<RetailQuickLinksScreen, ScreenQui
     defaultRoleType: "CVT User",
     linkIds: ["proposal-documents", "open-tasks", "audit-trail"],
     dialogLinkIds: [],
+  },
+  cvtReinstatement: {
+    defaultRoleType: "CVT Reinstatement User",
+    linkIds: ["proposal-documents", "open-tasks", "audit-trail", "pdr-section"],
+    dialogLinkIds: ["pdr-section"],
   },
   pivv: {
     defaultRoleType: "PIVV User",

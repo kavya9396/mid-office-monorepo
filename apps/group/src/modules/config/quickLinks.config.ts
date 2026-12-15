@@ -7,7 +7,14 @@ export interface ScreenQuickLinksConfig extends TaskQuickLinksConfig {
   defaultRoleType: string;
 }
 
-export type GroupQuickLinksScreen = "dvt" | "guw" | "dptNmr" | "dptMr" | "refCmo" | "mas" | "preIssuanceDVT";
+export type GroupQuickLinksScreen =
+  | "dvt"
+  | "guw"
+  | "dptNmr"
+  | "dptMr"
+  | "refCmo"
+  | "mas"
+  | "preIssuanceDVT";
 
 /**
  * Per-task Quick Links for Group. Every DRS returns the same `subSections` shape; the DRS decides which

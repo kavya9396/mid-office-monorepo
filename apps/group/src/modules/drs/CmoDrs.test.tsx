@@ -170,7 +170,7 @@ const screens: {
   vendor: boolean;
 }[] = [
   { name: "Vendor CMO", Page: VendorCmoDrs, roleType: "VENDOR_CMO_TASK", screenType: "VENDOR_CMO", businessType: "GROUP", vendor: true },
-  { name: "HO CMO", Page: HoCmoDrs, roleType: "HO_CMO_TASK", screenType: "HO_CMO", businessType: "GROUP", vendor: false },
+  { name: "HO CMO", Page: HoCmoDrs, roleType: "CMO_TASK", screenType: "HO_CMO", businessType: "GROUP", vendor: false },
   { name: "Ref CMO", Page: RefCmoDrsPage, roleType: "REF_CMO_TASK", screenType: "REF_CMO", businessType: "GROUP", vendor: false },
 ];
 

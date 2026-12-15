@@ -1,4 +1,5 @@
-import { CustomTable, type Column } from "@insurance-poc/ui";
+import { CustomAccordion, CustomBox, CustomTable, type Column } from "@insurance-poc/ui";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 export type DecisionHistoryRow = {
   date: string;
@@ -11,6 +12,10 @@ export type DecisionHistoryProps = {
   rows: DecisionHistoryRow[];
   /** Table title. */
   title?: string;
+  /** `accordion` wraps the table in `CustomAccordion` (CUW / Pre Issuance pattern). */
+  layout?: "default" | "accordion";
+  /** Wrapper spacing when `layout` is `accordion`. */
+  sx?: SxProps<Theme>;
 };
 
 const COLUMNS: Column<DecisionHistoryRow>[] = [
@@ -21,8 +26,42 @@ const COLUMNS: Column<DecisionHistoryRow>[] = [
 ];
 
 /** "Decision History" table of the Retail CVT DRS: who decided what, and when. */
-export function DecisionHistory({ rows, title = "Decision History" }: Readonly<DecisionHistoryProps>) {
-  return <CustomTable<DecisionHistoryRow> title={title} columns={COLUMNS} data={rows} />;
+export function DecisionHistory({
+  rows,
+  title = "Decision History",
+  layout = "default",
+  sx,
+}: Readonly<DecisionHistoryProps>) {
+  const table = (
+    <CustomTable<DecisionHistoryRow>
+      title={layout === "accordion" ? undefined : title}
+      columns={COLUMNS}
+      data={rows}
+    />
+  );
+
+  if (layout !== "accordion") {
+    return table;
+  }
+
+  return (
+    <CustomBox data-testid="decision-history" sx={sx}>
+      <CustomAccordion title={title} defaultExpanded titleFontSize={13} detailPadding={0}>
+        <CustomBox
+          sx={{
+            overflow: "auto",
+            "& .MuiPaper-root": {
+              borderRadius: 0,
+              border: "none",
+              boxShadow: "none",
+            },
+          }}
+        >
+          {table}
+        </CustomBox>
+      </CustomAccordion>
+    </CustomBox>
+  );
 }
 
 export default DecisionHistory;

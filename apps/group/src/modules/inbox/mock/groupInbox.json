@@ -242,7 +242,7 @@
         "roleType": "REF_CMO_TASK"
       }
     ],
-    "HO_CMO_TASK": [
+    "CMO_TASK": [
       {
         "id": 10,
         "applicationNo": "OS31231001",
@@ -259,7 +259,7 @@
         "atRiskTime": "2026-11-03T10:06:15Z",
         "businessType": "GROUP",
         "role": "GROUP_HOCMOREF_USER",
-        "roleType": "HO_CMO_TASK"
+        "roleType": "CMO_TASK"
       },
       {
         "id": 10,
@@ -277,7 +277,7 @@
         "atRiskTime": "2026-11-03T10:06:15Z",
         "businessType": "GROUP",
         "role": "GROUP_HOCMOSPECIAL_USER",
-        "roleType": "HO_CMO_TASK"
+        "roleType": "CMO_TASK"
       }
     ],
     "VENDOR_CMO_TASK": [

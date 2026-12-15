@@ -4,12 +4,6 @@ export interface RetailDrsTaskConfig {
   businessType: string;
 }
 
-const IT_TASK_CONFIG: RetailDrsTaskConfig = {
-  roleType: "IT_TASK",
-  screenType: "IT",
-  businessType: "RETAIL",
-};
-
 const HOD_TASK_CONFIG: RetailDrsTaskConfig = {
   roleType: "HOD_TASK",
   screenType: "HOD",
@@ -74,8 +68,9 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "TPA",
     businessType: "RETAIL",
   },
-  HO_CMO_TASK: {
-    roleType: "HO_CMO_TASK",
+  // Inbox task is CMO_TASK. Special and Referral still open this screen. HO_CMO_TASK is the previous task name.
+  CMO_TASK: {
+    roleType: "CMO_TASK",
     screenType: "HO_CMO",
     businessType: "RETAIL",
   },
@@ -105,9 +100,11 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "PRE_ISSUANCE_CVT",
     businessType: "RETAIL",
    },
-  // IT_TASK and IT_EXCEPTIONAL_TASK both open the IT screen (ticket is fetched by taskId).
-  IT_TASK: IT_TASK_CONFIG,
-  IT_EXCEPTIONAL_TASK: IT_TASK_CONFIG,
+  IT_TASK: {
+    roleType: "IT_TASK",
+    screenType: "IT",
+    businessType: "RETAIL",
+  },
   MAS_TASK: {
     roleType: "MAS_TASK",
     screenType: "MAS",
@@ -121,6 +118,11 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   TELE_MER: {
     roleType: "TELE_MER",
     screenType: "TELE_MER",
+    businessType: "RETAIL",
+  },
+  CVT_REINSTATEMENT_TASK: {
+    roleType: "CVT_REINSTATEMENT_TASK",
+    screenType: "CVT_REINSTATEMENT",
     businessType: "RETAIL",
   },
 };

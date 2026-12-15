@@ -153,7 +153,7 @@ export type CmoDrsQueryArg = {
 /** Mock CMO payloads, keyed by inbox `roleType`. */
 const CMO_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
   REF_CMO_TASK: refCmoDrsMock,
-  HO_CMO_TASK: hoCmoDrsMock,
+  CMO_TASK: hoCmoDrsMock,
   VENDOR_CMO_TASK: vendorCmoDrsMock,
 };
 
