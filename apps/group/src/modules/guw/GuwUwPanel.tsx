@@ -1179,7 +1179,7 @@ export function GuwUwPanel({
   // Master codes of the Raise Referral rows (read each render: the master data is only in session after login)
   const referralCodes = readGuwReferralCodes();
   const fupCodes = readFupCodes(requirements);
-  const fupCodesKey = [...fupCodes].sort().join(",");
+  const fupCodesKey = [...fupCodes].sort((a, b) => a.localeCompare(b)).join(",");
   const isReferralCode = (code: string) => readGuwReferralOptions().some((option) => option.value === code);
   const DECISION_OPTIONS = readDecisionOptions();
   const SMOKER_FLAG_OPTIONS = readSmokerFlagOptions();
