@@ -21,11 +21,11 @@ function DecisionCell({
   label,
   value,
   borderLeft,
-}: {
+}: Readonly<{
   label: string;
   value?: string;
   borderLeft?: boolean;
-}) {
+}>) {
   return (
     <CustomBox
       sx={{
@@ -61,10 +61,10 @@ function DecisionCell({
 function ActionButton({
   label,
   onClick,
-}: {
+}: Readonly<{
   label: string;
   onClick?: () => void;
-}) {
+}>) {
   return (
     <CustomBox
       component="button"
