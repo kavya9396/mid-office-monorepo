@@ -16,6 +16,7 @@ describe("Group DRS task config - screen routing", () => {
     ["DVT_TASK", "DVT_INFORMAL"],
     ["MMT_TASK", "TPA"],
     ["REF_CMO_TASK", "REF_CMO"],
+    ["CMO_TASK", "HO_CMO"],
     ["HO_CMO_TASK", "HO_CMO"],
     ["VENDOR_CMO_TASK", "VENDOR_CMO"],
     ["REINSURER_TASK", "REINSURER"],

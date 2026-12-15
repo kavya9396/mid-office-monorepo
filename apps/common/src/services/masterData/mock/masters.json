@@ -13543,6 +13543,38 @@
         "type": "DVT_TERM_DESC"
       },
       {
+        "code": "AMR",
+        "description": "Raise Requirement",
+        "value": "Raise Requirement",
+        "isActive": "Y",
+        "miscMastId": "90001",
+        "type": "CVT_REINSTMT_TERM_DEC"
+      },
+      {
+        "code": "REF_IT",
+        "description": "Refer to IT",
+        "value": "Refer to IT",
+        "isActive": "Y",
+        "miscMastId": "90002",
+        "type": "CVT_REINSTMT_TERM_DEC"
+      },
+      {
+        "code": "ACCEPT",
+        "description": "Accept",
+        "value": "Accept",
+        "isActive": "Y",
+        "miscMastId": "90003",
+        "type": "CVT_REINSTMT_TERM_DEC"
+      },
+      {
+        "code": "REF_GUW",
+        "description": "Refer to GUW",
+        "value": "Refer to GUW",
+        "isActive": "Y",
+        "miscMastId": "90004",
+        "type": "CVT_REINSTMT_TERM_DEC"
+      },
+      {
         "code": "1911",
         "description": "Neuro Fibroma",
         "value": "Neuro Fibroma",

@@ -355,7 +355,7 @@
         "roleType": "REF_CMO_TASK"
       }
     ],
-    "HO_CMO_TASK": [
+    "CMO_TASK": [
       {
         "id": 10,
         "applicationNo": "OB90318170",
@@ -372,7 +372,7 @@
         "atRiskTime": "2026-11-03T10:06:15Z",
         "businessType": "RETAIL",
         "role": "RETAIL_HOCMOREF_USER",
-        "roleType": "HO_CMO_TASK"
+        "roleType": "CMO_TASK"
       },
       {
         "id": 11,
@@ -390,7 +390,7 @@
         "atRiskTime": "2026-11-03T10:06:15Z",
         "businessType": "RETAIL",
         "role": "RETAIL_HOCMOSPECIAL_USER",
-        "roleType": "HO_CMO_TASK"
+        "roleType": "CMO_TASK"
       }
     ],
     "VENDOR_CMO_TASK": [
@@ -504,6 +504,31 @@
         "businessType": "RETAIL",
         "role": "RETAIL_REINSTATEMENT_USER",
         "roleType": "TELE_MER_TASK"
+      }
+    ],
+    "CVT_REINSTATEMENT_TASK": [
+      {
+        "id": 11,
+        "applicationNo": "OB90377122",
+        "productCode": "GP1",
+        "masterPlanNo": 49,
+        "poolTAT": null,
+        "productType": "base",
+        "product": "ICICI Pru GIFT Pro",
+        "sumAssured": 2210000,
+        "caseReceivedDate": "2026-11-08",
+        "channelCode": "CABR",
+        "channel": null,
+        "breDecision": "ST",
+        "dateAndTimeStamp": "2026-11-14T11:44:56.998813",
+        "taskId": "1360",
+        "instanceId": "310",
+        "dueDate": "2026-11-16T12:00:00Z",
+        "startTime": "2026-11-14T07:06:37Z",
+        "atRiskTime": "2026-11-16T06:42:40Z",
+        "businessType": "RETAIL",
+        "role": "RETAIL_CVT_REINSTATEMENT_USER",
+        "roleType": "CVT_REINSTATEMENT_TASK"
       }
     ]
   }

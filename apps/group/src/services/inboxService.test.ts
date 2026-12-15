@@ -23,21 +23,21 @@ describe("Group inbox - CMO pool split", () => {
   it("splits the HO CMO pool into Special and Referral tasks by role", () => {
     const data = mapGroupInboxPayload({
       poolData: {
-        HO_CMO_TASK: [task("GROUP_HOCMOSPECIAL_USER", "A1"), task("GROUP_HOCMOREF_USER", "A2")],
+        CMO_TASK: [task("GROUP_HOCMOSPECIAL_USER", "A1"), task("GROUP_HOCMOREF_USER", "A2")],
       },
     });
     expect(Object.keys(data.poolData)).toEqual(["HO_CMO_SPECIAL_TASK", "HO_CMO_REFERRAL_TASK"]);
   });
 
   it("updates the pool name of each moved case", () => {
-    const data = mapGroupInboxPayload({ poolData: { HO_CMO_TASK: [task("GROUP_HOCMOREF_USER", "A1")] } });
+    const data = mapGroupInboxPayload({ poolData: { CMO_TASK: [task("GROUP_HOCMOREF_USER", "A1")] } });
     expect(data.poolData.HO_CMO_REFERRAL_TASK[0].poolName).toBe("HO_CMO_REFERRAL_TASK");
   });
 
   it("keeps a CMO case with an unknown role in its own pool", () => {
-    const data = mapGroupInboxPayload({ poolData: { HO_CMO_TASK: [task("SOMETHING_ELSE", "A1")] } });
-    expect(Object.keys(data.poolData)).toEqual(["HO_CMO_TASK"]);
-    expect(data.poolData.HO_CMO_TASK[0].poolName).toBe("HO_CMO_TASK");
+    const data = mapGroupInboxPayload({ poolData: { CMO_TASK: [task("SOMETHING_ELSE", "A1")] } });
+    expect(Object.keys(data.poolData)).toEqual(["CMO_TASK"]);
+    expect(data.poolData.CMO_TASK[0].poolName).toBe("CMO_TASK");
   });
 
   it("leaves the other pools unchanged", () => {
