@@ -330,6 +330,8 @@ const createMedicalStore = (
 
 const StoreContext = createContext<MedicalStore | null>(null);
 const EditingContext = createContext(false);
+/** False on a read-only screen, where the required "*" marks are not shown. */
+const ShowRequiredMarkContext = createContext(true);
 /** True once Save was attempted on the section, so untouched invalid fields show their error. */
 const ValidationAttemptedContext = createContext(false);
 
@@ -591,6 +593,8 @@ const DOCUMENT_SELECT_WRAP_SX = {
 /* ------------------------------------------------------------------ */
 
 const RequiredMark = memo(function RequiredMark() {
+  const showRequiredMark = useContext(ShowRequiredMarkContext);
+  if (!showRequiredMark) return null;
   return (
     <Box component="span" sx={REQUIRED_MARK_SX} aria-hidden="true">
       *
@@ -2784,6 +2788,7 @@ export function Medical({
 
   return (
     <StoreContext.Provider value={store}>
+      <ShowRequiredMarkContext.Provider value={actions?.defaultMode !== "readOnly"}>
       <Box
         component="section"
         aria-label="View Medical"
@@ -3052,6 +3057,7 @@ export function Medical({
           onClose={() => setSnackbar(null)}
         />
       </Box>
+      </ShowRequiredMarkContext.Provider>
     </StoreContext.Provider>
   );
 }

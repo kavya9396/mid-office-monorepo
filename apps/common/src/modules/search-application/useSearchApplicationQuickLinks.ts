@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { parseQuickLinkApplicationNo } from "@insurance-poc/routes";
 import { loadSearchApplicationRecord } from "./searchApplicationService";
 import {
+  SEARCH_APPLICATION_MEMBER_PARAM,
   SEARCH_APPLICATION_SOURCE,
   SEARCH_APPLICATION_SOURCE_PARAM,
   type SearchApplicationQuickLinks,
@@ -23,6 +24,7 @@ export function useSearchApplicationQuickLinks(): SearchApplicationQuickLinksSta
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const applicationNo = parseQuickLinkApplicationNo(pathname) ?? params.get("applicationNo")?.trim() ?? "";
+  const memberId = params.get(SEARCH_APPLICATION_MEMBER_PARAM);
   const active =
     params.get(SEARCH_APPLICATION_SOURCE_PARAM) === SEARCH_APPLICATION_SOURCE && applicationNo.length > 0;
   const [state, setState] = useState<{ applicationNo: string; data?: SearchApplicationQuickLinks } | null>(null);
@@ -31,12 +33,14 @@ export function useSearchApplicationQuickLinks(): SearchApplicationQuickLinksSta
     if (!active) return;
     let cancelled = false;
     void loadSearchApplicationRecord(applicationNo).then((record) => {
-      if (!cancelled) setState({ applicationNo, data: record?.quickLinks });
+      if (cancelled) return;
+      const memberRecord = record?.memberRecords?.find((m) => m.id === memberId);
+      setState({ applicationNo, data: (memberRecord?.record ?? record)?.quickLinks });
     });
     return () => {
       cancelled = true;
     };
-  }, [active, applicationNo]);
+  }, [active, applicationNo, memberId]);
 
   const loaded = state?.applicationNo === applicationNo;
   return { active, loading: active && !loaded, data: active && loaded ? state?.data : undefined };

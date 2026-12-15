@@ -17,7 +17,8 @@ export type RetailQuickLinksScreen =
   | "cvtReinstatement"
   | "pivv"
   | "cptNmr"
-  | "cptMr";
+  | "cptMr"
+  | "preLogin";
 
 /**
  * Per-task Quick Links for Retail. Every DRS returns the same `subSections` shape; the DRS decides which
@@ -77,5 +78,10 @@ export const RETAIL_QUICK_LINKS_CONFIG: Record<RetailQuickLinksScreen, ScreenQui
     defaultRoleType: "CPT Data Entry MR User",
     linkIds: ["applicant-profile"],
     dialogLinkIds: ["applicant-profile"],
+  },
+  preLogin: {
+    defaultRoleType: "PreLogin User",
+    linkIds: ["previous-policies"],
+    dialogLinkIds: [],
   },
 };

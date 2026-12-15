@@ -68,6 +68,8 @@ export interface SearchApplicationRecord {
   preIssuanceRequests?: SearchApplicationPreIssuanceRequests;
   /** `pendingStatus` section: where the case is currently pending (e.g. "Pending with NML"). */
   pendingStatus: { title: string; items: string[] };
+  /** Present only when `membersDetails` has more than one member: one full record per member (tab). */
+  memberRecords?: Array<{ id: string; label: string; record: SearchApplicationRecord }>;
 }
 
 function wait(ms: number): Promise<void> {
@@ -189,13 +191,13 @@ function buildStatusChips(requirements: RequirementItem[]): Array<{ label: strin
   ];
 }
 
-export function mapSearchApplicationDrs(
-  payload: unknown,
+function mapMemberRecord(
+  root: Record<string, unknown>,
+  members: Record<string, unknown>[],
+  memberIndex: number,
   searchedAppNo?: string,
 ): SearchApplicationRecord {
-  const root = isRecord(payload) && isRecord(payload.data) ? payload.data : recordOf(payload);
-  const members = recordList(root.membersDetails);
-  const data = members[0] ?? {};
+  const data = members[memberIndex] ?? {};
   const sections = Array.isArray(data.sections) ? data.sections : [];
   const commonSection = Array.isArray(root.commonSection) ? root.commonSection : [];
 
@@ -331,6 +333,24 @@ export function mapSearchApplicationDrs(
     quickLinks: mapSearchApplicationQuickLinks(data),
     ...(preIssuanceRequests ? { preIssuanceRequests } : {}),
     pendingStatus,
+  };
+}
+
+export function mapSearchApplicationDrs(
+  payload: unknown,
+  searchedAppNo?: string,
+): SearchApplicationRecord {
+  const root = isRecord(payload) && isRecord(payload.data) ? payload.data : recordOf(payload);
+  const members = recordList(root.membersDetails);
+  const base = mapMemberRecord(root, members, 0, searchedAppNo);
+  if (members.length <= 1) return base;
+  return {
+    ...base,
+    memberRecords: members.map((member, index) => ({
+      id: String(index),
+      label: fieldValue(mapRowDetails(member.rowDetails)[0]?.fields, "Member") || `Member ${index + 1}`,
+      record: mapMemberRecord(root, members, index, searchedAppNo),
+    })),
   };
 }
 

@@ -33,11 +33,21 @@ export const SEARCH_APPLICATION_SOURCE = "search-application";
 /** Links that open a dialog on the DRS; every other link opens its own page (same as GUW). */
 export const SEARCH_APPLICATION_DIALOG_LINK_IDS: string[] = ["applicant-profile"];
 
-/** Adds the Search Application source marker to a Quick Link page path (`/drs/{applicationNo}/previous-policy`). */
-export function withSearchApplicationSource(path: string): { pathname: string; search: string } {
+/** Query param holding the member (tab id) selected on the Search Application DRS. */
+export const SEARCH_APPLICATION_MEMBER_PARAM = "member";
+
+/**
+ * Adds the Search Application source marker (and the selected member, when there are several) to a Quick Link
+ * page path (`/drs/{applicationNo}/previous-policy`).
+ */
+export function withSearchApplicationSource(
+  path: string,
+  member?: string | null,
+): { pathname: string; search: string } {
   const [pathname, query = ""] = path.split("?");
   const params = new URLSearchParams(query);
   params.set(SEARCH_APPLICATION_SOURCE_PARAM, SEARCH_APPLICATION_SOURCE);
+  if (member) params.set(SEARCH_APPLICATION_MEMBER_PARAM, member);
   return { pathname, search: `?${params.toString()}` };
 }
 

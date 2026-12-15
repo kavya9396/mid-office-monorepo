@@ -231,6 +231,8 @@ const createFinancialStore = (
 const StoreContext = createContext<FinancialStore | null>(null);
 /** Whether the section that owns a field is currently editable (after "Edit"). */
 const EditingContext = createContext(false);
+/** False on a read-only screen: no required "*" marks and the Financial Decision is disabled. */
+const ScreenEditableContext = createContext(true);
 /** Options for the "Verified Income Doc" dropdown (documents of `table_of_finance_documents`). */
 const VerifiedIncomeDocOptionsContext = createContext<FinancialOption[]>([]);
 
@@ -615,6 +617,8 @@ const DOCUMENT_SELECT_WRAP_SX = {
 /* ------------------------------------------------------------------ */
 
 const RequiredMark = memo(function RequiredMark() {
+  const showRequiredMark = useContext(ScreenEditableContext);
+  if (!showRequiredMark) return null;
   return (
     <Box component="span" sx={REQUIRED_MARK_SX}>
       *
@@ -772,6 +776,7 @@ const FieldBlock = memo(function FieldBlock({
   forceReadOnly = false,
 }: Readonly<FieldBlockProps>) {
   const editing = useContext(EditingContext);
+  const screenEditable = useContext(ScreenEditableContext);
   const [label, , configRequired] = section.fields[index];
   // The validation schema is the source of truth for mandatory fields.
   const required =
@@ -783,8 +788,9 @@ const FieldBlock = memo(function FieldBlock({
   const kind = resolveFinancialControlKind(section.key, label);
   const locked =
     forceReadOnly || FINANCIAL_LOCKED_FIELDS.has(`${section.key}:${label}`);
-  // The Financial Decision dropdown is the one control that is always editable.
-  const readOnly = kind === "decision" ? false : !editing || locked;
+  // The Financial Decision dropdown is always editable, except on a read-only screen.
+  const readOnly =
+    kind === "decision" ? !screenEditable : !editing || locked;
 
   return (
     <Box sx={FIELD_CELL_SX}>
@@ -1714,6 +1720,7 @@ export function Financial({
   );
   return (
     <StoreContext.Provider value={store}>
+      <ScreenEditableContext.Provider value={actions?.defaultMode !== "readOnly"}>
       <VerifiedIncomeDocOptionsContext.Provider value={verifiedIncomeDocOptions}>
       <Box
         component="section"
@@ -1935,6 +1942,7 @@ export function Financial({
         />
       </Box>
       </VerifiedIncomeDocOptionsContext.Provider>
+      </ScreenEditableContext.Provider>
     </StoreContext.Provider>
   );
 }

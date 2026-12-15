@@ -24,6 +24,7 @@ import {
   type BannerRowDetail,
 } from "@insurance-poc/common/applicant-banner";
 import { QuickLinksModule, type QuickLinkItem } from "@insurance-poc/common/quick-links";
+import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
 import {
   RequirementMgmt,
   isNewRequirement,
@@ -37,17 +38,22 @@ import {
   useSavePreLoginRequirementsMutation,
 } from "../../services/drsApi";
 import type { PreLoginDecision } from "../../services/drsService";
+import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { withProposalFormLink } from "./cuwQuickLinks";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
 // Requirement rows are saved through `useSavePreLoginRequirementsMutation` (PUT `drs-data`, per customer).
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders.
-/** Quick links shown on the PreLogin DRS. Requirement Management opens a dialog, Previous Policy opens its page; Proposal Form & Documents opens the DRS link in a new tab. */
+const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.preLogin;
+
+/**
+ * Quick links shown on the PreLogin DRS. Requirement Management opens a dialog; Proposal Form & Documents opens the DRS link
+ * in a new tab. Previous Policies comes from the DRS `subSections` (same id and page as the other DRS screens).
+ */
 const PRELOGIN_QUICK_LINKS: QuickLinkItem[] = [
   { id: "proposal-documents", label: "View Documents" },
   { id: "requirement-mgmt", label: "Requirement Management" },
-  { id: "previous-policy", label: "Previous Policy" },
 ];
 
 /** `rowDetails` field holding the Pre Login ID (shown in the banner label). */
@@ -273,7 +279,10 @@ const PreLoginUser = () => {
       />
 
       <QuickLinksModule
-        items={withProposalFormLink(PRELOGIN_QUICK_LINKS, drs.data.proposalFormLink)}
+        items={withProposalFormLink(
+          [...PRELOGIN_QUICK_LINKS, ...pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds)],
+          drs.data.proposalFormLink,
+        )}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel()}
         onNavigate={(path) => {

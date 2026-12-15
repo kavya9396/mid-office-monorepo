@@ -7,6 +7,7 @@ import {
   CustomDialog,
   CustomLoader,
   CustomSnackbar,
+  CustomTabs,
 } from "@insurance-poc/ui";
 import { searchApplicationRoutePath } from "@insurance-poc/routes";
 import { ApplicantBanner } from "../../components/Header/ApplicantBanner";
@@ -57,7 +58,13 @@ export function SearchApplicationDrsPage() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { applicationNo: applicationNoParam } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const memberParam = searchParams.get("member");
+  const selectMember = (id: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("member", id);
+    setSearchParams(next, { replace: true });
+  };
 
   const applicationNo =
     applicationNoParam?.trim() || searchParams.get("applicationNo")?.trim() || "";
@@ -120,7 +127,12 @@ export function SearchApplicationDrsPage() {
     );
   }
 
-  const { record } = page;
+  // Several members: the main screen opens on the first member, with member tabs under the banner.
+  const memberRecords = page.record.memberRecords ?? [];
+  const selectedMember =
+    memberRecords.find((member) => member.id === memberParam) ?? memberRecords[0];
+
+  const record = selectedMember?.record ?? page.record;
 
   const { quickLinks } = record;
   const quickLinkItems = withProposalFormLink(
@@ -161,6 +173,16 @@ export function SearchApplicationDrsPage() {
         applicationNo={record.applicationNo}
         rowDetails={record.rowDetails}
       />
+
+      {!isSubPage && memberRecords.length > 1 && (
+        <Box sx={{ display: "flex", justifyContent: "center", pt: 1 }}>
+          <CustomTabs
+            tabs={memberRecords.map((member) => ({ key: member.id, label: member.label }))}
+            value={selectedMember?.id ?? memberRecords[0].id}
+            onChange={selectMember}
+          />
+        </Box>
+      )}
 
       {isSubPage ? (
         subPage
@@ -316,7 +338,7 @@ export function SearchApplicationDrsPage() {
             title="Quick Links"
             applicationNo={record.applicationNo}
             roleType={SEARCH_APPLICATION_ROLE_LABEL}
-            onNavigate={(path) => navigate(withSearchApplicationSource(path))}
+            onNavigate={(path) => navigate(withSearchApplicationSource(path, selectedMember?.id))}
             onNotify={setNotice}
             dialogItemIds={SEARCH_APPLICATION_DIALOG_LINK_IDS}
             onDialogItemClick={() => setActiveDialog("applicantProfile")}

@@ -1,8 +1,10 @@
 import {
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -177,7 +179,58 @@ export const QuickLinksModule = ({
     [isControlled, onToggle, onClose]
   );
 
+  /* Drag support: the FAB can be moved so it never covers page actions (e.g. Save). */
+  const DRAG_THRESHOLD_PX = 4;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{
+    pointerX: number;
+    pointerY: number;
+    startOffset: { x: number; y: number };
+    rect: DOMRect;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  const handleFabPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || !containerRef.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      startOffset: offset,
+      rect: containerRef.current.getBoundingClientRect(),
+      moved: false,
+    };
+  };
+
+  const handleFabPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    let dy = event.clientY - drag.pointerY;
+    if (!drag.moved && Math.abs(dy) < DRAG_THRESHOLD_PX) return;
+    drag.moved = true;
+    // Vertical drag only, kept inside the viewport.
+    dy = Math.min(Math.max(dy, -drag.rect.top), window.innerHeight - drag.rect.bottom);
+    setOffset({ x: 0, y: drag.startOffset.y + dy });
+  };
+
+  const handleFabPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (drag?.moved) {
+      suppressClickRef.current = true;
+    }
+  };
+
   const handleFabClick = () => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
     setOpen(!isOpen);
   };
 
@@ -243,7 +296,14 @@ export const QuickLinksModule = ({
 
   return (
     <ClickAwayListener onClickAway={handleClickAway}>
-      <Box sx={{ ...positioningStyles, ...sx }}>
+      <Box
+        ref={containerRef}
+        sx={{
+          ...positioningStyles,
+          transform: `translate(${offset.x}px, ${offset.y}px)`,
+          ...sx,
+        }}
+      >
         {isOpen && (
           <Box
             role="region"
@@ -429,7 +489,14 @@ export const QuickLinksModule = ({
           aria-expanded={isOpen}
           data-testid="quick-links-fab"
           onClick={handleFabClick}
+          onPointerDown={handleFabPointerDown}
+          onPointerMove={handleFabPointerMove}
+          onPointerUp={handleFabPointerUp}
+          onPointerCancel={handleFabPointerUp}
           sx={{
+            cursor: "grab",
+            touchAction: "none",
+            "&:active": { cursor: "grabbing" },
             width: 50,
             height: 50,
             minWidth: 50,

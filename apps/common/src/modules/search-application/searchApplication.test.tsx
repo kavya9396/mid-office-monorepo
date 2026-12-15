@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -150,6 +150,21 @@ describe("searchApplicationService", () => {
     expect(mapSearchApplicationDrs(emptyRows, "OB90390582").preIssuanceRequests).toBeUndefined();
   });
 
+  it("maps one record per member when the application has multiple lives", () => {
+    const record = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
+    expect(record.memberRecords?.map((m) => m.label)).toEqual(["Life Assured 1", "Proposer"]);
+    expect(record.memberRecords?.map((m) => m.id)).toEqual(["0", "1"]);
+    expect(record.memberRecords?.[1].record.rowDetails[0].fields.find((f) => f.name === "Member")?.value).toBe(
+      "Proposer",
+    );
+  });
+
+  it("omits memberRecords for a single member", () => {
+    const single = structuredClone(searchApplicationMock);
+    single.data.membersDetails = single.data.membersDetails.slice(0, 1);
+    expect(mapSearchApplicationDrs(single, "OB90390582").memberRecords).toBeUndefined();
+  });
+
   it("maps member subSections into the shared Quick Link data", () => {
     const { quickLinks } = mapSearchApplicationDrs(searchApplicationMock, "OB90390582");
     expect(quickLinks.applicantProfile).toHaveLength(1);
@@ -192,7 +207,7 @@ describe("searchApplicationService", () => {
 });
 
 describe("SearchApplicationDrsPage", () => {
-  it("renders read-only DRS screen with applicant details, risk cards, BRE decision and Case UW decision", async () => {
+  it("opens the main screen directly with member tabs when there are multiple members", async () => {
     renderUi(
       <MemoryRouter initialEntries={["/app/OB90390582/search-application"]}>
         <Routes>
@@ -202,6 +217,29 @@ describe("SearchApplicationDrsPage", () => {
     );
 
     expect(screen.getByText(/Loading application details/)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("search-application-drs")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Select Member")).not.toBeInTheDocument();
+    // opens on the first member
+    expect(within(screen.getByTestId("applicant-banner")).getByText("Life Assured 1")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Proposer" }));
+
+    await waitFor(() => {
+      expect(within(screen.getByTestId("applicant-banner")).getByText("Proposer")).toBeInTheDocument();
+    });
+  });
+
+  it("renders read-only DRS screen with applicant details, risk cards, BRE decision and Case UW decision", async () => {
+    renderUi(
+      <MemoryRouter initialEntries={["/app/OB90390582/search-application?member=0"]}>
+        <Routes>
+          <Route path="/app/:applicationNo/search-application" element={<SearchApplicationDrsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId("search-application-drs")).toBeInTheDocument();
@@ -222,7 +260,7 @@ describe("SearchApplicationDrsPage", () => {
     );
 
     renderUi(
-      <MemoryRouter initialEntries={["/app/OB90390582/search-application"]}>
+      <MemoryRouter initialEntries={["/app/OB90390582/search-application?member=0"]}>
         <Routes>
           <Route path="/app/:applicationNo/search-application" element={<SearchApplicationDrsPage />} />
         </Routes>
