@@ -278,16 +278,16 @@ describe("GUW - Decision Code master", () => {
     const options = mapGuwDecisionCodeOptions({
       data: {
         uw_decision_mapping: [
-          { decisionCode: "B", decisionDescriptionCode: "Second", isActive: "Y", displayOrder: 2 },
-          { decisionCode: "A", decisionDescriptionCode: "First", isActive: "Y", displayOrder: 1 },
+          { decisionTypeCode: "T", decisionCode: "B", decisionDescriptionCode: "Second", isActive: "Y", displayOrder: 2 },
+          { decisionTypeCode: "T", decisionCode: "A", decisionDescriptionCode: "First", isActive: "Y", displayOrder: 1 },
           { decisionCode: "C", decisionDescriptionCode: "Off", isActive: "N", displayOrder: 0 },
           { decisionCode: "", isActive: "Y", displayOrder: 0 },
         ],
       },
     });
     expect(options).toEqual([
-      { value: "A", label: "A - First" },
-      { value: "B", label: "B - Second" },
+      { value: "A", label: "A - First", decisionTypeCode: "T" },
+      { value: "B", label: "B - Second", decisionTypeCode: "T" },
     ]);
   });
 

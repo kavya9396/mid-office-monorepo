@@ -18,7 +18,7 @@ import {
   NoteIcon,
   TaskIcon,
 } from "@insurance-poc/ui";
-import { retailPaths, replaceUrl } from "@insurance-poc/routes";
+import { retailPaths } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
 import {
   ReferralSheetDialog,
@@ -2147,7 +2147,10 @@ export function CuwUwPanel({
       instanceId,
       // Counter Sign is saved as APPROVER (with reason / referTo / assignedTo), not as the base decision
       decision: isApprover ? "APPROVER" : caseDecision,
-      // The Decision Code picked from the `uw_decision_mapping` master is sent as `decisionCode`
+      // The selected `uw_decision_mapping` row: its `decisionTypeCode` is sent as `decision`, its `decisionCode` as `decisionCode`
+      decisionTypeCode: isApprover
+        ? undefined
+        : decisionCodeOptions.find((o) => o.value === decisionCodeValue)?.decisionTypeCode,
       decisionCode: isApprover ? undefined : decisionCodeValue,
       uwRemarks: dialogRemarks,
       reasons: subStdReason,
@@ -2165,7 +2168,7 @@ export function CuwUwPanel({
         : undefined,
       rows: decisionRowInputs(),
     });
-    console.log("[CuwUwPanel] uw-decision payload:", uwDecisionRequest);
+    console.log("[CuwUwPanel] uw-decision payload:", JSON.stringify(uwDecisionRequest, null, 2));
     const response = await getUwDecision(uwDecisionRequest);
     if ("error" in response) {
       console.error("[CuwUwPanel] uw-decision failed:", response.error);
@@ -2186,7 +2189,7 @@ export function CuwUwPanel({
   };
 
   const finalizeSubmit = async () => {
-    // Member level: save the decision (by code) through the `uw-decision` API before the final commit
+    // Member level: save the decision (by code) through the API before the final commit
     if (!(await saveDecisionToApi())) {
       notify("Unable to submit the decision. Please try again.", "error");
       return;
@@ -2206,10 +2209,8 @@ export function CuwUwPanel({
     setDialogOpen(false);
     notify("Decision submitted successfully", "success");
 
-    // Inbox, or the member summary page for multi-life
-    setTimeout(() => {
-      replaceUrl(redirectUrl);
-    }, 700);
+    // TEMP: redirection on hold (was: replaceUrl(redirectUrl) after 700ms -> inbox / member summary page)
+    console.log("[CuwUwPanel] redirect on hold:", redirectUrl);
   };
 
   // Main Submit: final submit of the decision already saved from the dialog
@@ -4100,3 +4101,4 @@ export function CuwDecisionDetailsDialog({
     </CustomDialog>
   );
 }
+

@@ -9,12 +9,17 @@ function guessImageMime(base64: string): string {
 }
 
 /**
- * Converts a DRS `membersDetails[].photo` value (raw base64 or data URL) into a URL suitable
- * for `<img src>`. Returns `null` when the input is empty or not a string.
+ * Converts a DRS `membersDetails[].photo` value into a URL suitable for `<img src>`.
+ * Accepts a raw base64 string / data URL, or an object carrying the image in `dataBase64`.
+ * Returns `null` when the input is empty or unsupported.
  */
 export function memberPhotoToDataUrl(photo: unknown): string | null {
-  if (typeof photo !== "string") return null;
-  const trimmed = photo.trim();
+  const value =
+    typeof photo === "object" && photo !== null && "dataBase64" in photo
+      ? photo.dataBase64
+      : photo;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
   if (!trimmed) return null;
   if (trimmed.toLowerCase().startsWith(DATA_URL_PREFIX)) return trimmed;
   const mime = guessImageMime(trimmed);

@@ -2122,7 +2122,10 @@ export function GuwUwPanel({
       instanceId,
       // Counter Sign is saved as APPROVER (with reason / referTo / assignedTo), not as the base decision
       decision: isApprover ? "APPROVER" : caseDecision,
-      // The Decision Code picked from the `uw_decision_mapping` master is sent as `decisionCode`
+      // The selected `uw_decision_mapping` row: its `decisionTypeCode` is sent as `decision`, its `decisionCode` as `decisionCode`
+      decisionTypeCode: isApprover
+        ? undefined
+        : decisionCodeOptions.find((o) => o.value === decisionCodeValue)?.decisionTypeCode,
       decisionCode: isApprover ? undefined : decisionCodeValue,
       uwRemarks: dialogRemarks,
       reasons: subStdReason,

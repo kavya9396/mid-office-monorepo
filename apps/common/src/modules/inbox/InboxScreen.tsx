@@ -22,10 +22,44 @@ import {
   type InboxData,
 } from "./inboxApi";
 import { taskDetailsTitle, toDisplayLabel } from "./inboxFormat";
-import { InboxSidebar } from "./InboxSidebar";
+import { InboxSidebar, type InboxUtilityItem } from "./InboxSidebar";
+import AdminCaseMovementUtility from "../caseMovementUtility/CaseMovement";
+import BulkComments from "../bulkCommentsUtility/BulkComments";
+import FupCodeClosure from "../fupCodeClosureUtility/FupCodeClosure";
+import ReinsurerDecision from "../reinsurerDecisionUtility/ReinsurerDecision";
+import CaseReallocation from "../caseReallocationUtility/CaseReallocation";
+import BulkClaimReview from "../bulkClaimReviewUtility/BulkClaimReview";
 import { InboxTable } from "./InboxTable";
 
 export type InboxBusiness = "RETAIL" | "GROUP";
+
+const ADMIN_UTILITIES: InboxUtilityItem[] = [
+  { key: "admin-case-movement-utility", label: "Admin Case Movement Utility" },
+  { key: "bulk-comments", label: "Bulk Comments" },
+  { key: "fup-code-closure", label: "FUP Code Closure" },
+  { key: "reinsurer-decision", label: "Reinsurer Decision" },
+  { key: "case-reallocation", label: "Case Reallocation" },
+  { key: "bulk-claim-review", label: "Bulk Claim Review" },
+];
+
+function UtilityPanel({ utilityKey }: Readonly<{ utilityKey: string }>) {
+  switch (utilityKey) {
+    case "admin-case-movement-utility":
+      return <AdminCaseMovementUtility />;
+    case "bulk-comments":
+      return <BulkComments />;
+    case "fup-code-closure":
+      return <FupCodeClosure />;
+    case "reinsurer-decision":
+      return <ReinsurerDecision />;
+    case "bulk-claim-review":
+      return <BulkClaimReview/>;
+    case "case-reallocation":
+      return <CaseReallocation/>;
+    default:
+      return null;
+  }
+}
 
 function readFieldText(value: InboxCase["fields"][string]): string {
   if (typeof value === "string") return value.trim();
@@ -79,6 +113,7 @@ export function InboxScreen({
   const [collapsed, setCollapsed] = useState(false);
   const [casesOpen, setCasesOpen] = useState(true);
   const [selectedTask, setSelectedTask] = useState("ALL_CASES");
+  const [selectedUtility, setSelectedUtility] = useState<string | null>(null);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [tpaDialogOpen, setTpaDialogOpen] = useState(false);
   const [lastLoginAt] = useState(() => getLastLoginAt());
@@ -196,12 +231,30 @@ export function InboxScreen({
         lastLoginAt={lastLoginAt}
         onToggleCollapsed={() => setCollapsed((current) => !current)}
         onToggleCases={() => setCasesOpen((current) => !current)}
-        onSelectTask={setSelectedTask}
+        onSelectTask={(taskKey) => {
+          setSelectedUtility(null);
+          setSelectedTask(taskKey);
+        }}
+        utilities={businessType === "RETAIL" ? ADMIN_UTILITIES : undefined}
+        selectedUtility={selectedUtility}
+        onSelectUtility={setSelectedUtility}
         onOpenSearch={() => setSearchDialogOpen(true)}
         onOpenTpaMedical={() => setTpaDialogOpen(true)}
       />
       <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", overflow: "hidden", p: 2 }}>
-        {error.length > 0 ? (
+        {selectedUtility ? (
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: 0,
+              overflow: "auto",
+              "& > *:first-of-type": { minHeight: 0 },
+            }}
+          >
+            <UtilityPanel utilityKey={selectedUtility} />
+          </Box>
+        ) : error.length > 0 ? (
           <Box sx={{ m: 2 }}>
             <Typography sx={{ mb: 1 }}>{error}</Typography>
             <CustomButtonRetry onRetry={onRetry} />

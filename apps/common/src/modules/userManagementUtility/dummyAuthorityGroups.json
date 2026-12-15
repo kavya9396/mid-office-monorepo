@@ -1,0 +1,23 @@
+{
+  "medicalAuthorityGroups": [
+    { "key": "MED_AUTH_G1", "value": "MED_AUTH_G1_1000-100000" },
+    { "key": "MED_AUTH_G2", "value": "MED_AUTH_G2" },
+    { "key": "MED_AUTH_G3", "value": "MED_AUTH_G3" },
+    { "key": "MED_AUTH_G4", "value": "MED_AUTH_G4" },
+    { "key": "MED_AUTH_G5", "value": "MED_AUTH_G5" }
+  ],
+  "nonMedicalAuthorityGroups": [
+    { "key": "NON_MED_AUTH_G1", "value": "NON MED_AUTH_G1" },
+    { "key": "NON_MED_AUTH_G2", "value": "NON MED_AUTH_G2" },
+    { "key": "NON_MED_AUTH_G3", "value": "NON MED_AUTH_G3" },
+    { "key": "NON_MED_AUTH_G4", "value": "NON MED_AUTH_G4" },
+    { "key": "NON_MED_AUTH_G5", "value": "NON MED_AUTH_G5" }
+  ],
+  "allocationGroups": [
+    { "key": "ALLOC_GRP_UW1", "value": "ALLOCATION GROUP UW1" },
+    { "key": "ALLOC_GRP_UW2", "value": "ALLOCATION GROUP UW2" },
+    { "key": "ALLOC_GRP_UW3", "value": "ALLOCATION GROUP UW3" },
+    { "key": "ALLOC_GRP_UW4", "value": "ALLOCATION GROUP UW4" },
+    { "key": "ALLOC_GRP_UW5", "value": "ALLOCATION GROUP UW5" }
+  ]
+}

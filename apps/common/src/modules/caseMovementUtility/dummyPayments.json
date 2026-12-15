@@ -1,0 +1,26 @@
+{
+  "response": { "responseCode": "200", "responseStatus": "SUCCESS", "message": "Fetched successfully" },
+  "idField": "applicationNumber",
+  "statusField": "paymentStatus",
+  "pendingStatus": "Pending",
+  "doneStatus": "Done",
+  "columns": [
+    { "key": "applicationNumber", "header": "Application number", "width": "140px", "type": "text" },
+    { "key": "stage",             "header": "Stage",              "width": "140px", "type": "text" },
+    { "key": "paymentStatus",     "header": "Payment Status",     "width": "120px", "type": "status" },
+    { "key": "atsStatus",         "header": "ATS Status",         "width": "120px", "type": "status" },
+    { "key": "createdDt",         "header": "Created Date",       "width": "120px", "type": "text" },
+    { "key": "createdBy",         "header": "Created By",         "width": "120px", "type": "text" },
+    { "key": "totalPremium",      "header": "Total Premium",      "width": "120px", "type": "currency" }
+  ],
+  "data": [
+    { "applicationNumber": "APP7781001", "stage": "Payment Verification", "paymentStatus": "Pending", "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 25000 },
+    { "applicationNumber": "APP7781002", "stage": "Payment Verification", "paymentStatus": "Pending", "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 50000 },
+    { "applicationNumber": "APP7781003", "stage": "Underwriting Review",  "paymentStatus": "Done",    "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 18000 },
+    { "applicationNumber": "APP7781004", "stage": "Payment Verification", "paymentStatus": "Pending", "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 120000 },
+    { "applicationNumber": "APP7781005", "stage": "Payment Verification", "paymentStatus": "Pending", "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 36000 },
+    { "applicationNumber": "APP7781006", "stage": "Policy Issuance",      "paymentStatus": "Done",    "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 75000 },
+    { "applicationNumber": "APP7782001", "stage": "Payment Verification", "paymentStatus": "Pending", "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 42000 },
+    { "applicationNumber": "APP7782002", "stage": "Payment Verification", "paymentStatus": "Pending", "atsStatus": "Done", "createdDt": "2026-12-01T12:58:30.254536", "createdBy": "digi", "totalPremium": 60000 }
+  ]
+}
