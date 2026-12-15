@@ -30,11 +30,17 @@ import { QuickLinksModule } from "../quick-links/QuickLinksModule";
 import { filterQuickLinks } from "../quick-links/quickLinkItems";
 import { ApplicantProfile } from "../../components/Quick Links/ApplicantProfile";
 import Medical from "../Medical/Medical";
+import type { MedicalFetchResult } from "../Medical/medical.mapper";
 import { Financial } from "../Financial/Financial";
+import type { FinancialSection } from "../Financial/financial.config";
 import {
   fetchSearchApplicationDrs,
   type SearchApplicationRecord,
 } from "./searchApplicationService";
+import {
+  fetchSearchApplicationFinancial,
+  fetchSearchApplicationMedical,
+} from "./searchApplicationSubPageService";
 import {
   SEARCH_APPLICATION_DIALOG_LINK_IDS,
   SEARCH_APPLICATION_ROLE_LABEL,
@@ -47,6 +53,12 @@ type PageState =
   | { kind: "missing-id" }
   | { kind: "not-found" }
   | { kind: "ready"; record: SearchApplicationRecord };
+
+type SubPageFetchState<T> =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; data: T };
 
 type DialogKey =
   | "breDetail"
@@ -80,6 +92,10 @@ export function SearchApplicationDrsPage() {
   const [sectionDialog, setSectionDialog] = useState<SearchApplicationSectionDialogKey | null>(null);
   const [requirementStatus, setRequirementStatus] = useState("");
   const [notice, setNotice] = useState("");
+  const [financialFetch, setFinancialFetch] = useState<SubPageFetchState<FinancialSection[]>>({ kind: "idle" });
+  const [medicalFetch, setMedicalFetch] = useState<SubPageFetchState<MedicalFetchResult | null>>({ kind: "idle" });
+
+  const partyId = page.kind === "ready" ? page.record.partyId : "";
 
   useEffect(() => {
     if (!applicationNo) {
@@ -96,6 +112,54 @@ export function SearchApplicationDrsPage() {
       active = false;
     };
   }, [applicationNo]);
+
+  // View Financial: call the Financial fetch API when the Financial sub-page opens.
+  useEffect(() => {
+    if (!isFinancialRoute || !applicationNo || !partyId) {
+      setFinancialFetch({ kind: "idle" });
+      return;
+    }
+    let active = true;
+    setFinancialFetch({ kind: "loading" });
+    fetchSearchApplicationFinancial({ applicationNumber: applicationNo, partyId })
+      .then((data) => {
+        if (active) setFinancialFetch({ kind: "ready", data });
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setFinancialFetch({
+          kind: "error",
+          message: reason instanceof Error ? reason.message : "Unable to load the financial details.",
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [isFinancialRoute, applicationNo, partyId]);
+
+  // View Medical: call the Medical fetch API when the Medical sub-page opens.
+  useEffect(() => {
+    if (!isMedicalRoute || !applicationNo || !partyId) {
+      setMedicalFetch({ kind: "idle" });
+      return;
+    }
+    let active = true;
+    setMedicalFetch({ kind: "loading" });
+    fetchSearchApplicationMedical({ applicationNumber: applicationNo, partyId })
+      .then((data) => {
+        if (active) setMedicalFetch({ kind: "ready", data });
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setMedicalFetch({
+          kind: "error",
+          message: reason instanceof Error ? reason.message : "Unable to load the medical details.",
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [isMedicalRoute, applicationNo, partyId]);
 
   const handleBackToInbox = () => {
     void navigate(-1);
@@ -141,23 +205,53 @@ export function SearchApplicationDrsPage() {
   );
 
   const isSubPage = isMedicalRoute || isFinancialRoute;
-  // View Medical sub-page, otherwise View Financial sub-page
-  const subPage = isMedicalRoute ? (
-    <Medical
-      key={record.applicationNo}
-      applicationNumber={record.applicationNo}
-      partyId={record.partyId || undefined}
-      actions={{ defaultMode: "readOnly" }}
-      showBreButton={false}
-    />
-  ) : (
-    <Financial
-      applicationNumber={record.applicationNo}
-      partyId={record.partyId || undefined}
-      actions={{ defaultMode: "readOnly" }}
-      showBreButton={false}
-    />
+  const subPageMessage = (text: string) => (
+    <Box sx={{ p: 2 }}>
+      <Typography>{text}</Typography>
+    </Box>
   );
+
+  // View Medical sub-page, otherwise View Financial sub-page
+  const renderSubPage = () => {
+    if (!record.partyId) {
+      return subPageMessage(
+        `No party id found for this application, so the ${isMedicalRoute ? "medical" : "financial"} details cannot be loaded.`,
+      );
+    }
+    if (isMedicalRoute) {
+      if (medicalFetch.kind === "idle" || medicalFetch.kind === "loading") {
+        return <CustomLoader message="Loading medical details" />;
+      }
+      if (medicalFetch.kind === "error") return subPageMessage(medicalFetch.message);
+      if (medicalFetch.data === null) return subPageMessage("No medical details found for this applicant.");
+      return (
+        <Medical
+          key={record.partyId}
+          applicationNumber={record.applicationNo}
+          partyId={record.partyId}
+          groups={medicalFetch.data.groups}
+          sections={medicalFetch.data.sections}
+          history={medicalFetch.data.history}
+          actions={{ defaultMode: "readOnly" }}
+          showBreButton={false}
+        />
+      );
+    }
+    if (financialFetch.kind === "idle" || financialFetch.kind === "loading") {
+      return <CustomLoader message="Loading financial details" />;
+    }
+    if (financialFetch.kind === "error") return subPageMessage(financialFetch.message);
+    return (
+      <Financial
+        key={record.partyId}
+        applicationNumber={record.applicationNo}
+        partyId={record.partyId}
+        sections={financialFetch.data}
+        actions={{ defaultMode: "readOnly" }}
+        showBreButton={false}
+      />
+    );
+  };
 
   return (
     <Box
@@ -185,7 +279,7 @@ export function SearchApplicationDrsPage() {
       )}
 
       {isSubPage ? (
-        subPage
+        renderSubPage()
       ) : (
         /* Main summary (read-only) */
         <>

@@ -54,6 +54,10 @@ import {
   useGetRetailFinancialDetailsQuery,
   useSaveRetailFinancialMutation,
 } from "../../services/financialApi";
+import {
+  useGetRetailMedicalDetailsQuery,
+  useSaveRetailMedicalMutation,
+} from "../../services/medicalApi";
 import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { formatBreTimestamp } from "./breFormat";
@@ -137,7 +141,12 @@ const CvtReinstatementUser = () => {
     { applicationNumber: applicationNo, partyId: activePartyId },
     { skip: !isFinancialRoute || !applicationNo || !activePartyId },
   );
+  const medicalQuery = useGetRetailMedicalDetailsQuery(
+    { applicationNumber: applicationNo, partyId: activePartyId },
+    { skip: !isMedicalRoute || !applicationNo || !activePartyId },
+  );
   const [saveFinancial] = useSaveRetailFinancialMutation();
+  const [saveMedical] = useSaveRetailMedicalMutation();
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
   const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
   const [fetchCvtValidation, fetchCvtValidationState] = useFetchCvtValidationMutation();
@@ -294,6 +303,12 @@ const CvtReinstatementUser = () => {
       { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
     );
   };
+  const handleMedicalApplicantChange = (applicantKey: string) => {
+    void navigate(
+      { pathname: medicalPath, search },
+      { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
+    );
+  };
 
   const applicantBanner = (
     <ApplicantBanner
@@ -317,7 +332,7 @@ const CvtReinstatementUser = () => {
         }))}
         initialApplicantKey={selectedApplicant?.id}
         sections={financialQuery.data}
-        actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cvt}
+        actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cptNmr}
         onApplicantChange={handleFinancialApplicantChange}
         onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
@@ -327,14 +342,41 @@ const CvtReinstatementUser = () => {
   }
 
   if (isMedicalRoute) {
+    if (medicalQuery.isLoading || medicalQuery.isFetching) {
+      return <CustomLoader message="Loading medical details" />;
+    }
+    if (medicalQuery.isError) {
+      return (
+        <CustomBox sx={{ p: 2 }}>
+          <CustomTypography>
+            {readApiErrorMessage(medicalQuery.error) || "Unable to load the medical details."}
+          </CustomTypography>
+        </CustomBox>
+      );
+    }
+    if (medicalQuery.data === null) {
+      return (
+        <CustomBox sx={{ p: 2 }}>
+          <CustomTypography>No medical details found for this applicant.</CustomTypography>
+        </CustomBox>
+      );
+    }
     return (
       <Medical
+        key={activePartyId}
+        applicationNumber={applicationNo}
+        partyId={activePartyId || undefined}
         summary={applicantBanner}
         applicants={applicantOptions}
         initialApplicantKey={selectedApplicant?.id}
-        actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cvt}
+        groups={medicalQuery.data?.groups}
+        sections={medicalQuery.data?.sections}
+        history={medicalQuery.data?.history}
+        actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cptMr}
+        onApplicantChange={handleMedicalApplicantChange}
         onBack={closeSubPage}
-        onSubmit={(payload) => console.log("Submit medical", payload)}
+        onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
+        onSubmit={closeSubPage}
       />
     );
   }
