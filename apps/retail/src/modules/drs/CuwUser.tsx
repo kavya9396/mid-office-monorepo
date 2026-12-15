@@ -1,159 +1,58 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
-  canInvokeBreRetrigger,
   clearBreRetriggerCount,
   getDrsApplicationNo,
   getDrsMemberCount,
   getDrsMemberId,
   getDrsRoleLabel,
   getDrsRoleType,
-  readApiErrorMessage,
-  setBreRetriggerCount,
 } from "@insurance-poc/utils";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import { DecisionComparisonTable } from "@insurance-poc/common/decision-bar";
-import {
-  CustomButton,
-  CustomDialog,
-  CustomLoader,
-  CustomSnackbar,
-  DeleteIcon,
-} from "@insurance-poc/ui";
-import { BreCard } from "@insurance-poc/common/bre-card";
-import { useRetriggerRetailBreMutation } from "../../services/breRetriggerApi";
-import { formatBreTimestamp, splitDiscrepancies } from "./breFormat";
+import { CustomButton, CustomDialog, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
-import { drsRoutePath, retailPaths } from "@insurance-poc/routes";
-import { Financial } from "@insurance-poc/common/financial";
-import { Medical } from "@insurance-poc/common/medical";
-import { PreIssuanceRequests } from "@insurance-poc/common/pre-issuance-requests";
-import { UnderwritingDecisionHistory } from "@insurance-poc/common/underwriting-decision-history";
-import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
-import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
-import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import { buildQuickLinkItems, withProposalFormLink } from "./cuwQuickLinks";
-import {
-  RequirementMgmt,
-  isNewRequirement,
-  type RequirementItem,
-} from "@insurance-poc/common/requirement-mgmt";
-import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
-import { CuwSdtRow } from "../cuw/CuwSdtRow";
-import { CuwUwPanel } from "../cuw/CuwUwPanel";
+import { retailPaths } from "@insurance-poc/routes";
+import type { RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CuwSectionDialogs, type CuwSectionDialogKey } from "../cuw/CuwSectionDialogs";
-import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
+import { cuwMemberDecisionKey } from "../../services/drsService";
+import { CuwSubPage, readCuwSubPageKind } from "./CuwSubPages";
 import {
-  requirementStatusVariants,
-  requirementStatusOrder,
-} from "../drs/requirementData";
+  CuwBreDetailDialog,
+  CuwDrsSummary,
+  CuwPageStatus,
+  CuwRequirementDialog,
+} from "./CuwDrsParts";
+import { CuwDecisionSection } from "./CuwDecisionSection";
 import {
-  CUW_LOB,
-  buildBreStatusChips,
-  fetchCuwDrs,
-  cuwMemberDecisionKey,
-  loadCuwSubmittedDecision,
-  mapClaimAuditListPayload,
-  type CuwClaimAuditSection,
-  type CuwDrsRecord,
-  type ReferralDecisionHistoryRow,
-} from "../../services/drsService";
-import {
-  useGetCuwUwDecisionHistoryQuery,
-  useLazyGetCuwClaimAuditListQuery,
-  useSaveRetailDrsRequirementsMutation,
-} from "../../services/drsApi";
-import {
-  useGetRetailFinancialDetailsQuery,
-  useSaveRetailFinancialMutation,
-} from "../../services/financialApi";
-import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
-import {
-  useGetRetailMedicalDetailsQuery,
-  useSaveRetailMedicalMutation,
-} from "../../services/medicalApi";
-import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
-import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
+  readCuwPaths,
+  useCuwBreRetrigger,
+  useCuwClaimAudit,
+  useCuwDecisionHistory,
+  useCuwDrsPage,
+  useCuwSaveRequirements,
+} from "./useCuwDrs";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
-type BreRetriggerFinalOverrides = Partial<
-  Record<"status" | "decision" | "remarks" | "discrepancy" | "timestamp", string>
->;
-
-type PageState =
-  | { kind: "loading" }
-  | { kind: "missing-id" }
-  | { kind: "not-found" }
-  | { kind: "ready"; record: CuwDrsRecord };
-
-const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cuw;
-
-
 const CuwUser = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo =
-    applicationNoParam?.trim() || getDrsApplicationNo() || "";
-  const isFinancialRoute = pathname.toLowerCase().includes("/drs/financial");
-  const isMedicalRoute = pathname.toLowerCase().includes("/drs/medical");
-  const drsBasePath = applicationNo ? drsRoutePath(applicationNo) : "";
-  const financialPath = applicationNo ? drsRoutePath(applicationNo, "financial") : "";
-  const medicalPath = applicationNo ? drsRoutePath(applicationNo, "medical") : "";
-  const memberCount = getDrsMemberCount();
-  const isMultiLife = memberCount > 1;
+  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo() || "";
+  const subPageKind = readCuwSubPageKind(pathname);
+  const { drsBasePath, financialPath, medicalPath } = readCuwPaths(applicationNo);
+  const isMultiLife = getDrsMemberCount() > 1;
   const postSubmitUrl = isMultiLife ? retailPaths.cuwMemberSelection : retailPaths.inbox;
   const memberId = getDrsMemberId();
   const roleLabel = getDrsRoleLabel();
   const roleType = getDrsRoleType();
   const memberStorageKey = isMultiLife ? cuwMemberDecisionKey(applicationNo, memberId) : undefined;
-  const drsTaskConfig = getRetailDrsTaskConfig(roleType);
-  const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
-  // Underwriting Decision History: same `parallel-decision` GET as the HOD / Sr UW page
-  const historyQuery = useGetCuwUwDecisionHistoryQuery(
-    {
-      appNo: applicationNo,
-      partyId: memberId || undefined,
-      screenType: drsTaskConfig.screenType ?? "CUW",
-      lob: CUW_LOB,
-    },
-    { skip: !applicationNo },
-  );
-  const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];
-  const [fetchClaimAuditList] = useLazyGetCuwClaimAuditListQuery();
-  const [retriggerRetailBre, retriggerRetailBreState] = useRetriggerRetailBreMutation();
-  const [saveFinancial] = useSaveRetailFinancialMutation();
-  const [saveMedical] = useSaveRetailMedicalMutation();
-
-  const [page, setPage] = useState<PageState>(
-    applicationNo ? { kind: "loading" } : { kind: "missing-id" },
-  );
-  const activePartyId = page.kind === "ready" ? page.record.partyId : "";
-  const financialQuery = useGetRetailFinancialDetailsQuery(
-    { applicationNumber: applicationNo, partyId: activePartyId },
-    { skip: !isFinancialRoute || !applicationNo || !activePartyId },
-  );
-  const medicalQuery = useGetRetailMedicalDetailsQuery(
-    { applicationNumber: applicationNo, partyId: activePartyId },
-    { skip: !isMedicalRoute || !applicationNo || !activePartyId },
-  );
+  const historyRows = useCuwDecisionHistory(applicationNo, memberId, roleType);
 
   const [sectionDialog, setSectionDialog] = useState<CuwSectionDialogKey | null>(null);
-  // Claim Audit rows from the claim-audit list API; null = use the rows that came with the DRS.
-  const [claimAuditOverride, setClaimAuditOverride] = useState<CuwClaimAuditSection | null>(null);
   const [breDetailOpen, setBreDetailOpen] = useState(false);
-  const [breRetriggerFinals, setBreRetriggerFinals] = useState<BreRetriggerFinalOverrides>({});
-  const [breRetriggerBarDecision, setBreRetriggerBarDecision] = useState<string | null>(null);
-  const [breRetriggerLimitDialogOpen, setBreRetriggerLimitDialogOpen] = useState(false);
   const [requirementOpen, setRequirementOpen] = useState(false);
   // Status of the BRE card chip that opened the Requirement Management dialog ("" = All).
   const [requirementStatus, setRequirementStatus] = useState("");
-  const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
-  const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
-  // Incremented each time a grievance is raised from Quick Links; CuwUwPanel watches this to open Raise Referral
-  const [externalGrievanceRaised, setExternalGrievanceRaised] = useState(0);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
 
@@ -162,446 +61,120 @@ const CuwUser = () => {
     setSnackbarOpen(true);
   };
 
-  const handleClaimAuditClick = async (record: CuwDrsRecord) => {
-    const partyId = record.partyId;
-    const appNo = record.applicationNo || applicationNo;
-    try {
-      const payload = await fetchClaimAuditList({
-        applicationNumber: appNo,
-        partyId,
-      }).unwrap();
-      setClaimAuditOverride(mapClaimAuditListPayload(payload, record.sections.claimAudit));
-      setSectionDialog("claimAudit");
-    } catch (reason: unknown) {
-      const message = readApiErrorMessage(reason);
-      notify(message.length > 0 ? message : "Unable to load Claim Audit.");
-    }
-  };
+  const [page, setPage] = useCuwDrsPage(applicationNo, memberId, roleType);
+  const bre = useCuwBreRetrigger(applicationNo, notify);
+  const claimAudit = useCuwClaimAudit(applicationNo, memberId, notify, () =>
+    setSectionDialog("claimAudit"),
+  );
+  const handleSaveRequirements = useCuwSaveRequirements(
+    page,
+    setPage,
+    applicationNo,
+    roleType,
+    notify,
+  );
 
+  const openRequirements = (status: string) => {
+    setRequirementStatus(status);
+    setRequirementOpen(true);
+  };
   const openCardPage = (card: RiskCardData) =>
     navigate({ pathname: card.id === "MEDICAL" ? medicalPath : financialPath, search });
-  const closeFinancial = () => navigate({ pathname: drsBasePath, search });
-  const closeMedical = () => navigate({ pathname: drsBasePath, search });
+  const closeSubPage = () => navigate({ pathname: drsBasePath, search });
 
   const goToInbox = () => {
     clearBreRetriggerCount();
-    navigate(retailPaths.inbox, { replace: true });
+    void navigate(retailPaths.inbox, { replace: true });
   };
 
-  const handleBreRetrigger = async () => {
-    const appNo = applicationNo.trim();
-    if (appNo.length === 0) {
-      notify("Application number is missing.");
-      return;
-    }
-    if (retriggerRetailBreState.isLoading) return;
-
-    if (!canInvokeBreRetrigger()) {
-      setBreRetriggerLimitDialogOpen(true);
-      return;
-    }
-
-    try {
-      const mapped = await retriggerRetailBre({ applicationNumber: appNo }).unwrap();
-      setBreRetriggerCount(mapped.reTriggerCount);
-      setBreRetriggerBarDecision(mapped.barDecision);
-      setBreRetriggerFinals(mapped.rows);
-    } catch (reason: unknown) {
-      setBreRetriggerFinals((previous) => ({ ...previous, status: "" }));
-      const message = readApiErrorMessage(reason);
-      notify(message.length > 0 ? message : "Unable to retrigger BRE.");
-    }
-  };
-
-  const readBreRowFinal = (rowLabel: string, defaultFinal: string): string => {
-    const labelLower = rowLabel.toLowerCase();
-    if (labelLower.includes("status") && breRetriggerFinals.status !== undefined) return breRetriggerFinals.status;
-    if (labelLower.includes("decision") && breRetriggerFinals.decision !== undefined) return breRetriggerFinals.decision;
-    if (labelLower.includes("remark") && breRetriggerFinals.remarks !== undefined) return breRetriggerFinals.remarks;
-    if (labelLower.includes("discrepancy") && breRetriggerFinals.discrepancy !== undefined) return breRetriggerFinals.discrepancy;
-    if (labelLower.includes("timestamp") && breRetriggerFinals.timestamp !== undefined) return formatBreTimestamp(breRetriggerFinals.timestamp);
-    return defaultFinal;
-  };
-
-  const handleSaveRequirements = async (updatedRequirements: RequirementItem[]) => {
-    try {
-      const saved = await saveRetailDrsRequirements({
-        applicationNo,
-        roleType: drsTaskConfig.roleType,
-        lob: "R",
-        requirements: updatedRequirements,
-        ...(page.kind === "ready"
-          ? { drsData: page.record.drsData, caseType: page.record.caseType }
-          : {}),
-      }).unwrap();
-      setPage((prev) =>
-        prev.kind === "ready"
-          ? {
-              kind: "ready",
-              record: {
-                ...prev.record,
-                requirements: saved,
-                breData: { ...prev.record.breData, statusChips: buildBreStatusChips(saved) },
-              },
-            }
-          : prev,
-      );
-      notify("Requirements saved successfully.");
-    } catch (err: unknown) {
-      notify(readApiErrorMessage(err) || "Failed to save requirements.");
-    }
-  };
-
-  useEffect(() => {
-    setBreRetriggerFinals({});
-    setBreRetriggerBarDecision(null);
-  }, [applicationNo]);
-
-  useEffect(() => {
-    setClaimAuditOverride(null);
-  }, [applicationNo, memberId]);
-
-  useEffect(() => {
-    if (!applicationNo) {
-      setPage({ kind: "missing-id" });
-      return;
-    }
-    let active = true;
-    setPage({ kind: "loading" });
-    void fetchCuwDrs(applicationNo, memberId, roleType).then((record) => {
-      if (!active) return;
-      setPage(record ? { kind: "ready", record } : { kind: "not-found" });
-    });
-    return () => { active = false; };
-  }, [applicationNo, memberId, roleType]);
+  const readyRecord = page.kind === "ready" ? page.record : null;
 
   return (
     <Box
       data-testid="cuw-user-main"
       sx={{ minHeight: "100%", background: "#fff8f3", pb: 8 }}
     >
-      {retriggerRetailBreState.isLoading && (
-        <CustomLoader message="Retriggering BRE" fullScreen />
-      )}
+      {bre.isLoading && <CustomLoader message="Retriggering BRE" fullScreen />}
       <Box>
-        {page.kind === "ready" ? (
+        {readyRecord ? (
           <>
             {/* Banner with photo */}
             <ApplicantBanner
-              name={page.record.applicantName}
-              photoUrl={page.record.photoUrl ?? undefined}
-              photoPreview={Boolean(page.record.photoUrl)}
+              name={readyRecord.applicantName}
+              photoUrl={readyRecord.photoUrl ?? undefined}
+              photoPreview={Boolean(readyRecord.photoUrl)}
               showAvatar
-              applicationNo={page.record.applicationNo}
-              rowDetails={page.record.rowDetails}
+              applicationNo={readyRecord.applicationNo}
+              rowDetails={readyRecord.rowDetails}
             />
 
             {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
-            {isMedicalRoute ? (
-              medicalQuery.isLoading || medicalQuery.isFetching ? (
-                <CustomLoader message="Loading medical details" />
-              ) : medicalQuery.isError ? (
-                <Box sx={{ p: 2 }}>
-                  <Typography>
-                    {readApiErrorMessage(medicalQuery.error) || "Unable to load the medical details."}
-                  </Typography>
-                </Box>
-              ) : medicalQuery.data === null ? (
-                // `null` means the API found no medical record; show that instead of another record.
-                <Box sx={{ p: 2 }}>
-                  <Typography>No medical details found for this applicant.</Typography>
-                </Box>
-              ) : (
-                <Medical
-                  // A new key per applicant resets the form state held inside Medical.
-                  key={activePartyId}
-                  applicationNumber={applicationNo}
-                  partyId={activePartyId || undefined}
-                  applicants={[
-                    {
-                      key: memberId || page.record.applicantName,
-                      label: memberId || page.record.applicantName,
-                    },
-                  ]}
-                  groups={medicalQuery.data?.groups}
-                  sections={medicalQuery.data?.sections}
-                  history={medicalQuery.data?.history}
-                  actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cuw}
-                  onBack={closeMedical}
-                  onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
-                  onSubmit={(payload) => console.log("Submit medical", payload)}
-                />
-              )
-            ) : isFinancialRoute ? (
-              financialQuery.isLoading || financialQuery.isFetching ? (
-                <CustomLoader message="Loading financial details" />
-              ) : (
-              <Financial
-                applicationNumber={applicationNo}
-                partyId={page.record.partyId || undefined}
-                applicants={[
-                  {
-                    key: memberId || page.record.applicantName,
-                    label: memberId || page.record.applicantName,
-                    partyId: page.record.partyId || undefined,
-                  },
-                ]}
-                sections={financialQuery.data}
-                actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cuw}
-                onBack={closeFinancial}
-                onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
-                onSubmit={closeFinancial}
+            {subPageKind ? (
+              <CuwSubPage
+                kind={subPageKind}
+                record={readyRecord}
+                applicationNo={applicationNo}
+                memberId={memberId}
+                onClose={closeSubPage}
               />
-              )
             ) : (
-            <>
-            {/* Summary wrap: risk cards + BRE card */}
-            <Box sx={{ p: "6px 4px 0" }}>
-              <Box
-                sx={{
-                  p: "6px",
-                  border: "1px solid #f1d8c8",
-                  borderRadius: "6px",
-                  background: "#fff8f3",
-                }}
-              >
-                {/* top-row: risk panel (3fr) + BRE card (1fr) */}
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: {
-                      xs: "1fr",
-                      md: "minmax(0, 3fr) minmax(245px, 1fr)",
-                    },
-                    gap: "6px",
-                    alignItems: "stretch",
-                  }}
-                >
-                  {/* risk panel — common RiskCards (panel + details dialog) */}
-                  <RiskCards
-                    cards={page.record.riskCards}
-                    onView={openCardPage}
-                    viewCardIds={["FINANCIAL", "MEDICAL"]}
-                  />
-
-                  {/* BRE card — chips are clickable and open the Requirement Management dialog */}
-                  <BreCard
-                    decision={breRetriggerBarDecision ?? page.record.breData.breCode}
-                    initialDiscrepancies={page.record.breData.initialDiscrepancy}
-                    finalDiscrepancies={
-                      breRetriggerFinals.discrepancy !== undefined
-                        ? splitDiscrepancies(breRetriggerFinals.discrepancy)
-                        : page.record.breData.finalDiscrepancy
-                    }
-                    statusChips={page.record.breData.statusChips.map((c) => ({
-                      key: c.label,
-                      label: c.label,
-                      count: c.count,
-                    }))}
-                    onStatusClick={(chip) => {
-                      setRequirementStatus(chip.label === "All" ? "" : chip.label);
-                      setRequirementOpen(true);
-                    }}
-                    onViewDetail={() => setBreDetailOpen(true)}
-                    onRefresh={handleBreRetrigger}
-                  />
-                </Box>
-
-                {/* Pre Issuance Requests (only when the DRS carries the section) */}
-                {page.record.preIssuanceRequests ? (
-                  <PreIssuanceRequests
-                    title={page.record.preIssuanceRequests.title}
-                    rows={page.record.preIssuanceRequests.rows}
-                    columnHeaders={page.record.preIssuanceRequests.columnHeaders}
-                    onValidate={(row) => notify(`Service call ${row.serviceCallId} validated successfully`)}
-                  />
-                ) : null}
-
-                <UnderwritingDecisionHistory rows={historyRows} sx={{ mt: "8px" }} />
-
-                {/* SDT row: financial/medical decision + action buttons */}
-                <Box sx={{ mt: "7px" }}>
-                  <CuwSdtRow
-                    data={page.record.sdtRow}
-                    onGrievanceHistory={() => setSectionDialog("grievanceHistory")}
-                    onClaimAudit={() => void handleClaimAuditClick(page.record)}
-                    onUwGuidelines={() => setSectionDialog("uwGuidelines")}
-                    onSpecialRemarks={() => setSectionDialog("specialRemarks")}
-                  />
-                </Box>
-              </Box>
-            </Box>
-
-            {/* UW panel: BRE overall decision + case UW decision */}
-            <CuwUwPanel
-              requirements={page.record.requirements}
-              externalGrievanceRaised={externalGrievanceRaised}
-              grievance={{
-                context: {
-                  applicationNo: page.record.applicationNo || applicationNo,
-                  partyId: page.record.partyId || undefined,
-                  lifeNumber: page.record.lifeNumber || undefined,
-                  transactionId: page.record.transactionId || null,
-                },
-                data: page.record.quickLinks.raiseGrievance,
-                requirements: page.record.requirements,
-              }}
-              products={page.record.products}
-              applicationNo={applicationNo}
-              drsApplicationNo={page.record.applicationNo}
-              caseType={page.record.caseType}
-              partyId={page.record.partyId}
-              storageKey={memberStorageKey}
-              requiredValidations={{
-                claimAuditRowIds: (claimAuditOverride ?? page.record.sections.claimAudit).rows.map(
-                  (row) => row.id,
-                ),
-                specialRemarksRowIds: page.record.sections.specialRemarks.rows.map((row) => row.id),
-              }}
-              redirectUrl={postSubmitUrl}
-              breOverallDecision={page.record.uwData?.breOverallDecision}
-              breOverallRemarks={page.record.uwData?.breOverallRemarks}
-              initialSubmittedDecision={
-                memberStorageKey
-                  ? (loadCuwSubmittedDecision(memberStorageKey) ?? undefined)
-                  : page.record.uwData?.submittedDecision
-              }
-              referralSheet={page.record.referralSheet}
-              onDecisionSubmit={(_decision: string, _remarks: string) => {
-                // Submit API handler to be wired
-              }}
-            />
-
-            {/* Quick Links */}
-            <QuickLinksModule
-              items={buildQuickLinkItems(
-                withProposalFormLink(pickQuickLinks(page.record.quickLinks.items, quickLinksConfig.linkIds), page.record.quickLinks.proposalFormLink),
-                notify,
-                quickLinksConfig.dialogLinkIds,
-              )}
-              title="Quick Links"
-              applicationNo={applicationNo}
-              roleType={roleLabel || quickLinksConfig.defaultRoleType}
-              onNavigate={(path) => navigate(path)}
-              onNotify={notify}
-              dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
-              onDialogItemClick={(item) => {
-                if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
-                else setApplicantProfileOpen(true);
-              }}
-            />
-
-            <CuwRaiseGrievanceDialog
-              open={raiseGrievanceOpen}
-              onClose={() => setRaiseGrievanceOpen(false)}
-              data={page.record.quickLinks.raiseGrievance}
-              context={{
-                applicationNo: page.record.applicationNo || applicationNo,
-                partyId: page.record.partyId || undefined,
-                lifeNumber: page.record.lifeNumber || undefined,
-                transactionId: page.record.transactionId || null,
-              }}
-              requirements={page.record.requirements}
-              notify={notify}
-              onRaised={(count) => setExternalGrievanceRaised((prev) => prev + count)}
-            />
-
-            <ApplicantProfile
-              applicants={page.record.quickLinks.applicantProfile ?? []}
-              memberTabs
-              variant="guw"
-              open={applicantProfileOpen}
-              onClose={() => setApplicantProfileOpen(false)}
-            />
-            </>
+              <>
+                <CuwDrsSummary
+                  record={readyRecord}
+                  breRetriggerFinals={bre.finals}
+                  breRetriggerBarDecision={bre.barDecision}
+                  onViewCard={openCardPage}
+                  onOpenRequirements={openRequirements}
+                  onViewBreDetail={() => setBreDetailOpen(true)}
+                  onRefreshBre={bre.retrigger}
+                  onValidatePreIssuance={(serviceCallId) =>
+                    notify(`Service call ${serviceCallId} validated successfully`)
+                  }
+                  onOpenSection={setSectionDialog}
+                  onClaimAudit={() => void claimAudit.open(readyRecord)}
+                  historyRows={historyRows}
+                />
+                <CuwDecisionSection
+                  record={readyRecord}
+                  applicationNo={applicationNo}
+                  memberStorageKey={memberStorageKey}
+                  postSubmitUrl={postSubmitUrl}
+                  roleLabel={roleLabel}
+                  claimAuditOverride={claimAudit.override}
+                  notify={notify}
+                  onNavigate={(path) => navigate(path)}
+                />
+              </>
             )}
           </>
         ) : null}
 
-        {page.kind === "missing-id" ? (
-          <Box role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-            Application number is missing.
-          </Box>
-        ) : null}
-
-        {page.kind === "not-found" ? (
-          <Box role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
-            No CUW record was found for application {applicationNo}.
-          </Box>
-        ) : null}
+        <CuwPageStatus kind={page.kind} applicationNo={applicationNo} />
       </Box>
 
       {/* Requirement Management dialog — opens on chip click */}
-      {page.kind === "ready" && (
-        <CustomDialog
+      {readyRecord ? (
+        <CuwRequirementDialog
+          record={readyRecord}
+          applicationNo={applicationNo}
           open={requirementOpen}
+          status={requirementStatus}
           onClose={() => setRequirementOpen(false)}
-          title="Requirement Management"
-          maxWidth="xl"
-          fullWidth
-        >
-          <Box sx={{ p: 1 }}>
-            <RequirementMgmt
-              applicationKey={applicationNo}
-              requirements={page.record.requirements}
-              statusVariants={requirementStatusVariants}
-              statusOrder={requirementStatusOrder}
-              initialStatus={requirementStatus || undefined}
-              fieldOptions={{
-                profile:
-                  page.record.memberTypes.length > 0
-                    ? page.record.memberTypes.map((type) => ({ label: type, value: type }))
-                    : undefined,
-              }}
-              addButton={{
-                label: "+ Add Requirement",
-                onClick: () => console.log("Add Requirement clicked"),
-              }}
-              rowActions={[
-                {
-                  key: "delete",
-                  label: "Remove requirement",
-                  icon: <DeleteIcon width={16} height={16} />,
-                  tone: "danger",
-                  hidden: (row) => !isNewRequirement(row),
-                  onClick: (row, { removeRow }) => {
-                    console.log("Delete requirement", row.id);
-                    removeRow();
-                  },
-                },
-              ]}
-              onSave={handleSaveRequirements}
-            />
-          </Box>
-        </CustomDialog>
-      )}
+          onSave={handleSaveRequirements}
+        />
+      ) : null}
 
       {/* BRE Detail dialog */}
-      <CustomDialog
+      <CuwBreDetailDialog
+        record={readyRecord}
         open={breDetailOpen}
+        breRetriggerFinals={bre.finals}
         onClose={() => setBreDetailOpen(false)}
-        title={
-          <Typography component="span" sx={{ fontSize: 12, fontWeight: 800 }}>
-            BRE Decision
-          </Typography>
-        }
-        maxWidth="lg"
-        contentSx={{ p: { xs: 1, sm: 1.5 } }}
-      >
-        {page.kind === "ready" ? (
-          <DecisionComparisonTable
-            headers={page.record.breData.detailHeaders}
-            rows={page.record.breData.detailRows.map((row) => ({
-              ...row,
-              final: readBreRowFinal(row.label, row.final),
-            }))}
-          />
-        ) : null}
-      </CustomDialog>
+      />
 
       <CustomDialog
-        open={breRetriggerLimitDialogOpen}
-        onClose={() => setBreRetriggerLimitDialogOpen(false)}
+        open={bre.limitDialogOpen}
+        onClose={() => bre.setLimitDialogOpen(false)}
         showCloseIcon={false}
         disableEscapeKeyDown
         title="BRE Retrigger"
@@ -614,22 +187,22 @@ const CuwUser = () => {
         Kindly raise ticket with IT team
       </CustomDialog>
 
-      {page.kind === "ready" ? (
+      {readyRecord ? (
         <CuwSectionDialogs
           sections={
-            claimAuditOverride
-              ? { ...page.record.sections, claimAudit: claimAuditOverride }
-              : page.record.sections
+            claimAudit.override
+              ? { ...readyRecord.sections, claimAudit: claimAudit.override }
+              : readyRecord.sections
           }
           open={sectionDialog}
           onClose={() => setSectionDialog(null)}
           notify={notify}
           validationKey={memberStorageKey ?? applicationNo}
           grievanceContext={{
-            applicationNo: page.record.applicationNo || applicationNo,
-            partyId: page.record.partyId,
-            lifeNumber: page.record.lifeNumber,
-            transactionId: page.record.transactionId,
+            applicationNo: readyRecord.applicationNo || applicationNo,
+            partyId: readyRecord.partyId,
+            lifeNumber: readyRecord.lifeNumber,
+            transactionId: readyRecord.transactionId,
           }}
         />
       ) : null}
