@@ -73,11 +73,12 @@ export const retailCmoDecisionApi = createApi({
       async queryFn(arg, _api, _extra, baseQuery) {
         const request = { applicationNumber: arg.applicationNumber };
         if (useMock) {
-          const mock = arg.vendorTest === "ECG"
-            ? vendorCmoEcgFetchMock
-            : arg.vendorTest === "TMT"
-              ? vendorCmoTmtFetchMock
-              : cmoDecisionFetchMock;
+          let mock: unknown = cmoDecisionFetchMock;
+          if (arg.vendorTest === "ECG") {
+            mock = vendorCmoEcgFetchMock;
+          } else if (arg.vendorTest === "TMT") {
+            mock = vendorCmoTmtFetchMock;
+          }
           return { data: mapCmoDecisionRows(mock) };
         }
 

@@ -95,7 +95,14 @@ const MAS_DRS_MOCK_BY_ROLE: Record<string, unknown> = {
   MAS_TASK: masDrsMock,
 };
 
-export type MasDrsQueryArg = CmoDrsQueryArg;
+/** `url` without its trailing slashes (a loop, since `/\/+$/` backtracks on long runs of slashes). */
+const stripTrailingSlashes = (url: string): string => {
+  let end = url.length;
+  while (end > 0 && url.charAt(end - 1) === "/") {
+    end -= 1;
+  }
+  return url.slice(0, end);
+};
 
 /** `lob` sent to the UW decision fetch API for Retail. */
 const RETAIL_LOB = CUW_LOB;
@@ -195,7 +202,7 @@ export type SaveRetailDrsMasDecisionArg = {
   screenType?: string;
   businessType?: string;
   userId?: string;
-  queryArg?: MasDrsQueryArg;
+  queryArg?: CmoDrsQueryArg;
 };
 
 type KeyValueField = { key: string; label: string; value: string };
@@ -813,7 +820,7 @@ export const retailDrsApi = createApi({
         if (arg.lob?.trim()) params.lob = arg.lob.trim();
 
         const result = await baseQuery({
-          url: `${parallelDecisionUrl.replace(/\/+$/, "")}/${encodeURIComponent(appNo)}`,
+          url: `${stripTrailingSlashes(parallelDecisionUrl)}/${encodeURIComponent(appNo)}`,
           method: "GET",
           params,
           headers: { accept: "*/*" },
@@ -1215,7 +1222,7 @@ export const retailDrsApi = createApi({
       },
     }),
     /** MAS DRS. Same request body as CMO; mock follows `roleType`. */
-    getMasDrs: build.query<CuwDrsRecord & { screenType: string }, MasDrsQueryArg>({
+    getMasDrs: build.query<CuwDrsRecord & { screenType: string }, CmoDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
         const memberId = arg.memberId?.trim() || undefined;
         const roleType = (arg.roleType ?? getDrsRoleType()).trim();

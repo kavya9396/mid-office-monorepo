@@ -275,6 +275,6 @@ export function mapPreIssuanceCvtDrsPayload(payload: unknown): PreIssuanceCvtDrs
       newRiders: mapRiders(root.newRiders),
     },
     historyTitle: PRE_ISSUANCE_HISTORY_TITLE,
-    history: recordList(root.history).map(mapHistoryRow),
+    history: recordList(root.history).map((row, index) => mapHistoryRow(row, index)),
   };
 }

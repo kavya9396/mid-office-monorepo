@@ -15,7 +15,7 @@ import {
   setSessionBusinessType,
 } from "@insurance-poc/utils";
 
-export function RequireSession({ children }: { children: ReactNode }) {
+export function RequireSession({ children }: Readonly<{ children: ReactNode }>) {
   const userId = getSessionUser()?.username ?? null;
   const hasCredentials = hasSession() && Boolean(userId);
   const [allowed, setAllowed] = useState(false);
