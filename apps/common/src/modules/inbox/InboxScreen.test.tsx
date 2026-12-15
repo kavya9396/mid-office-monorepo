@@ -134,6 +134,7 @@ describe("InboxScreen", () => {
       roleType: "CVT_POOL",
       roleLabel: "CVT Pool",
       applicationNo: "RET-CVT-001",
+      poolName: "CVT_POOL",
     });
     expect(navigate).toHaveBeenCalledWith("/app/RET-CVT-001/drs");
   });

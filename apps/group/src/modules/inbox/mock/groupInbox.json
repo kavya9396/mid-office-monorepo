@@ -22,14 +22,12 @@
         "startTime": "2026-11-14T07:06:37Z",
         "atRiskTime": "2026-11-16T06:42:40Z",
         "businessType": "GROUP",
-        "role": "GROUP_GUW_USER",
+        "role": "GROUP_FORMAL_GUW_USER",
         "roleType": "GUW_TASK"
-      }
-    ],
-    "GUW_FORMAL_TASK": [
+      },
       {
-        "id": 3,
-        "applicationNo": "OS30413321",
+        "id": 4,
+        "applicationNo": "OS30413322",
         "productCode": "GP1",
         "masterPlanNo": 49,
         "poolTAT": null,
@@ -42,8 +40,8 @@
         "channel": null,
         "breDecision": "ST",
         "dateAndTimeStamp": "2026-11-14T11:44:56.998813",
-        "taskId": "1352",
-        "instanceId": "295",
+        "taskId": "1353",
+        "instanceId": "296",
         "dueDate": "2026-11-16T12:00:00Z",
         "startTime": "2026-11-14T07:06:37Z",
         "atRiskTime": "2026-11-16T06:42:40Z",

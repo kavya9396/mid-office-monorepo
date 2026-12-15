@@ -39,6 +39,7 @@ export {
   getDrsMemberId,
   getDrsRoleLabel,
   getDrsPoolName,
+  getDrsRole,
   getDrsRoleType,
   getDrsTaskIds,
   hasDrsTaskIds,

@@ -15,6 +15,11 @@ const SR_UW_TASK_CONFIG: RetailDrsTaskConfig = {
   screenType: "SRUW",
   businessType: "RETAIL",
 };
+const IT_TASK_CONFIG: RetailDrsTaskConfig = {
+  roleType: "IT_TASK",
+  screenType: "IT",
+  businessType: "RETAIL",
+};
 
 export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
   CUW_TASK: {
@@ -100,11 +105,8 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "PRE_ISSUANCE_CVT",
     businessType: "RETAIL",
    },
-  IT_TASK: {
-    roleType: "IT_TASK",
-    screenType: "IT",
-    businessType: "RETAIL",
-  },
+  IT_TASK: IT_TASK_CONFIG,
+  IT_EXCEPTIONAL_TASK: IT_TASK_CONFIG,
   MAS_TASK: {
     roleType: "MAS_TASK",
     screenType: "MAS",
