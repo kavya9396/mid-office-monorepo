@@ -90,6 +90,7 @@ function ReferralEntry({ roleType }: Readonly<{ roleType: string }>) {
  */
 const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   GUW_INFORMAL: GuwEntry,
+  GUW_FORMAL: GuwEntry,
   DVT_INFORMAL: DvtUser,
   PRE_ISSUANCE_DVT: PreIssuanceDvtUser,
   MMT: MmtGrievanceDrsPage,

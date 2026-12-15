@@ -5,6 +5,8 @@ export type DrsTaskContext = {
   instanceId?: string;
   /** Pool / task key for DRS screen dispatch (session only; not in the URL). */
   roleType?: string;
+  /** Specific user role (e.g. `GROUP_FORMAL_GUW_USER`, `GROUP_GUW_USER`). */
+  role?: string;
   applicationNo?: string;
   memberId?: string;
   memberCount?: number;
@@ -37,6 +39,7 @@ function readContext(): Required<DrsTaskContext> {
     taskId: "",
     instanceId: "",
     roleType: "",
+    role: "",
     applicationNo: "",
     memberId: "",
     memberCount: 0,
@@ -53,6 +56,7 @@ function readContext(): Required<DrsTaskContext> {
       taskId: readText(record.taskId),
       instanceId: readText(record.instanceId),
       roleType: readText(record.roleType),
+      role: readText(record.role),
       applicationNo: readText(record.applicationNo),
       memberId: readText(record.memberId),
       memberCount: readMemberCount(record.memberCount),
@@ -71,6 +75,7 @@ function writeContext(context: DrsTaskContext): void {
     taskId: readText(context.taskId),
     instanceId: readText(context.instanceId),
     roleType: readText(context.roleType),
+    role: readText(context.role),
     applicationNo: readText(context.applicationNo),
     memberId: readText(context.memberId),
     memberCount: readMemberCount(context.memberCount),
@@ -81,6 +86,7 @@ function writeContext(context: DrsTaskContext): void {
     next.taskId.length > 0 ||
     next.instanceId.length > 0 ||
     next.roleType.length > 0 ||
+    next.role.length > 0 ||
     next.applicationNo.length > 0 ||
     next.memberId.length > 0 ||
     next.memberCount > 0 ||
@@ -108,6 +114,10 @@ export function setDrsTaskIds(taskId: string, instanceId: string): void {
 
 export function getDrsRoleType(): string {
   return readContext().roleType;
+}
+
+export function getDrsRole(): string {
+  return readContext().role;
 }
 
 /** Sidebar pool key stored when the case was opened. */
@@ -237,6 +247,7 @@ export function clearDrsTaskIds(): void {
     taskId: "",
     instanceId: "",
     roleType: "",
+    role: "",
     applicationNo: "",
     memberId: "",
     memberCount: 0,
