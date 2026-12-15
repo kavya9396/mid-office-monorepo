@@ -196,7 +196,7 @@ const CaseReallocation: React.FC = () => {
     try {
       const result = await saveCaseReallocation({
         lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
-        userName: getSessionUser()?.userId ?? '',
+        userName: getSessionUser()?.username ?? '',
         applicationNumber: records.map((r) => ({
           name: r.applicationNumber,
           value: r.userId,
