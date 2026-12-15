@@ -303,6 +303,12 @@ const CvtReinstatementUser = () => {
       { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
     );
   };
+  const handleMedicalApplicantChange = (applicantKey: string) => {
+    void navigate(
+      { pathname: medicalPath, search },
+      { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
+    );
+  };
 
   const applicantBanner = (
     <ApplicantBanner
@@ -326,7 +332,7 @@ const CvtReinstatementUser = () => {
         }))}
         initialApplicantKey={selectedApplicant?.id}
         sections={financialQuery.data}
-        actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cvt}
+        actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cptNmr}
         onApplicantChange={handleFinancialApplicantChange}
         onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
@@ -366,10 +372,11 @@ const CvtReinstatementUser = () => {
         groups={medicalQuery.data?.groups}
         sections={medicalQuery.data?.sections}
         history={medicalQuery.data?.history}
-        actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cvt}
+        actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cptMr}
+        onApplicantChange={handleMedicalApplicantChange}
         onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
-        onSubmit={(payload) => console.log("Submit medical", payload)}
+        onSubmit={closeSubPage}
       />
     );
   }
