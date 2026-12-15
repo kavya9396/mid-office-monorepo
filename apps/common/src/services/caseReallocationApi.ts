@@ -2,20 +2,26 @@ import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
 
-export const CASE_REALLOCATION_PATH = "/reassignCase";
+export const CASE_REALLOCATION_PATH = "/reassignTask";
 
 export interface CaseReallocationRecord {
   applicationNumber: string;
   userId: string;
 }
 
+export interface CaseReallocationItem {
+  name: string;
+  value: string;
+  description: string;
+}
+
 export interface CaseReallocationRequest {
-  data: CaseReallocationRecord[];
-  /** Dropdown selection (name/value from the master API) */
-  role: { name: string; value: string; description: string };
   /** "R" for Retail, "G" for Group (taken from session) */
   lob: string;
   userName: string;
+  applicationNumber: CaseReallocationItem[];
+  /** Dropdown selection (name/value from the master API) */
+  role: { name: string; value: string; description: string };
 }
 
 export interface CaseReallocationResult {
@@ -70,8 +76,8 @@ export const caseReallocationApi = createApi({
         if (useMock) {
           return {
             data: {
-              message: "Reassigned successfully",
-              results: request.data.map((r) => ({ applicationNumber: r.applicationNumber, status: "SUCCESS" })),
+              message: "Saved successfully",
+              results: request.applicationNumber.map((r) => ({ applicationNumber: r.name, status: "SUCCESS" })),
             },
           };
         }

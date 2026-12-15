@@ -28,7 +28,7 @@ const BRAND = {
   page: colors.background,
 };
 
-const ROLE_MASTER_TYPE = 'ROLE_MASTER';
+const ROLE_MASTER_TYPE = 'BULK_REALLOCATION';
 const MAX_ENTRIES = Number(import.meta.env.VITE_UTILITY_MAX_UPLOAD);
 const TEMPLATE_HEADERS = ['APPLICATION_NUMBER', 'USER_ID'] as const;
 
@@ -195,14 +195,18 @@ const CaseReallocation: React.FC = () => {
 
     try {
       const result = await saveCaseReallocation({
-        data: records,
+        lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
+        userName: getSessionUser()?.userId ?? '',
+        applicationNumber: records.map((r) => ({
+          name: r.applicationNumber,
+          value: r.userId,
+          description: '',
+        })),
         role: {
           name: item?.name ?? '',
           value: item?.value ?? '',
           description: item?.description ?? '',
         },
-        lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
-        userName: getSessionUser()?.username ?? '',
       }).unwrap();
       const successful = result.results.filter((r) => r.status === 'SUCCESS').map((r) => r.applicationNumber);
       const failed = result.results.filter((r) => r.status !== 'SUCCESS').map((r) => r.applicationNumber);
@@ -222,7 +226,7 @@ const CaseReallocation: React.FC = () => {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: BRAND.page, position: 'relative' }}>
 
-
+  
 
       {/* ═══ Page body ═══ */}
       <Box sx={{ px: '6px', pt: '8px' }}>

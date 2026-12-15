@@ -59,6 +59,11 @@
       "import": "./src/components/SpecialRemarks.tsx",
       "default": "./src/components/SpecialRemarks.tsx"
     },
+    "./bulk-claim-review": {
+      "types": "./src/modules/bulkClaimReviewUtility/BulkClaimReview.tsx",
+      "import": "./src/modules/bulkClaimReviewUtility/BulkClaimReview.tsx",
+      "default": "./src/modules/bulkClaimReviewUtility/BulkClaimReview.tsx"
+    },
     "./pre-issuance-requests": {
       "types": "./src/components/PreIssuanceRequests.tsx",
       "import": "./src/components/PreIssuanceRequests.tsx",

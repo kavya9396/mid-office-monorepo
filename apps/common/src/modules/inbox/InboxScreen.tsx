@@ -27,6 +27,8 @@ import AdminCaseMovementUtility from "../caseMovementUtility/CaseMovement";
 import BulkComments from "../bulkCommentsUtility/BulkComments";
 import FupCodeClosure from "../fupCodeClosureUtility/FupCodeClosure";
 import ReinsurerDecision from "../reinsurerDecisionUtility/ReinsurerDecision";
+import CaseReallocation from "../caseReallocationUtility/CaseReallocation";
+import BulkClaimReview from "../bulkClaimReviewUtility/BulkClaimReview";
 import { InboxTable } from "./InboxTable";
 
 export type InboxBusiness = "RETAIL" | "GROUP";
@@ -36,6 +38,8 @@ const ADMIN_UTILITIES: InboxUtilityItem[] = [
   { key: "bulk-comments", label: "Bulk Comments" },
   { key: "fup-code-closure", label: "FUP Code Closure" },
   { key: "reinsurer-decision", label: "Reinsurer Decision" },
+  { key: "case-reallocation", label: "Case Reallocation" },
+  { key: "bulk-claim-review", label: "Bulk Claim Review" },
 ];
 
 function UtilityPanel({ utilityKey }: Readonly<{ utilityKey: string }>) {
@@ -48,6 +52,10 @@ function UtilityPanel({ utilityKey }: Readonly<{ utilityKey: string }>) {
       return <FupCodeClosure />;
     case "reinsurer-decision":
       return <ReinsurerDecision />;
+    case "bulk-claim-review":
+      return <BulkClaimReview/>;
+    case "case-reallocation":
+      return <CaseReallocation/>;
     default:
       return null;
   }
