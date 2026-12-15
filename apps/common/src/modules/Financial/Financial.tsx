@@ -68,6 +68,7 @@ import { openUdsDocuments } from "../../services/udsDocuments";
 
 export * from "./financial.config";
 export * from "./financialSavePayload";
+export * from "./financial.mapper";
 
 type ReviewDecision = "agree";
 
