@@ -200,7 +200,6 @@ const CptNmrUser = () => {
             { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
           );
         }}
-        onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
         onSubmit={closeSubPage}
       />

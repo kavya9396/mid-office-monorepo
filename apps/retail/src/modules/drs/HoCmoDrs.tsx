@@ -114,7 +114,7 @@ function HoCmoReady({
   onOpenRaiseGrievance,
   onCloseApplicantProfile,
   onCloseRaiseGrievance,
-}: HoCmoReadyProps) {
+}: Readonly<HoCmoReadyProps>) {
   const applicantLabel = memberId || record.applicantName;
   const decisionBody = showDecisionTable ? (
     <DecisionHistory

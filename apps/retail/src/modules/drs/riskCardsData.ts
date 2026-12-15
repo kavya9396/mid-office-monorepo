@@ -11,7 +11,8 @@ function isRecord(value: unknown): value is Source {
 function toText(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  return String(value);
+  if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") return String(value);
+  return JSON.stringify(value) ?? "";
 }
 
 function pick(source: Source, defs: readonly FieldDef[]): RiskCardField[] {

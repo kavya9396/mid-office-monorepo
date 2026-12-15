@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getDrsApplicationNo,
@@ -6,6 +6,7 @@ import {
   getDrsRoleType,
   getSessionUser,
   readApiErrorMessage,
+  RegexPatterns,
 } from "@insurance-poc/utils";
 import Box from "@mui/material/Box";
 import {
@@ -118,13 +119,10 @@ const WIDE_TABLE_SX = {
 /* Question tree helpers                                                 */
 /* ------------------------------------------------------------------ */
 
-const LETTER_RE = /^([a-g]\))\s+([\s\S]*)$/;
-const ROMAN_RE = /^(\(?[ivx]+\))\s+([\s\S]*)$/;
-
 /** Splits a leading "a)" / "(i)" label off the text or derives it from the question ID. */
 function splitLabel(desc: string, depth: number, id?: string): { label: string; text: string } {
-  const match = (depth >= 2 ? ROMAN_RE : LETTER_RE).exec(desc);
-  if (match) return { label: match[1], text: match[2] };
+  const match = (depth >= 2 ? RegexPatterns.romanLabel : RegexPatterns.letterLabel).exec(desc);
+  if (match) return { label: match[1], text: desc.slice(match[0].length) };
 
   if (id) {
     if (id.includes("_")) {
@@ -133,7 +131,7 @@ function splitLabel(desc: string, depth: number, id?: string): { label: string; 
         return { label: depth >= 2 ? `(${roman})` : `${roman})`, text: desc };
       }
     }
-    const letterMatch = id.match(/^[0-9]+([a-z])$/i);
+    const letterMatch = RegexPatterns.questionIdLetter.exec(id);
     if (letterMatch) {
       return { label: `${letterMatch[1].toLowerCase()})`, text: desc };
     }
@@ -143,8 +141,8 @@ function splitLabel(desc: string, depth: number, id?: string): { label: string; 
 }
 
 const parseOrder = (id: string): number => {
-  const match = id.match(/\d+/);
-  return match ? parseInt(match[0], 10) : 0;
+  const match = /\d+/.exec(id);
+  return match ? Number.parseInt(match[0], 10) : 0;
 };
 
 const isInputType = (question: PdrQuestion) =>
@@ -426,14 +424,14 @@ function HabitsQuestion({
                 <td>{row.habit}</td>
                 <td>
                   <CustomCheckbox
-                    inputProps={{ "aria-label": `${row.habit} Yes` }}
+                    slotProps={{ input: { "aria-label": `${row.habit} Yes` } }}
                     checked={row.indicator === "Y"}
                     onChange={() => onChange(index, { indicator: row.indicator === "Y" ? "" : "Y" })}
                   />
                 </td>
                 <td>
                   <CustomCheckbox
-                    inputProps={{ "aria-label": `${row.habit} No` }}
+                    slotProps={{ input: { "aria-label": `${row.habit} No` } }}
                     checked={row.indicator === "N"}
                     onChange={() => onChange(index, { indicator: row.indicator === "N" ? "" : "N" })}
                   />
@@ -455,6 +453,9 @@ const YES_NO = [
   { key: "NO", label: "No" },
 ] as const;
 
+let otherProposalRowKeySeed = 0;
+const nextOtherProposalRowKey = () => `other-proposal-${++otherProposalRowKeySeed}`;
+
 function OtherProposalsQuestion({
   section,
   rows,
@@ -464,6 +465,12 @@ function OtherProposalsQuestion({
   rows: Record<string, string>[];
   onChange: (index: number, key: string, value: string) => void;
 }>) {
+  // The rows carry no id and are only edited in place, so each row gets a generated key that stays the same while it is edited.
+  const rowCount = rows.length;
+  const rowKeys = useMemo(
+    () => Array.from({ length: rowCount }, () => nextOtherProposalRowKey()),
+    [rowCount],
+  );
   return (
     <Box data-testid="pdr-question-other-proposals" sx={QUESTION_ROW_SX}>
       <Box sx={NUM_SX}>{section.id}.</Box>
@@ -493,7 +500,7 @@ function OtherProposalsQuestion({
           </thead>
           <tbody>
             {rows.map((row, index) => (
-              <tr key={`other-proposal-${index}`}>
+              <tr key={rowKeys[index]}>
                 {section.columns.map((column) =>
                   column.key === "medicalPolicy" ? (
                     <td key={column.key}>

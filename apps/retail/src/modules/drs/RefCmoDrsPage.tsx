@@ -114,7 +114,7 @@ function RefCmoReady({
   onOpenRaiseGrievance,
   onCloseApplicantProfile,
   onCloseRaiseGrievance,
-}: RefCmoReadyProps) {
+}: Readonly<RefCmoReadyProps>) {
   const applicantLabel = memberId || record.applicantName;
   const decisionBody = showDecisionTable ? (
     <DecisionHistory

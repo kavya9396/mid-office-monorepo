@@ -54,7 +54,7 @@ describe("pdr.mapper", () => {
     const pdr = mapPdrDetails(subSections)!;
     const answers = initialPdrAnswers(pdr.questions);
 
-    expect(Object.keys(answers).length).toBe(pdr.questions.length);
+    expect(Object.keys(answers)).toHaveLength(pdr.questions.length);
     expect(answers["q1_height"]?.response).toBe("153");
     expect(answers["q1_weight"]?.response).toBe("51");
 

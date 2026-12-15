@@ -443,7 +443,6 @@ const CvtUser = () => {
         sections={financialQuery.data}
         actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cvt}
         onApplicantChange={handleFinancialApplicantChange}
-        onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
         onSubmit={closeSubPage}
       />
@@ -457,7 +456,6 @@ const CvtUser = () => {
         applicants={applicantOptions}
         initialApplicantKey={selectedApplicant?.id}
         actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cvt}
-        onBack={closeSubPage}
         onSubmit={(payload) => console.log("Submit medical", payload)}
       />
     );

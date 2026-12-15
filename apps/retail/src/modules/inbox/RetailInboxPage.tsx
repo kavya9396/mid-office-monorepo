@@ -63,7 +63,7 @@ export function RetailInboxPage() {
         memberId: "",
         memberCount: 0,
       });
-      navigate(tpaMedicalRoutePath(applicationNo));
+      void navigate(tpaMedicalRoutePath(applicationNo));
     },
     [navigate],
   );

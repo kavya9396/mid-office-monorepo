@@ -17,8 +17,11 @@ const isRecord = (value: unknown): value is JsonRecord =>
 const recordList = (value: unknown): JsonRecord[] =>
   Array.isArray(value) ? value.filter(isRecord) : [];
 
-const str = (value: unknown): string =>
-  typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
+const str = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return "";
+};
 
 const strOrNull = (value: unknown): string | null => {
   const text = str(value);
@@ -111,377 +114,223 @@ function mapOtherProposals(raw: unknown): PdrOtherProposalSection | null {
   };
 }
 
-function mapQuestionsFromGroups(groups: JsonRecord): PdrQuestion[] {
-  const result: PdrQuestion[] = [];
-  const groupKeys = ["medical", "other", "finance"];
+/** A `PdrQuestion` with the defaults every question in the groups payload shares. */
+const buildQuestion = (fields: Partial<PdrQuestion> & Pick<PdrQuestion, "id" | "questionDesc">): PdrQuestion => ({
+  parentId: null,
+  parentOption: null,
+  questionDetails: null,
+  questionGroup: 0,
+  mandatory: false,
+  questionType: null,
+  answerType: [],
+  section: "PDR",
+  remarksHint: null,
+  response: "",
+  remarks: "",
+  responseId: null,
+  ...fields,
+});
 
-  let hasQ3Parent = false;
-  let hasQ5Parent = false;
+const yesNoOptions = (): PdrAnswerOption[] => [
+  { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
+  { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
+];
 
-  for (const groupKey of groupKeys) {
-    const group = isRecord(groups[groupKey]) ? (groups[groupKey] as JsonRecord) : null;
-    if (!group) continue;
-    const questions = recordList(group.questions);
+/** A Yes / No question (or child) read from `raw`; `overrides` replace any of the derived fields. */
+const buildYesNoQuestion = (
+  raw: JsonRecord,
+  id: string,
+  parentId: string | null,
+  overrides: Partial<PdrQuestion> = {},
+): PdrQuestion =>
+  buildQuestion({
+    id,
+    parentId,
+    questionDesc: str(raw.label),
+    mandatory: raw.mandatory === true,
+    questionType: "SINGLESELECT",
+    answerType: yesNoOptions(),
+    response: choiceOf(raw.answer),
+    remarks: remarksOf(raw),
+    ...overrides,
+  });
 
-    for (const q of questions) {
-      const code = str(q.code);
-      const answerShape = str(q.answerShape);
-      if (answerShape === "SUBSTANCE_ROW" || answerShape === "PROPOSAL_GRID" || code.startsWith("q7") || code === "q9") {
-        continue;
-      }
+/** Parent headings (Question 3 / 5) are added once, before their first item. */
+interface GroupQuestionState {
+  hasQ3Parent: boolean;
+  hasQ5Parent: boolean;
+}
 
-      const extra = isRecord(q.extra) ? (q.extra as JsonRecord) : {};
+const takeHeading = (state: GroupQuestionState, key: keyof GroupQuestionState, heading: PdrQuestion): PdrQuestion[] => {
+  if (state[key]) return [];
+  state[key] = true;
+  return [heading];
+};
 
-      // 1. MEASURE (e.g. q1 Height and weight)
-      if (answerShape === "MEASURE" || code === "q1" || code === "1") {
-        result.push({
-          id: code,
-          parentId: null,
-          parentOption: null,
-          questionDesc: str(q.label) || "Height and weight of the Life Assured",
-          questionDetails: null,
-          questionGroup: 0,
-          mandatory: q.mandatory === true,
-          questionType: null,
-          answerType: [],
-          section: "PDR",
-          remarksHint: null,
-          response: "",
-          remarks: "",
-          responseId: null,
-        });
+/** MEASURE (e.g. q1 Height and weight): a heading plus a height and a weight field. */
+function mapMeasureQuestions(q: JsonRecord, code: string, extra: JsonRecord): PdrQuestion[] {
+  const mandatory = q.mandatory === true;
+  return [
+    buildQuestion({
+      id: code,
+      questionDesc: str(q.label) || "Height and weight of the Life Assured",
+      mandatory,
+    }),
+    buildQuestion({
+      id: `${code}_height`,
+      parentId: code,
+      questionDesc: "Height (cms)",
+      mandatory,
+      questionType: "TEXT",
+      response: str(extra.heightCm || extra.height || q.answer),
+    }),
+    buildQuestion({
+      id: `${code}_weight`,
+      parentId: code,
+      questionDesc: "Weight (kgs)",
+      mandatory,
+      questionType: "TEXT",
+      response: str(extra.weightKg || extra.weight || q.details),
+    }),
+  ];
+}
 
-        const heightVal = str(extra.heightCm || extra.height || q.answer);
-        const weightVal = str(extra.weightKg || extra.weight || q.details);
+const DETAIL_FIELD_DEFS = [
+  { key: "natureOfAilmentOrTest", label: "Nature of ailment / test" },
+  { key: "dateOfDiagnosisOrTest", label: "Date of diagnosis / test" },
+  { key: "treatmentOrFindings", label: "Treatment / findings" },
+  { key: "doctorOrHospital", label: "Doctor / hospital" },
+  { key: "leavePeriodAndDates", label: "Leave period & dates" },
+  { key: "reasonForLeave", label: "Reason for leave" },
+];
 
-        result.push({
-          id: `${code}_height`,
-          parentId: code,
-          parentOption: null,
-          questionDesc: "Height (cms)",
-          questionDetails: null,
-          questionGroup: 0,
-          mandatory: q.mandatory === true,
-          questionType: "TEXT",
-          answerType: [],
-          section: "PDR",
-          remarksHint: null,
-          response: heightVal,
-          remarks: "",
-          responseId: null,
-        });
+/** DETAIL_FIELDS (e.g. q6 Details for Yes answers): a heading plus one text field per detail. */
+function mapDetailFieldQuestions(q: JsonRecord, code: string, extra: JsonRecord): PdrQuestion[] {
+  const heading = buildQuestion({
+    id: code,
+    questionDesc: str(q.label) || "Details for Yes answers to Questions 3 and 5",
+    mandatory: q.mandatory === true,
+  });
+  const fields = DETAIL_FIELD_DEFS.map((def) =>
+    buildQuestion({
+      id: `${code}_${def.key}`,
+      parentId: code,
+      questionDesc: def.label,
+      questionType: "TEXT",
+      response: str(extra[def.key]),
+    }),
+  );
+  return [heading, ...fields];
+}
 
-        result.push({
-          id: `${code}_weight`,
-          parentId: code,
-          parentOption: null,
-          questionDesc: "Weight (kgs)",
-          questionDetails: null,
-          questionGroup: 0,
-          mandatory: q.mandatory === true,
-          questionType: "TEXT",
-          answerType: [],
-          section: "PDR",
-          remarksHint: null,
-          response: weightVal,
-          remarks: "",
-          responseId: null,
-        });
-        continue;
-      }
+/** A Yes / No question under `parentId`; a NESTED_PARENT is a heading followed by its Yes / No children. */
+function mapParentedQuestion(q: JsonRecord, code: string, parentId: string): PdrQuestion[] {
+  const isNestedParent = str(q.answerShape) === "NESTED_PARENT";
+  const parent = buildYesNoQuestion(q, code, parentId, isNestedParent ? { questionType: null, answerType: [] } : {});
+  if (!isNestedParent || !Array.isArray(q.children)) return [parent];
+  const children = recordList(q.children).map((child) => buildYesNoQuestion(child, str(child.code), code));
+  return [parent, ...children];
+}
 
-      // 2. DETAIL_FIELDS (e.g. q6 Details for Yes answers)
-      if (answerShape === "DETAIL_FIELDS" || code === "q6" || code === "6") {
-        result.push({
-          id: code,
-          parentId: null,
-          parentOption: null,
-          questionDesc: str(q.label) || "Details for Yes answers to Questions 3 and 5",
-          questionDetails: null,
-          questionGroup: 0,
-          mandatory: q.mandatory === true,
-          questionType: null,
-          answerType: [],
-          section: "PDR",
-          remarksHint: null,
-          response: "",
-          remarks: "",
-          responseId: null,
-        });
+/** Question 3 items (3a..3g), under a "Health Questions" heading. */
+function mapQ3Question(q: JsonRecord, code: string, state: GroupQuestionState): PdrQuestion[] {
+  const heading = takeHeading(state, "hasQ3Parent", buildQuestion({ id: "3", questionDesc: "Health Questions" }));
+  return [...heading, ...mapParentedQuestion(q, code, "3")];
+}
 
-        const detailFieldDefs = [
-          { key: "natureOfAilmentOrTest", label: "Nature of ailment / test" },
-          { key: "dateOfDiagnosisOrTest", label: "Date of diagnosis / test" },
-          { key: "treatmentOrFindings", label: "Treatment / findings" },
-          { key: "doctorOrHospital", label: "Doctor / hospital" },
-          { key: "leavePeriodAndDates", label: "Leave period & dates" },
-          { key: "reasonForLeave", label: "Reason for leave" },
-        ];
-
-        for (const def of detailFieldDefs) {
-          result.push({
-            id: `${code}_${def.key}`,
-            parentId: code,
-            parentOption: null,
-            questionDesc: def.label,
-            questionDetails: null,
-            questionGroup: 0,
-            mandatory: false,
-            questionType: "TEXT",
-            answerType: [],
-            section: "PDR",
-            remarksHint: null,
-            response: str(extra[def.key]),
-            remarks: "",
-            responseId: null,
-          });
-        }
-        continue;
-      }
-
-      // 3. Question 3 items (3a..3g)
-      if (code.startsWith("3")) {
-        if (!hasQ3Parent) {
-          hasQ3Parent = true;
-          result.push({
-            id: "3",
-            parentId: null,
-            parentOption: null,
-            questionDesc: "Health Questions",
-            questionDetails: null,
-            questionGroup: 0,
-            mandatory: false,
-            questionType: null,
-            answerType: [],
-            section: "PDR",
-            remarksHint: null,
-            response: "",
-            remarks: "",
-            responseId: null,
-          });
-        }
-
-        const isNestedParent = answerShape === "NESTED_PARENT";
-        result.push({
-          id: code,
-          parentId: "3",
-          parentOption: null,
-          questionDesc: str(q.label),
-          questionDetails: null,
-          questionGroup: 0,
-          mandatory: q.mandatory === true,
-          questionType: isNestedParent ? null : "SINGLESELECT",
-          answerType: isNestedParent
-            ? []
-            : [
-                { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
-                { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
-              ],
-          section: "PDR",
-          remarksHint: null,
-          response: choiceOf(q.answer),
-          remarks: remarksOf(q),
-          responseId: null,
-        });
-
-        if (isNestedParent && Array.isArray(q.children)) {
-          for (const child of recordList(q.children)) {
-            const childCode = str(child.code);
-            result.push({
-              id: childCode,
-              parentId: code,
-              parentOption: null,
-              questionDesc: str(child.label),
-              questionDetails: null,
-              questionGroup: 0,
-              mandatory: child.mandatory === true,
-              questionType: "SINGLESELECT",
-              answerType: [
-                { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
-                { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
-              ],
-              section: "PDR",
-              remarksHint: null,
-              response: choiceOf(child.answer),
-              remarks: remarksOf(child),
-              responseId: null,
-            });
-          }
-        }
-        continue;
-      }
-
-      // 4. Question 5 items (5a, 5b_i, 5b_ii, 5c)
-      if (code.startsWith("5")) {
-        if (!hasQ5Parent) {
-          hasQ5Parent = true;
-          result.push({
-            id: "5",
-            parentId: null,
-            parentOption: null,
-            questionDesc: "Following Questions need to be answered if the Life Assured (“you”) is a Female:",
-            questionDetails: null,
-            questionGroup: 0,
-            mandatory: false,
-            questionType: null,
-            answerType: [],
-            section: "PDR",
-            remarksHint: null,
-            response: "",
-            remarks: "",
-            responseId: null,
-          });
-        }
-
-        if (code === "5b_i") {
-          result.push({
-            id: "5b1",
-            parentId: "5",
-            parentOption: null,
-            questionDesc: "i) Are you pregnant at present? If Yes, duration in weeks",
-            questionDetails: null,
-            questionGroup: 0,
-            mandatory: q.mandatory === true,
-            questionType: "SINGLESELECT",
-            answerType: [
-              { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
-              { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
-            ],
-            section: "PDR",
-            remarksHint: null,
-            response: choiceOf(q.answer),
-            remarks: remarksOf(q),
-            responseId: null,
-          });
-
-          result.push({
-            id: "5b1_weeks",
-            parentId: "5b1",
-            parentOption: null,
-            questionDesc: "Weeks",
-            questionDetails: null,
-            questionGroup: 0,
-            mandatory: false,
-            questionType: "TEXT",
-            answerType: [],
-            section: "PDR",
-            remarksHint: null,
-            response: str(extra.pregnancyWeeks),
-            remarks: "",
-            responseId: null,
-          });
-          continue;
-        }
-
-        if (code === "5b_ii") {
-          result.push({
-            id: "5b2",
-            parentId: "5",
-            parentOption: null,
-            questionDesc: "ii) Any complications, miscarriage, medical Termination of Pregnancy or Caesarian, if applicable",
-            questionDetails: null,
-            questionGroup: 0,
-            mandatory: q.mandatory === true,
-            questionType: "SINGLESELECT",
-            answerType: [
-              { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
-              { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
-            ],
-            section: "PDR",
-            remarksHint: null,
-            response: choiceOf(q.answer),
-            remarks: remarksOf(q),
-            responseId: null,
-          });
-          continue;
-        }
-
-        const isNestedParent = answerShape === "NESTED_PARENT";
-        result.push({
-          id: code,
-          parentId: "5",
-          parentOption: null,
-          questionDesc: str(q.label),
-          questionDetails: null,
-          questionGroup: 0,
-          mandatory: q.mandatory === true,
-          questionType: isNestedParent ? null : "SINGLESELECT",
-          answerType: isNestedParent
-            ? []
-            : [
-                { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
-                { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
-              ],
-          section: "PDR",
-          remarksHint: null,
-          response: choiceOf(q.answer),
-          remarks: remarksOf(q),
-          responseId: null,
-        });
-
-        if (isNestedParent && Array.isArray(q.children)) {
-          for (const child of recordList(q.children)) {
-            const childCode = str(child.code);
-            result.push({
-              id: childCode,
-              parentId: code,
-              parentOption: null,
-              questionDesc: str(child.label),
-              questionDetails: null,
-              questionGroup: 0,
-              mandatory: child.mandatory === true,
-              questionType: "SINGLESELECT",
-              answerType: [
-                { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
-                { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
-              ],
-              section: "PDR",
-              remarksHint: null,
-              response: choiceOf(child.answer),
-              remarks: remarksOf(child),
-              responseId: null,
-            });
-          }
-        }
-        continue;
-      }
-
-      // Default question (e.g. q2, q4, q8)
-      let defaultRemarksHint: string | null = null;
-      let defaultDetails: string | null = null;
-      if (code === "q2" || code === "2") {
-        defaultDetails = defaultDetails || "If No, provide details.";
-        defaultRemarksHint = defaultRemarksHint || "Health details / remarks";
-      } else if (code === "q4" || code === "4") {
-        defaultRemarksHint = defaultRemarksHint || "Details, if Yes";
-      } else if (code === "q8" || code === "8") {
-        defaultDetails = defaultDetails || "Include any occupation or avocation associated with a specific hazard or risk.";
-        defaultRemarksHint = defaultRemarksHint || "Change and hazard / risk details";
-      }
-
-      result.push({
-        id: code,
-        parentId: null,
-        parentOption: null,
-        questionDesc: str(q.label),
-        questionDetails: defaultDetails,
-        questionGroup: 0,
-        mandatory: q.mandatory === true,
-        questionType: "SINGLESELECT",
-        answerType: [
-          { key: "YES", label: "Yes", subQuestionIds: [], remarkMandatory: false },
-          { key: "NO", label: "No", subQuestionIds: [], remarkMandatory: false },
-        ],
-        section: "PDR",
-        remarksHint: defaultRemarksHint,
-        response: choiceOf(q.answer),
-        remarks: remarksOf(q),
-        responseId: null,
-      });
-    }
+/** Question 5 items (5a, 5b_i, 5b_ii, 5c). */
+function mapQ5Items(q: JsonRecord, code: string, extra: JsonRecord): PdrQuestion[] {
+  if (code === "5b_i") {
+    return [
+      buildYesNoQuestion(q, "5b1", "5", {
+        questionDesc: "i) Are you pregnant at present? If Yes, duration in weeks",
+      }),
+      buildQuestion({
+        id: "5b1_weeks",
+        parentId: "5b1",
+        questionDesc: "Weeks",
+        questionType: "TEXT",
+        response: str(extra.pregnancyWeeks),
+      }),
+    ];
   }
+  if (code === "5b_ii") {
+    return [
+      buildYesNoQuestion(q, "5b2", "5", {
+        questionDesc: "ii) Any complications, miscarriage, medical Termination of Pregnancy or Caesarian, if applicable",
+      }),
+    ];
+  }
+  return mapParentedQuestion(q, code, "5");
+}
 
-  return result;
+function mapQ5Question(q: JsonRecord, code: string, extra: JsonRecord, state: GroupQuestionState): PdrQuestion[] {
+  const heading = takeHeading(
+    state,
+    "hasQ5Parent",
+    buildQuestion({
+      id: "5",
+      questionDesc: "Following Questions need to be answered if the Life Assured (“you”) is a Female:",
+    }),
+  );
+  return [...heading, ...mapQ5Items(q, code, extra)];
+}
+
+interface DefaultQuestionText {
+  details: string | null;
+  remarksHint: string;
+}
+
+const Q2_TEXT: DefaultQuestionText = { details: "If No, provide details.", remarksHint: "Health details / remarks" };
+const Q4_TEXT: DefaultQuestionText = { details: null, remarksHint: "Details, if Yes" };
+const Q8_TEXT: DefaultQuestionText = {
+  details: "Include any occupation or avocation associated with a specific hazard or risk.",
+  remarksHint: "Change and hazard / risk details",
+};
+
+/** Details / remarks hint of the default questions (q2, q4, q8), by code. */
+const DEFAULT_QUESTION_TEXT = new Map<string, DefaultQuestionText>([
+  ["q2", Q2_TEXT],
+  ["2", Q2_TEXT],
+  ["q4", Q4_TEXT],
+  ["4", Q4_TEXT],
+  ["q8", Q8_TEXT],
+  ["8", Q8_TEXT],
+]);
+
+/** Default question (e.g. q2, q4, q8). */
+function mapDefaultQuestion(q: JsonRecord, code: string): PdrQuestion {
+  const text = DEFAULT_QUESTION_TEXT.get(code);
+  return buildYesNoQuestion(q, code, null, {
+    questionDetails: text?.details ?? null,
+    remarksHint: text?.remarksHint ?? null,
+  });
+}
+
+/** Questions that are shown as their own sections (habits, other proposals), not in the question table. */
+const isSectionQuestion = (code: string, answerShape: string): boolean =>
+  answerShape === "SUBSTANCE_ROW" || answerShape === "PROPOSAL_GRID" || code.startsWith("q7") || code === "q9";
+
+function mapGroupQuestion(q: JsonRecord, state: GroupQuestionState): PdrQuestion[] {
+  const code = str(q.code);
+  const answerShape = str(q.answerShape);
+  if (isSectionQuestion(code, answerShape)) return [];
+
+  const extra = isRecord(q.extra) ? q.extra : {};
+  if (answerShape === "MEASURE" || code === "q1" || code === "1") return mapMeasureQuestions(q, code, extra);
+  if (answerShape === "DETAIL_FIELDS" || code === "q6" || code === "6") return mapDetailFieldQuestions(q, code, extra);
+  if (code.startsWith("3")) return mapQ3Question(q, code, state);
+  if (code.startsWith("5")) return mapQ5Question(q, code, extra, state);
+  return [mapDefaultQuestion(q, code)];
+}
+
+function mapQuestionsFromGroups(groups: JsonRecord): PdrQuestion[] {
+  const state: GroupQuestionState = { hasQ3Parent: false, hasQ5Parent: false };
+  return ["medical", "other", "finance"].flatMap((groupKey) => {
+    const group = groups[groupKey];
+    if (!isRecord(group)) return [];
+    return recordList(group.questions).flatMap((q) => mapGroupQuestion(q, state));
+  });
 }
 
 function mapHabitsFromGroups(groups: JsonRecord): PdrHabitSection | null {
@@ -501,12 +350,18 @@ function mapHabitsFromGroups(groups: JsonRecord): PdrHabitSection | null {
       const habitName = str(extra.substance) || str(q.label);
       const isTobacco = habitName.toLowerCase().includes("tobacco");
       const isAlcohol = habitName.toLowerCase().includes("alcohol");
-      const hint = isTobacco ? "Cigar/Cigarette/Beedi/Gutkha" : isAlcohol ? "Beer/Wine/Hard Liquor" : "";
+      let hint = "";
+      if (isTobacco) hint = "Cigar/Cigarette/Beedi/Gutkha";
+      else if (isAlcohol) hint = "Beer/Wine/Hard Liquor";
+      const answer = choiceOf(q.answer);
+      let answerIndicator = "";
+      if (answer === "YES") answerIndicator = "Y";
+      else if (answer === "NO") answerIndicator = "N";
 
       return {
         habit: habitName,
         habitId: null,
-        indicator: str(extra.consumed) || (choiceOf(q.answer) === "YES" ? "Y" : choiceOf(q.answer) === "NO" ? "N" : ""),
+        indicator: str(extra.consumed) || answerIndicator,
         consumedAs: str(extra.consumedAs),
         consumedAsHint: str(extra.consumedAsHint) || hint,
         quantity: str(extra.quantityPerDay),
@@ -570,23 +425,26 @@ export function mapPdrDetails(subSections: unknown): PdrDetails | undefined {
         { label: "Declaration Date", value: str(value.declarationDate) },
       ].filter((item) => item.label.length > 0);
 
-  const questions = hasTableQuestions
-    ? recordList(table.questions).map(mapQuestion)
-    : groups
-      ? mapQuestionsFromGroups(groups)
-      : [];
+  let questions: PdrQuestion[] = [];
+  if (hasTableQuestions) {
+    questions = recordList(table.questions).map(mapQuestion);
+  } else if (groups) {
+    questions = mapQuestionsFromGroups(groups);
+  }
 
-  const habits = value.habit_and_addictions
-    ? mapHabits(value.habit_and_addictions)
-    : groups
-      ? mapHabitsFromGroups(groups)
-      : null;
+  let habits: PdrHabitSection | null = null;
+  if (value.habit_and_addictions) {
+    habits = mapHabits(value.habit_and_addictions);
+  } else if (groups) {
+    habits = mapHabitsFromGroups(groups);
+  }
 
-  const otherProposals = value.other_proposals
-    ? mapOtherProposals(value.other_proposals)
-    : groups
-      ? mapOtherProposalsFromGroups(groups)
-      : null;
+  let otherProposals: PdrOtherProposalSection | null = null;
+  if (value.other_proposals) {
+    otherProposals = mapOtherProposals(value.other_proposals);
+  } else if (groups) {
+    otherProposals = mapOtherProposalsFromGroups(groups);
+  }
 
   return {
     title: str(value.title) || "PDR Section",
@@ -631,9 +489,7 @@ export function getVisiblePdrQuestions(
         result = false;
       } else if (question.parentOption !== null) {
         result = responseOf(parent.id) === question.parentOption;
-      } else if (parent.answerType.length === 0) {
-        result = true;
-      } else {
+      } else if (parent.answerType.length > 0) {
         const response = responseOf(parent.id);
         result =
           ["Y", "YES"].includes(response.toUpperCase()) ||
