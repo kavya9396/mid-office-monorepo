@@ -148,7 +148,7 @@ function VendorCmoReady({
   onOpenRaiseGrievance,
   onCloseApplicantProfile,
   onCloseRaiseGrievance,
-}: VendorCmoReadyProps) {
+}: Readonly<VendorCmoReadyProps>) {
   const applicantLabel = memberId || record.applicantName;
   const decisionBody = showDecisionTable ? (
     <DecisionHistory

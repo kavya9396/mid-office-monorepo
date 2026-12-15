@@ -23,12 +23,12 @@ import {
   type CuwMemberSummary,
   type CuwSubmittedDecision,
 } from "../../services/drsService";
-import { clearAllValidatedRows } from "../../services/drsService";
-import { deriveCaseUwDecision } from "../../services/drsService";
 import {
   readReferralDecisionOptions,
   referralConfigForRoleType,
   referralDecisionTone,
+  clearAllValidatedRows,
+  deriveCaseUwDecision
 } from "../../services/drsService";
 import { useReferralCompleteTask } from "../referral-uw/useReferralCompleteTask";
 import { ReferralDecisionSection } from "../referral-uw/ReferralDecisionSection";
@@ -173,7 +173,7 @@ export function MemberSelection() {
       memberCount,
       ...(role.length > 0 ? { roleLabel: role } : {}),
     });
-    navigate(drsPath);
+    void navigate(drsPath);
   };
 
   /** If only one member, skip selection and go straight to DRS. */
@@ -187,7 +187,7 @@ export function MemberSelection() {
       memberCount: 1,
       ...(role.length > 0 ? { roleLabel: role } : {}),
     });
-    navigate(drsPath, { replace: true });
+    void navigate(drsPath, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open DRS when member list resolves
   }, [members, applicationNo, roleType, role, drsPath, navigate]);
 
@@ -240,8 +240,8 @@ export function MemberSelection() {
               color: "#8a817c",
             }}
           >
-            {["Life", "Name", "Details", referralConfig ? "UW Decision" : "Case UW Decision", ""].map((h, i) => (
-              <Typography key={i} sx={{ fontSize: 8, fontWeight: 900, letterSpacing: 0.4 }}>
+            {["Life", "Name", "Details", referralConfig ? "UW Decision" : "Case UW Decision", ""].map((h) => (
+              <Typography key={h} sx={{ fontSize: 8, fontWeight: 900, letterSpacing: 0.4 }}>
                 {h}
               </Typography>
             ))}

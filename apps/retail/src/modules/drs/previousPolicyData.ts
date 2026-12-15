@@ -50,6 +50,13 @@ function mapMember(source: JsonRecord, index: number): PreviousPolicyMember {
   };
 }
 
+/** `previousPolicies.members` as a list: accepts a list of members or a single member object. */
+function readMembers(members: unknown): JsonRecord[] {
+  if (Array.isArray(members)) return recordList(members);
+  if (isRecord(members)) return [members];
+  return [];
+}
+
 /** `subSections[]` entry named `previousPolicies` -> its `value`. */
 function findPreviousPolicies(subSections: unknown): JsonRecord | undefined {
   const section = recordList(subSections).find((item) => item.name === "previousPolicies");
@@ -68,8 +75,8 @@ export function mapMembersPreviousPolicy(membersDetails: unknown): PreviousPolic
   if (sections.length === 0) return undefined;
 
   const members = sections
-    .flatMap((section) => (Array.isArray(section.members) ? recordList(section.members) : isRecord(section.members) ? [section.members] : []))
-    .map(mapMember);
+    .flatMap((section) => readMembers(section.members))
+    .map((member, index) => mapMember(member, index));
 
   return {
     members,

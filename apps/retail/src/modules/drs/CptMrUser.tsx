@@ -71,6 +71,30 @@ function readQueryError(error: unknown): string {
   return "Unable to load the Retail DRS.";
 }
 
+/** Loading, error and "not found" states of the medical fetch; `null` when the medical data is ready to render. */
+function renderMedicalStatus(medicalQuery: ReturnType<typeof useGetRetailMedicalDetailsQuery>) {
+  if (medicalQuery.isLoading || medicalQuery.isFetching) {
+    return <CustomLoader message="Loading medical details" />;
+  }
+  if (medicalQuery.isError) {
+    const message = readApiErrorMessage(medicalQuery.error);
+    return (
+      <CustomBox sx={{ p: 2 }}>
+        <CustomTypography>{message.length > 0 ? message : "Unable to load the medical details."}</CustomTypography>
+      </CustomBox>
+    );
+  }
+  // `null` means the API found no medical record; show that instead of another record.
+  if (medicalQuery.data === null) {
+    return (
+      <CustomBox sx={{ p: 2 }}>
+        <CustomTypography>No medical details found for this applicant.</CustomTypography>
+      </CustomBox>
+    );
+  }
+  return null;
+}
+
 /** Retail DRS for `roleType` `CPT_DATA_ENTRY_MR_TASK`. */
 const CptMrUser = () => {
   const { applicationNo: applicationNoParam } = useParams();
@@ -176,25 +200,8 @@ const CptMrUser = () => {
 
   if (isMedicalRoute) {
     const medicalApplicants = applicants.map((applicant) => ({ key: applicant.id, label: applicant.label }));
-    if (medicalQuery.isLoading || medicalQuery.isFetching) {
-      return <CustomLoader message="Loading medical details" />;
-    }
-    if (medicalQuery.isError) {
-      const message = readApiErrorMessage(medicalQuery.error);
-      return (
-        <CustomBox sx={{ p: 2 }}>
-          <CustomTypography>{message.length > 0 ? message : "Unable to load the medical details."}</CustomTypography>
-        </CustomBox>
-      );
-    }
-    // `null` means the API found no medical record; show that instead of another record.
-    if (medicalQuery.data === null) {
-      return (
-        <CustomBox sx={{ p: 2 }}>
-          <CustomTypography>No medical details found for this applicant.</CustomTypography>
-        </CustomBox>
-      );
-    }
+    const medicalStatus = renderMedicalStatus(medicalQuery);
+    if (medicalStatus) return medicalStatus;
     return (
       <Medical
         // A new key per applicant resets the form state held inside Medical.
@@ -214,7 +221,6 @@ const CptMrUser = () => {
             { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
           );
         }}
-        onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
         onSubmit={closeSubPage}
       />

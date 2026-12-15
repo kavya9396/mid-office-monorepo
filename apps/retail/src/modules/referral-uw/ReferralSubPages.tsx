@@ -84,7 +84,6 @@ const ReferralMedicalPage = ({
       sections={medicalQuery.data?.sections}
       history={medicalQuery.data?.history}
       actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cuw}
-      onBack={onClose}
       onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
       onSubmit={onClose}
     />
@@ -114,7 +113,6 @@ const ReferralFinancialPage = ({
       applicants={[{ ...toSingleApplicant(record, memberId), partyId: partyId || undefined }]}
       sections={financialQuery.data}
       actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cuw}
-      onBack={onClose}
       onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
       onSubmit={onClose}
     />

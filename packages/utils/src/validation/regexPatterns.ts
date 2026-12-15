@@ -24,4 +24,10 @@ export class RegexPatterns {
   static readonly pan = /^[A-Z]{5}\d{4}[A-Z]$/;
   /** IFSC: 4 letters (bank), the digit 0 (reserved by RBI), then 6 letters or digits (branch), e.g. SBIN0000300. */
   static readonly ifsc = /^[A-Za-z]{4}0[A-Za-z\d]{6}$/;
+  /** Leading letter label "a)" to "g)" plus the whitespace after it; capture 1 is the label. */
+  static readonly letterLabel = /^([a-g]\))\s+/;
+  /** Leading roman label "i)", "(ii)" or "(x)" plus the whitespace after it; capture 1 is the label. */
+  static readonly romanLabel = /^(\(?[ivx]+\))\s+/;
+  /** Question id of digits followed by one letter (e.g. "3a"); capture 1 is the letter. */
+  static readonly questionIdLetter = /^\d+([a-z])$/i;
 }

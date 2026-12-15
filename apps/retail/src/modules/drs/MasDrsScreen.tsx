@@ -22,11 +22,10 @@ import {
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useGetMasDrsQuery, useSaveRetailDrsMasDecisionMutation } from "../../services/drsApi";
-import { completeDrsSubmitAndGoToInbox } from "./cmoPageState";
+import { completeDrsSubmitAndGoToInbox, cmoPageKind } from "./cmoPageState";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { CmoPageChrome } from "./CmoPageChrome";
-import { cmoPageKind } from "./cmoPageState";
 import { buildQuickLinkItems, withProposalFormLink } from "./cuwQuickLinks";
 
 const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.mas;

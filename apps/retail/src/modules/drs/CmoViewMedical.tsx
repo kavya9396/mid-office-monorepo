@@ -12,7 +12,7 @@ type CmoViewMedicalProps = {
   onBack: () => void;
 };
 
-function MedicalMessage({ children }: { children: string }) {
+function MedicalMessage({ children }: Readonly<{ children: string }>) {
   return (
     <CustomBox role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
       {children}
@@ -26,8 +26,7 @@ export function CmoViewMedical({
   partyId,
   applicantKey,
   applicantLabel,
-  onBack,
-}: CmoViewMedicalProps) {
+}: Readonly<CmoViewMedicalProps>) {
   const application = applicationNumber.trim();
   const party = partyId.trim();
   const medical = useGetRetailMedicalDetailsQuery(
@@ -64,7 +63,6 @@ export function CmoViewMedical({
       sections={medical.data.sections}
       history={medical.data.history}
       actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cmo}
-      onBack={onBack}
     />
   );
 }
