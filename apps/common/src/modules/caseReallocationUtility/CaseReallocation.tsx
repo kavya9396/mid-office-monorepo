@@ -13,7 +13,6 @@ import {
   WalletIcon,
   colors,
 } from '@insurance-poc/ui';
-import { Header } from '../../components/layout/Header';
 import * as XLSX from 'xlsx';
 import { getSessionBusinessType, getSessionUser } from '@insurance-poc/utils';
 import { useGetMasterDataQuery } from '../../services/masterApi';
@@ -183,10 +182,10 @@ const CaseReallocation: React.FC = () => {
   };
 
   const handleSubmit = async (): Promise<void> => {
-    // if (!role) {
-    //   setError('Role is mandatory.');
-    //   return;
-    // }
+    if (!role) {
+      setError('Role is mandatory.');
+      return;
+    }
     if (records.length === 0) {
       setError('Please upload a valid template with records.');
       return;
@@ -227,8 +226,7 @@ const CaseReallocation: React.FC = () => {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: BRAND.page, position: 'relative' }}>
 
-      {/* ═══ Header ═══ */}
-      <Header onBack={() => window.history.back()} />
+  
 
       {/* ═══ Page body ═══ */}
       <Box sx={{ px: '6px', pt: '8px' }}>

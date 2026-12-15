@@ -11,7 +11,6 @@ import {
   TextAlignLeftIcon,
   colors,
 } from '@insurance-poc/ui';
-import { Header } from '../../components/layout/Header';
 import * as XLSX from 'xlsx';
 import { getSessionBusinessType, getSessionUser } from '@insurance-poc/utils';
 import {
@@ -258,8 +257,7 @@ const BulkClaimReview: React.FC = () => {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: BRAND.page, position: 'relative' }}>
-      {/* ═══ Header ═══ */}
-      <Header onBack={() => window.history.back()} />
+ 
 
       {/* ═══ Page body ═══ */}
       <Box sx={{ px: '6px', pt: '8px' }}>
