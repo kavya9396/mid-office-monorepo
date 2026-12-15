@@ -77,7 +77,7 @@ export async function fetchRetailDrsRecord(
   if (Array.isArray(raw.records)) {
     return raw.records.find((record) => record.applicationNo === applicationNo);
   }
-  if (raw.data && raw.data.applicationNo === applicationNo) {
+  if (raw.data?.applicationNo === applicationNo) {
     return raw.data;
   }
   return undefined;
@@ -355,33 +355,39 @@ export function mapRawRequirementRows(rowsOrSection: unknown): RequirementItem[]
   });
 }
 
-export function readProfileOptions(membersDetails: unknown): Array<{ label: string; value: string }> {
+type ProfileOption = { label: string; value: string };
+
+/** Dropdown option of one `membersDetails[]` entry; null when it has no label or value. */
+function readMemberProfileOption(m: Record<string, unknown>): ProfileOption | null {
+  const memberType = typeof m.memberType === "string" ? m.memberType.trim() : "";
+  const sections = Array.isArray(m.sections) ? m.sections : [];
+  const subSections = Array.isArray(m.subSections) ? m.subSections : [];
+  const profileSection = [...sections, ...subSections].find(
+    (s): s is Record<string, unknown> => isRecord(s) && s.name === "applicantProfile",
+  );
+  const profileVal = isRecord(profileSection?.value) ? profileSection.value : null;
+
+  const lifeNumber =
+    readText(profileVal?.lifeNumber).trim() ||
+    readText(m.lifeNumber).trim();
+
+  const label = memberType || (lifeNumber ? `Life ${lifeNumber}` : "");
+  const value = lifeNumber || memberType;
+  return label && value ? { label, value } : null;
+}
+
+export function readProfileOptions(membersDetails: unknown): ProfileOption[] {
   if (!Array.isArray(membersDetails)) return [];
-  const options: Array<{ label: string; value: string }> = [];
+  const options: ProfileOption[] = [];
   const seen = new Set<string>();
 
   for (const m of membersDetails) {
-    if (!isRecord(m)) continue;
-    const memberType = typeof m.memberType === "string" ? m.memberType.trim() : "";
-    const sections = Array.isArray(m.sections) ? m.sections : [];
-    const subSections = Array.isArray(m.subSections) ? m.subSections : [];
-    const allSections = [...sections, ...subSections];
-    const profileSection = allSections.find(
-      (s): s is Record<string, unknown> => isRecord(s) && s.name === "applicantProfile",
-    );
-    const profileVal = isRecord(profileSection?.value) ? profileSection.value : null;
-
-    const lifeNumber =
-      readText(profileVal?.lifeNumber).trim() ||
-      readText(m.lifeNumber).trim();
-
-    const label = memberType || (lifeNumber ? `Life ${lifeNumber}` : "");
-    const value = lifeNumber || memberType;
-
-    if (label && value && !seen.has(`${label}:${value}`)) {
-      seen.add(`${label}:${value}`);
-      options.push({ label, value });
-    }
+    const option = isRecord(m) ? readMemberProfileOption(m) : null;
+    if (!option) continue;
+    const key = `${option.label}:${option.value}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push(option);
   }
 
   return options;
@@ -526,11 +532,12 @@ export function mapPivvDetailsFromUwDecision(payload: unknown): PivvDetailRow[] 
     .filter(isRecord)
     .map((row, index) => {
       const rawDecisions = row.decision;
-      const decisions = Array.isArray(rawDecisions)
-        ? rawDecisions.map((d) => String(d ?? "").trim()).filter((d) => d.length > 0)
-        : typeof rawDecisions === "string" && rawDecisions.trim().length > 0
-          ? [rawDecisions.trim()]
-          : [];
+      let decisions: string[] = [];
+      if (Array.isArray(rawDecisions)) {
+        decisions = rawDecisions.map((d) => String(d ?? "").trim()).filter((d) => d.length > 0);
+      } else if (typeof rawDecisions === "string" && rawDecisions.trim().length > 0) {
+        decisions = [rawDecisions.trim()];
+      }
       return {
         id: readText(row.uwDecisionId) || `pivv-uw-${index + 1}`,
         fupCode: firstText(row, ["fupCode", "fup_code"]),
@@ -761,8 +768,10 @@ export interface CuwDecisionFormInput {
   createdBy: string;
   taskId?: string;
   instanceId?: string;
-  /** Decision code sent as `decision` and `decisionCode` (STD, BOR_STD, REJ, DC, POSTP, CO, EP, HOLD, APPROVER ...). */
+  /** Case UW Decision code (STD, BOR_STD, REJ, DC, POSTP, CO, EP, HOLD, APPROVER ...); drives which fields are sent. */
   decision: string;
+  /** `decisionTypeCode` of the selected `uw_decision_mapping` row; sent as `decision` (falls back to `decision`). */
+  decisionTypeCode?: string;
   /** Decision Code picked from the `uw_decision_mapping` master; sent as `decisionCode` (falls back to `decision`). */
   decisionCode?: string;
   uwRemarks: string;
@@ -904,8 +913,8 @@ function orNull(value: string): string | null {
   return text.length > 0 ? text : null;
 }
 
-const RECONSIDER_DECISIONS = ["REJ", "DC", "POSTP"];
-const PRODUCT_DECISIONS = ["BOR_STD", "CO", "EP"];
+const RECONSIDER_DECISIONS = new Set(["REJ", "DC", "POSTP"]);
+const PRODUCT_DECISIONS = new Set(["BOR_STD", "CO", "EP"]);
 
 /** Decision Details table rows -> `products` entries (shared by `uw-decision` and the validation request). */
 export function buildCuwUwDecisionProducts(
@@ -938,7 +947,7 @@ export function buildCuwUwDecisionProducts(
 
 /** Decisions that carry the Decision Details table (Borderline Standard / Counter Offer / Extra Premium). */
 export function hasCuwDecisionProducts(decision: string): boolean {
-  return PRODUCT_DECISIONS.includes(decision);
+  return PRODUCT_DECISIONS.has(decision);
 }
 
 /**
@@ -960,7 +969,7 @@ export function buildCuwUwDecisionRequest(input: CuwDecisionFormInput): CuwUwDec
     lob: CUW_LOB,
     level: "member",
     screenType: input.screenType,
-    decision,
+    decision: input.decisionTypeCode?.trim() || decision,
     decisionCode: input.decisionCode?.trim() || decision,
     uwRemarks: input.uwRemarks,
     userId,
@@ -969,16 +978,16 @@ export function buildCuwUwDecisionRequest(input: CuwDecisionFormInput): CuwUwDec
     ...(instanceId ? { instanceId } : {}),
   };
 
-  if (PRODUCT_DECISIONS.includes(decision) || RECONSIDER_DECISIONS.includes(decision)) {
+  if (PRODUCT_DECISIONS.has(decision) || RECONSIDER_DECISIONS.has(decision)) {
     // Always sent as a list, even when only one reason is selected
     if (input.reasons.length > 0) request.reasons = input.reasons;
   }
 
-  if (PRODUCT_DECISIONS.includes(decision)) {
+  if (PRODUCT_DECISIONS.has(decision)) {
     request.products = buildCuwUwDecisionProducts(input.applicationNo, input.partyId, input.createdBy, input.rows);
   }
 
-  if (RECONSIDER_DECISIONS.includes(decision)) {
+  if (RECONSIDER_DECISIONS.has(decision)) {
     if (decision === "POSTP") request.postponePeriod = input.postponePeriod;
     request.recAllowed = input.reconsiderPossible;
     if (input.reconsiderPossible === "Yes") {
@@ -1407,13 +1416,14 @@ export function assigneeRoleForReferralRow(target: string): string {
 export function mapUsersByRole(payload: unknown): CuwAssigneeOption[] {
   if (!isRecord(payload)) return [];
   const root = isRecord(payload.data) ? payload.data : payload;
-  const users = Array.isArray(root.users)
-    ? root.users
-    : Array.isArray(payload.data)
-      ? payload.data
-      : Array.isArray(root.data)
-        ? root.data
-        : [];
+  let users: unknown[] = [];
+  if (Array.isArray(root.users)) {
+    users = root.users;
+  } else if (Array.isArray(payload.data)) {
+    users = payload.data;
+  } else if (Array.isArray(root.data)) {
+    users = root.data;
+  }
   return users.flatMap((user) => {
     if (!isRecord(user)) return [];
     const fullName =
@@ -1816,8 +1826,9 @@ export interface CuwDrsRecord {
 
 function str(v: unknown): string {
   if (typeof v === "string") return v;
-  if (v == null) return "";
-  return String(v);
+  if (typeof v === "number" || typeof v === "boolean" || typeof v === "bigint") return String(v);
+  if (Array.isArray(v)) return v.map(str).join(",");
+  return "";
 }
 
 /** The named entry of a `sections[]` / `commonSection[]` list. */
@@ -1945,14 +1956,16 @@ function mapCard(raw: unknown): RiskCardData | null {
   const expanded = mapCardFields(raw.expandedAttributes);
   const explicit = mapCardFields(raw.attributes);
   const summaryNames = CARD_SUMMARY_FIELDS[type];
-  const fields =
-    explicit.length > 0
-      ? explicit
-      : summaryNames
-        ? summaryNames
-            .map((name) => expanded.find((f) => f.name === name))
-            .filter((f): f is RiskCardField => f !== undefined)
-        : expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
+  let fields: RiskCardField[];
+  if (explicit.length > 0) {
+    fields = explicit;
+  } else if (summaryNames) {
+    fields = summaryNames
+      .map((name) => expanded.find((f) => f.name === name))
+      .filter((f): f is RiskCardField => f !== undefined);
+  } else {
+    fields = expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
+  }
 
   return {
     id: type,
@@ -2780,57 +2793,75 @@ function cuwDecisionCodeOfLabel(label: string): string {
 }
 
 
-/** DTO -> domain. Unknown fields are dropped; missing lists become empty. */
-export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
-  const src = isRecord(dto) ? dto : {};
+const isCuwValidationType = (value: string): value is CuwValidationType =>
+  value === "J" || value === "V" || value === "C";
 
-  // Extract guidelines and mandatory referral from `partyValidations`
-  const partyGuidelineRows: CuwValidationRow[] = [];
-  const partyValidationsRaw = recordList(src.partyValidations);
+/** `validationType` of a party validation item; undefined when it is not J / V / C. */
+function readCuwValidationType(item: Record<string, unknown>): CuwValidationType | undefined {
+  const validationType = str(item.validationType).toUpperCase();
+  return isCuwValidationType(validationType) ? validationType : undefined;
+}
+
+/** J / C: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons. */
+function readCuwJustificationOptions(
+  item: Record<string, unknown>,
+  typed: CuwValidationType | undefined,
+): CuwJustificationOption[] {
+  if (typed === "J" || typed === "C") {
+    return recordList(item.justificationReason).map((o) => ({
+      code: str(o.reasonCode),
+      text: str(o.reasonText),
+      selectedBefore: ["true", "yes", "y"].includes(str(o.selectedBefore).trim().toLowerCase()),
+      reasonRemark: str(o.reasonRemark),
+    }));
+  }
+  if (typed === "V") return [];
+  return DEFAULT_JUSTIFICATION_REASONS.map((text) => ({ code: text, text }));
+}
+
+function mapPartyGuidelineRow(party: Record<string, unknown>, item: Record<string, unknown>): CuwValidationRow {
+  const typed = readCuwValidationType(item);
+  return {
+    validationId: str(item.validationId),
+    category: "justification",
+    partyId: str(party.partyId),
+    memberType: str(party.memberType),
+    validationType: typed,
+    reason: str(item.reason),
+    remark: str(item.remarks),
+    systemAction: str(item.action),
+    justificationOptions: readCuwJustificationOptions(item, typed),
+  };
+}
+
+/**
+ * Guideline rows and the mandatory referral from `partyValidations`. The first referral found wins:
+ * the response-level `REFER_TO`, else a party's `REFER_TO` / `referTo`, else the first referral `action`.
+ */
+function readPartyGuidelines(src: Record<string, unknown>): {
+  rows: CuwValidationRow[];
+  mandatoryReferTo: string | undefined;
+} {
+  const rows: CuwValidationRow[] = [];
   // `REFER_TO` of the response limits the case to that referral (response level, or per party)
   let mandatoryReferTo: string | undefined = str(src.REFER_TO) || undefined;
 
-  for (const party of partyValidationsRaw) {
+  for (const party of recordList(src.partyValidations)) {
     const refTo = str(party.REFER_TO) || str(party.referTo);
-    if (refTo && !mandatoryReferTo) {
-      mandatoryReferTo = refTo;
-    }
-    const partyValidationsList = recordList(party.validations);
-    for (const item of partyValidationsList) {
-      const action = str(item.action);
-      const validationType = str(item.validationType).toUpperCase();
-      const typed: CuwValidationType | undefined =
-        validationType === "J" || validationType === "V" || validationType === "C" ? validationType : undefined;
-      // J: the dropdown lists `justificationReason[].reasonText`; V: no dropdown; untyped: the default reasons
-      let justificationOptions: CuwJustificationOption[];
-      if (typed === "J" || typed === "C") {
-        justificationOptions = recordList(item.justificationReason).map((o) => ({
-          code: str(o.reasonCode),
-          text: str(o.reasonText),
-          selectedBefore: ["true", "yes", "y"].includes(str(o.selectedBefore).trim().toLowerCase()),
-          reasonRemark: str(o.reasonRemark),
-        }));
-      } else if (typed === "V") {
-        justificationOptions = [];
-      } else {
-        justificationOptions = DEFAULT_JUSTIFICATION_REASONS.map((text) => ({ code: text, text }));
-      }
-      partyGuidelineRows.push({
-        validationId: str(item.validationId),
-        category: "justification",
-        partyId: str(party.partyId),
-        memberType: str(party.memberType),
-        validationType: typed,
-        reason: str(item.reason),
-        remark: str(item.remarks),
-        systemAction: action,
-        justificationOptions,
-      });
-      if (isCuwReferralCode(action) && !mandatoryReferTo) {
-        mandatoryReferTo = action;
-      }
+    if (refTo && !mandatoryReferTo) mandatoryReferTo = refTo;
+    for (const item of recordList(party.validations)) {
+      const row = mapPartyGuidelineRow(party, item);
+      rows.push(row);
+      if (isCuwReferralCode(row.systemAction) && !mandatoryReferTo) mandatoryReferTo = row.systemAction;
     }
   }
+  return { rows, mandatoryReferTo };
+}
+
+/** DTO -> domain. Unknown fields are dropped; missing lists become empty. */
+export function fromCuwValidationResponse(dto: unknown): CuwValidationResult {
+  const src = isRecord(dto) ? dto : {};
+  const { rows: partyGuidelineRows, mandatoryReferTo } = readPartyGuidelines(src);
 
   const rows = [
     ...partyGuidelineRows,
@@ -2930,10 +2961,14 @@ export interface CuwUwDecisionMappingRequest {
   };
 }
 
-/** One Decision Code dropdown option (`value` is the `decisionCode` sent to the `uw-decision` API). */
+/**
+ * One Decision Code dropdown option (`value` is the `decisionCode` and `decisionTypeCode` the `decision`
+ * sent to the `uw-decision` API).
+ */
 export interface CuwDecisionCodeOption {
   value: string;
   label: string;
+  decisionTypeCode: string;
 }
 
 /**
@@ -2951,6 +2986,7 @@ const DECISION_TYPE_CODE_BY_CASE_DECISION: Readonly<Record<string, string | unde
 };
 
 interface DecisionMappingRow {
+  decisionTypeCode: string;
   decisionCode: string;
   decisionDescriptionCode: string;
   displayOrder: number;
@@ -2990,21 +3026,22 @@ export function mapCuwDecisionCodeOptions(payload: unknown): CuwDecisionCodeOpti
     const decisionCode = readTrimmedText(item.decisionCode);
     if (decisionCode.length === 0) continue;
     rows.push({
+      decisionTypeCode: readTrimmedText(item.decisionTypeCode),
       decisionCode,
       decisionDescriptionCode: readTrimmedText(item.decisionDescriptionCode),
       displayOrder: typeof item.displayOrder === "number" ? item.displayOrder : Number.MAX_SAFE_INTEGER,
     });
   }
 
-  return rows
-    .sort((a, b) => a.displayOrder - b.displayOrder)
-    .map((row) => ({
-      value: row.decisionCode,
-      label:
-        row.decisionDescriptionCode.length > 0
-          ? `${row.decisionCode} - ${row.decisionDescriptionCode}`
-          : row.decisionCode,
-    }));
+  rows.sort((a, b) => a.displayOrder - b.displayOrder);
+  return rows.map((row) => ({
+    value: row.decisionCode,
+    decisionTypeCode: row.decisionTypeCode,
+    label:
+      row.decisionDescriptionCode.length > 0
+        ? `${row.decisionCode} - ${row.decisionDescriptionCode}`
+        : row.decisionCode,
+  }));
 }
 
 function mockResponse(request: CuwUwDecisionMappingRequest): unknown {
@@ -3149,9 +3186,13 @@ function lookup(first: DecisionGroup, next: DecisionGroup): FinalDecisionCode | 
  * (no members, a member still undecided, a decision the grid does not cover, e.g. Referral / Hold).
  * Members are taken in the given order (LA1 first).
  */
-export async function deriveCaseUwDecision(
+export function deriveCaseUwDecision(
   members: readonly CuwMemberDecisionInput[],
 ): Promise<string> {
+  return Promise.resolve(computeCaseUwDecision(members));
+}
+
+function computeCaseUwDecision(members: readonly CuwMemberDecisionInput[]): string {
   if (members.length === 0) return "";
   const decided = members.filter((m) => m.decisionCode);
   if (decided.length === 0) return "";

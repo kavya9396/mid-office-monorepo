@@ -9,15 +9,21 @@ import {
 describe("Group DRS task config - screen routing", () => {
   it.each([
     ["GUW_TASK", "GUW_INFORMAL"],
-    ["HOD_TASK", "GUW_INFORMAL"],
-    ["HOD", "GUW_INFORMAL"],
-    ["SR_UW_TASK", "GUW_INFORMAL"],
-    ["SR_UW", "GUW_INFORMAL"],
+    ["GROUP_GUW_USER", "GUW_INFORMAL"],
+    ["GROUP_FORMAL_GUW_USER", "GUW_FORMAL"],
+    ["GROUP_GUW_FORMAL_USER", "GUW_FORMAL"],
+    ["GROUP_GUW_INFORMAL_USER", "GUW_INFORMAL"],
+    ["GUW_FORMAL_TASK", "GUW_FORMAL"],
+    ["GUW_FORMAL", "GUW_FORMAL"],
+    ["GUW_INFORMAL", "GUW_INFORMAL"],
+    ["HOD_TASK", "HOD"],
+    ["HOD", "HOD"],
+    ["SR_UW_TASK", "SRUW"],
+    ["SR_UW", "SRUW"],
     ["DVT_TASK", "DVT_INFORMAL"],
     ["MMT_TASK", "TPA"],
     ["REF_CMO_TASK", "REF_CMO"],
     ["CMO_TASK", "HO_CMO"],
-    ["HO_CMO_TASK", "HO_CMO"],
     ["VENDOR_CMO_TASK", "VENDOR_CMO"],
     ["REINSURER_TASK", "REINSURER"],
     ["GROUP_DATA_ENTRY_NMR_TASK", "GRP_DE_NMR"],
@@ -55,8 +61,8 @@ describe("Group DRS task config - screen routing", () => {
     expect(getGroupDrsTaskConfig("UNKNOWN_TASK").screenType).toBe("DVT_INFORMAL");
   });
 
-  it("gives HOD and Sr UW the same screen as GUW", () => {
-    expect(GROUP_DRS_TASK_CONFIG.HOD_TASK.screenType).toBe(GROUP_DRS_TASK_CONFIG.GUW_TASK.screenType);
-    expect(GROUP_DRS_TASK_CONFIG.SR_UW_TASK.screenType).toBe(GROUP_DRS_TASK_CONFIG.GUW_TASK.screenType);
+  it("gives formal and informal GUW users their respective screen types", () => {
+    expect(GROUP_DRS_TASK_CONFIG.GROUP_FORMAL_GUW_USER.screenType).toBe("GUW_FORMAL");
+    expect(GROUP_DRS_TASK_CONFIG.GROUP_GUW_USER.screenType).toBe("GUW_INFORMAL");
   });
 });

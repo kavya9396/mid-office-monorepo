@@ -1179,7 +1179,7 @@ export function GuwUwPanel({
   // Master codes of the Raise Referral rows (read each render: the master data is only in session after login)
   const referralCodes = readGuwReferralCodes();
   const fupCodes = readFupCodes(requirements);
-  const fupCodesKey = [...fupCodes].sort().join(",");
+  const fupCodesKey = [...fupCodes].sort((a, b) => a.localeCompare(b)).join(",");
   const isReferralCode = (code: string) => readGuwReferralOptions().some((option) => option.value === code);
   const DECISION_OPTIONS = readDecisionOptions();
   const SMOKER_FLAG_OPTIONS = readSmokerFlagOptions();
@@ -2122,7 +2122,10 @@ export function GuwUwPanel({
       instanceId,
       // Counter Sign is saved as APPROVER (with reason / referTo / assignedTo), not as the base decision
       decision: isApprover ? "APPROVER" : caseDecision,
-      // The Decision Code picked from the `uw_decision_mapping` master is sent as `decisionCode`
+      // The selected `uw_decision_mapping` row: its `decisionTypeCode` is sent as `decision`, its `decisionCode` as `decisionCode`
+      decisionTypeCode: isApprover
+        ? undefined
+        : decisionCodeOptions.find((o) => o.value === decisionCodeValue)?.decisionTypeCode,
       decisionCode: isApprover ? undefined : decisionCodeValue,
       uwRemarks: dialogRemarks,
       reasons: subStdReason,

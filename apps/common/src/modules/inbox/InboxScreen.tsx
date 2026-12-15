@@ -68,7 +68,16 @@ function readFieldText(value: InboxCase["fields"][string]): string {
 }
 
 function drsRoleFromInboxCase(item: InboxCase): string {
-  const fromApi = readFieldText(item.fields.roleType) || readFieldText(item.fields.role);
+  const role = readFieldText(item.fields.role);
+  if (
+    role === "GROUP_FORMAL_GUW_USER" ||
+    role === "GROUP_GUW_USER" ||
+    role === "GROUP_GUW_FORMAL_USER" ||
+    role === "GROUP_GUW_INFORMAL_USER"
+  ) {
+    return role;
+  }
+  const fromApi = readFieldText(item.fields.roleType) || role;
   if (fromApi.length > 0) {
     return fromApi;
   }
@@ -161,13 +170,17 @@ export function InboxScreen({
 
     const persistTaskContext = () => {
       const roleType = drsRoleFromInboxCase(item);
+      const role = readFieldText(item.fields.role);
       // Header label comes from the role type (e.g. GUW_TASK -> "GUW Task"), not the `role` key (GROUP_GUW_USER).
-      const roleLabel = toDisplayLabel(roleType || item.poolName || activeTask);
+      const roleLabel = toDisplayLabel(
+        readFieldText(item.fields.roleType) || roleType || item.poolName || activeTask,
+      );
       if (taskId.length > 0 || instanceId.length > 0 || roleType.length > 0 || roleLabel.length > 0) {
         setDrsOpenContext({
           taskId,
           instanceId,
           roleType,
+          role,
           roleLabel,
           applicationNo: item.applicationNo,
           poolName: item.poolName,

@@ -1,8 +1,22 @@
+import { getDrsRole, getDrsRoleType } from "@insurance-poc/utils";
+
 export interface GroupDrsTaskConfig {
   roleType: string;
   screenType: string;
   businessType: string;
 }
+
+const GUW_INFORMAL_TASK_CONFIG: GroupDrsTaskConfig = {
+  roleType: "GUW_TASK",
+  screenType: "GUW_INFORMAL",
+  businessType: "GROUP",
+};
+
+const GUW_FORMAL_TASK_CONFIG: GroupDrsTaskConfig = {
+  roleType: "GUW_TASK",
+  screenType: "GUW_FORMAL",
+  businessType: "GROUP",
+};
 
 const HOD_TASK_CONFIG: GroupDrsTaskConfig = {
   roleType: "HOD_TASK",
@@ -17,11 +31,18 @@ const SR_UW_TASK_CONFIG: GroupDrsTaskConfig = {
 };
 
 export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
-  GUW_TASK: {
-    roleType: "GUW_TASK",
-    screenType: "GUW_INFORMAL",
-    businessType: "GROUP",
-  },
+  // Informal GUW (task name GUW_TASK with role GROUP_GUW_USER)
+  GUW_TASK: GUW_INFORMAL_TASK_CONFIG,
+  GROUP_GUW_USER: GUW_INFORMAL_TASK_CONFIG,
+  GROUP_GUW_INFORMAL_USER: GUW_INFORMAL_TASK_CONFIG,
+  GUW_INFORMAL: GUW_INFORMAL_TASK_CONFIG,
+
+  // Formal GUW (task name GUW_TASK with role GROUP_FORMAL_GUW_USER)
+  GROUP_FORMAL_GUW_USER: GUW_FORMAL_TASK_CONFIG,
+  GROUP_GUW_FORMAL_USER: GUW_FORMAL_TASK_CONFIG,
+  GUW_FORMAL_TASK: GUW_FORMAL_TASK_CONFIG,
+  GUW_FORMAL: GUW_FORMAL_TASK_CONFIG,
+
   // HOD / Sr UW return the same DRS response as GUW.
   HOD_TASK: HOD_TASK_CONFIG,
   HOD: HOD_TASK_CONFIG,
@@ -91,14 +112,36 @@ export const DEFAULT_GROUP_DRS_TASK_CONFIG: GroupDrsTaskConfig = {
   businessType: "Group",
 };
 
-/** Config of the `roleType` the role-list API returned; `undefined` when that role has no config entry. */
+/** Config of the `roleType` or `role` the role-list API returned; `undefined` when that role has no config entry. */
 export function findGroupDrsTaskConfig(roleType?: string): GroupDrsTaskConfig | undefined {
   const key = roleType?.trim().toUpperCase() ?? "";
+  if (key && (key === "GUW_TASK" || key === "GUW")) {
+    const sessionRole = getDrsRole().trim().toUpperCase();
+    if (sessionRole && GROUP_DRS_TASK_CONFIG[sessionRole]) {
+      return GROUP_DRS_TASK_CONFIG[sessionRole];
+    }
+  }
   return key === "" ? undefined : GROUP_DRS_TASK_CONFIG[key];
 }
 
 export function getGroupDrsTaskConfig(roleOrTaskType?: string): GroupDrsTaskConfig {
-  if (!roleOrTaskType) return DEFAULT_GROUP_DRS_TASK_CONFIG;
+  if (!roleOrTaskType) {
+    const sessionRole = getDrsRole().trim().toUpperCase();
+    if (sessionRole && GROUP_DRS_TASK_CONFIG[sessionRole]) {
+      return GROUP_DRS_TASK_CONFIG[sessionRole];
+    }
+    const sessionRoleType = getDrsRoleType().trim().toUpperCase();
+    if (sessionRoleType && GROUP_DRS_TASK_CONFIG[sessionRoleType]) {
+      return GROUP_DRS_TASK_CONFIG[sessionRoleType];
+    }
+    return DEFAULT_GROUP_DRS_TASK_CONFIG;
+  }
   const key = roleOrTaskType.trim().toUpperCase();
+  if (key === "GUW_TASK" || key === "GUW") {
+    const sessionRole = getDrsRole().trim().toUpperCase();
+    if (sessionRole && GROUP_DRS_TASK_CONFIG[sessionRole]) {
+      return GROUP_DRS_TASK_CONFIG[sessionRole];
+    }
+  }
   return GROUP_DRS_TASK_CONFIG[key] ?? DEFAULT_GROUP_DRS_TASK_CONFIG;
 }

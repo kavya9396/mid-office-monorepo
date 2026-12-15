@@ -45,11 +45,14 @@ export function RetailAppLayout() {
   const sessionApplicationNo = sessionAppNo.length > 0 ? sessionAppNo : undefined;
   const sessionRole = getDrsRoleLabel();
   const isTpaMedical = /\/tpa-medical(?:\/|$)/i.test(normalizedPath);
-  const role = isInbox
-    ? undefined
-    : isTpaMedical
-      ? TPA_MEDICAL_HEADER_LABEL
-      : readQueryValue(params.get("role")) ?? (sessionRole || undefined);
+  let role: string | undefined;
+  if (isInbox) {
+    role = undefined;
+  } else if (isTpaMedical) {
+    role = TPA_MEDICAL_HEADER_LABEL;
+  } else {
+    role = readQueryValue(params.get("role")) ?? (sessionRole || undefined);
+  }
   const applicationNo = isInbox
     ? undefined
     : parseDrsApplicationNo(normalizedPath) ??
@@ -65,7 +68,7 @@ export function RetailAppLayout() {
     const onMemberSelection = normalizedPath.toLowerCase().endsWith("/member-selection");
     if (!onDrs && !onMemberSelection) return;
     if (absorbDrsQueryFromSearch(params)) {
-      navigate({ pathname: location.pathname, search: "" }, { replace: true });
+      void navigate({ pathname: location.pathname, search: "" }, { replace: true });
     }
   }, [location.pathname, location.search, navigate, normalizedPath, params, pathApplicationNo]);
 
