@@ -228,7 +228,7 @@ const BulkClaimReview: React.FC = () => {
 
     const request = {
       lob: getSessionBusinessType() === 'GROUP' ? 'G' : 'R',
-      userName: getSessionUser()?.userId ?? '',
+      userName: getSessionUser()?.username ?? '',
       claimData: records.map((r) => ({
         ...r,
         claimId: r.claimId ?? '',
