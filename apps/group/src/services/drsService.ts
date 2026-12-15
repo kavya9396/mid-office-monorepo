@@ -609,8 +609,10 @@ export interface GuwDecisionFormInput {
   createdBy: string;
   taskId?: string;
   instanceId?: string;
-  /** Decision code sent as `decision` and `decisionCode` (STD, BOR_STD, REJ, DC, POSTP, CO, EP, HOLD, APPROVER ...). */
+  /** Case UW Decision code (STD, BOR_STD, REJ, DC, POSTP, CO, EP, HOLD, APPROVER ...); drives which fields are sent. */
   decision: string;
+  /** `decisionTypeCode` of the selected `uw_decision_mapping` row; sent as `decision` (falls back to `decision`). */
+  decisionTypeCode?: string;
   /** Decision Code picked from the `uw_decision_mapping` master; sent as `decisionCode` (falls back to `decision`). */
   decisionCode?: string;
   uwRemarks: string;
@@ -769,7 +771,7 @@ export function buildGuwUwDecisionRequest(input: GuwDecisionFormInput): GuwUwDec
     lob: GUW_LOB,
     level: "member",
     screenType: input.screenType,
-    decision,
+    decision: input.decisionTypeCode?.trim() || decision,
     decisionCode: input.decisionCode?.trim() || decision,
     uwRemarks: input.uwRemarks,
     userId,
@@ -2695,10 +2697,14 @@ export interface GuwUwDecisionMappingRequest {
   };
 }
 
-/** One Decision Code dropdown option (`value` is the `decisionCode` sent to the `uw-decision` API). */
+/**
+ * One Decision Code dropdown option (`value` is the `decisionCode` and `decisionTypeCode` the `decision`
+ * sent to the `uw-decision` API).
+ */
 export interface GuwDecisionCodeOption {
   value: string;
   label: string;
+  decisionTypeCode: string;
 }
 
 /**
@@ -2716,6 +2722,7 @@ const DECISION_TYPE_CODE_BY_CASE_DECISION: Readonly<Record<string, string | unde
 };
 
 interface DecisionMappingRow {
+  decisionTypeCode: string;
   decisionCode: string;
   decisionDescriptionCode: string;
   displayOrder: number;
@@ -2755,6 +2762,7 @@ export function mapGuwDecisionCodeOptions(payload: unknown): GuwDecisionCodeOpti
     const decisionCode = readTrimmedText(item.decisionCode);
     if (decisionCode.length === 0) continue;
     rows.push({
+      decisionTypeCode: readTrimmedText(item.decisionTypeCode),
       decisionCode,
       decisionDescriptionCode: readTrimmedText(item.decisionDescriptionCode),
       displayOrder: typeof item.displayOrder === "number" ? item.displayOrder : Number.MAX_SAFE_INTEGER,
@@ -2764,6 +2772,7 @@ export function mapGuwDecisionCodeOptions(payload: unknown): GuwDecisionCodeOpti
   rows.sort((a, b) => a.displayOrder - b.displayOrder);
   return rows.map((row) => ({
     value: row.decisionCode,
+    decisionTypeCode: row.decisionTypeCode,
     label:
       row.decisionDescriptionCode.length > 0
         ? `${row.decisionCode} - ${row.decisionDescriptionCode}`
