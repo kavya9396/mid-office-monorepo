@@ -1,0 +1,7 @@
+[
+  { "name": "Underwriter", "value": "UNDERWRITER", "description": "Underwriter role" },
+  { "name": "Senior Underwriter", "value": "SENIOR_UNDERWRITER", "description": "Senior underwriter role" },
+  { "name": "Medical Underwriter", "value": "MEDICAL_UNDERWRITER", "description": "Medical underwriter role" },
+  { "name": "Operations", "value": "OPERATIONS", "description": "Operations role" },
+  { "name": "Payment Verifier", "value": "PAYMENT_VERIFIER", "description": "Payment verification role" }
+]

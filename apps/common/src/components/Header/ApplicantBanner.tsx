@@ -159,20 +159,24 @@ interface BannerAvatarProps {
 
 /** Gradient photo column: the applicant photo, or a default user icon when there is no photo. */
 function BannerAvatar({ photoUrl, alt, onPhotoClick }: Readonly<BannerAvatarProps>) {
-  const isClickable = Boolean(photoUrl && onPhotoClick);
+  const [failedUrl, setFailedUrl] = useState<string | undefined>();
+  const showPhoto = Boolean(photoUrl) && failedUrl !== photoUrl;
+  const isClickable = Boolean(showPhoto && onPhotoClick);
   return (
     <Box
       sx={{
+        position: "relative",
         display: "grid",
         placeItems: "center",
         background: "linear-gradient(135deg, #e45f14 0%, #c83c2f 100%)",
       }}
     >
-      {photoUrl ? (
+      {showPhoto ? (
         <Box
           component="img"
           src={photoUrl}
           alt={alt}
+          onError={() => setFailedUrl(photoUrl)}
           role={isClickable ? "button" : undefined}
           tabIndex={isClickable ? 0 : undefined}
           onClick={isClickable ? onPhotoClick : undefined}
@@ -187,12 +191,10 @@ function BannerAvatar({ photoUrl, alt, onPhotoClick }: Readonly<BannerAvatarProp
               : undefined
           }
           sx={{
-            width: "76px",
-            height: "76px",
-            boxSizing: "border-box",
-            border: "2px solid rgba(255, 255, 255, .55)",
-            borderRadius: "50%",
-            background: "rgba(255, 255, 255, .22)",
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
             objectFit: "cover",
             cursor: isClickable ? "pointer" : undefined,
           }}

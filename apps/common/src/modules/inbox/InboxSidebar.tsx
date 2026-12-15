@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -10,6 +10,8 @@ import {
   SearchIcon,
 } from "@insurance-poc/ui";
 import { formatLastLogin, initials, toDisplayLabel } from "./inboxFormat";
+
+export type InboxUtilityItem = { key: string; label: string };
 
 type InboxSidebarProps = {
   pools: string[];
@@ -24,6 +26,10 @@ type InboxSidebarProps = {
   onSelectTask: (taskKey: string) => void;
   onOpenSearch?: () => void;
   onOpenTpaMedical?: () => void;
+  /** Items listed under the "Admin Utility" accordion. Accordion is hidden when empty/omitted. */
+  utilities?: InboxUtilityItem[];
+  selectedUtility?: string | null;
+  onSelectUtility?: (utilityKey: string) => void;
 };
 
 function activateOnKey(event: KeyboardEvent, action: () => void) {
@@ -343,6 +349,101 @@ function AllCasesRow({
   );
 }
 
+
+function AdminUtilityAccordion({
+  collapsed,
+  utilities,
+  selectedUtility,
+  onSelectUtility,
+}: Readonly<{
+  collapsed: boolean;
+  utilities: InboxUtilityItem[];
+  selectedUtility: string | null;
+  onSelectUtility: (utilityKey: string) => void;
+}>) {
+  const [open, setOpen] = useState(false);
+  const toggle = () => setOpen((current) => !current);
+
+  return (
+    <>
+      <Box
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        aria-label="Admin Utility"
+        onClick={toggle}
+        onKeyDown={(event) => activateOnKey(event, toggle)}
+        sx={{
+          height: "40px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: collapsed ? "center" : "space-between",
+          px: 1.5,
+          cursor: "pointer",
+          borderBottom: "1px solid #eeeeee",
+          borderLeft: "3px solid transparent",
+          color: "#333333",
+          "&:hover": { backgroundColor: "#f8f8f8" },
+        }}
+      >
+        {collapsed ? (
+          <CustomTooltip title="Admin Utility" placement="right" arrow>
+            <Typography sx={{ fontSize: "12px", fontWeight: 700 }}>AU</Typography>
+          </CustomTooltip>
+        ) : (
+          <>
+            <Typography sx={{ fontSize: "11px", fontWeight: 600 }}>Admin Utility</Typography>
+            <Box sx={{ display: "flex", alignItems: "center" }}>
+              {open ? <KeyUpArrowIcon /> : <KeyDownArrowIcon />}
+            </Box>
+          </>
+        )}
+      </Box>
+      {open
+        ? utilities.map((item) => {
+            const active = selectedUtility === item.key;
+            return (
+              <Box
+                key={item.key}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectUtility(item.key)}
+                onKeyDown={(event) => activateOnKey(event, () => onSelectUtility(item.key))}
+                sx={{
+                  height: "38px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: collapsed ? "center" : "flex-start",
+                  px: 1.5,
+                  cursor: "pointer",
+                  borderLeft: active ? "3px solid #9A2529" : "3px solid transparent",
+                  backgroundColor: active ? "#fdf2f2" : "transparent",
+                  color: active ? "#9A2529" : "#333333",
+                  "&:hover": { backgroundColor: "#f8f8f8" },
+                }}
+              >
+                {collapsed ? (
+                  <CustomTooltip title={item.label} placement="right" arrow>
+                    <Typography sx={{ fontSize: "12px", fontWeight: 700 }}>{initials(item.label)}</Typography>
+                  </CustomTooltip>
+                ) : (
+                  <Typography
+                    noWrap
+                    sx={{ fontSize: "11px", fontWeight: active ? 600 : 400, width: "100%" }}
+                  >
+                    {item.label}
+                  </Typography>
+                )}
+              </Box>
+            );
+          })
+        : null}
+    </>
+  );
+}
+
+
+
 function LastLoginFooter({ lastLoginAt }: Readonly<{ lastLoginAt: Date | string }>) {
   const text = formatLastLogin(lastLoginAt);
   return (
@@ -370,6 +471,9 @@ export function InboxSidebar({
   onSelectTask,
   onOpenSearch,
   onOpenTpaMedical,
+  utilities,
+  selectedUtility = null,
+  onSelectUtility,
 }: Readonly<InboxSidebarProps>) {
   return (
     <Box
@@ -400,6 +504,14 @@ export function InboxSidebar({
           <SearchRow collapsed={collapsed} onOpenSearch={onOpenSearch} />
           {onOpenTpaMedical ? (
             <TpaMedicalRow collapsed={collapsed} onOpenTpaMedical={onOpenTpaMedical} />
+          ) : null}
+          {utilities && utilities.length > 0 && onSelectUtility ? (
+            <AdminUtilityAccordion
+              collapsed={collapsed}
+              utilities={utilities}
+              selectedUtility={selectedUtility}
+              onSelectUtility={onSelectUtility}
+            />
           ) : null}
           <AllCasesRow
             collapsed={collapsed}

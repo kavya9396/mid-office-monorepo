@@ -18,7 +18,7 @@ import {
   NoteIcon,
   TaskIcon,
 } from "@insurance-poc/ui";
-import { retailPaths, replaceUrl } from "@insurance-poc/routes";
+import { retailPaths } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
 import {
   ReferralSheetDialog,
@@ -2147,7 +2147,10 @@ export function CuwUwPanel({
       instanceId,
       // Counter Sign is saved as APPROVER (with reason / referTo / assignedTo), not as the base decision
       decision: isApprover ? "APPROVER" : caseDecision,
-      // The Decision Code picked from the `uw_decision_mapping` master is sent as `decisionCode`
+      // The selected `uw_decision_mapping` row: its `decisionTypeCode` is sent as `decision`, its `decisionCode` as `decisionCode`
+      decisionTypeCode: isApprover
+        ? undefined
+        : decisionCodeOptions.find((o) => o.value === decisionCodeValue)?.decisionTypeCode,
       decisionCode: isApprover ? undefined : decisionCodeValue,
       uwRemarks: dialogRemarks,
       reasons: subStdReason,
@@ -2165,7 +2168,7 @@ export function CuwUwPanel({
         : undefined,
       rows: decisionRowInputs(),
     });
-    console.log("[CuwUwPanel] uw-decision payload:", uwDecisionRequest);
+    console.log("[CuwUwPanel] uw-decision payload:", JSON.stringify(uwDecisionRequest, null, 2));
     const response = await getUwDecision(uwDecisionRequest);
     if ("error" in response) {
       console.error("[CuwUwPanel] uw-decision failed:", response.error);
@@ -2180,105 +2183,16 @@ export function CuwUwPanel({
       console.warn("[CuwUwPanel] uw-decision API not called: partyId is empty", { applicationNo, drsApplicationNo });
       return Promise.resolve(true);
     }
-    if (partyId && (["REFERRAL", "APPROVER"].includes(effectiveDecision) || isReferralCode(effectiveDecision))) {
-      // Raise Referral (Opinion / Referral) and Counter Sign go through the `parallel-decision` API
-      const { taskId, instanceId } = getDrsTaskIds();
-      const parallelBase = {
-        applicationNo: drsApplicationNo || applicationNo,
-        partyId,
-        screenType: CUW_UW_DECISION_SCREEN_TYPE,
-        userId: getSessionUser()?.username ?? "",
-        taskId,
-        instanceId,
-      };
-      // `assignedTo.name` is the selected user's full name and `assignedTo.value` is that user's NTID
-      const ntidOf = (role: string, fullName: string) =>
-        assigneeOptionsForRole(role).find((option) => option.value === fullName)?.ntid ?? "";
-      const selectedReferralInputs = referralRows
-        .filter((r) => r.selected)
-        .map((r) => ({
-          ...r,
-          assignedToNtid: ntidOf(assigneeRoleForReferralRow(r.target), r.assignedTo),
-        }));
-      console.log(
-        "[CuwUwPanel] parallel-decision referTo.referValue per selected row:",
-        selectedReferralInputs.map((r) => ({
-          label: r.label,
-          referValue: r.target,
-          reason: r.reason,
-          remarks: r.remarks,
-          assignedTo: r.assignedTo,
-          assignedToNtid: r.assignedToNtid,
-        })),
-      );
-      const parallelRequests =
-        effectiveDecision === "REFERRAL" || isReferralCode(effectiveDecision)
-          ? buildCuwReferralParallelDecisionRequests(
-              parallelBase,
-              selectedReferralInputs,
-            )
-          : [
-              buildCuwCounterSignParallelDecisionRequest(parallelBase, {
-                reason: approverReason,
-                referTo: approverTarget,
-                assignedTo: approverAssignedTo,
-                assignedToNtid: ntidOf(assigneeRoleForReferTo(approverTarget), approverAssignedTo),
-                remarks: dialogRemarks,
-              }),
-            ];
-      for (const parallelRequest of parallelRequests) {
-        console.log("[CuwUwPanel] parallel-decision payload:", JSON.stringify(parallelRequest, null, 2));
-        const response = await saveParallelDecision(parallelRequest);
-        if ("error" in response) {
-          console.error("[CuwUwPanel] parallel-decision failed:", response.error);
-          notify("Unable to submit the decision. Please try again.", "error");
-          return;
-        }
-      }
-    } else if (partyId) {
-      const { taskId, instanceId } = getDrsTaskIds();
-      const currentUsername = getSessionUser()?.username ?? "";
-      const uwDecisionRequest = buildCuwUwDecisionRequest({
-          applicationNo: drsApplicationNo || applicationNo,
-          partyId,
-          roleType: getDrsRoleType(),
-          screenType: CUW_UW_DECISION_SCREEN_TYPE,
-          userId: currentUsername,
-          createdBy: currentUsername,
-          taskId,
-          instanceId,
-          // Counter Sign is saved as APPROVER (with reason / referTo / assignedTo), not as the base decision
-          decision: effectiveDecision === "APPROVER" ? "APPROVER" : caseDecision,
-          // The selected `uw_decision_mapping` row: its `decisionTypeCode` is sent as `decision`, its `decisionCode` as `decisionCode`
-          decisionTypeCode:
-            effectiveDecision === "APPROVER"
-              ? undefined
-              : decisionCodeOptions.find((o) => o.value === decisionCodeValue)?.decisionTypeCode,
-          decisionCode: effectiveDecision === "APPROVER" ? undefined : decisionCodeValue,
-          uwRemarks: dialogRemarks,
-          reasons: subStdReason,
-          holdReason,
-          postponePeriod: postponementPeriod,
-          reconsiderPossible,
-          reconsiderAfter,
-          reconsiderReqType:
-            isOtherRequirementType(reconsiderReqType) && reconsiderReqTypeOther.trim()
-              ? reconsiderReqTypeOther.trim()
-              : reconsiderReqType,
-          reconsiderReqDetails,
-          approver:
-            effectiveDecision === "APPROVER"
-              ? { reason: approverReason, referTo: approverTarget, assignedTo: approverAssignedTo }
-              : undefined,
-          rows: decisionRowInputs(),
-        });
-      console.log("[CuwUwPanel] uw-decision payload:", uwDecisionRequest);
-      const response = await getUwDecision(uwDecisionRequest);
-      if ("error" in response) {
-        console.error("[CuwUwPanel] uw-decision failed:", response.error);
-        notify("Unable to submit the decision. Please try again.", "error");
-        return;
-      }
+    return ["REFERRAL", "APPROVER"].includes(effectiveDecision) || isReferralCode(effectiveDecision)
+      ? submitParallelDecisions()
+      : submitUwDecision();
+  };
+
+  const finalizeSubmit = async () => {
+    // Member level: save the decision (by code) through the API before the final commit
+    if (!(await saveDecisionToApi())) {
+      notify("Unable to submit the decision. Please try again.", "error");
+      return;
     }
 
     // Success - Final commit
@@ -2295,10 +2209,8 @@ export function CuwUwPanel({
     setDialogOpen(false);
     notify("Decision submitted successfully", "success");
 
-    // Inbox, or the member summary page for multi-life
-    setTimeout(() => {
-      replaceUrl(redirectUrl);
-    }, 700);
+    // TEMP: redirection on hold (was: replaceUrl(redirectUrl) after 700ms -> inbox / member summary page)
+    console.log("[CuwUwPanel] redirect on hold:", redirectUrl);
   };
 
   // Main Submit: final submit of the decision already saved from the dialog
@@ -4189,3 +4101,4 @@ export function CuwDecisionDetailsDialog({
     </CustomDialog>
   );
 }
+

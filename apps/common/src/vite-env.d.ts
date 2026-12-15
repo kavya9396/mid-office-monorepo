@@ -14,6 +14,7 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_LOGOUT_API?: string;
   readonly VITE_AUTH_BASIC_USERNAME?: string;
   readonly VITE_AUTH_BASIC_PASSWORD?: string;
+    readonly VITE_UTILITY_API_URL?: string;
 }
 
 interface Window {

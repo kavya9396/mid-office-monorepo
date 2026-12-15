@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Dedupe Exception",
+    "value": "Dedupe Exception",
+    "description": "The application has been flagged by the dedupe check as a possible duplicate of an existing customer or proposal record. Please review the matching customer details, confirm whether the proposal is genuinely a duplicate, and take the appropriate action before the case is moved forward for underwriting."
+  },
+  {
+    "name": "ADBR/IC",
+    "value": "ADBR/IC",
+    "description": "The application has been referred under the ADBR/IC review. Additional documents and clarifications are required from the customer or the sales channel before the case can be assessed further. Please ensure all the requested information is shared within the stipulated turnaround time."
+  },
+  {
+    "name": "IIB Negative Hit",
+    "value": "IIB Negative Hit",
+    "description": "A negative hit has been received for the proposer or life assured from the IIB (Insurance Information Bureau) database. The case requires a detailed review of the prior insurance history, including declined, postponed or rated policies, before a final underwriting decision can be taken."
+  },
+  {
+    "name": "Experian Fraud",
+    "value": "Experian Fraud",
+    "description": "The Experian bureau check has returned a fraud indicator against the customer profile. The case has been placed on hold and must be verified by the risk and fraud control team. Do not proceed with issuance until the verification outcome is communicated in writing."
+  },
+  {
+    "name": "LitMass",
+    "value": "LitMass",
+    "description": "The customer has been identified in the LitMass litigation and negative database. The case requires further screening and an approval from the compliance team before the application can be processed or the policy can be issued."
+  },
+  {
+    "name": "DRS High Risk",
+    "value": "DRS High Risk",
+    "description": "The Document Risk Score (DRS) assigned to this application is in the high risk category. A detailed verification of the submitted documents, including authenticity checks and a customer callback, is mandatory before the case can be approved."
+  },
+  {
+    "name": "Overinsured",
+    "value": "Overinsured",
+    "description": "The total sum assured across existing and proposed policies exceeds the permissible limit based on the financial profile of the customer. Please obtain additional financial documents or revise the sum assured in line with the underwriting guidelines."
+  },
+  {
+    "name": "K-Claim Flag Indicator",
+    "value": "K-Claim Flag Indicator",
+    "description": "A K-Claim flag has been raised against the customer, indicating a prior claim history that requires review. The case needs to be examined by the claims and underwriting teams together, and the findings must be recorded before any further action is taken."
+  }
+]
