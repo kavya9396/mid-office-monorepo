@@ -337,9 +337,9 @@ describe("Bulk Comments utility API", () => {
 
 describe("Case Reallocation utility API", () => {
   const request = {
-    data: [
-      { applicationNumber: "OS1", userId: "U100" },
-      { applicationNumber: "OS2", userId: "U200" },
+    applicationNumber: [
+      { name: "OS1", value: "U100", description: "" },
+      { name: "OS2", value: "U200", description: "" },
     ],
     role: { name: "Underwriter", value: "UNDERWRITER", description: "Underwriter role" },
     lob: "R",
@@ -352,7 +352,7 @@ describe("Case Reallocation utility API", () => {
       caseReallocation.caseReallocationApi.endpoints.saveCaseReallocation.initiate(request),
     );
     expect(result.data).toEqual({
-      message: "Reassigned successfully",
+      message: "Saved successfully",
       results: [
         { applicationNumber: "OS1", status: "SUCCESS" },
         { applicationNumber: "OS2", status: "SUCCESS" },
