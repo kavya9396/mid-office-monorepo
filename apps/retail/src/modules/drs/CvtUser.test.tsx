@@ -10,7 +10,9 @@ const mocks = vi.hoisted(() => ({
   history: vi.fn(),
   pivvQuery: vi.fn(),
   financialQuery: vi.fn(),
+  medicalQuery: vi.fn(),
   saveFinancial: vi.fn(),
+  saveMedical: vi.fn(),
   saveRequirements: vi.fn(),
   saveApplicant: vi.fn(),
   validateNsdl: vi.fn(),
@@ -39,6 +41,10 @@ vi.mock("../../services/drsApi", () => ({
 vi.mock("../../services/financialApi", () => ({
   useGetRetailFinancialDetailsQuery: mocks.financialQuery,
   useSaveRetailFinancialMutation: () => [mocks.saveFinancial],
+}));
+vi.mock("../../services/medicalApi", () => ({
+  useGetRetailMedicalDetailsQuery: mocks.medicalQuery,
+  useSaveRetailMedicalMutation: () => [mocks.saveMedical],
 }));
 vi.mock("../../services/nsdlApi", () => ({ useValidateNsdlPanMutation: () => [mocks.validateNsdl] }));
 vi.mock("../../services/completeTaskApi", () => ({
@@ -260,6 +266,7 @@ describe("CVT DRS screen (retail)", () => {
     mocks.history.mockReturnValue({ data: [{ id: "h1" }, { id: "h2" }] });
     mocks.pivvQuery.mockReturnValue({ data: [{ id: "p1" }] });
     mocks.financialQuery.mockReturnValue({ data: undefined });
+    mocks.medicalQuery.mockReturnValue({ data: undefined });
     mocks.masterList.mockReturnValue([
       { code: "APPROVE", description: "Approve", isActive: "Y" },
       { code: "REJECT", description: "Reject", isActive: "Y" },

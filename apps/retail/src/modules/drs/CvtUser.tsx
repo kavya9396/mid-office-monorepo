@@ -68,6 +68,10 @@ import {
   useGetRetailFinancialDetailsQuery,
   useSaveRetailFinancialMutation,
 } from "../../services/financialApi";
+import {
+  useGetRetailMedicalDetailsQuery,
+  useSaveRetailMedicalMutation,
+} from "../../services/medicalApi";
 import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
 import { RETAIL_MEDICAL_ACTIONS_CONFIG } from "../config/medicalActions.config";
 import { CvtEditApplicantDialog } from "./CvtEditApplicantDialog";
@@ -203,7 +207,12 @@ const CvtUser = () => {
     { applicationNumber: applicationNo, partyId: activePartyId },
     { skip: !isFinancialRoute || !applicationNo || !activePartyId },
   );
+  const medicalQuery = useGetRetailMedicalDetailsQuery(
+    { applicationNumber: applicationNo, partyId: activePartyId },
+    { skip: !isMedicalRoute || !applicationNo || !activePartyId },
+  );
   const [saveFinancial] = useSaveRetailFinancialMutation();
+  const [saveMedical] = useSaveRetailMedicalMutation();
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
   const [saveRetailDrsApplicant] = useSaveRetailDrsApplicantMutation();
   const [validateNsdlPan] = useValidateNsdlPanMutation();
@@ -450,12 +459,39 @@ const CvtUser = () => {
   }
 
   if (isMedicalRoute) {
+    if (medicalQuery.isLoading || medicalQuery.isFetching) {
+      return <CustomLoader message="Loading medical details" />;
+    }
+    if (medicalQuery.isError) {
+      return (
+        <CustomBox sx={{ p: 2 }}>
+          <CustomTypography>
+            {readApiErrorMessage(medicalQuery.error) || "Unable to load the medical details."}
+          </CustomTypography>
+        </CustomBox>
+      );
+    }
+    if (medicalQuery.data === null) {
+      return (
+        <CustomBox sx={{ p: 2 }}>
+          <CustomTypography>No medical details found for this applicant.</CustomTypography>
+        </CustomBox>
+      );
+    }
     return (
       <Medical
+        key={activePartyId}
+        applicationNumber={applicationNo}
+        partyId={activePartyId || undefined}
         summary={applicantBanner}
         applicants={applicantOptions}
         initialApplicantKey={selectedApplicant?.id}
+        groups={medicalQuery.data?.groups}
+        sections={medicalQuery.data?.sections}
+        history={medicalQuery.data?.history}
         actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cvt}
+        onBack={closeSubPage}
+        onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
         onSubmit={(payload) => console.log("Submit medical", payload)}
       />
     );
