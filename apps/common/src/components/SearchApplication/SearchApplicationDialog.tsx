@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ChangeEvent } from "react";
 import Box from "@mui/material/Box";
 import { CustomButton, CustomDialog, CustomTextField } from "@insurance-poc/ui";
 import { searchApplicationAndCache } from "../../modules/search-application/searchApplicationService";
+import { Typography } from "@mui/material";
 
 export interface SearchApplicationDialogProps {
   open: boolean;
@@ -67,7 +68,11 @@ export function SearchApplicationDialog({
       setValue("");
       onSubmit(trimmed);
     } catch (reason: unknown) {
-      setApiError(reason instanceof Error ? reason.message : "Unable to search the application.");
+      setApiError(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to search the application.",
+      );
     } finally {
       setLoading(false);
     }
@@ -77,17 +82,15 @@ export function SearchApplicationDialog({
     <CustomDialog
       open={open}
       onClose={handleClose}
-      title={<span id={titleId}>{title}</span>}
+      title={
+        <Typography component="span" sx={{ fontSize: 14, fontWeight: 700 }}>
+          {title}
+        </Typography>
+      }
       closeIconAriaLabel={closeLabel}
       aria-labelledby={titleId}
-      maxWidth="sm"
+      maxWidth="xs"
       fullWidth
-      paperSx={{
-        width: { xs: "90vw", sm: "70vw", md: "640px" },
-        maxWidth: "720px",
-      }}
-      backdropSx={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}
-      contentSx={{ m: 2, pr: 3 }}
     >
       <Box
         component="form"
@@ -99,7 +102,6 @@ export function SearchApplicationDialog({
           fullWidth
           id={inputId}
           name="applicationNumber"
-          labelText="Application number"
           placeholder="Enter application number"
           value={value}
           onChange={handleChange}
@@ -109,6 +111,7 @@ export function SearchApplicationDialog({
           helperText={helpMessage}
           slotProps={{
             htmlInput: {
+              maxLength: 10,
               spellCheck: "false",
               "aria-invalid": error,
               "aria-describedby": helpId,
@@ -125,25 +128,8 @@ export function SearchApplicationDialog({
             },
           }}
         />
-        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3.5 }}>
-          <CustomButton
-            type="submit"
-            variant="contained"
-            disabled={loading}
-            sx={{
-              minWidth: "112px",
-              minHeight: "42px",
-              px: 3,
-              py: 1.25,
-              borderRadius: "6px",
-              fontSize: "14px",
-              fontWeight: 700,
-              bgcolor: "primary.main",
-              "&:hover": {
-                bgcolor: "#c94f0d",
-              },
-            }}
-          >
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+          <CustomButton type="submit" variant="contained" disabled={loading}>
             {loading ? "Searching..." : "Search"}
           </CustomButton>
         </Box>

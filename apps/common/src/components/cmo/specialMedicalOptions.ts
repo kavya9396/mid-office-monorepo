@@ -183,7 +183,7 @@ export function resolveSpecialMedicalEditSectionForRow(
   if (identifiers.length === 0) {
     return { errorMessage: SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE };
   }
-  const last = specialMedicalSectionForTestCode(identifiers[identifiers.length - 1] ?? "");
+  const last = specialMedicalSectionForTestCode(identifiers.at(-1) ?? "");
   return {
     errorMessage:
       last.section === undefined && last.description.length === 0

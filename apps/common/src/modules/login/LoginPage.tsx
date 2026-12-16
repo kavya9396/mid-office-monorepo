@@ -197,6 +197,10 @@ function CredentialsForm({
               autoComplete="current-password"
               error={Boolean(fieldState.error)}
               helperText={fieldState.error?.message}
+              sx={{
+                // Hide the browser's built-in reveal/clear buttons (Edge) so only the app's eye toggle shows.
+                "& input::-ms-reveal, & input::-ms-clear": { display: "none" },
+              }}
               slotProps={{
                 input: {
                   endAdornment: (
@@ -208,7 +212,7 @@ function CredentialsForm({
                         edge="end"
                         onClick={onTogglePassword}
                       >
-                        {passwordVisible ? <EyeSlashIcon /> : <EyeIcon />}
+                        {passwordVisible ? <EyeIcon /> : <EyeSlashIcon />}
                       </IconButton>
                     </InputAdornment>
                   ),

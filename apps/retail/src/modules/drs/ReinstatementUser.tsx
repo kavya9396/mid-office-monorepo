@@ -144,7 +144,7 @@ const ReinstatementUser = () => {
 
   const openRequestHistory = () => {
     const search = new URLSearchParams({ applicationNo }).toString();
-    navigate({ pathname: "/request-history", search });
+    void navigate({ pathname: "/request-history", search });
   };
 
   const handleSaveRequirements = async (updatedRequirements: RequirementItem[]) => {
@@ -171,7 +171,7 @@ const ReinstatementUser = () => {
 
   const goToInbox = () => {
     clearBreRetriggerCount();
-    navigate(retailPaths.inbox, { replace: true });
+    void navigate(retailPaths.inbox, { replace: true });
   };
 
   const handleBreRetrigger = async () => {
@@ -234,6 +234,57 @@ const ReinstatementUser = () => {
     };
   }, [applicationNo, memberId, roleType]);
 
+  const renderNotReadyState = (state: Exclude<PageState, { kind: "ready" }>) => {
+    if (state.kind === "loading") {
+      return <CustomLoader message="Loading application" />;
+    }
+    const message =
+      state.kind === "missing-id" ? "Application number is missing." : "Application not found.";
+    return (
+      <Box sx={{ p: 3 }}>
+        <Typography sx={{ fontSize: 14, color: "#302a27" }}>{message}</Typography>
+      </Box>
+    );
+  };
+
+  const renderCardPage = (record: CuwDrsRecord) => {
+    if (isMedicalRoute) {
+      return (
+        <Medical
+          applicants={[
+            {
+              key: memberId || record.applicantName,
+              label: memberId || record.applicantName,
+            },
+          ]}
+          actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cuw}
+          onSubmit={(payload) => console.log("Submit medical", payload)}
+        />
+      );
+    }
+    if (!isFinancialRoute) return null;
+    if (financialQuery.isLoading || financialQuery.isFetching) {
+      return <CustomLoader message="Loading financial details" />;
+    }
+    return (
+      <Financial
+        applicationNumber={applicationNo}
+        partyId={record.partyId || undefined}
+        applicants={[
+          {
+            key: memberId || record.applicantName,
+            label: memberId || record.applicantName,
+            partyId: record.partyId || undefined,
+          },
+        ]}
+        sections={financialQuery.data}
+        actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cuw}
+        onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
+        onSubmit={closeCardPage}
+      />
+    );
+  };
+
   return (
     <Box data-testid="reinstatement-user-main" sx={{ minHeight: "100%", background: "#fff8f3", pb: 8 }}>
       {retriggerReinstatementBreState.isLoading && (
@@ -251,40 +302,7 @@ const ReinstatementUser = () => {
           />
 
           {/* View Financial / View Medical (as CUW): the banner above stays; the page is appended below it */}
-          {isMedicalRoute ? (
-            <Medical
-              applicants={[
-                {
-                  key: memberId || page.record.applicantName,
-                  label: memberId || page.record.applicantName,
-                },
-              ]}
-              actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cuw}
-              onBack={closeCardPage}
-              onSubmit={(payload) => console.log("Submit medical", payload)}
-            />
-          ) : isFinancialRoute ? (
-            financialQuery.isLoading || financialQuery.isFetching ? (
-              <CustomLoader message="Loading financial details" />
-            ) : (
-              <Financial
-                applicationNumber={applicationNo}
-                partyId={page.record.partyId || undefined}
-                applicants={[
-                  {
-                    key: memberId || page.record.applicantName,
-                    label: memberId || page.record.applicantName,
-                    partyId: page.record.partyId || undefined,
-                  },
-                ]}
-                sections={financialQuery.data}
-                actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cuw}
-                onBack={closeCardPage}
-                onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
-                onSubmit={closeCardPage}
-              />
-            )
-          ) : (
+          {renderCardPage(page.record) ?? (
             <>
 
           {/* Summary wrap (prototype `.content` > `.summary-wrap`): risk cards, BRE card, SDT row */}
@@ -405,7 +423,7 @@ const ReinstatementUser = () => {
             onDialogItemClick={(item) => {
               if (item.id === "raise-grievance") setRaiseGrievanceOpen(true);
               else if (item.id === "pdr-section") {
-                navigate({ pathname: "/pdr-section", search: new URLSearchParams({ applicationNo }).toString() });
+                void navigate({ pathname: "/pdr-section", search: new URLSearchParams({ applicationNo }).toString() });
               } else setApplicantProfileOpen(true);
             }}
           />
@@ -536,14 +554,8 @@ const ReinstatementUser = () => {
             }}
           />
         </>
-      ) : page.kind === "loading" ? (
-        <CustomLoader message="Loading application" />
       ) : (
-        <Box sx={{ p: 3 }}>
-          <Typography sx={{ fontSize: 14, color: "#302a27" }}>
-            {page.kind === "missing-id" ? "Application number is missing." : "Application not found."}
-          </Typography>
-        </Box>
+        renderNotReadyState(page)
       )}
 
       <CustomSnackbar

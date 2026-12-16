@@ -32,6 +32,10 @@ export function CmoDecisionFields({
   const cmoDecisionOptions = getCmoDecisionOptions();
   const missingCmoDecisions = cmoDecisionOptions.length === 0;
   const referToSecondOpinion = isReferToSecondOpinion(decision);
+  let assignToPlaceholder = "—";
+  if (referToSecondOpinion) {
+    assignToPlaceholder = assignToLoading ? "Loading" : "Select";
+  }
 
   return (
     <CustomBox
@@ -66,7 +70,7 @@ export function CmoDecisionFields({
       <CustomSelect
         label="Assign To"
         fullWidth
-        placeholder={referToSecondOpinion ? (assignToLoading ? "Loading" : "Select") : "—"}
+        placeholder={assignToPlaceholder}
         disabled={!referToSecondOpinion || assignToLoading}
         error={referToSecondOpinion && assignToMessage.length > 0}
         helperText={referToSecondOpinion ? assignToMessage || undefined : undefined}

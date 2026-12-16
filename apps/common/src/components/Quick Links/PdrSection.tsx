@@ -66,141 +66,242 @@ export interface PdrSectionData {
   groups?: unknown;
 }
 
-function extractPdrInitialValues(data: PdrSectionData) {
-  let height = "";
-  let weight = "";
-  let q2Ans = "";
-  let q2Det = "";
-  const q3Ans: Record<string, string> = {};
-  let q4Ans = "";
-  let q4Det = "";
-  const q5Ans: Record<string, string> = {};
-  let q5Weeks = "";
-  let q6 = {
+let proposalRowIdSeq = 0;
+const nextProposalRowId = (): string => {
+  proposalRowIdSeq += 1;
+  return `pdr-proposal-${proposalRowIdSeq}`;
+};
+
+const getConsumedAsPlaceholder = (substance: string): string => {
+  if (substance === "Tobacco") return "Cigar/Cigarette/Beedi/Gutkha";
+  if (substance === "Alcohol") return "Beer/Wine/Hard Liquor";
+  return "Form";
+};
+
+/** Converts an unknown API value to display text; non-primitive values become "". */
+const toText = (value: unknown): string =>
+  typeof value === "string" || typeof value === "number" ? String(value) : "";
+
+type PdrRecord = Record<string, unknown>;
+
+interface PdrQ6Details {
+  ailment: string;
+  diagnosisDate: string;
+  treatment: string;
+  hospital: string;
+  leavePeriod: string;
+  leaveReason: string;
+}
+
+interface PdrInitialValues {
+  height: string;
+  weight: string;
+  q2Answer: string;
+  q2Details: string;
+  q3Answers: Record<string, string>;
+  q4Answer: string;
+  q4Details: string;
+  q5Answers: Record<string, string>;
+  q5bWeeks: string;
+  q6Details: PdrQ6Details;
+  habits: PdrHabitItem[];
+  q8Answer: string;
+  q8Details: string;
+  proposals: PdrOtherProposalItem[];
+}
+
+interface PdrQuestionContext {
+  q: PdrRecord;
+  code: string;
+  answer: string;
+  details: string;
+  extra: PdrRecord;
+}
+
+interface PdrQuestionHandler {
+  matches: (ctx: PdrQuestionContext) => boolean;
+  apply: (ctx: PdrQuestionContext, values: PdrInitialValues) => void;
+}
+
+const isRecord = (value: unknown): value is PdrRecord => Boolean(value) && typeof value === "object";
+
+const asRecord = (value: unknown): PdrRecord => (isRecord(value) ? value : {});
+
+const getGroupQuestions = (group: unknown): unknown[] => {
+  const questions = asRecord(group).questions;
+  return Array.isArray(questions) ? questions : [];
+};
+
+const collectGroupQuestions = (groups: unknown): PdrRecord[] => {
+  const { medical, other, finance } = asRecord(groups);
+  return [
+    ...getGroupQuestions(medical),
+    ...getGroupQuestions(other),
+    ...getGroupQuestions(finance),
+  ].filter(isRecord);
+};
+
+/** Copies each child question's answer into `target`, keyed by `<prefix><child code minus prefix>`. */
+const collectChildAnswers = (children: unknown[], prefix: string, target: Record<string, string>) => {
+  for (const childItem of children) {
+    if (!isRecord(childItem)) continue;
+    const childKey = toText(childItem.code).replace(`${prefix}_`, "").replace(prefix, "");
+    target[`${prefix}${childKey}`] = toText(childItem.answer);
+  }
+};
+
+const mapProposalRow = (rowItem: unknown): PdrOtherProposalItem => {
+  const r = asRecord(rowItem);
+  return {
+    policyOrProposalNo: toText(r.policyOrProposalNo),
+    companyName: toText(r.companyName),
+    yearOfIssueOrApplication: toText(r.yearOfIssueOrApplication),
+    medicalPolicy: toText(r.medicalPolicy),
+    annualPremium: toText(r.annualPremium),
+    basicSumAssured: toText(r.basicSumAssured),
+    basicPlanDecision: toText(r.basicPlanDecision),
+    ridersAndDecision: toText(r.ridersAndDecision),
+    inForceOrLapsed: toText(r.inForceOrLapsed),
+  };
+};
+
+const applyQ3 = ({ q, code, answer }: PdrQuestionContext, values: PdrInitialValues) => {
+  if (code === "3f" && Array.isArray(q.children)) {
+    collectChildAnswers(q.children, "3f", values.q3Answers);
+  } else {
+    values.q3Answers[code] = answer;
+  }
+};
+
+const applyQ5 = ({ q, code, answer, extra }: PdrQuestionContext, values: PdrInitialValues) => {
+  if (code === "5b_i") {
+    values.q5Answers["5b1"] = answer;
+    values.q5bWeeks = toText(extra.pregnancyWeeks);
+  } else if (code === "5b_ii") {
+    values.q5Answers["5b2"] = answer;
+  } else if (code === "5c" && Array.isArray(q.children)) {
+    collectChildAnswers(q.children, "5c", values.q5Answers);
+  } else {
+    values.q5Answers[code] = answer;
+  }
+};
+
+/** Ordered: the first handler whose `matches` returns true handles the question. */
+const PDR_QUESTION_HANDLERS: PdrQuestionHandler[] = [
+  {
+    matches: ({ code }) => code === "q1" || code === "1",
+    apply: ({ answer, details, extra }, values) => {
+      values.height = toText(extra.heightCm) || toText(extra.height) || answer;
+      values.weight = toText(extra.weightKg) || toText(extra.weight) || details;
+    },
+  },
+  {
+    matches: ({ code }) => code === "q2" || code === "2",
+    apply: ({ answer, details }, values) => {
+      values.q2Answer = answer;
+      values.q2Details = details;
+    },
+  },
+  { matches: ({ code }) => code.startsWith("3"), apply: applyQ3 },
+  {
+    matches: ({ code }) => code === "q4" || code === "4",
+    apply: ({ answer, details }, values) => {
+      values.q4Answer = answer;
+      values.q4Details = details;
+    },
+  },
+  { matches: ({ code }) => code.startsWith("5"), apply: applyQ5 },
+  {
+    matches: ({ code }) => code === "q6" || code === "6",
+    apply: ({ extra }, values) => {
+      values.q6Details = {
+        ailment: toText(extra.natureOfAilmentOrTest),
+        diagnosisDate: toText(extra.dateOfDiagnosisOrTest),
+        treatment: toText(extra.treatmentOrFindings),
+        hospital: toText(extra.doctorOrHospital),
+        leavePeriod: toText(extra.leavePeriodAndDates),
+        leaveReason: toText(extra.reasonForLeave),
+      };
+    },
+  },
+  {
+    matches: ({ q, code }) => code.startsWith("q7") || q.answerShape === "SUBSTANCE_ROW",
+    apply: ({ q, answer, extra }, values) => {
+      values.habits.push({
+        substance: toText(extra.substance) || toText(q.label),
+        consumed: toText(extra.consumed) || answer,
+        consumedAs: toText(extra.consumedAs),
+        quantityPerDay: toText(extra.quantityPerDay),
+        years: toText(extra.years),
+      });
+    },
+  },
+  {
+    matches: ({ code }) => code === "q8" || code === "8",
+    apply: ({ answer, details }, values) => {
+      values.q8Answer = answer;
+      values.q8Details = details;
+    },
+  },
+  {
+    matches: ({ q, code }) => code === "q9" || q.answerShape === "PROPOSAL_GRID",
+    apply: ({ extra }, values) => {
+      const rows: unknown[] = Array.isArray(extra.rows) ? extra.rows : [];
+      values.proposals = rows.map(mapProposalRow);
+    },
+  },
+];
+
+const applyQuestion = (q: PdrRecord, values: PdrInitialValues) => {
+  const ctx: PdrQuestionContext = {
+    q,
+    code: toText(q.code),
+    answer: toText(q.answer),
+    details: toText(q.details),
+    extra: asRecord(q.extra),
+  };
+  PDR_QUESTION_HANDLERS.find((handler) => handler.matches(ctx))?.apply(ctx, values);
+};
+
+const createEmptyInitialValues = (): PdrInitialValues => ({
+  height: "",
+  weight: "",
+  q2Answer: "",
+  q2Details: "",
+  q3Answers: {},
+  q4Answer: "",
+  q4Details: "",
+  q5Answers: {},
+  q5bWeeks: "",
+  q6Details: {
     ailment: "",
     diagnosisDate: "",
     treatment: "",
     hospital: "",
     leavePeriod: "",
     leaveReason: "",
-  };
-  let habitList: PdrHabitItem[] = [];
-  let q8Ans = "";
-  let q8Det = "";
-  let proposalList: PdrOtherProposalItem[] = [];
+  },
+  habits: [],
+  q8Answer: "",
+  q8Details: "",
+  proposals: [],
+});
 
-  const groups = data.groups as Record<string, unknown> | undefined;
-  if (groups && typeof groups === "object") {
-    const medical = groups.medical as Record<string, unknown> | undefined;
-    const other = groups.other as Record<string, unknown> | undefined;
-    const finance = groups.finance as Record<string, unknown> | undefined;
-
-    const medicalQuestions: unknown[] = Array.isArray(medical?.questions) ? medical.questions : [];
-    const otherQuestions: unknown[] = Array.isArray(other?.questions) ? other.questions : [];
-    const financeQuestions: unknown[] = Array.isArray(finance?.questions) ? finance.questions : [];
-    const allGroupQuestions = [...medicalQuestions, ...otherQuestions, ...financeQuestions];
-
-    for (const item of allGroupQuestions) {
-      if (!item || typeof item !== "object") continue;
-      const q = item as Record<string, unknown>;
-      const code = String(q.code || "");
-      const answer = String(q.answer || "");
-      const details = String(q.details || "");
-      const extra = (q.extra && typeof q.extra === "object" ? q.extra : {}) as Record<string, unknown>;
-
-      if (code === "q1" || code === "1") {
-        height = String(extra.heightCm || extra.height || answer || "");
-        weight = String(extra.weightKg || extra.weight || details || "");
-      } else if (code === "q2" || code === "2") {
-        q2Ans = answer;
-        q2Det = details;
-      } else if (code.startsWith("3")) {
-        if (code === "3f" && Array.isArray(q.children)) {
-          for (const childItem of q.children) {
-            if (!childItem || typeof childItem !== "object") continue;
-            const child = childItem as Record<string, unknown>;
-            const childCode = String(child.code || "");
-            const childKey = childCode.replace("3f_", "").replace("3f", "");
-            q3Ans[`3f${childKey}`] = String(child.answer || "");
-          }
-        } else {
-          q3Ans[code] = answer;
-        }
-      } else if (code === "q4" || code === "4") {
-        q4Ans = answer;
-        q4Det = details;
-      } else if (code.startsWith("5")) {
-        if (code === "5b_i") {
-          q5Ans["5b1"] = answer;
-          q5Weeks = String(extra.pregnancyWeeks || "");
-        } else if (code === "5b_ii") {
-          q5Ans["5b2"] = answer;
-        } else if (code === "5c" && Array.isArray(q.children)) {
-          for (const childItem of q.children) {
-            if (!childItem || typeof childItem !== "object") continue;
-            const child = childItem as Record<string, unknown>;
-            const childCode = String(child.code || "");
-            const childKey = childCode.replace("5c_", "").replace("5c", "");
-            q5Ans[`5c${childKey}`] = String(child.answer || "");
-          }
-        } else {
-          q5Ans[code] = answer;
-        }
-      } else if (code === "q6" || code === "6") {
-        q6 = {
-          ailment: String(extra.natureOfAilmentOrTest || ""),
-          diagnosisDate: String(extra.dateOfDiagnosisOrTest || ""),
-          treatment: String(extra.treatmentOrFindings || ""),
-          hospital: String(extra.doctorOrHospital || ""),
-          leavePeriod: String(extra.leavePeriodAndDates || ""),
-          leaveReason: String(extra.reasonForLeave || ""),
-        };
-      } else if (code.startsWith("q7") || q.answerShape === "SUBSTANCE_ROW") {
-        habitList.push({
-          substance: String(extra.substance || q.label || ""),
-          consumed: String(extra.consumed || answer || ""),
-          consumedAs: String(extra.consumedAs || ""),
-          quantityPerDay: String(extra.quantityPerDay || ""),
-          years: String(extra.years || ""),
-        });
-      } else if (code === "q8" || code === "8") {
-        q8Ans = answer;
-        q8Det = details;
-      } else if (code === "q9" || q.answerShape === "PROPOSAL_GRID") {
-        const rows: unknown[] = Array.isArray(extra.rows) ? extra.rows : [];
-        proposalList = rows.map((rItem) => {
-          const r = (rItem && typeof rItem === "object" ? rItem : {}) as Record<string, unknown>;
-          return {
-            policyOrProposalNo: String(r.policyOrProposalNo || ""),
-            companyName: String(r.companyName || ""),
-            yearOfIssueOrApplication: String(r.yearOfIssueOrApplication || ""),
-            medicalPolicy: String(r.medicalPolicy || ""),
-            annualPremium: String(r.annualPremium || ""),
-            basicSumAssured: String(r.basicSumAssured || ""),
-            basicPlanDecision: String(r.basicPlanDecision || ""),
-            ridersAndDecision: String(r.ridersAndDecision || ""),
-            inForceOrLapsed: String(r.inForceOrLapsed || ""),
-          };
-        });
-      }
-    }
+function extractPdrInitialValues(data: PdrSectionData): PdrInitialValues {
+  const values = createEmptyInitialValues();
+  for (const q of collectGroupQuestions(data.groups)) {
+    applyQuestion(q, values);
   }
 
   return {
-    height: height || data.q1Height || "",
-    weight: weight || data.q1Weight || "",
-    q2Answer: q2Ans,
-    q2Details: q2Det,
-    q3Answers: q3Ans,
-    q4Answer: q4Ans,
-    q4Details: q4Det,
-    q5Answers: q5Ans,
-    q5bWeeks: q5Weeks,
-    q6Details: q6,
-    habits: habitList.length > 0 ? habitList : (data.habits ?? DEFAULT_PDR_SECTION_DATA.habits ?? []),
-    q8Answer: q8Ans,
-    q8Details: q8Det,
-    proposals: proposalList.length > 0 ? proposalList : (data.otherProposals ?? DEFAULT_PDR_SECTION_DATA.otherProposals ?? []),
+    ...values,
+    height: values.height || data.q1Height || "",
+    weight: values.weight || data.q1Weight || "",
+    habits: values.habits.length > 0 ? values.habits : (data.habits ?? DEFAULT_PDR_SECTION_DATA.habits ?? []),
+    proposals:
+      values.proposals.length > 0
+        ? values.proposals
+        : (data.otherProposals ?? DEFAULT_PDR_SECTION_DATA.otherProposals ?? []),
   };
 }
 
@@ -376,7 +477,7 @@ function YesNoRadio({
           onChange={() => onChange("YES")}
           style={RADIO_INPUT_SX}
         />
-        Yes
+        {" "}Yes
       </Box>
       <Box
         component="label"
@@ -393,7 +494,7 @@ function YesNoRadio({
           onChange={() => onChange("NO")}
           style={RADIO_INPUT_SX}
         />
-        No
+        {" "}No
       </Box>
     </Box>
   );
@@ -447,6 +548,8 @@ export function PdrSection({
   const [q8Details, setQ8Details] = useState(() => initial.q8Details);
 
   const [proposals, setProposals] = useState<PdrOtherProposalItem[]>(() => initial.proposals);
+  // Stable per-row keys; proposal rows are only edited in place (never added/removed/reordered).
+  const [proposalRowIds] = useState<string[]>(() => initial.proposals.map(() => nextProposalRowId()));
 
   const setQ3 = (key: string, value: string) => {
     setQ3Answers((prev) => ({ ...prev, [key]: value }));
@@ -1214,13 +1317,7 @@ export function PdrSection({
                         <Box
                           component="input"
                           sx={FIELD_SX}
-                          placeholder={
-                            item.substance === "Tobacco"
-                              ? "Cigar/Cigarette/Beedi/Gutkha"
-                              : item.substance === "Alcohol"
-                                ? "Beer/Wine/Hard Liquor"
-                                : "Form"
-                          }
+                          placeholder={getConsumedAsPlaceholder(item.substance)}
                           value={item.consumedAs}
                           disabled={readOnly}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
@@ -1361,7 +1458,7 @@ export function PdrSection({
                 </thead>
                 <tbody>
                   {proposals.map((row, idx) => (
-                    <tr key={idx}>
+                    <tr key={proposalRowIds[idx]}>
                       <Box component="td" sx={TABLE_CELL_SX}>
                         <Box
                           component="input"
@@ -1409,7 +1506,7 @@ export function PdrSection({
                               onChange={() => updateProposal(idx, "medicalPolicy", "YES")}
                               style={{ accentColor: colors.primary, marginRight: "2px" }}
                             />
-                            Yes
+                            {" "}Yes
                           </label>
                           <label style={{ display: "flex", alignItems: "center", fontSize: "10px" }}>
                             <input
@@ -1420,7 +1517,7 @@ export function PdrSection({
                               onChange={() => updateProposal(idx, "medicalPolicy", "NO")}
                               style={{ accentColor: colors.primary, marginRight: "2px" }}
                             />
-                            No
+                            {" "}No
                           </label>
                         </Box>
                       </Box>
