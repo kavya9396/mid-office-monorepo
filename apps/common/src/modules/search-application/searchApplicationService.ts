@@ -250,7 +250,11 @@ function mapMemberRecord(
   const reqValue = isRecord(reqSection?.value) ? reqSection.value : {};
   const rawReqList = [reqSection?.rows, reqValue.rows, reqSection?.value].find(Array.isArray) ?? [];
 
-  const requirements: RequirementItem[] = recordList(rawReqList).map((r, index) => ({
+  // Skip placeholder rows whose requirement keys are all blank, so they are not counted or listed.
+  const hasRequirementData = (r: Record<string, unknown>): boolean =>
+    Object.values(r).some((v) => (typeof v === "string" ? v.trim() !== "" : v != null));
+
+  const requirements: RequirementItem[] = recordList(rawReqList).filter(hasRequirementData).map((r, index) => ({
     id: str(r.id) || str(r.requirementId) || String(index + 1),
     status: normalizeRequirementStatus(str(r.status || r.requirementStatus)),
     ocrStatus: str(r.ocrStatus),
