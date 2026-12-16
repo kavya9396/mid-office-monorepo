@@ -1,5 +1,12 @@
 export { apigeeBasicAuthorization, apigeeGatewayAuthorization } from "./apigeeBasicAuth";
 export {
+  buildApigeeBearerHeaders,
+  fetchApigeeJwtToken,
+  type ApigeeJwtErrorResponse,
+  type ApigeeJwtResult,
+  type ApigeeJwtSuccessResponse,
+} from "./apigeeJwt";
+export {
   applyBusinessApiAuthHeaders,
   buildAuthServiceGetHeaders,
   buildJsonAuthPostHeaders,

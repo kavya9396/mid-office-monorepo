@@ -26,23 +26,42 @@ export const authUrls = {
       ? requiredUrl(import.meta.env.VITE_APIGEE_AUTH_LOGIN_API, "VITE_APIGEE_AUTH_LOGIN_API")
       : requiredUrl(import.meta.env.VITE_AUTH_LOGIN_API, "VITE_AUTH_LOGIN_API");
   },
+  /** Apigee gateway JWT. Used only when `VITE_USE_APIGEE=true`. */
+  get apigeeJwt(): string {
+    return requiredUrl(import.meta.env.VITE_APIGEE_JWT_API, "VITE_APIGEE_JWT_API");
+  },
   get forgotPassword(): string {
-    return requiredUrl(
-      import.meta.env.VITE_AUTH_FORGOT_PASSWORD_API,
-      "VITE_AUTH_FORGOT_PASSWORD_API",
-    );
+    return isApigeeMode()
+      ? requiredUrl(
+          import.meta.env.VITE_APIGEE_AUTH_FORGOT_PASSWORD_API,
+          "VITE_APIGEE_AUTH_FORGOT_PASSWORD_API",
+        )
+      : requiredUrl(
+          import.meta.env.VITE_AUTH_FORGOT_PASSWORD_API,
+          "VITE_AUTH_FORGOT_PASSWORD_API",
+        );
   },
   get resetPassword(): string {
-    return requiredUrl(
-      import.meta.env.VITE_AUTH_RESET_PASSWORD_API,
-      "VITE_AUTH_RESET_PASSWORD_API",
-    );
+    return isApigeeMode()
+      ? requiredUrl(
+          import.meta.env.VITE_APIGEE_AUTH_RESET_PASSWORD_API,
+          "VITE_APIGEE_AUTH_RESET_PASSWORD_API",
+        )
+      : requiredUrl(
+          import.meta.env.VITE_AUTH_RESET_PASSWORD_API,
+          "VITE_AUTH_RESET_PASSWORD_API",
+        );
   },
   get changePassword(): string {
-    return requiredUrl(
-      import.meta.env.VITE_AUTH_CHANGE_PASSWORD_API,
-      "VITE_AUTH_CHANGE_PASSWORD_API",
-    );
+    return isApigeeMode()
+      ? requiredUrl(
+          import.meta.env.VITE_APIGEE_AUTH_CHANGE_PASSWORD_API,
+          "VITE_APIGEE_AUTH_CHANGE_PASSWORD_API",
+        )
+      : requiredUrl(
+          import.meta.env.VITE_AUTH_CHANGE_PASSWORD_API,
+          "VITE_AUTH_CHANGE_PASSWORD_API",
+        );
   },
   get logout(): string {
     return requiredUrl(import.meta.env.VITE_AUTH_LOGOUT_API, "VITE_AUTH_LOGOUT_API");
