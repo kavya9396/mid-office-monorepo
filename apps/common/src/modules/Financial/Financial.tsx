@@ -956,6 +956,12 @@ function YearTable({
     [section, layout, count, isReceipts],
   );
 
+  // Receipts tables: a month can be selected only once across the rows.
+  const monthIds = useMemo(
+    () => layout.rows.map((rowLabel) => `${section.key}-month-${rowLabel}`),
+    [section.key, layout.rows],
+  );
+
   const columns = useMemo<Column<YearTableRow>[]>(() => {
     const result: Column<YearTableRow>[] = [
       {
@@ -982,6 +988,9 @@ function YearTable({
             ariaLabel={`Select month for ${row.rowLabel}`}
             kind="month"
             readOnly={!editing}
+            uniqueWithIds={monthIds.filter(
+              (monthId) => monthId !== `${section.key}-month-${row.rowLabel}`,
+            )}
             validate={(value) =>
               validateFinancialField(section.key, row.rowLabel, value)
             }
@@ -1004,7 +1013,7 @@ function YearTable({
       });
     });
     return result;
-  }, [section, count, firstWidth, monthWidth, restWidth, isReceipts, editing]);
+  }, [section, count, firstWidth, monthWidth, restWidth, isReceipts, editing, monthIds]);
 
   return (
     <Box sx={YEAR_TABLE_ROWS_SX}>
@@ -1041,12 +1050,10 @@ function MonthlyIncomeBody({
         !/month|monthly|net salary credited pm|sip per month/i.test(label),
     );
 
-  // Commission Statement: a month can be selected only once across the entry rows.
+  // A month can be selected only once across the entry rows.
   const monthIds = useMemo(
     () =>
-      section.key === "commission_statement"
-        ? Array.from({ length: layout.entries }, (_, i) => `${section.key}-entry-month-${i + 1}`)
-        : undefined,
+      Array.from({ length: layout.entries }, (_, i) => `${section.key}-entry-month-${i + 1}`),
     [section.key, layout.entries],
   );
 
@@ -1077,7 +1084,7 @@ function MonthlyIncomeBody({
             ariaLabel={`Month ${row.number}`}
             kind="month"
             readOnly={!editing}
-            uniqueWithIds={monthIds?.filter(
+            uniqueWithIds={monthIds.filter(
               (monthId) => monthId !== `${section.key}-entry-month-${row.number}`,
             )}
             validate={(value) =>
@@ -1141,6 +1148,15 @@ function StatementBody({
 }: Readonly<{ section: FinancialSection; layout: FinancialStatementLayout }>) {
   const editing = useContext(EditingContext);
   const columns = layout.columns ?? 2;
+  // A month can be selected only once across the monthly rows.
+  const monthIds = useMemo(
+    () =>
+      layout.monthly
+        .map((item) => findFieldIndex(section, toLabelRef(item).fieldLabel))
+        .filter((index) => index >= 0)
+        .map((index) => `${fieldId(section.key, index)}-month`),
+    [section, layout.monthly],
+  );
 
   return (
     <Box sx={INCOME_BLOCK_SX}>
@@ -1167,6 +1183,9 @@ function StatementBody({
                   ariaLabel={`Select month for ${label}`}
                   kind="month"
                   readOnly={!editing}
+                  uniqueWithIds={monthIds.filter(
+                    (monthId) => monthId !== `${fieldId(section.key, index)}-month`,
+                  )}
                   validate={(value) =>
                     validateFinancialField(section.key, monthLabel, value)
                   }
