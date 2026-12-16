@@ -453,7 +453,7 @@ const CARD_SX = {
   bgcolor: "#fff",
   boxShadow: "0px 1px 2px rgba(16, 24, 40, 0.05)",
   overflow: "hidden",
-  scrollMarginTop: "80px",
+  scrollMarginTop: "calc(var(--medical-sticky-offset, 60px) + 20px)",
 } as const;
 
 const CARD_HEAD_SX = {
@@ -523,8 +523,8 @@ const NAV_SX = {
   width: "280px",
   minWidth: "280px",
   position: "sticky",
-  top: "20px",
-  maxHeight: "calc(100vh - 84px)  ",
+  top: "calc(var(--medical-sticky-offset, 0px) + 20px)",
+  maxHeight: "calc(100vh - 84px - var(--medical-sticky-offset, 0px))",
   overflowY: "auto",
   display: "flex",
   flexDirection: "column",
@@ -2226,6 +2226,25 @@ export function Medical({
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
   const navItemRefs = useRef<Record<string, HTMLElement | null>>({});
   const navRef = useRef<HTMLElement | null>(null);
+  /** Height of the pinned applicant banner (if any) so card headers / left panel clear it. */
+  const [stickyOffset, setStickyOffset] = useState<number | null>(null);
+
+  useEffect(() => {
+    const banner = document.querySelector<HTMLElement>('[data-testid="applicant-banner"]');
+    if (!banner) {
+      setStickyOffset(null);
+      return;
+    }
+    const update = () =>
+      setStickyOffset(
+        window.getComputedStyle(banner).position === "sticky" ? banner.offsetHeight : null,
+      );
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, []);
   const activeSectionKeyRef = useRef(activeSectionKey);
   activeSectionKeyRef.current = activeSectionKey;
   const originalsRef = useRef<Record<string, Record<string, string>>>({});
@@ -2798,6 +2817,9 @@ export function Medical({
         component="section"
         aria-label="View Medical"
         sx={{
+          ...(stickyOffset === null
+            ? {}
+            : { "--medical-sticky-offset": `${stickyOffset}px` }),
           width: "100%",
           minWidth: 0,
           p: "16px",

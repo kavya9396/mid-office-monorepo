@@ -1483,6 +1483,25 @@ export function Financial({
   const editingRef = useRef<Record<string, boolean>>({});
   const observerLockUntil = useRef(0);
   const navRef = useRef<HTMLElement | null>(null);
+  /** Height of the pinned applicant banner (if any) so card headers / left panel clear it. */
+  const [stickyOffset, setStickyOffset] = useState<number | null>(null);
+
+  useEffect(() => {
+    const banner = document.querySelector<HTMLElement>('[data-testid="applicant-banner"]');
+    if (!banner) {
+      setStickyOffset(null);
+      return;
+    }
+    const update = () =>
+      setStickyOffset(
+        window.getComputedStyle(banner).position === "sticky" ? banner.offsetHeight : null,
+      );
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, []);
 
   const registerRef = useCallback(
     (sectionKey: string, element: HTMLElement | null) => {
@@ -1800,6 +1819,9 @@ export function Financial({
         component="section"
         aria-label="View Financial"
         sx={{
+          ...(stickyOffset === null
+            ? {}
+            : { "--financial-sticky-offset": `${stickyOffset}px` }),
           width: "100%",
           minWidth: 0,
           p: "16px",

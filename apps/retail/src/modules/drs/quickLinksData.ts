@@ -210,9 +210,9 @@ function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | u
     const profile = recordList(member.subSections).find((item) => item.name === "applicantProfile")
       ?.value;
     if (!isRecord(profile)) return [];
-    const memberField = recordList(
-      recordList(member.rowDetails).find((row) => row.id === 0)?.fields,
-    ).find((field) => str(field.name) === "Member");
+    const memberField = recordList(member.rowDetails)
+      .flatMap((row) => recordList(row.fields))
+      .find((field) => str(field.name) === "Member");
     return [
       mapApplicantProfile(
         profile,
