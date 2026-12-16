@@ -24,6 +24,22 @@ export const createEmptyRequirement = (template?: Partial<RequirementItem>): Req
   ...template,
 });
 
+const ENTRY_FIELDS: RequirementColumnKey[] = [
+  "team",
+  "profile",
+  "category",
+  "subCategory",
+  "document",
+  "reason",
+  "fupCode",
+  "extraRemarks",
+  "description",
+];
+
+/** A newly added row where the user has not entered anything yet. */
+export const isEmptyNewRequirement = (row: RequirementItem): boolean =>
+  isNewRequirement(row) && ENTRY_FIELDS.every((key) => String(row[key] ?? "").trim() === "");
+
 /** Local copy of the rows (edits / removals live here until Save) plus the Save flow. */
 export function useRequirementRows(
   requirements: RequirementItem[],
@@ -36,7 +52,11 @@ export function useRequirementRows(
     setRows(requirements);
   }, [requirements]);
 
+  /** True while an added row is still blank - another one must not be added / saved. */
+  const hasEmptyNewRow = rows.some(isEmptyNewRequirement);
+
   const addRow = (template?: Partial<RequirementItem>) => {
+    if (hasEmptyNewRow) return null;
     const newRow = createEmptyRequirement(template);
     setRows((current) => [newRow, ...current]);
     return newRow;
@@ -57,7 +77,7 @@ export function useRequirementRows(
   const isDirty = JSON.stringify(rows) !== JSON.stringify(requirements);
 
   const save = async () => {
-    if (!onSave || saving) return;
+    if (!onSave || saving || hasEmptyNewRow) return;
     setSaving(true);
     try {
       await onSave(rows);
@@ -66,5 +86,5 @@ export function useRequirementRows(
     }
   };
 
-  return { rows, saving, isDirty, addRow, updateRow, patchRow, removeRow, save };
+  return { rows, saving, isDirty, hasEmptyNewRow, addRow, updateRow, patchRow, removeRow, save };
 }

@@ -104,7 +104,7 @@ export function RequirementMgmt({
   const masterTeamOptions = readMasterTeamOptions();
   const filterConfig = resolveFilterConfig(filter, readOnly);
 
-  const { rows, saving, isDirty, addRow, updateRow, patchRow, removeRow, save } = useRequirementRows(
+  const { rows, saving, isDirty, hasEmptyNewRow, addRow, updateRow, patchRow, removeRow, save } = useRequirementRows(
     requirements,
     onSave,
   );
@@ -140,10 +140,11 @@ export function RequirementMgmt({
   });
 
   const handleAddRequirement = () => {
-    addRow();
+    // Show the existing blank row instead of adding another one.
+    const added = addRow();
     filtering.clearFilters();
     pagination.resetPage();
-    addButton?.onClick?.();
+    if (added) addButton?.onClick?.();
   };
 
   const handleRemoveRow = (id: RequirementItem["id"]) => {
@@ -242,7 +243,7 @@ export function RequirementMgmt({
             pageCount={pagination.pageCount}
             onPageChange={pagination.setPage}
             showSave={visibility.showSave}
-            saveDisabled={rows.length === 0 || saving}
+            saveDisabled={rows.length === 0 || saving || hasEmptyNewRow}
             saving={saving}
             onSave={save}
           />

@@ -13548,7 +13548,7 @@
         "value": "Raise Requirement",
         "isActive": "Y",
         "miscMastId": "90001",
-        "type": "CVT_REINSTMT_TERM_DEC"
+        "type": "CVT_RINSTMT_TERM_DEC"
       },
       {
         "code": "REF_IT",
@@ -13556,7 +13556,7 @@
         "value": "Refer to IT",
         "isActive": "Y",
         "miscMastId": "90002",
-        "type": "CVT_REINSTMT_TERM_DEC"
+        "type": "CVT_RINSTMT_TERM_DEC"
       },
       {
         "code": "ACCEPT",
@@ -13564,15 +13564,22 @@
         "value": "Accept",
         "isActive": "Y",
         "miscMastId": "90003",
-        "type": "CVT_REINSTMT_TERM_DEC"
+        "type": "CVT_RINSTMT_TERM_DEC"
       },
       {
-        "code": "REF_GUW",
-        "description": "Refer to GUW",
-        "value": "Refer to GUW",
+        "code": "REF_SUW",
+        "description": "Refer to SUW",
+        "value": "Refer to SUW",
         "isActive": "Y",
         "miscMastId": "90004",
-        "type": "CVT_REINSTMT_TERM_DEC"
+        "type": "CVT_RINSTMT_TERM_DEC"
+      },  {
+        "code": "WRONG_CT_ST ",
+        "description": "Wrong CT ST",
+        "value": "Wrong CT ST",
+        "isActive": "Y",
+        "miscMastId": "90004",
+        "type": "CVT_RINSTMT_TERM_DEC"
       },
       {
         "code": "1911",

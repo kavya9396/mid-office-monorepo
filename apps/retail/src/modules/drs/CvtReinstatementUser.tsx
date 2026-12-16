@@ -69,7 +69,7 @@ import { requirementStatusOrder, requirementStatusVariants } from "./requirement
 const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cvtReinstatement;
 
 /** `misc` master row type holding CVT Reinstatement decision options. */
-const CVT_REINSTATEMENT_DECISION_MISC_TYPE = "CVT_REINSTMT_TERM_DEC";
+const CVT_REINSTATEMENT_DECISION_MISC_TYPE = "CVT_RINSTMT_TERM_DEC";
 
 /** Requirement save `lob` for Retail (see `resolveBreRetriggerLob` in `apps/common`). */
 const RETAIL_LOB = "R";
