@@ -1614,6 +1614,8 @@ export function Financial({
       section.fields.forEach(([label], index) => {
         // In monthly-income sections "Month N" is rendered as an entry row, not as a field.
         if (monthlyLayout && /^Month \d+$/.test(label)) return;
+        // Locked (auto-calculated) fields are read-only: the user cannot fix them and no error is shown for them.
+        if (FINANCIAL_LOCKED_FIELDS.has(`${section.key}:${label}`)) return;
         check(fieldId(section.key, index), label);
       });
       // Statement sections (e.g. Salary Slips) have a month dropdown beside each monthly value.
