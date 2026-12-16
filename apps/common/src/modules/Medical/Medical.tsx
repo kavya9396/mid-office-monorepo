@@ -352,6 +352,9 @@ function useFieldValue(id: string): string {
 
 const PROGRAMMATIC_SCROLL_LOCK_MS = 1200;
 
+/** How long the "submitted" message stays visible before `onSubmit` navigates away. */
+const SUBMIT_REDIRECT_DELAY_MS = 2500;
+
 const parseMedicalDate = (value: string): Dayjs | null => {
   if (!value) return null;
   const parsed = dayjs(value, MEDICAL_DATE_FORMAT, true);
@@ -2748,12 +2751,14 @@ export function Medical({
       }
     }
 
+    setSnackbar({ message: MEDICAL_MESSAGES.submitted, severity: "success" });
+    // Let the user read the success message before the parent routes away from this screen.
+    await new Promise((resolve) => setTimeout(resolve, SUBMIT_REDIRECT_DELAY_MS));
     onSubmit?.({
       applicantKey: activeApplicantKey,
       values: store.snapshot(),
       reviews: {},
     });
-    setSnackbar({ message: MEDICAL_MESSAGES.submitted, severity: "success" });
   };
 
   const activeApplicant = applicants.find(

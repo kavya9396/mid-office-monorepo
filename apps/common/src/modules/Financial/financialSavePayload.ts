@@ -690,6 +690,34 @@ function buildYears<T>(
   );
 }
 
+/** Keys that only identify a year/month/receipt slot and never count as user-entered data. */
+const SLOT_KEYS: ReadonlySet<string> = new Set(["assessmentYear", "periodMonth", "index"]);
+
+function hasEntryContent(value: unknown, ignoreKeys: readonly string[]): boolean {
+  if (Array.isArray(value)) {
+    return value.some((item) => hasEntryContent(item, ignoreKeys));
+  }
+  if (typeof value !== "object" || value === null) {
+    return value !== null && value !== undefined && value !== "";
+  }
+  return Object.entries(value).some(([key, child]) => {
+    if (SLOT_KEYS.has(key) || ignoreKeys.includes(key)) return false;
+    if (key === "metricIds") return isRecord(child) && Object.keys(child).length > 0;
+    return hasEntryContent(child, ignoreKeys);
+  });
+}
+
+/**
+ * Keeps only the year/month entries the user filled in, or that already exist on the server
+ * (they carry a `*DtlId` or `metricIds`). Slot keys and `ignoreKeys` are not counted as data.
+ */
+function onlyFilledEntries<T extends object>(
+  entries: T[],
+  ignoreKeys: readonly string[] = [],
+): T[] {
+  return entries.filter((entry) => hasEntryContent(entry, ignoreKeys));
+}
+
 /* ------------------------------------------------------------------ */
 /* Document builders                                                  */
 /* ------------------------------------------------------------------ */
@@ -740,7 +768,7 @@ function buildComputationOfIncome(ctx: BuildContext): ComputationOfIncomeSavePay
       exemptIncome: ctx.num(`Exempt Income(C)${suffix}`),
     }),
   );
-  return { years };
+  return { years: onlyFilledEntries(years) };
 }
 
 function buildCreditCard(ctx: BuildContext): CreditCardSavePayload {
@@ -788,9 +816,18 @@ function buildForm16(ctx: BuildContext): Form16SavePayload {
       partyName: ctx.text(`${LABEL.lifeAssuredName}${suffix}`),
     }),
   );
+  // Send only the years the user filled in (or that already exist on the server via `form16DtlId`).
+  const filledYears = years.filter(
+    (entry) =>
+      entry.form16DtlId != null ||
+      entry.grossSalaryPa !== null ||
+      entry.companyName !== null ||
+      entry.panNumber !== null ||
+      entry.partyName !== null,
+  );
   return {
     nameMatchInd: ctx.yn("Is Life Assured Name Same With Doc Name?"),
-    years,
+    years: filledYears,
   };
 }
 
@@ -806,7 +843,7 @@ function buildForm16a(ctx: BuildContext): Form16aSavePayload {
       netReceiptPa: ctx.num(`Net Receipt pa${suffix}`),
     }),
   );
-  return { years };
+  return { years: onlyFilledEntries(years) };
 }
 
 function buildFormJ(ctx: BuildContext): FormJSavePayload {
@@ -829,7 +866,7 @@ function buildFormJ(ctx: BuildContext): FormJSavePayload {
   );
   return {
     nameMatchInd: ctx.yn("Is Form J in the name of LA"),
-    months,
+    months: onlyFilledEntries(months),
   };
 }
 
@@ -838,7 +875,10 @@ function buildGovtBonds(ctx: BuildContext): GovtBondsSavePayload {
     ...extractOptionalId(ctx.raw, "govtBondDtlId"),
     nameMatchInd: ctx.yn("Is Bond Certification in the name of LA"),
     isMatured: ctx.yn("Is Bond Certificate matured"),
-    amountInvested: ctx.num("Amount Invested or Maturity Value"),
+    amountInvested: ctx.num(
+      "Amount Invested or Maturity Value, whichever higher",
+      "Amount Invested or Maturity Value",
+    ),
     incomeEarned: ctx.num(LABEL.incomeEarned),
   };
 }
@@ -871,7 +911,7 @@ function buildItrNonIndividual(ctx: BuildContext): ItrNonIndividualSavePayload {
     ...extractOptionalId(ctx.raw, "itrDtlId"),
     orgName: ctx.text(LABEL.organisationFirm),
     panNumber: ctx.text(LABEL.permanentAccountNumber),
-    years,
+    years: onlyFilledEntries(years, ["pfDeduction"]),
   };
 }
 
@@ -905,7 +945,7 @@ function buildItrIndividual(ctx: BuildContext): ItrIndividualSavePayload {
     orgName: ctx.text(LABEL.organisationFirm),
     panNumber: ctx.text(LABEL.permanentAccountNumber),
     nameMatchInd: ctx.yn(LABEL.isLifeAssuredNameSame),
-    years,
+    years: onlyFilledEntries(years),
   };
 }
 
@@ -981,7 +1021,10 @@ function buildPropertyValuation(ctx: BuildContext): PropertyValuationSavePayload
   return {
     ...extractOptionalId(ctx.raw, "propValDtlId"),
     nameMatchInd: ctx.yn("Is Property Valuation Report in the name of LA"),
-    estimatedMarketValue: ctx.num("Estimated Market Value of Property (as per report)"),
+    estimatedMarketValue: ctx.num(
+      "Estimated Market Value of Property(as per report)",
+      "Estimated Market Value of Property (as per report)",
+    ),
   };
 }
 
@@ -1017,7 +1060,7 @@ function buildSalarySlips(ctx: BuildContext): SalarySlipsSavePayload {
     pfUan: ctx.text("PF / UAN No"),
     nameMatchInd: ctx.yn(LABEL.isLifeAssuredNameSame),
     annualBonus: ctx.num("Annual Bonus/Incentive/Reimbursement"),
-    months,
+    months: onlyFilledEntries(months),
   };
 }
 
@@ -1137,7 +1180,7 @@ function buildBankStatementSalaryCredit(
     openingBalance: ctx.num(LABEL.openingBalance),
     closingBalance: ctx.num("Closing Balance"),
     statementPeriod: ctx.text(LABEL.statementPeriod),
-    months,
+    months: onlyFilledEntries(months),
   };
 }
 

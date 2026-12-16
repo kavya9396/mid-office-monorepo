@@ -1833,7 +1833,7 @@ export const MEDICAL_DATE_FORMAT = "DD/MM/YYYY";
 export const MEDICAL_MESSAGES = {
   documents: "Medical documents are available in the source application.",
   documentsUnavailable: "Medical documents link is not available.",
-  submitted: "Medical details submitted successfully.",
+  submitted: "Medical BRE called successfully.",
   unsavedChanges: "Please save the medical details before submitting.",
   sectionSaved: (title: string) => `${title} saved successfully.`,
   saveFailed: "Unable to save the medical details.",

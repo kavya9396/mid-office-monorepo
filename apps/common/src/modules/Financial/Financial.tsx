@@ -295,6 +295,9 @@ function useFieldError(id: string): string | undefined {
 /** Observer updates are ignored for this long after a programmatic scroll (or until `scrollend`). */
 const PROGRAMMATIC_SCROLL_LOCK_MS = 1200;
 
+/** How long the "submitted" message stays visible before `onSubmit` navigates away. */
+const SUBMIT_REDIRECT_DELAY_MS = 2500;
+
 const labelIndexCache = new WeakMap<FinancialSection, Map<string, number>>();
 
 /** First index of a field label inside a section (cached; the tables look this up many times). */
@@ -1746,8 +1749,10 @@ export function Financial({
       }
     }
 
-    onSubmit?.({ applicantKey: activeApplicantKey });
     setSnackbar({ message: FINANCIAL_MESSAGES.submitted, severity: "success" });
+    // Let the user read the success message before the parent routes away from this screen.
+    await new Promise((resolve) => setTimeout(resolve, SUBMIT_REDIRECT_DELAY_MS));
+    onSubmit?.({ applicantKey: activeApplicantKey });
   };
 
   const activeApplicant = applicants.find(
