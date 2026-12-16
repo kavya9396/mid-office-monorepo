@@ -148,12 +148,20 @@ const AddMedicalReportDialog = ({
   const noSpecialMedicalRemaining =
     open && !showCmoDecisionFields && masterSpecialMedicalOptions.length > 0 && specialMedicalOptions.length === 0;
   const missingMedicalFields = specialMedical.length > 0 && !specialSection;
-  const missingFieldsMessage = missingMedicalFields ? SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE : undefined;
-  const specialMedicalMessage = missingMasterData
-    ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
-    : noSpecialMedicalRemaining
-      ? SPECIAL_MEDICAL_NONE_REMAINING_MESSAGE
-      : missingFieldsMessage;
+  let specialMedicalPlaceholder = "Select";
+  if (missingMasterData) {
+    specialMedicalPlaceholder = SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE;
+  } else if (noSpecialMedicalRemaining) {
+    specialMedicalPlaceholder = SPECIAL_MEDICAL_NONE_REMAINING_MESSAGE;
+  }
+  let specialMedicalMessage: string | undefined;
+  if (missingMasterData) {
+    specialMedicalMessage = SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE;
+  } else if (noSpecialMedicalRemaining) {
+    specialMedicalMessage = SPECIAL_MEDICAL_NONE_REMAINING_MESSAGE;
+  } else if (missingMedicalFields) {
+    specialMedicalMessage = SPECIAL_MEDICAL_FIELDS_MISSING_MESSAGE;
+  }
 
   useEffect(() => {
     if (!open || specialMedical.length === 0) return;
@@ -286,13 +294,7 @@ const AddMedicalReportDialog = ({
       >
         <CustomSelect
           label="Special Medical (Optional)"
-          placeholder={
-            missingMasterData
-              ? SPECIAL_MEDICAL_MASTER_EMPTY_MESSAGE
-              : noSpecialMedicalRemaining
-                ? SPECIAL_MEDICAL_NONE_REMAINING_MESSAGE
-                : "Select"
-          }
+          placeholder={specialMedicalPlaceholder}
           fullWidth
           disabled={missingMasterData || noSpecialMedicalRemaining}
           error={Boolean(specialMedicalMessage)}
