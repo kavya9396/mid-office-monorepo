@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import Box from "@mui/material/Box";
 import { CustomButton, CustomDialog, CustomTextField } from "@insurance-poc/ui";
+import { Typography } from "@mui/material";
 
 export const TPA_MEDICAL_HEADER_LABEL = "TPA Medical Details";
 
@@ -71,17 +72,15 @@ export function TpaMedicalSearchDialog({
     <CustomDialog
       open={open}
       onClose={handleClose}
-      title={<span id="tpaMedicalSearchTitle">{TPA_MEDICAL_HEADER_LABEL}</span>}
+        title={
+              <Typography component="span" sx={{ fontSize: 14, fontWeight: 700 }}>
+                {TPA_MEDICAL_HEADER_LABEL}
+              </Typography>
+            }
       closeIconAriaLabel="Close TPA medical details modal"
       aria-labelledby="tpaMedicalSearchTitle"
-      maxWidth="sm"
+      maxWidth="xs"
       fullWidth
-      paperSx={{
-        width: { xs: "90vw", sm: "70vw", md: "640px" },
-        maxWidth: "720px",
-      }}
-      backdropSx={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}
-      contentSx={{ m: 2, pr: 3 }}
     >
       <Box
         component="form"
@@ -93,7 +92,6 @@ export function TpaMedicalSearchDialog({
           fullWidth
           id="tpaMedicalSearchInput"
           name="applicationNumber"
-          labelText="Application number"
           placeholder="Enter application number"
           value={value}
           onChange={handleChange}
@@ -103,6 +101,7 @@ export function TpaMedicalSearchDialog({
           helperText={helpMessage}
           slotProps={{
             htmlInput: {
+              maxLength: 10,
               spellCheck: "false",
               "aria-invalid": error,
               "aria-describedby": "tpaMedicalSearchHelp",
@@ -119,25 +118,8 @@ export function TpaMedicalSearchDialog({
             },
           }}
         />
-        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 3.5 }}>
-          <CustomButton
-            type="submit"
-            variant="contained"
-            disabled={loading}
-            sx={{
-              minWidth: "112px",
-              minHeight: "42px",
-              px: 3,
-              py: 1.25,
-              borderRadius: "6px",
-              fontSize: "14px",
-              fontWeight: 700,
-              bgcolor: "primary.main",
-              "&:hover": {
-                bgcolor: "#c94f0d",
-              },
-            }}
-          >
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+          <CustomButton type="submit" variant="contained" disabled={loading}>
             {loading ? "Searching..." : "Search"}
           </CustomButton>
         </Box>
