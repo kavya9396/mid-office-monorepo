@@ -254,6 +254,30 @@ function useFieldValue(id: string): string {
   return useSyncExternalStore(subscribe, getSnapshot);
 }
 
+/** Values selected in the given sibling fields (re-renders only when one of them changes). */
+function useSiblingValues(ids: readonly string[] | undefined): string[] {
+  const store = useFinancialStore();
+  const joinedIds = ids?.join("|") ?? "";
+  const subscribe = useCallback(
+    (listener: Listener) => {
+      const unsubscribers = (joinedIds ? joinedIds.split("|") : []).map((id) =>
+        store.subscribe(id, listener),
+      );
+      return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+    },
+    [store, joinedIds],
+  );
+  const getSnapshot = useCallback(
+    () =>
+      (joinedIds ? joinedIds.split("|") : [])
+        .map((id) => store.get(id))
+        .join("|"),
+    [store, joinedIds],
+  );
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot);
+  return useMemo(() => (snapshot ? snapshot.split("|") : []), [snapshot]);
+}
+
 function useFieldError(id: string): string | undefined {
   const store = useFinancialStore();
   const subscribe = useCallback(
@@ -492,9 +516,13 @@ const STATEMENT_INPUTS_SX = {
   gap: "6px",
 } as const;
 
+/**
+ * Extra space taken by a sticky banner above the page, in px. A host page that pins a banner sets
+ * `--financial-sticky-offset` on an ancestor; without it the original offsets apply.
+ */
 const CARD_SX = {
   minWidth: 0,
-  scrollMarginTop: "75px",
+  scrollMarginTop: "calc(var(--financial-sticky-offset, 55px) + 20px)",
   overflow: "hidden",
   border: "1px solid #E4E7EC",
   borderRadius: "6px",
@@ -568,8 +596,8 @@ const NAV_SX = {
   width: "100%",
   minWidth: 0,
   position: "sticky",
-  top: "20px",
-  maxHeight: "calc(100vh - 84px)",
+  top: "calc(var(--financial-sticky-offset, 0px) + 20px)",
+  maxHeight: "calc(100vh - 84px - var(--financial-sticky-offset, 0px))",
   overflowY: "auto",
   border: "1px solid #D6D8DC",
   borderRadius: "4px",
@@ -650,6 +678,8 @@ interface FinancialControlProps {
   placeholder?: string;
   /** Returns an error message for the value, or `undefined` when valid. */
   validate?: (value: string) => string | undefined;
+  /** Ids of sibling dropdowns; options already chosen in them are not offered again. */
+  uniqueWithIds?: readonly string[];
 }
 
 /**
@@ -664,18 +694,25 @@ const FinancialControl = memo(function FinancialControl({
   type = "text",
   placeholder,
   validate,
+  uniqueWithIds,
 }: Readonly<FinancialControlProps>) {
   const store = useFinancialStore();
   const value = useFieldValue(id);
   const error = useFieldError(id);
+  const siblingValues = useSiblingValues(uniqueWithIds);
   const verifiedIncomeDocOptions = useContext(VerifiedIncomeDocOptionsContext);
   // Master lists are read from session storage, so resolve them once per kind / value.
   const selectOptions = useMemo(() => {
     if (kind === "decision") return buildFinancialDecisionOptions(value);
     if (kind === "verifiedIncomeDoc") return verifiedIncomeDocOptions;
-    if (kind === "month") return buildFinancialMonthOptions();
+    if (kind === "month") {
+      const taken = new Set(siblingValues.filter(Boolean));
+      return buildFinancialMonthOptions().filter(
+        (option) => option.value === "" || option.value === value || !taken.has(option.value),
+      );
+    }
     return buildFinancialYesNoOptions(value);
-  }, [kind, value, verifiedIncomeDocOptions]);
+  }, [kind, value, verifiedIncomeDocOptions, siblingValues]);
   const onChange = useCallback(
     (next: string) => {
       store.set(id, next);
@@ -1001,6 +1038,15 @@ function MonthlyIncomeBody({
         !/month|monthly|net salary credited pm|sip per month/i.test(label),
     );
 
+  // Commission Statement: a month can be selected only once across the entry rows.
+  const monthIds = useMemo(
+    () =>
+      section.key === "commission_statement"
+        ? Array.from({ length: layout.entries }, (_, i) => `${section.key}-entry-month-${i + 1}`)
+        : undefined,
+    [section.key, layout.entries],
+  );
+
   const rows = useMemo<MonthlyIncomeRow[]>(
     () =>
       Array.from({ length: layout.entries }, (_, i) => ({
@@ -1028,6 +1074,9 @@ function MonthlyIncomeBody({
             ariaLabel={`Month ${row.number}`}
             kind="month"
             readOnly={!editing}
+            uniqueWithIds={monthIds?.filter(
+              (monthId) => monthId !== `${section.key}-entry-month-${row.number}`,
+            )}
             validate={(value) =>
               validateFinancialField(section.key, `Month ${row.number}`, value)
             }
@@ -1056,7 +1105,7 @@ function MonthlyIncomeBody({
         ),
       },
     ],
-    [section.key, editing],
+    [section.key, editing, monthIds],
   );
 
   return (

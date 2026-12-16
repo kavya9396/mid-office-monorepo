@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -96,6 +96,21 @@ export function SearchApplicationDrsPage() {
   const [medicalFetch, setMedicalFetch] = useState<SubPageFetchState<MedicalFetchResult | null>>({ kind: "idle" });
 
   const partyId = page.kind === "ready" ? page.record.partyId : "";
+
+  // The applicant banner is sticky, so sub-pages need its height to keep their own sticky
+  // navigation and scroll targets from sliding underneath it.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [bannerHeight, setBannerHeight] = useState(0);
+  useEffect(() => {
+    const banner = rootRef.current?.querySelector<HTMLElement>('[data-testid="applicant-banner"]');
+    if (!banner) return;
+    const update = () => setBannerHeight(banner.offsetHeight);
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, [page.kind]);
 
   useEffect(() => {
     if (!applicationNo) {
@@ -255,8 +270,14 @@ export function SearchApplicationDrsPage() {
 
   return (
     <Box
+      ref={rootRef}
       data-testid="search-application-drs"
-      sx={{ minHeight: "100vh", bgcolor: "#fff8f3", pb: 8 }}
+      sx={{
+        minHeight: "100vh",
+        bgcolor: "#fff8f3",
+        pb: 8,
+        "--financial-sticky-offset": `${bannerHeight}px`,
+      }}
     >
       {/* Sticky Applicant Banner — always visible on all sub-routes */}
       <ApplicantBanner
