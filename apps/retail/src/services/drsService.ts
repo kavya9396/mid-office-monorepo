@@ -118,6 +118,8 @@ export type RetailDrsData = {
   cardDetails: CardDetail[];
   /** Primary member's `rowDetails[]` as returned by the API; rendered by ApplicantBanner. */
   rowDetails: BannerRowDetail[];
+  /** Each member's own `rowDetails[]`, keyed by `memberType`. */
+  memberRowDetails: Record<string, BannerRowDetail[]>;
   breDecision: BreDecision;
   requirements: RequirementItem[];
   pivvDetails: PivvDetailRow[];
@@ -551,6 +553,19 @@ export function mapPivvDetailsFromUwDecision(payload: unknown): PivvDetailRow[] 
     .filter((row) => row.fupCode !== "" || row.decisions.length > 0 || row.pivvRemark !== "");
 }
 
+function readMemberRowDetails(membersDetails: unknown[]): Record<string, BannerRowDetail[]> {
+  const byMember: Record<string, BannerRowDetail[]> = {};
+  for (const member of membersDetails.filter(isRecord)) {
+    const profileValue = [member.sections, member.subSections]
+      .map((entries) => findSection(entries, "applicantProfile")?.value)
+      .find(isRecord);
+    const memberType = readText(profileValue?.memberType ?? member.memberType).trim();
+    if (memberType.length === 0) continue;
+    byMember[memberType] = foldMemberRowDetails(readRowDetails(member.rowDetails));
+  }
+  return byMember;
+}
+
 export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   if (!isRecord(value)) throw invalidResponse();
   const data = isRecord(value.data) ? value.data : value;
@@ -574,6 +589,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     applicationNo,
     cardDetails: readCards(primaryMember?.cardDetails ?? data.cardDetails),
     rowDetails,
+    memberRowDetails: readMemberRowDetails(membersDetails),
     breDecision: readBre(findSection(data.commonSection, "latestBreDecision")),
     requirements: mapRawRequirementRows(findSection(data.commonSection, "requirementManagement")),
     pivvDetails: readPivvDetails(data.commonSection),
