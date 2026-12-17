@@ -629,6 +629,8 @@ export type PreLoginDecision = {
 /** One PreLogin customer (`membersDetails[]`): its tab label, Personal / Medical fields and decision. */
 export type PreLoginMember = {
   customerDetailId: string;
+  /** `applicantProfile.value.partyId` of this customer; "" when the payload has none. */
+  partyId: string;
   memberType: string;
   tabLabel: string;
   personalFields: FieldData[];
@@ -681,13 +683,14 @@ function memberTabLabel(memberType: string): string {
   return match[1] ? `Life Assured ${match[1]}` : "Life Assured";
 }
 
+/** Financial Decision, Medical Decision and UW Remarks are not mapped from the DRS API; the user enters them. */
 function toPreLoginDecision(source: unknown): PreLoginDecision {
   const value = isRecord(source) ? source : {};
   return {
     approvalRequired: readText(value.approvalRequired).trim(),
-    financialDecision: readText(value.financialDecision).trim(),
-    medicalDecision: readText(value.medicalDecision).trim(),
-    uwRemarks: readText(value.uwRemarks).trim(),
+    financialDecision: "",
+    medicalDecision: "",
+    uwRemarks: "",
   };
 }
 
@@ -698,6 +701,7 @@ function mapPreLoginMembers(membersDetails: unknown[]): PreLoginMember[] {
     const memberType = readText(member.memberType).trim();
     return {
       customerDetailId: readText(member.customerDetailId).trim() || `member-${index + 1}`,
+      partyId: readText(profileValue.partyId).trim(),
       memberType,
       tabLabel: memberTabLabel(memberType) || `Member ${index + 1}`,
       personalFields: toProfileFields(profileValue.personal, PRELOGIN_PERSONAL_FIELDS),
@@ -889,6 +893,23 @@ export interface PivvUwDecisionRequest {
   roleType: string;
   decision: string[];
   fupCode: string;
+  uwRemarks: string;
+  userId: string;
+  taskId?: string;
+  instanceId?: string;
+}
+
+/** Request of the PreLogin `uw-decision` API: one decision set per customer (`partyId`). */
+export interface PreLoginUwDecisionRequest {
+  applicationNo: string;
+  lob: typeof CUW_LOB;
+  level: string;
+  partyId: string;
+  roleType: string;
+  screenType: string;
+  decision: string;
+  financialDecision: string;
+  medicalDecision: string;
   uwRemarks: string;
   userId: string;
   taskId?: string;
