@@ -104,6 +104,11 @@ export const GROUP_DRS_TASK_CONFIG: Record<string, GroupDrsTaskConfig> = {
     screenType: "MAS",
     businessType: "GROUP",
   },
+    MER_TASK: {
+    roleType: "MER_TASK",
+    screenType: "TELE_MER",
+    businessType: "GROUP",
+  }
 };
 
 export const DEFAULT_GROUP_DRS_TASK_CONFIG: GroupDrsTaskConfig = {
