@@ -1927,8 +1927,9 @@ const MedicalHistorySectionPanel = memo(function MedicalHistorySectionPanel({
 
 /**
  * Consolidated History popup for one edit unit: a single section, or every sub section of MER /
- * Tele MER stacked together. One record picker (shared id across the sub sections) switches all
- * of them at once. Sections without past records are left out.
+ * Tele MER stacked together. For multi-section units (MER / Tele MER), the dropdown allows
+ * selecting the document by name. If a document has multiple historical records, an attempt
+ * picker is also available. Sections without past records are left out.
  */
 const MedicalHistoryDialog = memo(function MedicalHistoryDialog({
   title,
@@ -1945,20 +1946,46 @@ const MedicalHistoryDialog = memo(function MedicalHistoryDialog({
     () => sections.filter((section) => (history?.[section.key]?.length ?? 0) > 0),
     [sections, history],
   );
-  // Records of the unit, in first-seen order, one per id.
-  const recordOptions = useMemo(() => {
-    const seen = new Map<string, string>();
-    sectionsWithHistory.forEach((section) =>
-      history?.[section.key]?.forEach(({ id, label }) => {
-        if (!seen.has(id)) seen.set(id, label);
-      }),
-    );
-    return Array.from(seen, ([value, label]) => ({ label, value }));
-  }, [sectionsWithHistory, history]);
-  const [selectedId, setSelectedId] = useState(recordOptions[0]?.value ?? "");
-  const activeId = recordOptions.some((option) => option.value === selectedId)
-    ? selectedId
-    : (recordOptions[0]?.value ?? "");
+
+  const isMultiSection = sections.length > 1;
+
+  const documentOptions = useMemo(
+    () =>
+      sectionsWithHistory.map((section) => ({
+        label: section.title,
+        value: section.key,
+      })),
+    [sectionsWithHistory],
+  );
+
+  const [selectedSectionKey, setSelectedSectionKey] = useState(documentOptions[0]?.value ?? "");
+  const activeSectionKey = documentOptions.some((opt) => opt.value === selectedSectionKey)
+    ? selectedSectionKey
+    : (documentOptions[0]?.value ?? "");
+
+  const activeSection = isMultiSection
+    ? sectionsWithHistory.find((s) => s.key === activeSectionKey)
+    : sectionsWithHistory[0];
+
+  const activeEntries = useMemo(
+    () => (activeSection ? history?.[activeSection.key] ?? [] : []),
+    [activeSection, history],
+  );
+
+  const attemptOptions = useMemo(
+    () => activeEntries.map((entry) => ({ label: entry.label, value: entry.id })),
+    [activeEntries],
+  );
+
+  const [selectedAttemptId, setSelectedAttemptId] = useState(attemptOptions[0]?.value ?? "");
+  const activeAttemptId = attemptOptions.some((opt) => opt.value === selectedAttemptId)
+    ? selectedAttemptId
+    : (attemptOptions[0]?.value ?? "");
+
+  const activeEntry = activeEntries.find((e) => e.id === activeAttemptId) ?? activeEntries[0];
+
+  const showDocumentSelect = isMultiSection && documentOptions.length > 1;
+  const showAttemptSelect = attemptOptions.length > 1;
 
   return (
     <CustomDialog
@@ -1971,16 +1998,30 @@ const MedicalHistoryDialog = memo(function MedicalHistoryDialog({
         </Typography>
       }
     >
-      {sectionsWithHistory.length > 0 ? (
+      {sectionsWithHistory.length > 0 && activeSection && activeEntry ? (
         <>
-          {recordOptions.length > 1 && (
-            <Box sx={{ mb: "12px", maxWidth: 280 }}>
-              <CustomSelect
-                options={recordOptions}
-                value={activeId}
-                placeholder="Select"
-                onChange={setSelectedId}
-              />
+          {(showDocumentSelect || showAttemptSelect) && (
+            <Box sx={{ mb: "12px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
+              {showDocumentSelect && (
+                <Box sx={{ minWidth: 240, maxWidth: 320, flex: "1 1 240px" }}>
+                  <CustomSelect
+                    options={documentOptions}
+                    value={activeSectionKey}
+                    placeholder="Select Document"
+                    onChange={setSelectedSectionKey}
+                  />
+                </Box>
+              )}
+              {showAttemptSelect && (
+                <Box sx={{ minWidth: 200, maxWidth: 280, flex: "1 1 200px" }}>
+                  <CustomSelect
+                    options={attemptOptions}
+                    value={activeAttemptId}
+                    placeholder="Select Attempt"
+                    onChange={setSelectedAttemptId}
+                  />
+                </Box>
+              )}
             </Box>
           )}
           <Box
@@ -1994,17 +2035,12 @@ const MedicalHistoryDialog = memo(function MedicalHistoryDialog({
               gap: "16px",
             }}
           >
-            {sectionsWithHistory.map((section) => {
-              const entry = history?.[section.key]?.find((item) => item.id === activeId);
-              return entry ? (
-                <MedicalHistorySectionPanel
-                  key={section.key}
-                  section={section}
-                  entry={entry}
-                  showTitle={sections.length > 1}
-                />
-              ) : null;
-            })}
+            <MedicalHistorySectionPanel
+              key={activeSection.key}
+              section={activeSection}
+              entry={activeEntry}
+              showTitle={false}
+            />
           </Box>
         </>
       ) : (
