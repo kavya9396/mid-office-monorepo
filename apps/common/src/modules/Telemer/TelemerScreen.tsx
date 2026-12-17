@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, type ReactNode, type ChangeEvent } from "react";
+﻿import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode, type ChangeEvent } from "react";
 import { Box, Typography } from "@mui/material";
 import {
   CustomButton,
@@ -6,59 +6,66 @@ import {
   CustomSnackbar,
   colors,
 } from "@insurance-poc/ui";
-import type {
-  MedicalApplicantTab,
-  MedicalGroup,
-  MedicalHistoryEntry,
-  MedicalSaveRequest,
-  MedicalSaveResponse,
-  MedicalSection,
+import {
+  getMedicalOptions,
+  getVisibleMedicalQuestions,
+  MULTI_SELECT_SEPARATOR,
+  splitMultiSelect,
+  type MedicalApplicantTab,
+  type MedicalControlKind,
+  type MedicalQuestion,
+  type MedicalSaveRequest,
+  type MedicalSaveResponse,
 } from "../Medical";
+import { getSessionUser, readApiErrorMessage } from "@insurance-poc/utils";
+import {
+  MEDICAL_MESSAGES,
+  MEDICAL_TELE_DISPOSITION_SECTION,
+  MEDICAL_TELE_FAMILY_HISTORY_SECTION,
+  MEDICAL_TELE_HABIT_ADDICTION_SECTION,
+  MEDICAL_TELE_MEASUREMENT_SECTION,
+  MEDICAL_TELE_MER_SECTION,
+  MEDICAL_TELE_QUESTION_TABLE_SECTION,
+} from "../Medical/medical.config";
+import type { MedicalFetchResult } from "../Medical/medical.mapper";
+import { formatMedicalSaveMessage, readMedicalSaveSections } from "../Medical/medical.save";
+import { fetchSearchApplicationMedical } from "../search-application/searchApplicationSubPageService";
+import { openUdsDocuments } from "../../services/udsDocuments";
+import {
+  buildTelemerSaveRequest,
+  mapTelemerFetch,
+  mapTelemerHistory,
+  type TelemerHistoryAttempt,
+} from "./telemer.mapper";
 
-export interface TelemerHistoryAttempt {
-  readonly id: string;
-  readonly attemptNumber: number;
-  readonly callType: "Telephonic-MER" | "Video-MER";
-  readonly callDate: string;
-  readonly duration: string;
-  readonly examinerName: string;
-  readonly registrationId: string;
-  readonly summary: string;
-  readonly disclosures: readonly string[];
-}
+export type { TelemerHistoryAttempt };
 
-export interface TelemerDocumentItem {
-  readonly id: string;
-  readonly name: string;
-  readonly uploadedDate: string;
-  readonly fileType: "PDF" | "IMAGE" | "DOC";
-}
+/** Sections 2-7 of the screen: the ones the save API receives. */
+const TELEMER_SECTION_KEYS: readonly string[] = [
+  MEDICAL_TELE_MER_SECTION.key,
+  MEDICAL_TELE_MEASUREMENT_SECTION.key,
+  MEDICAL_TELE_FAMILY_HISTORY_SECTION.key,
+  MEDICAL_TELE_HABIT_ADDICTION_SECTION.key,
+  MEDICAL_TELE_QUESTION_TABLE_SECTION.key,
+  MEDICAL_TELE_DISPOSITION_SECTION.key,
+];
 
 export interface TelemerFamilyRow {
   id: string;
   relation: string;
   age: string;
-  deadOrAlive: "Alive" | "Dead";
+  /** `misc` DEAD_ALIVE code (ALIVE / DEAD). */
+  deadOrAlive: string;
   healthStatus: string;
 }
 
 export interface TelemerHabitRow {
   id: string;
   habit: string;
-  indicator: "Yes" | "No";
+  /** `misc` YESNO code (Y / N). */
+  indicator: string;
   quantity: string;
   years: string;
-}
-
-export interface TelemerQuestionItem {
-  id: string;
-  desc: string;
-  parentId: string | null;
-  parentOption: string | null;
-  type: "SINGLESELECT" | "MULTISELECT" | "TEXT" | "NUMBER";
-  options?: readonly string[];
-  response: string | readonly string[];
-  remarks: string;
 }
 
 export interface TelemerApplicantState {
@@ -113,7 +120,7 @@ export interface TelemerApplicantState {
   habits: TelemerHabitRow[];
 
   // Section 6: Questionnaire
-  questions: TelemerQuestionItem[];
+  questions: readonly MedicalQuestion[];
 
   // Section 7: Disposition
   tuwStatus: string;
@@ -131,11 +138,6 @@ export interface TelemerScreenProps {
   onApplicantChange?: (key: string) => void;
   partyIds?: Readonly<Record<string, string>>;
   onSaveSection?: (request: MedicalSaveRequest) => Promise<MedicalSaveResponse>;
-  groups?: readonly MedicalGroup[];
-  sections?: readonly MedicalSection[];
-  history?: Readonly<Record<string, readonly MedicalHistoryEntry[]>>;
-  historyRecords?: Record<string, readonly TelemerHistoryAttempt[]>;
-  documents?: Record<string, readonly TelemerDocumentItem[]>;
   onBack?: () => void;
   onSubmitTask?: (payload: {
     taskId: string;
@@ -145,386 +147,81 @@ export interface TelemerScreenProps {
   onNavigateInbox?: () => void;
 }
 
-const DEFAULT_TELEMER_APPLICANTS: readonly MedicalApplicantTab[] = [
-  { key: "lifeAssured1", label: "Life Assured 1 (ARYA YAN)" },
-  { key: "lifeAssured2", label: "Life Assured 2 (Ananya Yan)" },
-  { key: "proposer", label: "Proposer (Self)" },
-];
+const DEFAULT_TELEMER_APPLICANTS: readonly MedicalApplicantTab[] = [];
 
-const DEFAULT_FAMILY_HISTORY: readonly TelemerFamilyRow[] = [
-  { id: "fam-1", relation: "Father", age: "55", deadOrAlive: "Alive", healthStatus: "Good" },
-  { id: "fam-2", relation: "Mother", age: "51", deadOrAlive: "Alive", healthStatus: "Good" },
-  { id: "fam-3", relation: "Spouse", age: "32", deadOrAlive: "Alive", healthStatus: "Healthy" },
-];
-
-const DEFAULT_HABITS: readonly TelemerHabitRow[] = [
-  { id: "hab-1", habit: "Cigarette/beedis/cigar", indicator: "No", quantity: "2", years: "10" },
-  { id: "hab-2", habit: "Gutka/Snuff/Paan etc.", indicator: "No", quantity: "1", years: "" },
-  { id: "hab-3", habit: "Narcotic Consumption", indicator: "No", quantity: "1", years: "" },
-  { id: "hab-4", habit: "Beer/Wine/Hard liquor", indicator: "Yes", quantity: "4", years: "12" },
-];
-
-const DEFAULT_QUESTIONNAIRE: readonly TelemerQuestionItem[] = [
-  {
-    id: "1",
-    desc: "Is there any physical deformity or disorder?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "Yes",
-    remarks: "",
-  },
-  {
-    id: "1.1",
-    desc: "Name of the deformity?",
-    parentId: "1",
-    parentOption: null,
-    type: "TEXT",
-    response: "Scoliosis",
-    remarks: "",
-  },
-  {
-    id: "1.2",
-    desc: "Since how many years?",
-    parentId: "1",
-    parentOption: null,
-    type: "NUMBER",
-    response: "8",
-    remarks: "",
-  },
-  {
-    id: "1.3",
-    desc: "Which part of the body is affected?",
-    parentId: "1",
-    parentOption: null,
-    type: "TEXT",
-    response: "Spine",
-    remarks: "",
-  },
-  {
-    id: "1.4",
-    desc: "% of Disability?",
-    parentId: "1",
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["0%", "15%", "25%", "50%", "100%"],
-    response: "15%",
-    remarks: "",
-  },
-  {
-    id: "1.5",
-    desc: "Do you have Disability Certificate?",
-    parentId: "1",
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "Yes",
-    remarks: "",
-  },
-  {
-    id: "1.6",
-    desc: "Surgery done if any?",
-    parentId: "1",
-    parentOption: null,
-    type: "TEXT",
-    response: "None",
-    remarks: "",
-  },
-  {
-    id: "1.7",
-    desc: "Can you carry out your daily activities with ease?",
-    parentId: "1",
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "Yes",
-    remarks: "",
-  },
-  {
-    id: "1.8",
-    desc: "Do you require support to walk if yes what type of support? (If leg affected)",
-    parentId: "1",
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No support needed",
-    remarks: "",
-  },
-  {
-    id: "2",
-    desc: "Have you experienced a significant weight change (gain/ loss) of 5 kgs or more?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "2.1",
-    desc: "Are you facing any health issues?",
-    parentId: "2",
-    parentOption: null,
-    type: "TEXT",
-    response: "",
-    remarks: "",
-  },
-  {
-    id: "3",
-    desc: "Have you ever suffered or are suffering from High Blood Pressure / Hypertension?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "4",
-    desc: "Have you ever been diagnosed with Diabetes or High Blood Sugar?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "5",
-    desc: "Any history of Heart Disease, Chest Pain, Heart Attack, Stroke or Heart Surgery?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "6",
-    desc: "Have you ever suffered from Asthma, Bronchitis, TB or respiratory disorders?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "7",
-    desc: "Any history of Kidney Disease, Stones, Dialysis or urinary disorder?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "8",
-    desc: "Any history of Cancer, Tumor, Growth, Cyst or biopsy done?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "9",
-    desc: "Any history of Jaundice, Hepatitis, Cirrhosis, Ulcer or digestive disorder?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "10",
-    desc: "Have you ever undergone any surgical operation or stayed in hospital?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "11",
-    desc: "Are you currently taking any prescription medication or under medical advice?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "No",
-    remarks: "",
-  },
-  {
-    id: "12",
-    desc: "Has any proposal for Life / Health insurance ever been declined, postponed or loaded?",
-    parentId: null,
-    parentOption: null,
-    type: "SINGLESELECT",
-    options: ["Yes", "No"],
-    response: "Yes",
-    remarks: "Postponed 2 yrs ago due to BMI, accepted now",
-  },
-];
-
-function buildInitialApplicantState(key: string, appNo: string): TelemerApplicantState {
-  const isLa2 = key === "lifeAssured2";
-  const isProp = key === "proposer";
-
-  const height = isLa2 ? "155" : isProp ? "172" : "160";
-  const weight = isLa2 ? "52" : isProp ? "70" : "60";
-  const bmi = isLa2 ? "21.64" : isProp ? "23.66" : "23.44";
-  const ft = isLa2 ? "5" : isProp ? "5" : "5";
-  const inch = isLa2 ? "1" : isProp ? "8" : "3";
-
+export function buildInitialApplicantState(_key: string, appNo: string): TelemerApplicantState {
   return {
-    appHeight: height,
-    appWeight: weight,
-    appBmi: bmi,
-    appFamilyHistory: "No",
-    appSmoking: "No",
-    appDiving: "No",
-    appTobacco: "No",
-    appAlcohol: isLa2 || isProp ? "No" : "Yes",
-    appNarcotics: "No",
-    appAdverse: "No",
-    appHazardous: "No",
-    appIllness: "None",
+    appHeight: "",
+    appWeight: "",
+    appBmi: "",
+    appFamilyHistory: "",
+    appSmoking: "",
+    appDiving: "",
+    appTobacco: "",
+    appAlcohol: "",
+    appNarcotics: "",
+    appAdverse: "",
+    appHazardous: "",
+    appIllness: "",
 
     teleAppNo: appNo,
-    teleFirstName: isLa2 ? "Ananya" : isProp ? "Rudra" : "ARYA",
-    teleLastName: isLa2 ? "Yan" : isProp ? "Sangha" : "YAN",
-    teleGender: isLa2 ? "Female" : isProp ? "Male" : "Female",
-    teleDob: isLa2 ? "14/08/1988" : isProp ? "20/05/1982" : "01/01/1956",
-    telephonicMer: isLa2 || isProp ? "Yes" : "No",
-    teleCallTime: isLa2 ? "14:00" : isProp ? "15:30" : "14:30",
-    teleEducation: "Post Graduate",
-    teleOccupation: "Salaried",
-    teleDisclosure: isLa2 || isProp ? "None" : "Material",
-    teleAdversity: "No",
-    teleAnnualIncome: isLa2 ? "1200000" : isProp ? "2500000" : "2000000",
-    teleExaminerName: isLa2 || isProp ? "Dr. Anil Kumar" : "Mina",
-    teleRegistrationId: isLa2 || isProp ? "552109" : "123456",
-    teleMerDetail: isLa2 || isProp ? "Telephonic MER" : "Video MER",
-    telePrevInsDeclined: isLa2 || isProp ? "No" : "Yes",
-    teleMedicalTreatment: isLa2 || isProp ? "No" : "Yes",
-    teleAddress: "Mumbai, Maharashtra",
-    teleFindings: isLa2 || isProp ? "Clear report" : "ok",
-    teleFinalRemark: isLa2 || isProp ? "Standard terms" : "ok",
-    teleType: isLa2 || isProp ? "Telephonic-MER" : "Video-MER",
+    teleFirstName: "",
+    teleLastName: "",
+    teleGender: "",
+    teleDob: "",
+    telephonicMer: "",
+    teleCallTime: "",
+    teleEducation: "",
+    teleOccupation: "",
+    teleDisclosure: "",
+    teleAdversity: "",
+    teleAnnualIncome: "",
+    teleExaminerName: "",
+    teleRegistrationId: "",
+    teleMerDetail: "",
+    telePrevInsDeclined: "",
+    teleMedicalTreatment: "",
+    teleAddress: "",
+    teleFindings: "",
+    teleFinalRemark: "",
+    teleType: "",
 
-    heightCms: height,
-    heightFt: ft,
-    heightIn: inch,
-    weightKgs: weight,
-    bmi,
+    heightCms: "",
+    heightFt: "",
+    heightIn: "",
+    weightKgs: "",
+    bmi: "",
 
-    familyHistory: [...DEFAULT_FAMILY_HISTORY],
-    habits: isLa2 || isProp
-      ? DEFAULT_HABITS.map((h) => ({ ...h, indicator: "No", quantity: "0", years: "" }))
-      : [...DEFAULT_HABITS],
-    questions: isLa2 || isProp
-      ? DEFAULT_QUESTIONNAIRE.map((q) =>
-          q.id === "1" || q.id === "12"
-            ? { ...q, response: "No", remarks: "" }
-            : { ...q }
-        )
-      : [...DEFAULT_QUESTIONNAIRE],
+    familyHistory: [],
+    habits: [],
+    questions: [],
 
-    tuwStatus: "COMPLETED",
-    dispositionRemark: "OK",
-    dispositionNote: "OK",
-    dispositionRemarks2: "OK",
+    tuwStatus: "",
+    dispositionRemark: "",
+    dispositionNote: "",
+    dispositionRemarks2: "",
   };
 }
 
-const DEFAULT_TELEMER_HISTORY: Record<string, readonly TelemerHistoryAttempt[]> = {
-  lifeAssured1: [
-    {
-      id: "hist-1",
-      attemptNumber: 2,
-      callType: "Video-MER",
-      callDate: "12 Nov 2026, 11:30 AM",
-      duration: "14 min 22 sec",
-      examinerName: "Dr. Mina Sharma",
-      registrationId: "REG-123456 / MedTPA",
-      summary: "Identity verified via video check. Applicant disclosed Scoliosis (15% disability). Alcohol disclosed (Beer 4 qty/wk, 12 yrs).",
-      disclosures: [
-        "Height: 160 cm, Weight: 60 kg, BMI: 23.44",
-        "Disclosed physical deformity: Scoliosis (spine affected, disability certificate present)",
-        "Disclosed previous life insurance postponement 2 years ago due to BMI, accepted now",
-      ],
-    },
-    {
-      id: "hist-2",
-      attemptNumber: 1,
-      callType: "Telephonic-MER",
-      callDate: "08 Nov 2026, 04:15 PM",
-      duration: "3 min 45 sec",
-      examinerName: "Tele-Nurse Priya V",
-      registrationId: "REG-994821 / TeleConnect",
-      summary: "Video-MER recommended for posture check due to physical deformity disclosure.",
-      disclosures: [
-        "Physical deformity disclosed over phone. Converted to Video-MER per UW protocol.",
-      ],
-    },
-  ],
-  lifeAssured2: [
-    {
-      id: "hist-3",
-      attemptNumber: 1,
-      callType: "Telephonic-MER",
-      callDate: "10 Nov 2026, 02:00 PM",
-      duration: "8 min 10 sec",
-      examinerName: "Dr. Anil Kumar",
-      registrationId: "REG-552109 / MedTPA",
-      summary: "Clear telephonic report. No adverse medical or lifestyle findings reported.",
-      disclosures: [
-        "Height: 155 cm, Weight: 52 kg, BMI: 21.64",
-        "No previous hospitalizations or critical illnesses disclosed",
-      ],
-    },
-  ],
-  proposer: [
-    {
-      id: "hist-4",
-      attemptNumber: 1,
-      callType: "Telephonic-MER",
-      callDate: "10 Nov 2026, 03:30 PM",
-      duration: "6 min 15 sec",
-      examinerName: "Dr. Anil Kumar",
-      registrationId: "REG-552109 / MedTPA",
-      summary: "Clear report for Proposer. All lifestyle questions answered negative.",
-      disclosures: [
-        "Height: 172 cm, Weight: 70 kg, BMI: 23.66",
-        "Non-smoker, non-drinker",
-      ],
-    },
-  ],
-};
+function optionLabel(kind: MedicalControlKind, value: string): string {
+  return getMedicalOptions(kind).find((option) => option.value === value)?.label ?? value;
+}
 
-const DEFAULT_TELEMER_DOCUMENTS: Record<string, readonly TelemerDocumentItem[]> = {
-  lifeAssured1: [
-    { id: "doc-1", name: "Tele-MER Report PDF (Dr. Mina Sharma)", uploadedDate: "12 Nov 2026", fileType: "PDF" },
-    { id: "doc-2", name: "Application Form (Duly Signed)", uploadedDate: "02 Nov 2026", fileType: "PDF" },
-    { id: "doc-3", name: "Disability Certificate (Scoliosis 15%)", uploadedDate: "05 Nov 2026", fileType: "PDF" },
-    { id: "doc-4", name: "Previous Insurance Policy & Terms Letter", uploadedDate: "05 Nov 2026", fileType: "PDF" },
-    { id: "doc-5", name: "Aadhaar / Video KYC Verification Document", uploadedDate: "12 Nov 2026", fileType: "PDF" },
-  ],
-  lifeAssured2: [
-    { id: "doc-6", name: "Tele-MER Report PDF (Dr. Anil Kumar)", uploadedDate: "10 Nov 2026", fileType: "PDF" },
-    { id: "doc-7", name: "Application Form (Duly Signed)", uploadedDate: "02 Nov 2026", fileType: "PDF" },
-  ],
-  proposer: [
-    { id: "doc-8", name: "Tele-MER Report PDF (Dr. Anil Kumar)", uploadedDate: "10 Nov 2026", fileType: "PDF" },
-    { id: "doc-9", name: "Application Form (Duly Signed)", uploadedDate: "02 Nov 2026", fileType: "PDF" },
-  ],
-};
+function MasterOptions({ kind, current }: Readonly<{ kind: MedicalControlKind; current: string }>) {
+  const options = getMedicalOptions(kind);
+  const hasCurrent = current === "" || options.some((option) => option.value === current);
+  return (
+    <>
+      <option value="">--Select--</option>
+      {!hasCurrent && <option value={current}>{current}</option>}
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </>
+  );
+}
 
 function calculateImperialAndBmi(hCmStr: string, wKgStr: string) {
   const h = parseFloat(hCmStr);
@@ -539,15 +236,13 @@ function calculateImperialAndBmi(hCmStr: string, wKgStr: string) {
 
 export function TelemerScreen({
   summary,
-  applicationNo = "OS90377743",
-  taskId = "TSK-10293",
+  applicationNo = "",
+  taskId = "",
   applicants = DEFAULT_TELEMER_APPLICANTS,
   initialApplicantKey,
   onApplicantChange,
   partyIds,
   onSaveSection,
-  historyRecords = DEFAULT_TELEMER_HISTORY,
-  documents = DEFAULT_TELEMER_DOCUMENTS,
   onBack,
   onSubmitTask,
   onNavigateInbox,
@@ -557,8 +252,7 @@ export function TelemerScreen({
   );
   const [isOverallEditing, setIsOverallEditing] = useState<boolean>(false);
   const [historyModalOpen, setHistoryModalOpen] = useState<boolean>(false);
-  const [activeHistoryAttempt, setActiveHistoryAttempt] = useState<number>(2);
-  const [documentModalOpen, setDocumentModalOpen] = useState<boolean>(false);
+  const [activeHistoryAttempt, setActiveHistoryAttempt] = useState<number>(0);
   const [questionSearch, setQuestionSearch] = useState<string>("");
   const [savedApplicants, setSavedApplicants] = useState<ReadonlySet<string>>(
     new Set<string>(["lifeAssured1"])
@@ -581,6 +275,68 @@ export function TelemerScreen({
   const currentData = useMemo(() => {
     return applicantData[activeApplicantKey] ?? buildInitialApplicantState(activeApplicantKey, applicationNo);
   }, [applicantData, activeApplicantKey, applicationNo]);
+
+  const showSnackbar = useCallback((message: string, severity: "success" | "error") => {
+    setSnackbarMessage(message);
+    setSnackbarSeverity(severity);
+    setSnackbarOpen(true);
+  }, []);
+
+  // Medical fetch API: runs for the active member on load and on every member tab click, with
+  // `{ applicationNumber, partyId }` of that member. The response is kept per applicant.
+  const [fetchedResults, setFetchedResults] = useState<Record<string, MedicalFetchResult>>({});
+  const activePartyId = partyIds?.[activeApplicantKey] ?? "";
+  useEffect(() => {
+    if (applicationNo.length === 0 || activePartyId.length === 0 || activeApplicantKey.length === 0) return;
+    let active = true;
+    const applicantKey = activeApplicantKey;
+    fetchSearchApplicationMedical({ applicationNumber: applicationNo, partyId: activePartyId })
+      .then((result) => {
+        if (!active || !result) return;
+        setFetchedResults((prev) => ({ ...prev, [applicantKey]: result }));
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        showSnackbar(
+          reason instanceof Error && reason.message ? reason.message : "Unable to load the medical details.",
+          "error",
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [applicationNo, activePartyId, activeApplicantKey, showSnackbar]);
+
+  // Sections 1-7 are filled from the medical fetch response (see telemer.mapper.ts).
+  // Applied once per fetched result and applicant, so returning to a tab keeps unsaved edits.
+  const hydratedResults = useRef<Map<string, MedicalFetchResult>>(new Map());
+  useEffect(() => {
+    const fetched = fetchedResults[activeApplicantKey];
+    if (!fetched) return;
+    if (hydratedResults.current.get(activeApplicantKey) === fetched) return;
+    hydratedResults.current.set(activeApplicantKey, fetched);
+    const mapped = mapTelemerFetch(fetched);
+    setApplicantData((prev) => ({
+      ...prev,
+      [activeApplicantKey]: {
+        ...(prev[activeApplicantKey] ?? buildInitialApplicantState(activeApplicantKey, applicationNo)),
+        ...mapped,
+      },
+    }));
+  }, [fetchedResults, activeApplicantKey, applicationNo]);
+
+  // History button: past Tele/Video MER records (`history[]`) of the fetched response.
+  const activeHistoryList = useMemo(
+    () => mapTelemerHistory(fetchedResults[activeApplicantKey]),
+    [fetchedResults, activeApplicantKey],
+  );
+
+  // View Documents: UDS document fetch API (VITE_UDS_DOCUMENT_FETCH_API); opens the returned link.
+  const handleViewDocuments = useCallback(() => {
+    void openUdsDocuments(applicationNo, "medical", MEDICAL_MESSAGES.documentsUnavailable).then((failure) => {
+      if (failure) showSnackbar(failure.error, "error");
+    });
+  }, [applicationNo, showSnackbar]);
 
   const activeApplicantLabel = useMemo(() => {
     return applicants.find((a) => a.key === activeApplicantKey)?.label ?? activeApplicantKey;
@@ -651,10 +407,10 @@ export function TelemerScreen({
       const cur = prev[activeApplicantKey] ?? buildInitialApplicantState(activeApplicantKey, applicationNo);
       const newRow: TelemerFamilyRow = {
         id: `fam-${Date.now()}`,
-        relation: "Son",
-        age: "10",
-        deadOrAlive: "Alive",
-        healthStatus: "Healthy",
+        relation: "",
+        age: "",
+        deadOrAlive: "ALIVE",
+        healthStatus: "",
       };
       return { ...prev, [activeApplicantKey]: { ...cur, familyHistory: [...cur.familyHistory, newRow] } };
     });
@@ -707,97 +463,68 @@ export function TelemerScreen({
   );
 
   const handleSaveCurrentLife = useCallback(async () => {
-    if (onSaveSection) {
-      const activePartyId = partyIds?.[activeApplicantKey] ?? "PARTY-001";
-      const savePayload: MedicalSaveRequest = {
-        applicationNumber: applicationNo,
-        partyId: activePartyId,
-        createdBy: "UW001",
-        sections: {
-          tele_mer: {
-            details: {
-              applicationNo: currentData.teleAppNo,
-              firstName: currentData.teleFirstName,
-              lastName: currentData.teleLastName,
-              gender: currentData.teleGender,
-              dateOfBirth: currentData.teleDob,
-              telephonicMer: currentData.telephonicMer,
-              dateTimeOfTeleCall: currentData.teleCallTime,
-              education: currentData.teleEducation,
-              occupation: currentData.teleOccupation,
-              disclosure: currentData.teleDisclosure,
-              adversity: currentData.teleAdversity,
-              annualIncome: currentData.teleAnnualIncome,
-              examinerName: currentData.teleExaminerName,
-              registrationId: currentData.teleRegistrationId,
-              merDetail: currentData.teleMerDetail,
-              previousInsuranceDeclined: currentData.telePrevInsDeclined,
-              medicalTreatment: currentData.teleMedicalTreatment,
-              addressInclCityState: currentData.teleAddress,
-              teleFindings: currentData.teleFindings,
-              tmerFinalRemark: currentData.teleFinalRemark,
-              teleType: currentData.teleType,
-            },
-            disposition: {
-              tuwStatus: currentData.tuwStatus,
-              remark: currentData.dispositionRemark,
-              note: currentData.dispositionNote,
-              remarks2: currentData.dispositionRemarks2,
-            },
-            measurement: {
-              heightCms: Number(currentData.heightCms) || 0,
-              heightFts: Number(currentData.heightFt) || 0,
-              inches: Number(currentData.heightIn) || 0,
-              weightKgs: Number(currentData.weightKgs) || 0,
-              bmi: Number(currentData.bmi) || 0,
-            },
-            family_history: {
-              members: currentData.familyHistory.map((row) => ({
-                relationType: row.relation,
-                age: Number(row.age) || null,
-                deadOrAlive: row.deadOrAlive.toUpperCase(),
-                healthStatus: row.healthStatus,
-              })),
-            },
-            habit_and_addictions: {
-              value: currentData.habits.map((h) => ({
-                habit: h.habit,
-                indicator: h.indicator === "Yes" ? "Y" : "N",
-                quantity: h.quantity,
-                year: Number(h.years) || null,
-              })),
-            },
-            question_table: {
-              questions: currentData.questions.map((q) => ({
-                id: q.id,
-                question: q.desc,
-                response: typeof q.response === "string" ? q.response : q.response.join(", "),
-                remarks: q.remarks,
-              })),
-            },
-          },
-        },
-      };
-
-      try {
-        await onSaveSection(savePayload);
-      } catch {
-        // Save handled gracefully
-      }
+    const createdBy = getSessionUser()?.username.trim() ?? "";
+    if (createdBy.length === 0) {
+      showSnackbar(MEDICAL_MESSAGES.sessionMissing, "error");
+      return;
+    }
+    const partyId = partyIds?.[activeApplicantKey] ?? "";
+    if (partyId.length === 0) {
+      showSnackbar(MEDICAL_MESSAGES.partyMissing, "error");
+      return;
+    }
+    if (!onSaveSection) {
+      showSnackbar(MEDICAL_MESSAGES.saveFailed, "error");
+      return;
     }
 
-    setSavedApplicants((prev) => new Set([...prev, activeApplicantKey]));
-    setSnackbarMessage(`Data for ${activeApplicantLabel} saved successfully.`);
-    setSnackbarSeverity("success");
-    setSnackbarOpen(true);
-    setIsOverallEditing(false);
+    // Only the open member's data is sent: its party id and its sections 2-7.
+    const request = buildTelemerSaveRequest({
+      applicationNumber: applicationNo,
+      partyId,
+      createdBy,
+      fetched: fetchedResults[activeApplicantKey],
+      data: currentData,
+    });
+
+    try {
+      const response = await onSaveSection(request);
+      if (response.error || response.response_code !== 200) {
+        showSnackbar(formatMedicalSaveMessage(response, MEDICAL_MESSAGES.saveFailed), "error");
+        return;
+      }
+      // The response echoes the saved sections with their stored ids (memberId, responseId, ...).
+      const refreshed = readMedicalSaveSections(response, TELEMER_SECTION_KEYS);
+      if (refreshed.length > 0) {
+        setFetchedResults((prev) => {
+          const previous = prev[activeApplicantKey];
+          if (!previous) return prev;
+          return {
+            ...prev,
+            [activeApplicantKey]: {
+              ...previous,
+              sections: previous.sections.map(
+                (section) => refreshed.find((item) => item.key === section.key) ?? section,
+              ),
+            },
+          };
+        });
+      }
+      setSavedApplicants((prev) => new Set([...prev, activeApplicantKey]));
+      showSnackbar(formatMedicalSaveMessage(response, `Data for ${activeApplicantLabel} saved successfully.`), "success");
+      setIsOverallEditing(false);
+    } catch (reason: unknown) {
+      showSnackbar(readApiErrorMessage(reason, MEDICAL_MESSAGES.saveFailed), "error");
+    }
   }, [
     onSaveSection,
     partyIds,
     activeApplicantKey,
     applicationNo,
     currentData,
+    fetchedResults,
     activeApplicantLabel,
+    showSnackbar,
   ]);
 
   const handleToggleOverallEdit = useCallback(() => {
@@ -812,20 +539,21 @@ export function TelemerScreen({
     setIsOverallEditing(false);
   }, []);
 
+  // Submit & Complete Task: the complete-task API (via `onSubmitTask`) runs only after the user confirms.
   const handleConfirmTaskCompletion = useCallback(async () => {
+    if (!onSubmitTask) {
+      showSnackbar("Failed to submit task. Please try again.", "error");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      if (onSubmitTask) {
-        await onSubmitTask({
-          taskId,
-          applicationNo,
-          completedApplicants: Array.from(savedApplicants),
-        });
-      }
+      await onSubmitTask({
+        taskId,
+        applicationNo,
+        completedApplicants: Array.from(savedApplicants),
+      });
       setConfirmModalOpen(false);
-      setSnackbarMessage("Task submitted and completed successfully. Returning to Inbox.");
-      setSnackbarSeverity("success");
-      setSnackbarOpen(true);
+      showSnackbar("Task submitted and completed successfully. Returning to Inbox.", "success");
       setTimeout(() => {
         if (onNavigateInbox) {
           onNavigateInbox();
@@ -833,40 +561,34 @@ export function TelemerScreen({
           onBack();
         }
       }, 800);
-    } catch {
-      setSnackbarMessage("Failed to submit task. Please try again.");
-      setSnackbarSeverity("error");
-      setSnackbarOpen(true);
+    } catch (reason: unknown) {
+      showSnackbar(readApiErrorMessage(reason, "Failed to submit task. Please try again."), "error");
     } finally {
       setIsSubmitting(false);
     }
-  }, [onSubmitTask, taskId, applicationNo, savedApplicants, onNavigateInbox, onBack]);
+  }, [onSubmitTask, taskId, applicationNo, savedApplicants, onNavigateInbox, onBack, showSnackbar]);
 
-  // Filtered questions based on search and hierarchy
+  // Filtered questions based on search and hierarchy (a sub question shows when its parent's answer triggers it)
   const visibleQuestions = useMemo(() => {
     const query = questionSearch.toLowerCase().trim();
     if (query.length > 0) {
       return currentData.questions.filter(
-        (q) => q.desc.toLowerCase().includes(query) || q.id.includes(query)
+        (q) => q.questionDesc.toLowerCase().includes(query) || q.id.includes(query)
       );
     }
-    // Check parent responses
-    return currentData.questions.filter((q) => {
-      if (!q.parentId) return true;
-      const parent = currentData.questions.find((p) => p.id === q.parentId);
-      if (!parent) return true;
-      return parent.response === "Yes";
-    });
+    const responses = new Map(currentData.questions.map((q) => [q.id, q.response ?? ""]));
+    return getVisibleMedicalQuestions(currentData.questions, (id) => responses.get(id) ?? "");
   }, [currentData.questions, questionSearch]);
 
   const activeHistoryAttemptItem = useMemo(() => {
-    const list = historyRecords[activeApplicantKey] ?? [];
-    return list.find((a) => a.attemptNumber === activeHistoryAttempt) ?? list[0];
-  }, [historyRecords, activeApplicantKey, activeHistoryAttempt]);
+    return activeHistoryList.find((a) => a.attemptNumber === activeHistoryAttempt) ?? activeHistoryList[0];
+  }, [activeHistoryList, activeHistoryAttempt]);
 
-  const activeDocumentsList = useMemo(() => {
-    return documents[activeApplicantKey] ?? documents.lifeAssured1 ?? [];
-  }, [documents, activeApplicantKey]);
+  // History dialog shows the selected attempt's sections 2-7 over the current data.
+  const historyData = useMemo(
+    () => ({ ...currentData, ...(activeHistoryAttemptItem?.data ?? {}) }),
+    [currentData, activeHistoryAttemptItem],
+  );
 
   return (
     <Box
@@ -881,109 +603,8 @@ export function TelemerScreen({
       }}
     >
       {/* 1. Header or Summary Banner */}
-      {summary ? (
+      {summary && (
         <Box sx={{ position: "sticky", top: 0, zIndex: 20 }}>{summary}</Box>
-      ) : (
-        <Box
-          sx={{
-            position: "sticky",
-            top: 0,
-            zIndex: 20,
-            p: "4px 6px 0",
-            bgcolor: "#fff",
-          }}
-        >
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "88px minmax(0, 1fr) auto",
-              mb: "4px",
-              overflow: "hidden",
-              bgcolor: "#ffead7",
-              color: "#000",
-              borderRadius: "6px",
-              boxShadow: "0 2px 6px rgba(169, 33, 41, .12)",
-            }}
-          >
-            <Box
-              sx={{
-                minHeight: "52px",
-                display: "grid",
-                placeItems: "center",
-                background: "linear-gradient(145deg, #e45f14, #c83c2f)",
-              }}
-            >
-              <Box
-                component="span"
-                sx={{
-                  width: "38px",
-                  height: "38px",
-                  display: "grid",
-                  placeItems: "center",
-                  border: "1.5px solid rgba(255, 255, 255, .45)",
-                  borderRadius: "50%",
-                  bgcolor: "rgba(255, 255, 255, .18)",
-                  color: "#fff",
-                  fontWeight: 900,
-                  fontSize: "13px",
-                }}
-              >
-                AY
-              </Box>
-            </Box>
-            <Box
-              sx={{
-                p: "5px 12px",
-                minWidth: 0,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <Typography component="strong" sx={{ fontSize: "13.5px", fontWeight: 900 }}>
-                  ARYA YAN
-                </Typography>
-                <Box
-                  component="span"
-                  sx={{
-                    px: "7px",
-                    py: "1px",
-                    border: "1px solid rgba(169, 33, 41, .2)",
-                    borderRadius: "12px",
-                    bgcolor: "#fff",
-                    color: "#a92129",
-                    fontSize: "11px",
-                    fontWeight: 800,
-                  }}
-                >
-                  App No: <strong>{applicationNo}</strong>
-                </Box>
-                <Box
-                  component="span"
-                  sx={{
-                    px: "7px",
-                    py: "1px",
-                    borderRadius: "12px",
-                    bgcolor: "#e8f5e9",
-                    color: "#2e7d32",
-                    border: "1px solid #c8e6c9",
-                    fontSize: "11px",
-                    fontWeight: 800,
-                  }}
-                >
-                  Tele-MER
-                </Box>
-              </Box>
-              <Typography sx={{ fontSize: "11px", color: "#3b322e", mt: "1px" }}>
-                Life Assured 1 / Female / 68 Yrs (01/01/1956) / PG / Salaried / Income: ₹20,00,000 / Mumbai
-              </Typography>
-              <Typography sx={{ fontSize: "10px", fontWeight: 800, color: "#7e161f" }}>
-                iProtect Smart (101N123V01) | Base SA: ₹1,00,00,000 | CI Rider: ₹25,00,000 | WOP: Active
-              </Typography>
-            </Box>
-          </Box>
-        </Box>
       )}
 
       {/* 2. Multi-Life Tabs and Overall Action Bar */}
@@ -1056,7 +677,7 @@ export function TelemerScreen({
             variant="outlined"
             color="secondary"
             size="small"
-            onClick={() => setDocumentModalOpen(true)}
+            onClick={handleViewDocuments}
             sx={{ height: "26px", fontSize: "11px", px: 1.2 }}
           >
             View Documents
@@ -1295,9 +916,7 @@ export function TelemerScreen({
                     color: "#302a27",
                   }}
                 >
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Transgender">Transgender</option>
+                  <MasterOptions kind="gender" current={currentData.teleGender} />
                 </Box>
               </Box>
 
@@ -1342,8 +961,7 @@ export function TelemerScreen({
                     color: "#302a27",
                   }}
                 >
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
+                  <MasterOptions kind="miscYesNo" current={currentData.telephonicMer} />
                 </Box>
               </Box>
 
@@ -1388,10 +1006,7 @@ export function TelemerScreen({
                     color: "#302a27",
                   }}
                 >
-                  <option value="Post Graduate">Post Graduate</option>
-                  <option value="Graduate">Graduate</option>
-                  <option value="HSC">HSC</option>
-                  <option value="SSC">SSC</option>
+                  <MasterOptions kind="miscEducation" current={currentData.teleEducation} />
                 </Box>
               </Box>
 
@@ -1414,9 +1029,7 @@ export function TelemerScreen({
                     color: "#302a27",
                   }}
                 >
-                  <option value="Salaried">Salaried</option>
-                  <option value="Self Employed">Self Employed</option>
-                  <option value="Professional">Professional</option>
+                  <MasterOptions kind="miscOccupation" current={currentData.teleOccupation} />
                 </Box>
               </Box>
 
@@ -1425,11 +1038,10 @@ export function TelemerScreen({
                   Disclosure
                 </Typography>
                 <Box
-                  component="input"
-                  type="text"
+                  component="select"
                   value={currentData.teleDisclosure}
                   disabled={!isOverallEditing}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => updateCurrentField("teleDisclosure", e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => updateCurrentField("teleDisclosure", e.target.value)}
                   sx={{
                     p: "3px 6px",
                     border: "1px solid #dcd5d1",
@@ -1439,7 +1051,9 @@ export function TelemerScreen({
                     bgcolor: isOverallEditing ? "#fcfcfc" : "#f4f2f0",
                     color: "#302a27",
                   }}
-                />
+                >
+                  <MasterOptions kind="teleDisclosure" current={currentData.teleDisclosure} />
+                </Box>
               </Box>
 
               <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
@@ -1461,8 +1075,7 @@ export function TelemerScreen({
                     color: "#302a27",
                   }}
                 >
-                  <option value="No">No</option>
-                  <option value="Yes">Yes</option>
+                  <MasterOptions kind="teleAdversity" current={currentData.teleAdversity} />
                 </Box>
               </Box>
 
@@ -1537,11 +1150,10 @@ export function TelemerScreen({
                   MER Detail
                 </Typography>
                 <Box
-                  component="input"
-                  type="text"
+                  component="select"
                   value={currentData.teleMerDetail}
                   disabled={!isOverallEditing}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => updateCurrentField("teleMerDetail", e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => updateCurrentField("teleMerDetail", e.target.value)}
                   sx={{
                     p: "3px 6px",
                     border: "1px solid #dcd5d1",
@@ -1551,7 +1163,9 @@ export function TelemerScreen({
                     bgcolor: isOverallEditing ? "#fcfcfc" : "#f4f2f0",
                     color: "#302a27",
                   }}
-                />
+                >
+                  <MasterOptions kind="teleMerDetail" current={currentData.teleMerDetail} />
+                </Box>
               </Box>
 
               <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
@@ -1573,8 +1187,7 @@ export function TelemerScreen({
                     color: "#302a27",
                   }}
                 >
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
+                  <MasterOptions kind="miscYesNo" current={currentData.telePrevInsDeclined} />
                 </Box>
               </Box>
 
@@ -1597,8 +1210,7 @@ export function TelemerScreen({
                     color: "#302a27",
                   }}
                 >
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
+                  <MasterOptions kind="miscYesNo" current={currentData.teleMedicalTreatment} />
                 </Box>
               </Box>
 
@@ -1977,17 +1589,15 @@ export function TelemerScreen({
                           width: "100%",
                         }}
                       >
-                        <option value="Alive">Alive</option>
-                        <option value="Dead">Dead</option>
+                        <MasterOptions kind="deadOrAlive" current={row.deadOrAlive} />
                       </Box>
                     </td>
                     <td>
                       <Box
-                        component="input"
-                        type="text"
+                        component="select"
                         value={row.healthStatus}
                         disabled={!isOverallEditing}
-                        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                        onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                           handleFamilyRowChange(row.id, "healthStatus", e.target.value)
                         }
                         sx={{
@@ -2000,7 +1610,9 @@ export function TelemerScreen({
                           color: "#302a27",
                           width: "100%",
                         }}
-                      />
+                      >
+                        <MasterOptions kind="healthStatus" current={row.healthStatus} />
+                      </Box>
                     </td>
                     <td style={{ textAlign: "center" }}>
                       <CustomButton
@@ -2105,8 +1717,7 @@ export function TelemerScreen({
                           width: "100%",
                         }}
                       >
-                        <option value="No">No</option>
-                        <option value="Yes">Yes</option>
+                        <MasterOptions kind="miscYesNo" current={row.indicator} />
                       </Box>
                     </td>
                     <td>
@@ -2263,22 +1874,34 @@ export function TelemerScreen({
                             pl: isChild ? 1.5 : 0,
                           }}
                         >
-                          {q.desc}
+                          {q.questionDesc}
                         </Typography>
                         {isChild && (
                           <Typography sx={{ color: colors.primary, fontSize: "10px", fontWeight: 700, pl: 1.5 }}>
-                            Triggered by #{q.parentId} Response
+                            Triggered by #{q.parentId} Response{q.parentOption ? ` (${q.parentOption})` : ""}
                           </Typography>
                         )}
                       </td>
                       <td>
-                        {q.options && q.options.length > 0 ? (
+                        {q.answerType && q.answerType.length > 0 ? (
                           <Box
                             component="select"
-                            value={typeof q.response === "string" ? q.response : q.response[0] ?? ""}
+                            multiple={q.questionType === "MULTISELECT"}
+                            value={
+                              q.questionType === "MULTISELECT"
+                                ? splitMultiSelect(q.response ?? "")
+                                : (q.response ?? "")
+                            }
                             disabled={!isOverallEditing}
                             onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                              handleQuestionResponse(q.id, e.target.value)
+                              handleQuestionResponse(
+                                q.id,
+                                q.questionType === "MULTISELECT"
+                                  ? Array.from(e.target.selectedOptions, (option) => option.value).join(
+                                      MULTI_SELECT_SEPARATOR,
+                                    )
+                                  : e.target.value,
+                              )
                             }
                             sx={{
                               p: "3px 6px",
@@ -2291,17 +1914,18 @@ export function TelemerScreen({
                               width: "100%",
                             }}
                           >
-                            {q.options.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
+                            {q.questionType !== "MULTISELECT" && <option value="">--Select--</option>}
+                            {q.answerType.map((opt) => (
+                              <option key={opt.key} value={opt.key}>
+                                {opt.label}
                               </option>
                             ))}
                           </Box>
                         ) : (
                           <Box
                             component="input"
-                            type={q.type === "NUMBER" ? "number" : "text"}
-                            value={typeof q.response === "string" ? q.response : q.response.join(", ")}
+                            type={q.questionType === "NUMBER" ? "number" : "text"}
+                            value={q.response ?? ""}
                             disabled={!isOverallEditing}
                             onChange={(e: ChangeEvent<HTMLInputElement>) =>
                               handleQuestionResponse(q.id, e.target.value)
@@ -2323,7 +1947,7 @@ export function TelemerScreen({
                         <Box
                           component="input"
                           type="text"
-                          value={q.remarks}
+                          value={q.remarks ?? ""}
                           placeholder={isOverallEditing ? "Enter remarks..." : "-"}
                           disabled={!isOverallEditing}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
@@ -2534,7 +2158,7 @@ export function TelemerScreen({
       {/* 5. Historical Telemer Records Dialog (Read-Only Replica of Telemer Sections) */}
       <CustomDialog
         open={historyModalOpen}
-        title="Historical Tele-MER Records (Read-Only Replica)"
+        title="Historical Tele-MER Records"
         onClose={() => setHistoryModalOpen(false)}
         maxWidth="lg"
         fullWidth
@@ -2544,7 +2168,7 @@ export function TelemerScreen({
           </CustomButton>
         }
       >
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 0.5 }}>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 0.5, "& > *": { flexShrink: 0 } }}>
           <Typography sx={{ fontSize: "11px", color: colors.textMuted }}>
             Applicant: <strong style={{ color: "#302a27" }}>{activeApplicantLabel}</strong> | App No:{" "}
             <strong>{applicationNo}</strong>
@@ -2552,40 +2176,35 @@ export function TelemerScreen({
 
           {/* Attempt Switcher Buttons */}
           <Box sx={{ display: "flex", gap: "6px", borderBottom: "1px solid #e4dedb", pb: "6px" }}>
-            <Box
-              component="button"
-              onClick={() => setActiveHistoryAttempt(2)}
-              sx={{
-                p: "4px 10px",
-                border: "1px solid",
-                borderColor: activeHistoryAttempt === 2 ? "#9a2529" : "#e4dedb",
-                borderRadius: "4px",
-                bgcolor: activeHistoryAttempt === 2 ? "#9a2529" : "#f7f4f1",
-                color: activeHistoryAttempt === 2 ? "#fff" : colors.textMuted,
-                fontWeight: activeHistoryAttempt === 2 ? 800 : 700,
-                fontSize: "11px",
-                cursor: "pointer",
-              }}
-            >
-              Attempt #2 (12 Nov 2026, 11:30 AM - Video-MER)
-            </Box>
-            <Box
-              component="button"
-              onClick={() => setActiveHistoryAttempt(1)}
-              sx={{
-                p: "4px 10px",
-                border: "1px solid",
-                borderColor: activeHistoryAttempt === 1 ? "#9a2529" : "#e4dedb",
-                borderRadius: "4px",
-                bgcolor: activeHistoryAttempt === 1 ? "#9a2529" : "#f7f4f1",
-                color: activeHistoryAttempt === 1 ? "#fff" : colors.textMuted,
-                fontWeight: activeHistoryAttempt === 1 ? 800 : 700,
-                fontSize: "11px",
-                cursor: "pointer",
-              }}
-            >
-              Attempt #1 (08 Nov 2026, 04:15 PM - Telephonic-MER)
-            </Box>
+            {activeHistoryList.length === 0 && (
+              <Typography sx={{ fontSize: "11px", color: colors.textMuted }}>
+                No historical records available.
+              </Typography>
+            )}
+            {activeHistoryList.map((attempt) => {
+              const isActiveAttempt = activeHistoryAttemptItem?.attemptNumber === attempt.attemptNumber;
+              return (
+                <Box
+                  key={attempt.id}
+                  component="button"
+                  onClick={() => setActiveHistoryAttempt(attempt.attemptNumber)}
+                  sx={{
+                    p: "4px 10px",
+                    border: "1px solid",
+                    borderColor: isActiveAttempt ? "#9a2529" : "#e4dedb",
+                    borderRadius: "4px",
+                    bgcolor: isActiveAttempt ? "#9a2529" : "#f7f4f1",
+                    color: isActiveAttempt ? "#fff" : colors.textMuted,
+                    fontWeight: isActiveAttempt ? 800 : 700,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Attempt #{attempt.attemptNumber}
+                  {attempt.label ? ` (${attempt.label})` : ""}
+                </Box>
+              );
+            })}
           </Box>
 
           {/* Metadata bar */}
@@ -2599,9 +2218,9 @@ export function TelemerScreen({
                 fontSize: "11px",
               }}
             >
-              Examiner: <strong>{activeHistoryAttemptItem.examinerName}</strong> (
-              <span>{activeHistoryAttemptItem.registrationId}</span>) | Call Duration:{" "}
-              <strong>{activeHistoryAttemptItem.duration}</strong>
+              Examiner: <strong>{historyData.teleExaminerName || "-"}</strong> (
+              <span>{historyData.teleRegistrationId || "-"}</span>) | MER Detail:{" "}
+              <strong>{optionLabel("teleMerDetail", historyData.teleMerDetail) || "-"}</strong>
             </Box>
           )}
 
@@ -2617,6 +2236,7 @@ export function TelemerScreen({
               borderRadius: "4px",
               maxHeight: "60vh",
               overflowY: "auto",
+              "& > *": { flexShrink: 0 },
             }}
           >
             {/* Section 1 Replica */}
@@ -2629,16 +2249,16 @@ export function TelemerScreen({
               <Box sx={{ p: "6px 8px" }}>
                 <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "5px 8px" }}>
                   {[
-                    { label: "Height (cm)", value: "160" },
-                    { label: "Weight (kg)", value: "60" },
-                    { label: "BMI", value: "23.44" },
-                    { label: "Family History As Per App Form", value: "No" },
-                    { label: "Smoking", value: "No" },
-                    { label: "Diving", value: "No" },
-                    { label: "Tobacco", value: "No" },
-                    { label: "Alcohol", value: "Yes" },
-                    { label: "Narcotics", value: "No" },
-                    { label: "Adverse", value: "No" },
+                    { label: "Height (cm)", value: historyData.appHeight },
+                    { label: "Weight (kg)", value: historyData.appWeight },
+                    { label: "BMI", value: historyData.appBmi },
+                    { label: "Family History As Per App Form", value: historyData.appFamilyHistory },
+                    { label: "Smoking", value: historyData.appSmoking },
+                    { label: "Diving", value: historyData.appDiving },
+                    { label: "Tobacco", value: historyData.appTobacco },
+                    { label: "Alcohol", value: historyData.appAlcohol },
+                    { label: "Narcotics", value: historyData.appNarcotics },
+                    { label: "Adverse", value: historyData.appAdverse },
                   ].map((f) => (
                     <Box key={f.label} sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                       <Typography sx={{ fontSize: "10px", fontWeight: 700, color: "#554f4b" }}>{f.label}</Typography>
@@ -2675,35 +2295,26 @@ export function TelemerScreen({
                 <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "5px 8px" }}>
                   {[
                     { label: "Application No.", value: applicationNo },
-                    { label: "First Name", value: "ARYA" },
-                    { label: "Last Name", value: "YAN" },
-                    { label: "Gender", value: "Female" },
-                    { label: "Date of Birth", value: "01/01/1956" },
-                    {
-                      label: "Telephonic MER",
-                      value: activeHistoryAttempt === 2 ? "No" : "Yes",
-                    },
-                    {
-                      label: "Time of Tele call",
-                      value: activeHistoryAttempt === 2 ? "14:30" : "16:15",
-                    },
-                    { label: "Education", value: "Post Graduate" },
-                    { label: "Occupation", value: "Salaried" },
-                    { label: "Disclosure", value: "Material" },
-                    { label: "Adversity", value: "No" },
-                    { label: "Annual Income", value: "2000000" },
-                    {
-                      label: "Examiner Name",
-                      value: activeHistoryAttempt === 2 ? "Dr. Mina Sharma" : "Tele-Nurse Priya V",
-                    },
-                    {
-                      label: "Registration ID",
-                      value: activeHistoryAttempt === 2 ? "REG-123456" : "REG-994821",
-                    },
-                    {
-                      label: "MER Detail",
-                      value: activeHistoryAttempt === 2 ? "Video MER" : "Telephonic MER",
-                    },
+                    { label: "First Name", value: historyData.teleFirstName },
+                    { label: "Last Name", value: historyData.teleLastName },
+                    { label: "Gender", value: historyData.teleGender },
+                    { label: "Date of Birth", value: historyData.teleDob },
+                    { label: "Telephonic MER", value: historyData.telephonicMer },
+                    { label: "Time of Tele call", value: historyData.teleCallTime },
+                    { label: "Education", value: historyData.teleEducation },
+                    { label: "Occupation", value: historyData.teleOccupation },
+                    { label: "Disclosure", value: historyData.teleDisclosure },
+                    { label: "Adversity", value: historyData.teleAdversity },
+                    { label: "Annual Income", value: historyData.teleAnnualIncome },
+                    { label: "Examiner Name", value: historyData.teleExaminerName },
+                    { label: "Registration ID", value: historyData.teleRegistrationId },
+                    { label: "MER Detail", value: historyData.teleMerDetail },
+                    { label: "Previous Insurance Declined", value: historyData.telePrevInsDeclined },
+                    { label: "Medical Treatment", value: historyData.teleMedicalTreatment },
+                    { label: "Address Including City and State", value: historyData.teleAddress },
+                    { label: "Tele Findings", value: historyData.teleFindings },
+                    { label: "Tele MER Final Remark", value: historyData.teleFinalRemark },
+                    { label: "Tele Type", value: historyData.teleType },
                   ].map((f) => (
                     <Box key={f.label} sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                       <Typography sx={{ fontSize: "10px", fontWeight: 700, color: "#554f4b" }}>{f.label}</Typography>
@@ -2739,11 +2350,11 @@ export function TelemerScreen({
               <Box sx={{ p: "6px 8px" }}>
                 <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "5px 8px" }}>
                   {[
-                    { label: "Height (cms)", value: "160" },
-                    { label: "Height (ft)", value: "5" },
-                    { label: "Inches", value: "3" },
-                    { label: "Weight (kgs)", value: "60" },
-                    { label: "BMI", value: "23.44" },
+                    { label: "Height (cms)", value: historyData.heightCms },
+                    { label: "Height (ft)", value: historyData.heightFt },
+                    { label: "Inches", value: historyData.heightIn },
+                    { label: "Weight (kgs)", value: historyData.weightKgs },
+                    { label: "BMI", value: historyData.bmi },
                   ].map((f) => (
                     <Box key={f.label} sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                       <Typography sx={{ fontSize: "10px", fontWeight: 700, color: "#554f4b" }}>{f.label}</Typography>
@@ -2797,12 +2408,12 @@ export function TelemerScreen({
                     </tr>
                   </thead>
                   <tbody>
-                    {DEFAULT_FAMILY_HISTORY.map((row) => (
+                    {historyData.familyHistory.map((row) => (
                       <tr key={row.id}>
                         <td>{row.relation}</td>
                         <td>{row.age}</td>
-                        <td>{row.deadOrAlive}</td>
-                        <td>{row.healthStatus}</td>
+                        <td>{optionLabel("deadOrAlive", row.deadOrAlive)}</td>
+                        <td>{optionLabel("healthStatus", row.healthStatus)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -2837,10 +2448,10 @@ export function TelemerScreen({
                     </tr>
                   </thead>
                   <tbody>
-                    {DEFAULT_HABITS.map((row) => (
+                    {historyData.habits.map((row) => (
                       <tr key={row.id}>
                         <td><strong>{row.habit}</strong></td>
-                        <td>{row.indicator}</td>
+                        <td>{optionLabel("miscYesNo", row.indicator)}</td>
                         <td>{row.quantity}</td>
                         <td>{row.years || "-"}</td>
                       </tr>
@@ -2877,12 +2488,16 @@ export function TelemerScreen({
                     </tr>
                   </thead>
                   <tbody>
-                    {DEFAULT_QUESTIONNAIRE.slice(0, 10).map((q) => (
+                    {historyData.questions.filter((q) => q.response !== null || q.remarks !== null).map((q) => (
                       <tr key={q.id}>
                         <td style={{ fontWeight: 800, color: "#9a2529" }}>{q.id}</td>
-                        <td>{q.desc}</td>
+                        <td>{q.questionDesc}</td>
                         <td>
-                          <strong>{typeof q.response === "string" ? q.response : q.response.join(", ")}</strong>
+                          <strong>
+                            {splitMultiSelect(q.response ?? "")
+                              .map((key) => q.answerType?.find((opt) => opt.key === key)?.label ?? key)
+                              .join(", ")}
+                          </strong>
                         </td>
                         <td>{q.remarks || "-"}</td>
                       </tr>
@@ -2902,16 +2517,10 @@ export function TelemerScreen({
               <Box sx={{ p: "6px 8px" }}>
                 <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "5px 8px" }}>
                   {[
-                    { label: "TUW Status", value: "COMPLETED" },
-                    {
-                      label: "Remark",
-                      value: activeHistoryAttempt === 2 ? "OK" : "Converted to Video MER",
-                    },
-                    {
-                      label: "Note",
-                      value: activeHistoryAttempt === 2 ? "OK" : "Re-appointment booked for 12 Nov",
-                    },
-                    { label: "Remarks2", value: "OK" },
+                    { label: "TUW Status", value: historyData.tuwStatus },
+                    { label: "Remark", value: historyData.dispositionRemark },
+                    { label: "Note", value: historyData.dispositionNote },
+                    { label: "Remarks2", value: historyData.dispositionRemarks2 },
                   ].map((f) => (
                     <Box key={f.label} sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                       <Typography sx={{ fontSize: "10px", fontWeight: 700, color: "#554f4b" }}>{f.label}</Typography>
@@ -2940,71 +2549,7 @@ export function TelemerScreen({
         </Box>
       </CustomDialog>
 
-      {/* 6. Document Viewer Modal */}
-      <CustomDialog
-        open={documentModalOpen}
-        title="Application & Medical Documents"
-        onClose={() => setDocumentModalOpen(false)}
-        maxWidth="md"
-        fullWidth
-        actions={
-          <CustomButton variant="outlined" color="secondary" onClick={() => setDocumentModalOpen(false)}>
-            Close
-          </CustomButton>
-        }
-      >
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 0.5 }}>
-          <Typography sx={{ fontSize: "11px", color: colors.textMuted }}>
-            Applicant: <strong style={{ color: "#302a27" }}>{activeApplicantLabel}</strong> | App No:{" "}
-            <strong>{applicationNo}</strong>
-          </Typography>
-
-          <Box
-            component="table"
-            sx={{
-              width: "100%",
-              borderCollapse: "collapse",
-              fontSize: "11px",
-              "& th, & td": { border: "1px solid #e4dedb", p: "4px 8px" },
-              "& th": { bgcolor: "#f7f4f1", fontWeight: 800, color: "#302a27", fontSize: "10.5px" },
-              "& tr:hover": { bgcolor: "#fffcf9" },
-            }}
-          >
-            <thead>
-              <tr>
-                <th style={{ width: "50%" }}>Document Name</th>
-                <th style={{ width: "25%" }}>Uploaded Date</th>
-                <th style={{ width: "25%", textAlign: "center" }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeDocumentsList.map((doc) => (
-                <tr key={doc.id}>
-                  <td>
-                    <Typography component="strong" sx={{ fontSize: "11px", fontWeight: 700 }}>
-                      {doc.name}
-                    </Typography>
-                  </td>
-                  <td>{doc.uploadedDate}</td>
-                  <td style={{ textAlign: "center" }}>
-                    <CustomButton
-                      variant="outlined"
-                      color="secondary"
-                      size="small"
-                      onClick={() => alert(`Opening ${doc.name}...`)}
-                      sx={{ height: "22px", fontSize: "10.5px", px: 1 }}
-                    >
-                      {doc.fileType === "PDF" ? "View PDF" : "View File"}
-                    </CustomButton>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Box>
-        </Box>
-      </CustomDialog>
-
-      {/* 7. Task Confirmation Dialog */}
+      {/* 6. Task Confirmation Dialog */}
       <CustomDialog
         open={confirmModalOpen}
         title="Complete Tele-MER Task?"

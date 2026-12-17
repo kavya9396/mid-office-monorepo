@@ -244,9 +244,10 @@ const toApplicant = (
 export function mapCvtApplicants(membersDetails: unknown): CvtApplicantsResult {
   const rawMembers = asArray(membersDetails).filter(isRecord);
   const resolved = rawMembers.map((rawMember) => {
-    const profileSection = asArray(rawMember.sections)
-      .filter(isRecord)
-      .find((section) => str(section.name) === "applicantProfile");
+    const isProfile = (section: JsonRecord) => str(section.name) === "applicantProfile";
+    const profileSection =
+      asArray(rawMember.sections).filter(isRecord).find(isProfile) ??
+      asArray(rawMember.subSections).filter(isRecord).find(isProfile);
     const memberData =
       profileSection && isRecord(profileSection.value) ? profileSection.value : rawMember;
     return { memberData: asRecord(memberData), photo: rawMember.photo };

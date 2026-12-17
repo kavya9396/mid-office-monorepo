@@ -43,7 +43,7 @@ import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import masDrsMock from "../modules/drs/mock/mas-drs.json";
 import preLoginDrsMock from "../modules/drs/mock/prelogin-drs.json";
-import telemerDrsMock from "../modules/drs/mock/telemer-drs.json";
+import telemerDrsMock from "../../../../mock/drs/telemer-drs.json";
 import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import type { CvtEditApplicantValues } from "../modules/drs/CvtEditApplicantDialog";
 import {

@@ -932,7 +932,7 @@ function mapSection(section: MedicalSection, root: JsonRecord): MedicalSection |
   return section;
 }
 
-function extractSectionValues(section: MedicalSection): Record<string, string> {
+export function extractSectionValues(section: MedicalSection): Record<string, string> {
   const values: Record<string, string> = {};
   section.fields.forEach(([, value], index) => {
     values[`${section.key}-${index}`] = value;
