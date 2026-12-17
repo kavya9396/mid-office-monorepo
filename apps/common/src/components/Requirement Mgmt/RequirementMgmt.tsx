@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Box } from "@mui/material";
 import { colors, CustomTable } from "@insurance-poc/ui";
-import { getMasterList } from "@insurance-poc/utils";
+import { getDrsRoleType, getMasterList } from "@insurance-poc/utils";
 import { buildTableColumns } from "./buildTableColumns";
 import {
   DEFAULT_LABELS,
@@ -51,6 +51,15 @@ export {
 export { createEmptyRequirement, isNewRequirement, useRequirementRows } from "./useRequirementRows";
 
 const EMPTY_BADGE_VARIANTS = {};
+
+/** Data-entry (non-medical-report) tasks never see medical requirements. */
+const MEDICAL_HIDDEN_ROLE_TYPES = new Set(["CPT_DATA_ENTRY_NMR_TASK", "GROUP_DATA_ENTRY_NMR_TASK","CVT_TASK"]);
+/** Data-entry (medical-report) tasks see only medical requirements. */
+const MEDICAL_ONLY_ROLE_TYPES = new Set(["CPT_DATA_ENTRY_MR_TASK", "GROUP_DATA_ENTRY_MR_TASK"]);
+const MEDICAL_CATEGORIES = new Set(["medical", "medicals"]);
+
+const isMedicalRow = (row: RequirementItem): boolean =>
+  MEDICAL_CATEGORIES.has(row.category.trim().toLowerCase());
 
 /** Status options from the post-login master data (`misc` list, type `REQT_ST`). */
 const readMasterStatusOptions = (): RequirementStatusOption[] =>
@@ -121,8 +130,26 @@ export function RequirementMgmt({
     }
   }, [applicationKey]);
 
+  const drsRoleType = getDrsRoleType().trim().toUpperCase();
+  const hideMedical = MEDICAL_HIDDEN_ROLE_TYPES.has(drsRoleType);
+  const onlyMedical = MEDICAL_ONLY_ROLE_TYPES.has(drsRoleType);
+  let visibleRows = rows;
+  if (hideMedical) {
+    visibleRows = rows.filter((row) => !isMedicalRow(row));
+  } else if (onlyMedical) {
+    // Unsaved new rows have no category yet, so keep them visible while they are being filled in.
+    visibleRows = rows.filter((row) => isNewRequirement(row) || isMedicalRow(row));
+  }
+
+  /** Same medical rule as the table rows, applied to the category dropdown of a new requirement. */
+  const resolveRowFieldOptions = (row: RequirementItem, key: RequirementColumnKey) => {
+    const options = cascade.resolveRowFieldOptions(row, key);
+    if (key !== "category" || !options || (!hideMedical && !onlyMedical)) return options;
+    return options.filter((option) => MEDICAL_CATEGORIES.has(option.value.trim().toLowerCase()) === onlyMedical);
+  };
+
   const filtering = useRequirementFilters({
-    rows,
+    rows: visibleRows,
     filterFields: filterConfig.fields,
     statusOrder,
     pageSize,
@@ -174,7 +201,7 @@ export function RequirementMgmt({
         team: fieldOptions?.team ?? (masterTeamOptions.length > 0 ? masterTeamOptions : undefined),
         ...fieldOptions,
       },
-      resolveRowFieldOptions: cascade.resolveRowFieldOptions,
+      resolveRowFieldOptions,
       isRowFieldDisabled: cascade.isRowFieldDisabled,
       rows,
       labels,
