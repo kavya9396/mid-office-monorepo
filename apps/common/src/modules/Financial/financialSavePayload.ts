@@ -514,12 +514,12 @@ function readFieldValue(
 ): string {
   if (index < 0) return "";
   const stored = values[`${section.key}-${index}`];
-  if (stored !== undefined && stored !== "") return stored;
-  return section.fields[index][1] ?? "";
+  if (stored !== undefined) return stored;
+  return section.fields[index]?.[1] ?? "";
 }
 
 /**
- * First non-empty value for the given labels. Per label: exact match, then case-insensitive
+ * First matching value for the given labels. Per label: exact match, then case-insensitive
  * match, then a direct `<section>-<label>` key lookup.
  */
 function getVal(
@@ -530,16 +530,16 @@ function getVal(
   for (const label of labels) {
     const trimmed = label.trim();
     const lower = trimmed.toLowerCase();
-    const candidates = [
-      section.fields.findIndex((f) => f[0] === trimmed),
-      section.fields.findIndex((f) => f[0].trim().toLowerCase() === lower),
-    ];
-    for (const index of candidates) {
-      const found = readFieldValue(values, section, index);
-      if (found !== "") return found;
+    const exactIndex = section.fields.findIndex((f) => f[0] === trimmed);
+    const index =
+      exactIndex >= 0
+        ? exactIndex
+        : section.fields.findIndex((f) => f[0].trim().toLowerCase() === lower);
+    if (index >= 0) {
+      return readFieldValue(values, section, index);
     }
     const direct = values[`${section.key}-${trimmed}`];
-    if (direct) return direct;
+    if (direct !== undefined) return direct;
   }
   return "";
 }
@@ -894,7 +894,7 @@ function buildItrNonIndividual(ctx: BuildContext): ItrNonIndividualSavePayload {
       metricIds: readMetricIds<ItrNonIndividualYearEntry["metricIds"]>(rawY),
       ackNumber: ctx.text(`${LABEL.itrAckNumber}${suffix}`),
       itrFilingDt: formatDateToISO(
-        ctx.val(`${LABEL.itrFilingDate}${suffix}`) || readString(rawY.itrFilingDt),
+        ctx.val(`${LABEL.itrFilingDate}${suffix}`),
       ),
       pfDeduction: parseNumber(rawY.pfDeduction ?? 0),
       panBarcodeMatchInd: ctx.yn(`${LABEL.panBarcodeMatch}${suffix}`),
@@ -927,7 +927,7 @@ function buildItrIndividual(ctx: BuildContext): ItrIndividualSavePayload {
       partyName: ctx.text(`${LABEL.lifeAssuredName}${suffix}`),
       ackNumber: ctx.text(`${LABEL.itrAckNumber}${suffix}`),
       itrFilingDt: formatDateToISO(
-        ctx.val(`${LABEL.itrFilingDate}${suffix}`) || readString(rawY.itrFilingDt),
+        ctx.val(`${LABEL.itrFilingDate}${suffix}`),
       ),
       pfDeduction: ctx.num(`PF deduction - Salaried customers${suffix}`),
       panBarcodeMatchInd: ctx.yn(`${LABEL.panBarcodeMatch}${suffix}`),
@@ -1361,6 +1361,8 @@ export function buildFinancialSaveRequest({
       [section.key]: docPayload,
     },
   };
+
+  console.log(`[Financial] Built save payload for section "${section.key}":`, request);
 
   return request;
 }

@@ -689,8 +689,9 @@ const getReadOnlyDisplayText = ({
     return labels.join(", ") || placeholder;
   }
   if (kind === "currency" && value !== "") return formatIndianCurrencyOrRaw(value);
+  if (!value) return placeholder;
   const options = optionsOverride ?? getMedicalOptions(kind);
-  return options.find((option) => option.value === value)?.label ?? (value || placeholder);
+  return options.find((option) => option.value === value)?.label ?? value;
 };
 
 const MedicalControl = memo(function MedicalControl({
@@ -786,10 +787,17 @@ const MedicalControl = memo(function MedicalControl({
     );
   }
   if (options.length > 0) {
+    const baseOptions = options.some((opt) => opt.value === "")
+      ? [...options]
+      : [{ label: "Select", value: "" }, ...options];
+    const selectOptions =
+      value && !baseOptions.some((opt) => opt.value === value)
+        ? [baseOptions[0], { label: value, value }, ...baseOptions.slice(1)]
+        : baseOptions;
     return (
       <Box sx={EDITABLE_CONTROL_SX} data-field={id}>
         <CustomSelect
-          options={[...options]}
+          options={selectOptions}
           value={value}
           placeholder={selectPlaceholder}
           onChange={onChange}
@@ -1060,7 +1068,10 @@ const FamilyHistoryBody = memo(function FamilyHistoryBody({
         </Box>
         <Box sx={FAMILY_ADD_SELECT_SX}>
           <CustomSelect
-            options={getMedicalOptions("familyRelation")}
+            options={[
+              { label: "Select a relation", value: "" },
+              ...getMedicalOptions("familyRelation"),
+            ]}
             value={selectedRelation}
             placeholder="Select a relation"
             disabled={!editing}
