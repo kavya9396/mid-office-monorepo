@@ -105,13 +105,19 @@ export const landingUrls = {
       : configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_SAVE_API);
   },
   get retailCompleteTask(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_COMPLETE_TASK_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_RETAIL_COMPLETE_TASK_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_COMPLETE_TASK_API);
   },
   get groupCompleteTask(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_COMPLETE_TASK_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_GROUP_COMPLETE_TASK_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_COMPLETE_TASK_API);
   },
   get claimTask(): string {
-    return configuredUrl(import.meta.env.VITE_CLAIM_TASK_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_CLAIM_TASK_API)
+      : configuredUrl(import.meta.env.VITE_CLAIM_TASK_API);
   },
 };
 
@@ -224,7 +230,14 @@ export const tpaCaseDetailsUrls = {
 /** Full Group DRS / Financial service URLs from .env. Empty when unset — mock mode skips them. */
 export const groupBusinessUrls = {
   get drsData(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_DRS_DATA_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_DRS_DATA_API);
+  },
+  get drsDataSave(): string {
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_DRS_DATA_API);
   },
   get uwDecision(): string {
     return configuredUrl(import.meta.env.VITE_GROUP_UW_DECISION_API);
@@ -276,7 +289,14 @@ export const groupBusinessUrls = {
 /** Full Retail DRS service URLs from .env. Empty when unset — mock mode skips them. */
 export const retailBusinessUrls = {
   get drsData(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
+  },
+  get drsDataSave(): string {
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
   },
   get financialFetch(): string {
     return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);

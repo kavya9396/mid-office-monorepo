@@ -9,6 +9,7 @@ import {
   encryptPayload,
   fetchApigeeJwtToken,
   landingUrls,
+  setSessionUser,
   setToken,
 } from "@insurance-poc/utils";
 
@@ -178,11 +179,12 @@ describe("createBusinessBaseQuery Apigee encryption/decryption", () => {
     sessionStorage.clear();
   });
 
-  it("encrypts request and decrypts response for Apigee URLs when VITE_USE_APIGEE=true", async () => {
+  it("encrypts request with top-level userId and decrypts response for Apigee URLs when VITE_USE_APIGEE=true", async () => {
     vi.stubEnv("VITE_USE_APIGEE", "true");
     vi.stubEnv("VITE_APIGEE_BASE_URL", "https://apignonprod.icicilife.com");
     vi.stubEnv("VITE_CLIENT_ID", "nJASKecQNSXaqNGCj4nXoI8uNcUNQ9klaMpDLGvyi0yHb4WB");
     setToken("login-bearer-token");
+    setSessionUser({ username: "IPRU71827", displayName: "Test User" });
 
     const plainResponse = { roles: [{ roleName: "CUW" }] };
     const encryptedResponse = await encryptPayload(plainResponse);
@@ -200,7 +202,7 @@ describe("createBusinessBaseQuery Apigee encryption/decryption", () => {
       {
         url: "https://apignonprod.icicilife.com/v1/api/midoffice/drs/landing/rolelist",
         method: "POST",
-        body: { businessType: "GROUP", userId: "IPRU71827" },
+        body: { requestContext: { appNo: "APP001", userId: "nested-user" } },
         encryptRequest: false,
         decryptResponse: false,
       },
@@ -217,7 +219,10 @@ describe("createBusinessBaseQuery Apigee encryption/decryption", () => {
     const sentBody = (await req.clone().json()) as { encryptedRequest?: string };
     expect(typeof sentBody.encryptedRequest).toBe("string");
     const decryptedRequest = await decryptPayload(sentBody.encryptedRequest!);
-    expect(decryptedRequest).toEqual({ businessType: "GROUP", userId: "IPRU71827" });
+    expect(decryptedRequest).toEqual({
+      requestContext: { appNo: "APP001", userId: "nested-user" },
+      userId: "IPRU71827",
+    });
   });
 
   it("keeps non-Apigee URLs plain even when VITE_USE_APIGEE=true", async () => {

@@ -5,7 +5,7 @@ import {
   type FetchBaseQueryError,
 } from "@reduxjs/toolkit/query";
 import { sessionExpired } from "../auth/authSlice";
-import { clearToken } from "../auth/session";
+import { clearToken, getSessionUser } from "../auth/session";
 import { isApigeeMode } from "../config/appConfig";
 import { applyBusinessApiAuthHeaders } from "./httpAuthHeaders";
 import { decryptPayload, encryptPayload } from "./payloadCrypto";
@@ -60,6 +60,12 @@ function isFormDataBody(body: unknown): boolean {
   return typeof FormData !== "undefined" && body instanceof FormData;
 }
 
+function withApigeeUserId(body: unknown): unknown {
+  if (!isRecord(body)) return body;
+  const userId = getSessionUser()?.username?.trim() ?? "";
+  return { ...body, userId };
+}
+
 async function prepareFetchArgs(
   request: BusinessRequest,
   apigeeCall: boolean,
@@ -75,7 +81,7 @@ async function prepareFetchArgs(
   if (method !== "GET" && request.body !== undefined) {
     if (apigeeCall && !isFormDataBody(request.body)) {
       try {
-        fetchArgs.body = { encryptedRequest: await encryptPayload(request.body) };
+        fetchArgs.body = { encryptedRequest: await encryptPayload(withApigeeUserId(request.body)) };
       } catch {
         return customError("Unable to encrypt the request.");
       }

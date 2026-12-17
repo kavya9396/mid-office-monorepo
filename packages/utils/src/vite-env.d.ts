@@ -17,6 +17,11 @@ interface ImportMetaEnv {
   readonly VITE_APIGEE_ROLE_LIST_API?: string;
   readonly VITE_APIGEE_POOL_COLUMNS_API?: string;
   readonly VITE_APIGEE_POOL_COLUMNS_SAVE_API?: string;
+  readonly VITE_APIGEE_CLAIM_TASK_API?: string;
+  readonly VITE_APIGEE_DRS_DATA_API?: string;
+  readonly VITE_APIGEE_DRS_DATA_SAVE_API?: string;
+  readonly VITE_APIGEE_RETAIL_COMPLETE_TASK_API?: string;
+  readonly VITE_APIGEE_GROUP_COMPLETE_TASK_API?: string;
   readonly VITE_AUTH_FORGOT_PASSWORD_API?: string;
   readonly VITE_AUTH_RESET_PASSWORD_API?: string;
   readonly VITE_AUTH_CHANGE_PASSWORD_API?: string;

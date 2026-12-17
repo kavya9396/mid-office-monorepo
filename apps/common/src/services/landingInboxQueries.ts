@@ -85,12 +85,10 @@ export async function queryLandingRoleList(
     return { error: customError(`Sign in before loading the ${config.businessLabel} inbox.`) };
   }
 
-  const body = isApigeeMode() ? { ...requestBody, userId: username } : requestBody;
-
   const result = await baseQuery({
     url: config.roleListUrl,
     method: "POST",
-    body,
+    body: requestBody,
     headers: { accept: "*/*", "Content-Type": "application/json" },
     encryptRequest: false,
     decryptResponse: false,
@@ -127,7 +125,7 @@ export async function queryLandingPoolColumns(
     ? await baseQuery({
         url: config.poolColumnsUrl,
         method: "POST",
-        body: { username, poolKey, userId: username },
+        body: { username, poolKey },
         headers: { accept: "*/*", "Content-Type": "application/json" },
         encryptRequest: false,
         decryptResponse: false,
@@ -174,13 +172,10 @@ export async function mutateLandingSavePoolColumns(
   if (username.length === 0) {
     return { error: customError("Sign in before saving column configuration.") };
   }
-  const saveBody = isApigeeMode()
-    ? { username, poolKey: request.poolKey, selectedFields: request.selectedFields, userId: username }
-    : { username, poolKey: request.poolKey, selectedFields: request.selectedFields };
   const saved = await baseQuery({
     url: config.poolColumnsSaveUrl,
     method: "POST",
-    body: saveBody,
+    body: { username, poolKey: request.poolKey, selectedFields: request.selectedFields },
     headers: { accept: "*/*", "Content-Type": "application/json" },
     encryptRequest: false,
     decryptResponse: false,
@@ -198,7 +193,6 @@ export async function mutateLandingSavePoolColumns(
         body: {
           username,
           poolKey: request.poolKey,
-          userId: username,
         },
         headers: { accept: "*/*", "Content-Type": "application/json" },
         encryptRequest: false,
