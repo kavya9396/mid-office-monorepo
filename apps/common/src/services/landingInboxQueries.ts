@@ -3,6 +3,7 @@ import type { BusinessRequest, SessionBusinessType } from "@insurance-poc/utils"
 import {
   getSessionBusinessType,
   getSessionUser,
+  isApigeeMode,
   isApiFailureBody,
   isFirstLoginChangePending,
   readApiErrorMessage,
@@ -84,10 +85,12 @@ export async function queryLandingRoleList(
     return { error: customError(`Sign in before loading the ${config.businessLabel} inbox.`) };
   }
 
+  const body = isApigeeMode() ? { ...requestBody, userId: username } : requestBody;
+
   const result = await baseQuery({
     url: config.roleListUrl,
     method: "POST",
-    body: requestBody,
+    body,
     headers: { accept: "*/*", "Content-Type": "application/json" },
     encryptRequest: false,
     decryptResponse: false,
@@ -120,13 +123,22 @@ export async function queryLandingPoolColumns(
   if (username.length === 0) {
     return { error: customError("Sign in before loading column configuration.") };
   }
-  const result = await baseQuery({
-    url: config.poolColumnsUrl,
-    method: "GET",
-    params: { username, poolKey },
-    encryptRequest: false,
-    decryptResponse: false,
-  });
+  const result = isApigeeMode()
+    ? await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "POST",
+        body: { username, poolKey, userId: username },
+        headers: { accept: "*/*", "Content-Type": "application/json" },
+        encryptRequest: false,
+        decryptResponse: false,
+      })
+    : await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "GET",
+        params: { username, poolKey },
+        encryptRequest: false,
+        decryptResponse: false,
+      });
   if ("error" in result) {
     return { error: toCustomQueryError(result.error) };
   }
@@ -162,10 +174,13 @@ export async function mutateLandingSavePoolColumns(
   if (username.length === 0) {
     return { error: customError("Sign in before saving column configuration.") };
   }
+  const saveBody = isApigeeMode()
+    ? { username, poolKey: request.poolKey, selectedFields: request.selectedFields, userId: username }
+    : { username, poolKey: request.poolKey, selectedFields: request.selectedFields };
   const saved = await baseQuery({
     url: config.poolColumnsSaveUrl,
     method: "POST",
-    body: { username, poolKey: request.poolKey, selectedFields: request.selectedFields },
+    body: saveBody,
     headers: { accept: "*/*", "Content-Type": "application/json" },
     encryptRequest: false,
     decryptResponse: false,
@@ -176,13 +191,26 @@ export async function mutateLandingSavePoolColumns(
   if (isApiFailureBody(saved.data)) {
     return { error: customError(readApiErrorMessage(saved.data)) };
   }
-  const fetched = await baseQuery({
-    url: config.poolColumnsUrl,
-    method: "GET",
-    params: { username, poolKey: request.poolKey },
-    encryptRequest: false,
-    decryptResponse: false,
-  });
+  const fetched = isApigeeMode()
+    ? await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "POST",
+        body: {
+          username,
+          poolKey: request.poolKey,
+          userId: username,
+        },
+        headers: { accept: "*/*", "Content-Type": "application/json" },
+        encryptRequest: false,
+        decryptResponse: false,
+      })
+    : await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "GET",
+        params: { username, poolKey: request.poolKey },
+        encryptRequest: false,
+        decryptResponse: false,
+      });
   if ("error" in fetched) {
     return { error: toCustomQueryError(fetched.error) };
   }

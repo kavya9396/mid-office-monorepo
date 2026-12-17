@@ -75,22 +75,34 @@ function configuredUrl(value: string | undefined): string {
 /** Full landing-service URLs from .env (role-list, pool columns). Empty when unset — mock mode skips them. */
 export const landingUrls = {
   get retailRoleList(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_ROLE_LIST_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_ROLE_LIST_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_ROLE_LIST_API);
   },
   get groupRoleList(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_ROLE_LIST_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_ROLE_LIST_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_ROLE_LIST_API);
   },
   get retailPoolColumns(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_API);
   },
   get retailPoolColumnsSave(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_SAVE_API);
   },
   get groupPoolColumns(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_API);
   },
   get groupPoolColumnsSave(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_SAVE_API);
   },
   get retailCompleteTask(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_COMPLETE_TASK_API);
@@ -106,7 +118,9 @@ export const landingUrls = {
 /** Master-data service (shared Retail/Group reference lists). Empty when unset — mock mode skips it. */
 export const masterUrls = {
   get masters(): string {
-    return configuredUrl(import.meta.env.VITE_MASTERS_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MASTERS_API)
+      : configuredUrl(import.meta.env.VITE_MASTERS_API);
   },
 };
 

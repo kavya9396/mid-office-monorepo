@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { BaseQueryApi } from "@reduxjs/toolkit/query";
 import {
+  absoluteApiBaseUrl,
   authUrls,
   buildApigeeBearerHeaders,
+  createBusinessBaseQuery,
+  decryptPayload,
+  encryptPayload,
   fetchApigeeJwtToken,
+  landingUrls,
+  setToken,
 } from "@insurance-poc/utils";
 
 describe("apigee mode login url", () => {
@@ -130,5 +137,152 @@ describe("reusable Apigee JWT helper", () => {
       Authorization: "Bearer jwt-123",
     });
     expect(buildApigeeBearerHeaders("Bearer jwt-123").Authorization).toBe("Bearer jwt-123");
+  });
+
+  it("switches landing role-list URLs between normal and Apigee mode", () => {
+    vi.stubEnv("VITE_RETAIL_ROLE_LIST_API", "https://midoffice.test/v1/role-list");
+    vi.stubEnv("VITE_GROUP_ROLE_LIST_API", "https://midoffice.test/v1/role-list");
+    vi.stubEnv(
+      "VITE_APIGEE_ROLE_LIST_API",
+      "https://apignonprod.icicilife.com/v1/api/midoffice/drs/landing/rolelist",
+    );
+
+    vi.stubEnv("VITE_USE_APIGEE", "false");
+    expect(landingUrls.retailRoleList).toBe("https://midoffice.test/v1/role-list");
+    expect(landingUrls.groupRoleList).toBe("https://midoffice.test/v1/role-list");
+
+    vi.stubEnv("VITE_USE_APIGEE", "true");
+    expect(landingUrls.retailRoleList).toBe(
+      "https://apignonprod.icicilife.com/v1/api/midoffice/drs/landing/rolelist",
+    );
+    expect(landingUrls.groupRoleList).toBe(
+      "https://apignonprod.icicilife.com/v1/api/midoffice/drs/landing/rolelist",
+    );
+  });
+});
+
+describe("createBusinessBaseQuery Apigee encryption/decryption", () => {
+  const mockApi = {
+    signal: new AbortController().signal,
+    abort: vi.fn(),
+    dispatch: vi.fn(),
+    getState: vi.fn(),
+    extra: undefined,
+    endpoint: "test",
+    type: "query" as const,
+  } as unknown as BaseQueryApi;
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+  });
+
+  it("encrypts request and decrypts response for Apigee URLs when VITE_USE_APIGEE=true", async () => {
+    vi.stubEnv("VITE_USE_APIGEE", "true");
+    vi.stubEnv("VITE_APIGEE_BASE_URL", "https://apignonprod.icicilife.com");
+    vi.stubEnv("VITE_CLIENT_ID", "nJASKecQNSXaqNGCj4nXoI8uNcUNQ9klaMpDLGvyi0yHb4WB");
+    setToken("login-bearer-token");
+
+    const plainResponse = { roles: [{ roleName: "CUW" }] };
+    const encryptedResponse = await encryptPayload(plainResponse);
+
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ encryptedResponse }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const baseQuery = createBusinessBaseQuery(absoluteApiBaseUrl);
+    const result = await baseQuery(
+      {
+        url: "https://apignonprod.icicilife.com/v1/api/midoffice/drs/landing/rolelist",
+        method: "POST",
+        body: { businessType: "GROUP", userId: "IPRU71827" },
+        encryptRequest: false,
+        decryptResponse: false,
+      },
+      mockApi,
+      {},
+    );
+
+    expect("data" in result && result.data).toEqual(plainResponse);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const req = fetchMock.mock.calls[0]?.[0] as Request;
+    expect(req.url).toBe("https://apignonprod.icicilife.com/v1/api/midoffice/drs/landing/rolelist");
+    expect(req.headers.get("Authorization")).toBe("Bearer login-bearer-token");
+
+    const sentBody = (await req.clone().json()) as { encryptedRequest?: string };
+    expect(typeof sentBody.encryptedRequest).toBe("string");
+    const decryptedRequest = await decryptPayload(sentBody.encryptedRequest!);
+    expect(decryptedRequest).toEqual({ businessType: "GROUP", userId: "IPRU71827" });
+  });
+
+  it("keeps non-Apigee URLs plain even when VITE_USE_APIGEE=true", async () => {
+    vi.stubEnv("VITE_USE_APIGEE", "true");
+    vi.stubEnv("VITE_APIGEE_BASE_URL", "https://apignonprod.icicilife.com");
+    setToken("login-bearer-token");
+
+    const plainResponse = { ok: true };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify(plainResponse), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const baseQuery = createBusinessBaseQuery(absoluteApiBaseUrl);
+    const result = await baseQuery(
+      {
+        url: "https://midoffice-uat-api.icicilife.com/icic-drs-landing-service/v1/pool-columns",
+        method: "POST",
+        body: { poolKey: "CUW" },
+        encryptRequest: false,
+        decryptResponse: false,
+      },
+      mockApi,
+      {},
+    );
+
+    expect("data" in result && result.data).toEqual(plainResponse);
+    const req = fetchMock.mock.calls[0]?.[0] as Request;
+    const sentBody = (await req.clone().json()) as Record<string, unknown>;
+    expect(sentBody).toEqual({ poolKey: "CUW" });
+  });
+
+  it("keeps normal mode plain when VITE_USE_APIGEE=false", async () => {
+    vi.stubEnv("VITE_USE_APIGEE", "false");
+    vi.stubEnv("VITE_APIGEE_BASE_URL", "https://apignonprod.icicilife.com");
+    setToken("login-bearer-token");
+
+    const plainResponse = { roles: [{ roleName: "GROUP" }] };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify(plainResponse), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const baseQuery = createBusinessBaseQuery(absoluteApiBaseUrl);
+    const result = await baseQuery(
+      {
+        url: "https://midoffice-uat-api.icicilife.com/icic-drs-landing-service/v1/role-list",
+        method: "POST",
+        body: { businessType: "GROUP" },
+        encryptRequest: false,
+        decryptResponse: false,
+      },
+      mockApi,
+      {},
+    );
+
+    expect("data" in result && result.data).toEqual(plainResponse);
+    const req = fetchMock.mock.calls[0]?.[0] as Request;
+    const sentBody = (await req.clone().json()) as Record<string, unknown>;
+    expect(sentBody).toEqual({ businessType: "GROUP" });
   });
 });

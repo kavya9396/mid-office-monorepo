@@ -9,6 +9,8 @@ import {
   getSessionUser,
   getToken,
   masterUrls,
+  prepareApigeeMasterRequest,
+  unwrapApigeeMasterResponse,
   useMock,
 } from "@insurance-poc/utils";
 import {
@@ -2806,12 +2808,31 @@ export async function fetchGuwDecisionCodeOptions(
     return mapGuwDecisionCodeOptions(response);
   }
 
-  const payload = await postMastersApi(request, {
-    missingTokenMessage: "Sign in before loading decision codes.",
-    errorLabel: "Masters",
-  });
-  console.log("[guwDecisionMapping] response:", payload);
-  return mapGuwDecisionCodeOptions(payload);
+  const url = masterUrls.masters;
+  if (url.length === 0) throw new Error("VITE_MASTERS_API is not configured.");
+  if ((getToken()?.trim() ?? "").length === 0) throw new Error("Sign in before loading decision codes.");
+
+  const headers = new Headers();
+  headers.set("Accept", "application/json");
+  headers.set("Content-Type", "application/json");
+  applyBusinessApiAuthHeaders(headers);
+
+  const requestBody = await prepareApigeeMasterRequest(request);
+  const response = await fetch(url, { method: "POST", body: JSON.stringify(requestBody), headers });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(text.trim().length > 0 ? text.trim() : `Masters request failed (${response.status}).`);
+  }
+
+  let payload: unknown;
+  try {
+    payload = text.length > 0 ? JSON.parse(text) : null;
+  } catch {
+    throw new Error("Masters response is not valid JSON.");
+  }
+  const resolvedPayload = await unwrapApigeeMasterResponse(payload);
+  console.log("[guwDecisionMapping] response:", resolvedPayload);
+  return mapGuwDecisionCodeOptions(resolvedPayload);
 }
 
 /* ------------------------------------------------------------------ */
