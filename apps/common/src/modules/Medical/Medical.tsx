@@ -98,6 +98,7 @@ export interface MedicalProps {
   partyId?: string;
   /**
    * When false the "Call ME BRE" submit button is hidden entirely.
+   * It is also hidden when `actions.defaultMode` is "readOnly".
    * Defaults to true so existing screens are unaffected.
    */
   showBreButton?: boolean;
@@ -3036,7 +3037,7 @@ export function Medical({
         </Box>
 
         {/* Bottom submit button */}
-        {showBreButton && (
+        {showBreButton && actions?.defaultMode !== "readOnly" && (
           <Box
             sx={{
               p: 2,

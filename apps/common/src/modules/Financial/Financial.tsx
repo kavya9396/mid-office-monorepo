@@ -79,6 +79,7 @@ export interface FinancialProps {
   summary?: ReactNode;
   /**
    * When false the "Call FE BRE" submit button is hidden entirely.
+   * It is also hidden when `actions.defaultMode` is "readOnly".
    * Defaults to true so existing screens are unaffected.
    */
   showBreButton?: boolean;
@@ -1969,7 +1970,7 @@ export function Financial({
           </Box>
         </Box>
 
-        {showBreButton && (
+        {showBreButton && actions?.defaultMode !== "readOnly" && (
           <Box
             sx={{
               p: 2,
