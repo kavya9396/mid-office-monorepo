@@ -9,9 +9,11 @@ import { CustomButton, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { clearRequirementMstContext } from "../../components/Requirement Mgmt/requirementMstSession";
 import {
   clearDrsTaskIds,
+  getInboxSelectedTask,
   getLastLoginAt,
   readApiErrorMessage,
   setDrsOpenContext,
+  setInboxSelectedTask,
 } from "@insurance-poc/utils";
 import type { ClaimTaskResponse } from "../../services/landingInboxQueries";
 import {
@@ -112,7 +114,7 @@ export function InboxScreen({
   const [notice, setNotice] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const [casesOpen, setCasesOpen] = useState(true);
-  const [selectedTask, setSelectedTask] = useState("ALL_CASES");
+  const [selectedTask, setSelectedTask] = useState(() => getInboxSelectedTask() ?? "ALL_CASES");
   const [selectedUtility, setSelectedUtility] = useState<string | null>(null);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [tpaDialogOpen, setTpaDialogOpen] = useState(false);
@@ -234,6 +236,7 @@ export function InboxScreen({
         onSelectTask={(taskKey) => {
           setSelectedUtility(null);
           setSelectedTask(taskKey);
+          setInboxSelectedTask(taskKey);
         }}
         utilities={businessType === "RETAIL" ? ADMIN_UTILITIES : undefined}
         selectedUtility={selectedUtility}

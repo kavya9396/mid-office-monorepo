@@ -70,3 +70,8 @@ export {
   writeVendorCmoDecisionDrafts,
   type VendorCmoDecisionDraft,
 } from "./vendorCmoDecisionDraft";
+export {
+  clearInboxSelectedTask,
+  getInboxSelectedTask,
+  setInboxSelectedTask,
+} from "./inboxSelectedTask";

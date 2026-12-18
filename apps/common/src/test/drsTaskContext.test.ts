@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearDrsTaskIds,
+  clearInboxSelectedTask,
   getDrsTaskIds,
+  getInboxSelectedTask,
   hasDrsTaskIds,
   setDrsTaskIds,
+  setInboxSelectedTask,
 } from "@insurance-poc/utils";
 
 describe("drsTaskContext", () => {
@@ -22,7 +25,15 @@ describe("drsTaskContext", () => {
     clearDrsTaskIds();
     expect(getDrsTaskIds()).toEqual({ taskId: "", instanceId: "" });
     expect(sessionStorage.getItem("drsTaskContext")).toBe(
-      JSON.stringify({ taskId: "", instanceId: "" }),
+      JSON.stringify({ taskId: "", instanceId: "", roleType: "" }),
     );
+  });
+
+  it("stores, reads, and clears the selected inbox task bucket", () => {
+    expect(getInboxSelectedTask()).toBeNull();
+    setInboxSelectedTask("CUW_TASK");
+    expect(getInboxSelectedTask()).toBe("CUW_TASK");
+    clearInboxSelectedTask();
+    expect(getInboxSelectedTask()).toBeNull();
   });
 });
