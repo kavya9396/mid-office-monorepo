@@ -21,6 +21,7 @@ import {
   type BadgeVariant,
   type Column,
 } from '@insurance-poc/ui';
+
 import rawRoles from './dummyRoles.json';
 import rawAuthorityGroups from './dummyAuthorityGroups.json';
 import DualListBox from './DualListBox';
@@ -116,13 +117,31 @@ interface RawKeyValue { key: string; value: string }
 const toItems = (list: RawKeyValue[]): ChildRole[] => list.map((i) => ({ id: i.key, label: i.value }));
 const MEDICAL_AUTHORITY_GROUPS = toItems(rawAuthorityGroups.medicalAuthorityGroups);
 const NON_MEDICAL_AUTHORITY_GROUPS = toItems(rawAuthorityGroups.nonMedicalAuthorityGroups);
-const ALLOCATION_GROUPS = toItems(rawAuthorityGroups.allocationGroups);
+interface AllocationGroupRow {
+  id: string;
+  groupName: string;
+  minTsa: number;
+  maxTsa: number;
+  nonMedical: string;
+  medical: string;
+  risk: string;
+  taskPriority: string;
+  medicalDecision: string;
+  financialDecision: string;
+  breOverallDecision: string;
+}
+const ALLOCATION_GROUPS: AllocationGroupRow[] = rawAuthorityGroups.allocationGroups.map(({ key, value, ...rest }) => ({
+  id: key,
+  groupName: value,
+  ...rest,
+}));
+const formatAmount = (n: number): string => n.toLocaleString('en-IN');
 
-/* Fields that must be filled when a Non-LDAP user is entered manually.
-   Excluded: Active (checkbox), Last Login (never editable) and role selection. */
+/* Fields that must be filled when a Non-LDAP user is created manually.
+   Excluded: Active, Account Expiry, Last Login (not captured on creation) and role selection. */
 const MANUAL_MANDATORY_FIELDS: TextFieldName[] = [
   'name', 'emailId', 'employeeCode', 'officeAddress',
-  'department', 'title', 'accountExpiry', 'location', 'ticketId',
+  'department', 'title', 'location', 'ticketId',
 ];
 
 /* Stub for the user lookup API. LDAP lookups always resolve (existing behaviour);
@@ -219,9 +238,9 @@ const UserManagement: React.FC = () => {
   const [app, setApp]                 = useState<AppType>('RETAIL');
   const parentRoles                   = PARENT_ROLES_BY_APP[app];
 
-  /* parent role multi-select */
-  const [selParents, setSelParents]   = useState<Set<string>>(new Set());
-  /* child roles: one shared selection across all selected parent roles */
+  /* parent role single-select */
+  const [selParent, setSelParent]     = useState<string>('');
+  /* child roles: one shared selection, kept when the parent role changes */
   const [selChildren, setSelChildren] = useState<Set<string>>(new Set());
   /* authority groups (medical / non medical) and allocation groups */
   const [selMedical, setSelMedical]       = useState<string>('');
@@ -257,19 +276,15 @@ const UserManagement: React.FC = () => {
 
   const handleAppChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     setApp(e.target.value as AppType);
-    setSelParents(new Set());
+    setSelParent('');
     setSelChildren(new Set());
   };
 
-  const toggleParent = (pid: string): void => {
-    const nextParents = new Set(selParents);
-    if (nextParents.has(pid)) nextParents.delete(pid); else nextParents.add(pid);
-    setSelParents(nextParents);
-    // Drop child selections that no longer belong to any selected parent
-    const stillAvailable = new Set(
-      parentRoles.filter((p) => nextParents.has(p.id)).flatMap((p) => p.childRoles.map((c) => c.id)),
-    );
-    setSelChildren((prev) => new Set([...prev].filter((cid) => stillAvailable.has(cid))));
+  /* Child picker works on the current parent's children only; selections made
+     under other parents are preserved. */
+  const handleChildChange = (next: Set<string>): void => {
+    const visible = new Set(availableChildren.map((c) => c.id));
+    setSelChildren((prev) => new Set([...[...prev].filter((id) => !visible.has(id)), ...next]));
   };
 
   const removeChild = (cid: string): void => {
@@ -282,7 +297,7 @@ const UserManagement: React.FC = () => {
 
   const handleReset = (): void => {
     setForm(EMPTY_FORM);
-    setSelParents(new Set());
+    setSelParent('');
     setSelChildren(new Set());
     setSelMedical('');
     setSelNonMedical('');
@@ -314,10 +329,9 @@ const UserManagement: React.FC = () => {
       userType,
       processApp: app,
       roles: Object.fromEntries(
-        activeParents.map((p) => [
-          p.id,
-          p.childRoles.filter((c) => selChildren.has(c.id)).map((c) => c.id),
-        ]),
+        parentRoles
+          .map((p) => [p.id, p.childRoles.filter((c) => selChildren.has(c.id)).map((c) => c.id)] as const)
+          .filter(([, ids]) => ids.length > 0),
       ),
       medicalAuthorityGroup: selMedical,
       nonMedicalAuthorityGroup: selNonMedical,
@@ -326,11 +340,14 @@ const UserManagement: React.FC = () => {
     setToast('User access saved successfully.');
   };
 
-  const activeParents = parentRoles.filter((p) => selParents.has(p.id));
+  const activeParent = parentRoles.find((p) => p.id === selParent);
 
-  /* Child roles of all selected parents, de-duplicated, shown in a single picker */
-  const availableChildren: ChildRole[] = Array.from(
-    new Map(activeParents.flatMap((p) => p.childRoles).map((c) => [c.id, c])).values(),
+  /* Child roles of the selected parent, shown in the picker */
+  const availableChildren: ChildRole[] = activeParent?.childRoles ?? [];
+
+  /* Every selected child role across all parents of the current application */
+  const allSelectedChildren: ChildRole[] = Array.from(
+    new Map(parentRoles.flatMap((p) => p.childRoles).filter((c) => selChildren.has(c.id)).map((c) => [c.id, c])).values(),
   );
 
   /* New Non-LDAP user (not in existing list) whose details are not saved yet:
@@ -360,6 +377,54 @@ const UserManagement: React.FC = () => {
       sx={{ '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: colors.textBody } }}
     />
   );
+
+  /* Allocation group grid (multi-select) */
+  const allAllocChecked  = ALLOCATION_GROUPS.every((g) => selAllocation.has(g.id));
+  const someAllocChecked = ALLOCATION_GROUPS.some((g) => selAllocation.has(g.id));
+
+  const toggleAllocation = (id: string): void => {
+    setSelAllocation((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllAllocation = (): void => {
+    setSelAllocation(allAllocChecked ? new Set() : new Set(ALLOCATION_GROUPS.map((g) => g.id)));
+  };
+
+  const allocationColumns: Column<AllocationGroupRow>[] = [
+    {
+      key: 'id',
+      width: '48px',
+      headerRender: () => (
+        <CustomCheckbox
+          checked={allAllocChecked}
+          indeterminate={someAllocChecked && !allAllocChecked}
+          onChange={toggleAllAllocation}
+          inputProps={{ 'aria-label': 'Select all allocation groups' }}
+        />
+      ),
+      render: (_v, row) => (
+        <CustomCheckbox
+          checked={selAllocation.has(row.id)}
+          onChange={() => toggleAllocation(row.id)}
+          inputProps={{ 'aria-label': `Select ${row.groupName}` }}
+        />
+      ),
+    },
+    { key: 'groupName', header: 'Group Name' },
+    { key: 'minTsa', header: 'Min TSA', render: (v) => formatAmount(Number(v)) },
+    { key: 'maxTsa', header: 'Max TSA', render: (v) => formatAmount(Number(v)) },
+    { key: 'nonMedical', header: 'Non Medical' },
+    { key: 'medical', header: 'Medical' },
+    { key: 'risk', header: 'Risk' },
+    { key: 'taskPriority', header: 'Task Priority' },
+    { key: 'medicalDecision', header: 'Medical Decision' },
+    { key: 'financialDecision', header: 'Financial Decision' },
+    { key: 'breOverallDecision', header: 'BRE Overall Case Decision' },
+  ];
 
   const auditColumns: Column<AuditEntry>[] = [
     { key: 'date', header: 'Date & Time', width: '160px' },
@@ -435,20 +500,22 @@ const UserManagement: React.FC = () => {
                 {renderField('officeAddress', 'Office Address')}
                 {renderField('department', 'Department')}
                 {renderField('title', 'Title')}
-                {renderField('accountExpiry', 'Account Expiry')}
+                {userType !== 'NON_LDAP_CREATE' && renderField('accountExpiry', 'Account Expiry')}
                 {renderField('location', 'Location')}
                 {renderField('ticketId', 'Ticket Id', false)}
-                {renderField('lastLogin', 'Last Login')}
+                {userType !== 'NON_LDAP_CREATE' && renderField('lastLogin', 'Last Login')}
 
-                <Box sx={{ display: 'flex', alignItems: 'flex-end', pb: '10px' }}>
-                  <CustomCheckbox
-                    name="active"
-                    disabled={detailsSaved}
-                    label="Active"
-                    checked={form.active}
-                    onChange={(e) => setForm((prev) => ({ ...prev, active: e.target.checked }))}
-                  />
-                </Box>
+                {userType !== 'NON_LDAP_CREATE' && (
+                  <Box sx={{ display: 'flex', alignItems: 'flex-end', pb: '10px' }}>
+                    <CustomCheckbox
+                      name="active"
+                      disabled={detailsSaved}
+                      label="Active"
+                      checked={form.active}
+                      onChange={(e) => setForm((prev) => ({ ...prev, active: e.target.checked }))}
+                    />
+                  </Box>
+                )}
               </Box>
             </Box>
           </Paper>
@@ -479,57 +546,56 @@ const UserManagement: React.FC = () => {
                   />
                 </Box>
 
-                {/* Step 1: parent role multi-select */}
+                {/* Step 1: parent role single-select */}
                 <Typography sx={{ mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
-                  Select Parent Role(s)
+                  Select Parent Role
                 </Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                   {parentRoles.map((p) => {
-                    const active = selParents.has(p.id);
+                    const active = selParent === p.id;
                     return (
                       <Badge
                         key={p.id}
                         label={p.label}
                         variant={active ? 'Pending' : 'All'}
                         selected={active}
-                        onClick={() => toggleParent(p.id)}
+                        onClick={() => setSelParent(p.id)}
                       />
                     );
                   })}
                 </Box>
 
-                {/* Step 2: child roles (single picker for all selected parents) */}
+                {/* Step 2: child roles of the selected parent */}
                 <Typography sx={{ mt: '20px', mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
                   Select Child Role(s)
                 </Typography>
-                {activeParents.length === 0 ? (
+                {!activeParent ? (
                   <Box
                     sx={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       py: '30px', border: `1.5px dashed ${colors.borderPhoto}`, borderRadius: '10px', color: colors.textEmpty,
                     }}
                   >
-                    <Typography sx={{ fontSize: 13 }}>Select one or more parent roles above to configure access</Typography>
+                    <Typography sx={{ fontSize: 13 }}>Select a parent role above to configure access</Typography>
                   </Box>
                 ) : (
                   <Box sx={{ ...groupBoxSx, p: '12px 14px' }}>
                     <DualListBox
                       items={availableChildren}
                       selectedIds={selChildren}
-                      onChange={setSelChildren}
+                      onChange={handleChildChange}
                     />
                   </Box>
                 )}
 
                 {/* Selected roles summary */}
-                {availableChildren.some((c) => selChildren.has(c.id)) && (
+                {allSelectedChildren.length > 0 && (
                   <>
                     <Typography sx={{ mt: '20px', mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
                       Selected Roles
                     </Typography>
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                      {availableChildren
-                        .filter((c) => selChildren.has(c.id))
+                      {allSelectedChildren
                         .map((c) => (
                           <Badge
                             key={c.id}
@@ -579,15 +645,11 @@ const UserManagement: React.FC = () => {
                 <Typography sx={{ mt: '20px', mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
                   Select Allocation Group(s)
                 </Typography>
-                <Box sx={{ ...groupBoxSx, p: '12px 14px' }}>
-                  <DualListBox
-                    items={ALLOCATION_GROUPS}
-                    selectedIds={selAllocation}
-                    onChange={setSelAllocation}
-                    availableTitle="Available Allocation Groups"
-                    selectedTitle="Selected Allocation Groups"
-                  />
-                </Box>
+                <CustomTable<AllocationGroupRow>
+                  columns={allocationColumns}
+                  data={ALLOCATION_GROUPS}
+                  getRowId={(row) => row.id}
+                />
               </Box>
             </Collapse>
           </Paper>
@@ -618,7 +680,7 @@ const UserManagement: React.FC = () => {
           {/* ── Action buttons ── */}
           <Box sx={{ display: 'flex', justifyContent: 'center', gap: '12px', mt: '4px' }}>
             <CustomButton type="submit" variant="contained" sx={{ px: 4, py: 1 }}>
-              Save
+              {isNewNonLdap ? 'Create' : 'Save'}
             </CustomButton>
             {!isNewNonLdap && (
               <CustomButton

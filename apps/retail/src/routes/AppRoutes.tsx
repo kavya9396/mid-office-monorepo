@@ -27,6 +27,7 @@ import BulkComments from '@insurance-poc/common/bulk-comments';
 import FupCodeClosure from '@insurance-poc/common/fup-code-closure';
 import ReinsurerDecision from '@insurance-poc/common/reinsurer-decision';
 import CaseReallocation from '@insurance-poc/common/case-reallocation';
+import UserManagement from '@insurance-poc/common/user-management';
 import BulkClaimReview from '@insurance-poc/common/bulk-claim-review';
 
 export function AppRoutes() {
@@ -79,6 +80,7 @@ export function AppRoutes() {
           <Route path="/reinsurer-decision" element={<ReinsurerDecision />} />
           <Route path="/bulk-claim-review" element={<BulkClaimReview />} />
            <Route path="/case-reallocation" element={<CaseReallocation />} />
+            <Route path="/user-management" element={<UserManagement />} />
           <Route path="*" element={<Navigate to="/inbox" replace />} />
         </Route>
       </Routes>
