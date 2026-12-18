@@ -108,6 +108,25 @@ export type ReinsurerPanelProps = {
 
 const EMPTY_DECISION: DecisionFields = { remarks: "", decision: "", decisionId: "", decisionMatch: "" };
 
+// Read-only Remarks: plain grey value box (prototype `.referral-remarks textarea`) - no hover / focus highlight, no caret
+const READ_ONLY_BORDER = "#d9d1cc";
+
+const readOnlyRemarksSx = {
+  "& .MuiOutlinedInput-root": {
+    backgroundColor: "#f7f5f3",
+    cursor: "default",
+    "& fieldset": { borderColor: READ_ONLY_BORDER },
+    "&:hover fieldset": { borderColor: READ_ONLY_BORDER },
+    "&.Mui-focused fieldset": { borderColor: READ_ONLY_BORDER, borderWidth: "1px" },
+  },
+  "& .MuiInputBase-input, & .MuiInputBase-inputMultiline": {
+    color: "#302a27",
+    cursor: "default",
+    caretColor: "transparent",
+    "&::placeholder": { color: "#746a64" },
+  },
+} as const;
+
 const ASSIGN_DOCUMENT_KEY = "documentName";
 
 const FIELD_ERROR_REASON = "Please select a reason.";
@@ -249,7 +268,12 @@ export function ReinsurerPanel({
           const ariaLabel = `${String(row[ASSIGN_DOCUMENT_KEY])} ${assigned ? "assigned to" : "not assigned to"} ${name}`;
           return (
             <CustomBox sx={{ display: "flex", justifyContent: "flex-start" }}>
-              <CustomCheckbox checked={assigned} disabled slotProps={{ input: { "aria-label": ariaLabel } }} />
+              <CustomCheckbox
+                checked={assigned}
+                disabled
+                sx={{ cursor: "default", "&.Mui-disabled": { cursor: "default" } }}
+                slotProps={{ input: { "aria-label": ariaLabel } }}
+              />
             </CustomBox>
           );
         },
@@ -316,6 +340,7 @@ export function ReinsurerPanel({
           fullWidth
           multiline
           minRows={3}
+          sx={readOnlyRemarksSx}
           placeholder="No remarks provided"
           value={remarks}
           slotProps={{ input: { readOnly: true }, htmlInput: { "aria-label": "Remarks", "aria-readonly": true } }}
