@@ -490,7 +490,6 @@ const CvtUser = () => {
         sections={medicalQuery.data?.sections}
         history={medicalQuery.data?.history}
         actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cvt}
-        onBack={closeSubPage}
         onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
         onSubmit={(payload) => console.log("Submit medical", payload)}
       />

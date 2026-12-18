@@ -204,10 +204,18 @@ export function EditApplicantDialog({
     getValues,
     trigger,
     formState: { errors },
+    watch,
   } = useForm<EditFormValues>({
     resolver: zodResolver(editFormSchema),
     defaultValues: EMPTY_VALUES,
   });
+
+  const panNumber = watch("panNumber") ?? "";
+  const dob = watch("dob") ?? "";
+
+  const isPanOrDobChanged =
+    panNumber.trim().toUpperCase() !== (initialValues?.panNumber ?? "").trim().toUpperCase() ||
+    dob !== (initialValues?.dob ?? "");
 
   useEffect(() => {
     if (open) {
@@ -443,7 +451,7 @@ export function EditApplicantDialog({
               type="button"
               variant="outlined"
               onClick={handleNsdl}
-              disabled={validatingPan}
+              disabled={!isPanOrDobChanged || validatingPan}
               // sx={{ minWidth: 64, height: 36 }}
             >
               NSDL

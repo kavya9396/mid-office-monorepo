@@ -250,10 +250,9 @@ export function CvtEditApplicantDialog({
     clearError(key);
   };
 
-  const panUnchangedAndVerified =
-    values.panFlag === "Verified" &&
-    values.panNumber.trim().toUpperCase() === initialValues.panNumber.trim().toUpperCase() &&
-    values.dob === initialValues.dob;
+  const isPanOrDobChanged =
+    values.panNumber.trim().toUpperCase() !== (initialValues?.panNumber ?? "").trim().toUpperCase() ||
+    values.dob !== (initialValues?.dob ?? "");
 
   /** Applies an NSDL result: the PAN flag follows `panValid`, the notice shows the API message. */
   const applyPanResult = (result: PanValidationResult) => {
@@ -416,7 +415,7 @@ export function CvtEditApplicantDialog({
               type="button"
               variant="outlined"
               onClick={() => void handleRevalidatePan()}
-              disabled={panUnchangedAndVerified || validatingPan}
+              disabled={!isPanOrDobChanged || validatingPan}
               sx={{ px: 4, borderRadius: "50px" }}
             >
               Revalidate PAN

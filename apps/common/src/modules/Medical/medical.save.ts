@@ -203,8 +203,13 @@ const parameterFindings = (value: string, from: string, to: string): string | nu
   return abnormal ? "ABNORMAL" : "NORMAL";
 };
 
-/** Habit indicator as the API code: the master (misc YESNO) code is sent as is. */
-const toIndicatorCode = (value: string): string | null => orNull(value);
+/** Habit indicator as the API code: "Yes"/"Y" -> "Y", "No"/"N" -> "N", empty -> null. */
+const toIndicatorCode = (value: string): string | null => {
+  const str = value.trim();
+  if (str === "Yes" || str === "Y") return "Y";
+  if (str === "No" || str === "N") return "N";
+  return str.length > 0 ? str : null;
+};
 
 function buildParameters(section: MedicalSection, values: Readonly<Record<string, string>>): Json[] {
   return (section.parameters ?? []).map(([name, defaultUnit], index) => {
@@ -278,14 +283,14 @@ function buildFamily(section: MedicalSection, values: Readonly<Record<string, st
   const rowIds = (values[`${section.key}-rows`] ?? "").split(",").filter((id) => id !== "");
   const members = rowIds.map((rowId) => {
     const prefix = `${section.key}-row-${rowId}`;
-    const alive = values[`${prefix}-alive`] ?? "";
+    const alive = (values[`${prefix}-alive`] ?? "").trim();
     // Rows that came from the fetch are numbered 1..n in fetch order, so they keep their memberId.
     const memberId = section.familyRows?.[Number(rowId) - 1]?.memberId;
     return {
       memberId: memberId ?? null,
       relationType: orNull(values[`${prefix}-relation`] ?? ""),
       age: toNumberOrNull(values[`${prefix}-age`] ?? ""),
-      deadOrAlive: orNull(alive),
+      deadOrAlive: alive ? alive.toUpperCase() : null,
       healthStatus: orNull(values[`${prefix}-health`] ?? ""),
       isActive: "Y",
     };
@@ -298,7 +303,7 @@ function buildFamily(section: MedicalSection, values: Readonly<Record<string, st
             memberId: row.memberId,
             relationType: orNull(row.relation),
             age: toNumberOrNull(row.age ?? ""),
-            deadOrAlive: orNull(row.alive ?? ""),
+            deadOrAlive: row.alive ? String(row.alive).toUpperCase() : null,
             healthStatus: orNull(row.health ?? ""),
             isActive: "N",
           },
@@ -402,5 +407,10 @@ export function buildMedicalSaveRequest({
     const built = buildSectionBody(section, values);
     if (built) setAtPath(body, built.path, built.body);
   });
-  return { applicationNumber, partyId, createdBy, sections: body };
+  const request: MedicalSaveRequest = { applicationNumber, partyId, createdBy, sections: body };
+  console.log(
+    `[Medical] Built save payload for unit "${sections.map((s) => s.key).join(", ")}":`,
+    request,
+  );
+  return request;
 }
