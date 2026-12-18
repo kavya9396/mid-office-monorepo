@@ -164,7 +164,15 @@ export function mapRaiseGrievance(subSections: unknown): RaiseGrievanceData | un
 const labelValues = (value: unknown) =>
   recordList(value).map((item) => ({ label: str(item.label), value: str(item.value) }));
 
-function mapRiskMember(entry: JsonRecord, index: number): RiskMember {
+/** Display label of a `membersDetails[]` entry: its `Member` row field (e.g. "Proposer", "Life Assured 1"). */
+const memberRowLabel = (member: JsonRecord): string =>
+  str(
+    recordList(member.rowDetails)
+      .flatMap((row) => recordList(row.fields))
+      .find((field) => str(field.name) === "Member")?.value,
+  );
+
+function mapRiskMember(entry: JsonRecord, index: number, memberLabel: string): RiskMember {
   // Everything sits under `risk_details`: memberDetails, riskAssessament and riskDecision.
   const risk = isRecord(entry.risk_details) ? entry.risk_details : {};
   const details = labelValues(isRecord(risk.memberDetails) ? risk.memberDetails.value : undefined);
@@ -172,7 +180,7 @@ function mapRiskMember(entry: JsonRecord, index: number): RiskMember {
   const decision = isRecord(risk.riskDecision) ? risk.riskDecision : {};
   return {
     id: `risk-member-${index + 1}`,
-    name: str(entry.member) || `Member ${index + 1}`,
+    name: memberLabel || str(entry.member) || `Member ${index + 1}`,
     details,
     assessment: labelValues(assessment.value).map((field, fieldIndex) => ({
       id: `f${fieldIndex}`,
@@ -183,9 +191,15 @@ function mapRiskMember(entry: JsonRecord, index: number): RiskMember {
   };
 }
 
-function mapRiskDetails(values: unknown[]): RiskMember[] | undefined {
-  const entries = values.filter(Array.isArray).flatMap(recordList);
-  return entries.length > 0 ? entries.map((entry, index) => mapRiskMember(entry, index)) : undefined;
+function mapRiskDetails(members: JsonRecord[]): RiskMember[] | undefined {
+  const entries = members.flatMap((member) => {
+    const value = recordList(member.subSections).find((item) => item.name === "riskDetails")?.value;
+    const label = memberRowLabel(member);
+    return Array.isArray(value) ? recordList(value).map((entry) => ({ entry, label })) : [];
+  });
+  return entries.length > 0
+    ? entries.map(({ entry, label }, index) => mapRiskMember(entry, index, label))
+    : undefined;
 }
 
 /* ---- Applicant profile (one entry per member) ---- */
@@ -210,9 +224,9 @@ function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | u
     const profile = recordList(member.subSections).find((item) => item.name === "applicantProfile")
       ?.value;
     if (!isRecord(profile)) return [];
-    const memberField = recordList(
-      recordList(member.rowDetails).find((row) => row.id === 0)?.fields,
-    ).find((field) => str(field.name) === "Member");
+    const memberField = recordList(member.rowDetails)
+      .flatMap((row) => recordList(row.fields))
+      .find((field) => str(field.name) === "Member");
     return [
       mapApplicantProfile(
         profile,
@@ -238,7 +252,7 @@ export function mapMembersQuickLinks(membersDetails: unknown): QuickLinksSubSect
     openTasks: mapOpenTasks(subSectionValues(members, "openOtherTasks")),
     requestHistory: mapOpenTasks(subSectionValues(members, "requestHistory")),
     auditTrail: mapAuditTrail(subSectionValues(members, "auditTrail")),
-    riskDetails: mapRiskDetails(subSectionValues(members, "riskDetails")),
+    riskDetails: mapRiskDetails(members),
     applicantProfile: mapApplicantProfiles(members),
     proposalFormLink: mapProposalFormLink(subSectionValues(members, "proposalFormAndDocuments")),
   };

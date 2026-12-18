@@ -120,6 +120,8 @@ export type RetailDrsData = {
   cardDetails: CardDetail[];
   /** Primary member's `rowDetails[]` as returned by the API; rendered by ApplicantBanner. */
   rowDetails: BannerRowDetail[];
+  /** Each member's own `rowDetails[]`, keyed by `memberType`. */
+  memberRowDetails: Record<string, BannerRowDetail[]>;
   breDecision: BreDecision;
   requirements: RequirementItem[];
   pivvDetails: PivvDetailRow[];
@@ -553,6 +555,19 @@ export function mapPivvDetailsFromUwDecision(payload: unknown): PivvDetailRow[] 
     .filter((row) => row.fupCode !== "" || row.decisions.length > 0 || row.pivvRemark !== "");
 }
 
+function readMemberRowDetails(membersDetails: unknown[]): Record<string, BannerRowDetail[]> {
+  const byMember: Record<string, BannerRowDetail[]> = {};
+  for (const member of membersDetails.filter(isRecord)) {
+    const profileValue = [member.sections, member.subSections]
+      .map((entries) => findSection(entries, "applicantProfile")?.value)
+      .find(isRecord);
+    const memberType = readText(profileValue?.memberType ?? member.memberType).trim();
+    if (memberType.length === 0) continue;
+    byMember[memberType] = foldMemberRowDetails(readRowDetails(member.rowDetails));
+  }
+  return byMember;
+}
+
 export function mapRetailDrsPayload(value: unknown): RetailDrsData {
   if (!isRecord(value)) throw invalidResponse();
   const data = isRecord(value.data) ? value.data : value;
@@ -576,6 +591,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     applicationNo,
     cardDetails: readCards(primaryMember?.cardDetails ?? data.cardDetails),
     rowDetails,
+    memberRowDetails: readMemberRowDetails(membersDetails),
     breDecision: readBre(findSection(data.commonSection, "latestBreDecision")),
     requirements: mapRawRequirementRows(findSection(data.commonSection, "requirementManagement")),
     pivvDetails: readPivvDetails(data.commonSection),
@@ -615,6 +631,8 @@ export type PreLoginDecision = {
 /** One PreLogin customer (`membersDetails[]`): its tab label, Personal / Medical fields and decision. */
 export type PreLoginMember = {
   customerDetailId: string;
+  /** `applicantProfile.value.partyId` of this customer; "" when the payload has none. */
+  partyId: string;
   memberType: string;
   tabLabel: string;
   personalFields: FieldData[];
@@ -667,13 +685,14 @@ function memberTabLabel(memberType: string): string {
   return match[1] ? `Life Assured ${match[1]}` : "Life Assured";
 }
 
+/** Financial Decision, Medical Decision and UW Remarks are not mapped from the DRS API; the user enters them. */
 function toPreLoginDecision(source: unknown): PreLoginDecision {
   const value = isRecord(source) ? source : {};
   return {
     approvalRequired: readText(value.approvalRequired).trim(),
-    financialDecision: readText(value.financialDecision).trim(),
-    medicalDecision: readText(value.medicalDecision).trim(),
-    uwRemarks: readText(value.uwRemarks).trim(),
+    financialDecision: "",
+    medicalDecision: "",
+    uwRemarks: "",
   };
 }
 
@@ -684,6 +703,7 @@ function mapPreLoginMembers(membersDetails: unknown[]): PreLoginMember[] {
     const memberType = readText(member.memberType).trim();
     return {
       customerDetailId: readText(member.customerDetailId).trim() || `member-${index + 1}`,
+      partyId: readText(profileValue.partyId).trim(),
       memberType,
       tabLabel: memberTabLabel(memberType) || `Member ${index + 1}`,
       personalFields: toProfileFields(profileValue.personal, PRELOGIN_PERSONAL_FIELDS),
@@ -875,6 +895,23 @@ export interface PivvUwDecisionRequest {
   roleType: string;
   decision: string[];
   fupCode: string;
+  uwRemarks: string;
+  userId: string;
+  taskId?: string;
+  instanceId?: string;
+}
+
+/** Request of the PreLogin `uw-decision` API: one decision set per customer (`partyId`). */
+export interface PreLoginUwDecisionRequest {
+  applicationNo: string;
+  lob: typeof CUW_LOB;
+  level: string;
+  partyId: string;
+  roleType: string;
+  screenType: string;
+  decision: string;
+  financialDecision: string;
+  medicalDecision: string;
   uwRemarks: string;
   userId: string;
   taskId?: string;
@@ -2398,13 +2435,15 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
   ).map((r) => {
     const amount = str(r.sumAssured).trim();
     const term = str(r.term).trim();
+    const rawProductType = str(r.productType).trim();
+    const isRider = rawProductType.toLowerCase() === "rider";
     return {
       code: str(r.productCode),
       name: str(r.productName),
-      isRider: str(r.productType).trim().toLowerCase() !== "base",
-      productType: str(r.productType),
-      sa: amount ? formatIndianCurrency(amount) : "â€”",
-      pt: term || "â€”",
+      isRider,
+      productType: isRider ? "rider" : (rawProductType || "base"),
+      sa: amount ? formatIndianCurrency(amount) : "—",
+      pt: term || "—",
     };
   });
   // Riders: `previousPolicies.members[].ipru[].riderDetails[]` (members is an object or a list)

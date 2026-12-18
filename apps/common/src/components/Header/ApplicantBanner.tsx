@@ -5,6 +5,7 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import { Badge, UserProfileIcon } from "@insurance-poc/ui";
 import { resolveMemberPhotoSrc } from "@insurance-poc/utils";
 import { ProfilePhotoPreviewDialog } from "../ProfilePhotoPreviewDialog";
+import { usePhotoImageSrc } from "./usePhotoImageSrc";
 
 /* ------------------------------------------------------------------ */
 /* ApplicantBanner — spec: docs/spec/screens/00-shared-layout.md §4    */
@@ -296,7 +297,7 @@ export function ApplicantBanner({
   sx = [],
 }: Readonly<ApplicantBannerProps>) {
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
-  const normalizedPhotoUrl = resolveMemberPhotoSrc(photo, photoUrl) ?? undefined;
+  const normalizedPhotoUrl = usePhotoImageSrc(resolveMemberPhotoSrc(photo, photoUrl) ?? undefined);
   const hasPhoto = Boolean(normalizedPhotoUrl) || showAvatar;
   const openPhotoPreview = photoPreview && Boolean(normalizedPhotoUrl);
   const identity = readIdentityFields(rowDetails);

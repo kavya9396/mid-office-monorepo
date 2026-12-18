@@ -24,6 +24,21 @@ const records = (value: unknown): Record<string, unknown>[] => (Array.isArray(va
 
 const productCodeOf = (product: Record<string, unknown>): string => text(product.productCode) || text(product.code);
 
+
+/** Member types (case-insensitive) whose `partyId` is sent with the Reinsurer `uw-decision` requests. */
+const LIFE_ASSURED_MEMBER_TYPES = new Set(["lifeassured", "lifeassured1"]);
+
+/** `partyId` of the member whose `memberType` is `lifeassured` / `lifeassured1`; "" when there is none. */
+export function resolveLifeAssuredPartyId(
+  applicants: ReadonlyArray<{ partyId?: string; memberType?: string }>,
+): string {
+  const match = applicants.find(
+    (applicant) =>
+      LIFE_ASSURED_MEMBER_TYPES.has(text(applicant.memberType).toLowerCase()) && text(applicant.partyId).length > 0,
+  );
+  return text(match?.partyId);
+}
+
 /**
  * One Reinsurer Details row per `reinsurerDetails[]` entry (it carries the reinsurer names), prefilled with the
  * decision fields of the `products[]` row of the same product code. Without `reinsurerDetails[]` the

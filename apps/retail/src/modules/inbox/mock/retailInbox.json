@@ -481,7 +481,7 @@
         "roleType": "SUW_TASK"
       }
     ],
-    "TELE_MER_TASK": [
+    "MER_TASK": [
       {
         "id": 11,
         "applicationNo": "OB90377122",
@@ -502,8 +502,8 @@
         "startTime": "2026-11-14T07:06:37Z",
         "atRiskTime": "2026-11-16T06:42:40Z",
         "businessType": "RETAIL",
-        "role": "RETAIL_REINSTATEMENT_USER",
-        "roleType": "TELE_MER_TASK"
+        "role": "RETAIL_MER_USER",
+        "roleType": "MER_TASK"
       }
     ],
     "CVT_REINSTATEMENT_TASK": [

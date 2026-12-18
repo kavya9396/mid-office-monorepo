@@ -8,6 +8,7 @@ import {
 } from "@insurance-poc/utils";
 import type { RequirementMstLevelResult, RequirementMstRequest } from "./requirementMstTypes";
 import cascadeMock from "./mock/requirementMstCascade.json";
+import mastersMock from "../../services/masterData/mock/masters.json";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -97,6 +98,9 @@ function mockLookup(request: RequirementMstRequest): RequirementMstLevelResult {
     return { level: "subCategory", options: byCategory[key]?.subCategories ?? [] };
   }
   if (team.length > 0) {
+    // Same response the masters API returns when a team is selected.
+    const masterResult = parseRequirementMstPayload(mastersMock);
+    if (masterResult.level === "category" && masterResult.options.length > 0) return masterResult;
     return { level: "category", options: byTeam[team]?.categories ?? [] };
   }
   return { level: "category", options: [] };

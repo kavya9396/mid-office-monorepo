@@ -298,18 +298,8 @@ export default function CustomSelect(props: CustomSelectProps) {
                 disabled={isDisabled}
                 sx={{
                   fontSize: "12px",
-
                   "&.Mui-selected": {
-                    backgroundColor: "#f8e9ea",
-                    color: "#7b1d21",
-                  },
-
-                  "&.Mui-selected:hover": {
-                    backgroundColor: "#f3d6d8",
-                  },
-
-                  "&.Mui-selected.Mui-focusVisible": {
-                    backgroundColor: "#f3d6d8",
+                    color: "#EA7617",
                   },
                 }}
               >

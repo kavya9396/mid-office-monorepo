@@ -33,6 +33,7 @@ import type { PdrSaveRequest, PdrSaveResult } from "../modules/reinstatement/pdr
 import cuwUwDecisionMock from "../../../../mock/drs/cuw-uw-decision.json";
 import pivvUwDecisionMock from "../../../../mock/drs/pivv-uw-decision.json";
 import pivvUwDecisionFetchMock from "../../../../mock/drs/pivv-uw-decision-fetch.json";
+import preLoginUwDecisionMock from "../../../../mock/drs/prelogin-uw-decision.json";
 import cuwClaimAuditListMock from "../../../../mock/drs/cuw-claim-audit-list.json";
 import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-history.json";
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
@@ -43,7 +44,7 @@ import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
 import masDrsMock from "../modules/drs/mock/mas-drs.json";
 import preLoginDrsMock from "../modules/drs/mock/prelogin-drs.json";
-import telemerDrsMock from "../modules/drs/mock/telemer-drs.json";
+import telemerDrsMock from "../../../../mock/drs/telemer-drs.json";
 import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import type { CvtEditApplicantValues } from "../modules/drs/CvtEditApplicantDialog";
 import {
@@ -66,6 +67,7 @@ import {
   type CuwUwDecisionRequest,
   type CuwUwDecisionResult,
   type PivvUwDecisionRequest,
+  type PreLoginUwDecisionRequest,
   type PivvUwDecisionResult,
   type PreLoginDecision,
   type PreLoginDrsData,
@@ -1028,6 +1030,30 @@ export const retailDrsApi = createApi({
         }
       },
     }),
+    /** PreLogin UW decision (one customer); called before the complete-task API. The response matches PIVV's. */
+    savePreLoginUwDecision: build.mutation<PivvUwDecisionResult, PreLoginUwDecisionRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: mapPivvUwDecision(preLoginUwDecisionMock) };
+        const uwDecisionUrl = retailBusinessUrls.uwDecision;
+        if (uwDecisionUrl.length === 0) {
+          return { error: customError("Retail UW decision API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: uwDecisionUrl,
+          method: "POST",
+          body: arg,
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+
+        try {
+          return { data: mapPivvUwDecision(result.data) };
+        } catch (reason: unknown) {
+          return { error: customError(readError(reason)) };
+        }
+      },
+    }),
     /** Users of a role (HOD / Sr UW) for the "Assigned To" dropdowns; `roleName` is the last path segment. */
     getUsersByRole: build.query<CuwAssigneeOption[], string>({
       async queryFn(roleName, _api, _extra, baseQuery) {
@@ -1351,6 +1377,7 @@ export const {
   useSaveCuwUwGuidelinesMutation,
   useGetCuwUwDecisionMutation,
   useSavePivvUwDecisionMutation,
+  useSavePreLoginUwDecisionMutation,
   useSaveCuwParallelDecisionMutation,
   useGetRetailUwDecisionHistoryQuery,
   useGetRetailPivvDetailsQuery,

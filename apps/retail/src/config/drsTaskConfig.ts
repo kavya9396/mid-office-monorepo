@@ -112,13 +112,8 @@ export const RETAIL_DRS_TASK_CONFIG: Record<string, RetailDrsTaskConfig> = {
     screenType: "MAS",
     businessType: "RETAIL",
   },
-  TELE_MER_TASK: {
-    roleType: "TELE_MER_TASK",
-    screenType: "TELE_MER",
-    businessType: "RETAIL",
-  },
-  TELE_MER: {
-    roleType: "TELE_MER",
+  MER_TASK: {
+    roleType: "MER_TASK",
     screenType: "TELE_MER",
     businessType: "RETAIL",
   },

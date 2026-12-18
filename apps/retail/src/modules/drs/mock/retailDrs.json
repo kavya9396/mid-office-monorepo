@@ -1,30 +1,560 @@
 {
     "success": true,
     "data": {
-        "applicationNo": "OB90311690",
-        "preloginId": "SIT00006",
-        "dgPreloginId": "OS90311690",
-        "caseType": "individual",
-        "screenType": "PRELOGIN",
+        "applicationNo": "OS12341235",
+        "caseType": "Non-Medical",
+        "screenType": "CPT_DE_MR",
         "businessType": "RETAIL",
-        "commonSection": [],
+        "roleType": "CPT_DATA_ENTRY_MR_TASK",
+        "commonSection": [
+            {
+                "name": "requirementManagement",
+                "label": "Requirement Management",
+                "columns": [
+                    {
+                        "label": "Actions"
+                    },
+                    {
+                        "label": "Status"
+                    },
+                    {
+                        "label": "OCR Status"
+                    },
+                    {
+                        "label": "Team"
+                    },
+                    {
+                        "label": "Profile"
+                    },
+                    {
+                        "label": "Category"
+                    },
+                    {
+                        "label": "Sub Category"
+                    },
+                    {
+                        "label": "Document"
+                    },
+                    {
+                        "label": "Reason"
+                    },
+                    {
+                        "label": "FUP Code"
+                    },
+                    {
+                        "label": "Extra Remarks"
+                    },
+                    {
+                        "label": "Description"
+                    }
+                ],
+                "rows": [
+                    {
+                        "status": "RAISED",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Internal",
+                        "subCategory": "UAC",
+                        "document": "Acuity Check",
+                        "reason": "Acuity pending",
+                        "fupCode": "ACY",
+                        "extraRemarks": "",
+                        "description": "ACY-Underwriter will check and close Accuity open cases ( our customer should not matched with the profile available in GWL and PEP in Accuity system)",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19396,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Business Insurance",
+                        "subCategory": "Credit Society",
+                        "document": "Deed",
+                        "reason": "Mandatory document not submitted",
+                        "fupCode": "SCD",
+                        "extraRemarks": "SCD-Kindly submit the Society Deed",
+                        "description": "SCD-Kindly submit the Society Deed",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19485,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Consent",
+                        "subCategory": "Customer declaration form",
+                        "document": "Annuity",
+                        "reason": "Document not uplaoded",
+                        "fupCode": "OCD",
+                        "extraRemarks": "",
+                        "description": "OCD-Submit digital confirmation via Consent Code",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19394,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Received",
+                        "ocrStatus": "FAIL",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Medicals",
+                        "subCategory": "Grid Medicals",
+                        "document": "Blood test",
+                        "reason": "Mandatory medicals not done",
+                        "fupCode": "H1C",
+                        "extraRemarks": "",
+                        "description": "H1C-Need to go for Blood test",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19390,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Medicals",
+                        "subCategory": "Grid Medicals",
+                        "document": "Blood test",
+                        "reason": "Mandatory medicals not done",
+                        "fupCode": "RUA",
+                        "extraRemarks": "",
+                        "description": "RUA-Need to go for Urine test",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19388,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Received",
+                        "ocrStatus": "FAIL",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Medicals",
+                        "subCategory": "Grid Medicals",
+                        "document": "Blood test",
+                        "reason": "Mandatory medicals not done",
+                        "fupCode": "HV1",
+                        "extraRemarks": "",
+                        "description": "HV1-Need to go for Blood test",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19387,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Received",
+                        "ocrStatus": "MANUAL",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Medicals",
+                        "subCategory": "Grid Medicals",
+                        "document": "Cardiac",
+                        "reason": "Mandatory medicals not done",
+                        "fupCode": "ECG",
+                        "extraRemarks": "",
+                        "description": "ECG-Need to go for ECG test",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19386,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Medicals",
+                        "subCategory": "Grid Medicals",
+                        "document": "Blood test",
+                        "reason": "Mandatory medicals not done",
+                        "fupCode": "S13",
+                        "extraRemarks": "",
+                        "description": "S13-Need to go for Blood test (Fasting not required)",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19385,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Received",
+                        "ocrStatus": "FAIL",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Medicals",
+                        "subCategory": "Grid Medicals",
+                        "document": "MER/VMER/TU",
+                        "reason": "Mandatory medicals not done",
+                        "fupCode": "MER",
+                        "extraRemarks": "",
+                        "description": "MER-Physical Examination required",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19384,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "Photo",
+                        "reason": "Documents not submitted",
+                        "fupCode": "KYP",
+                        "extraRemarks": "",
+                        "description": "KYP- Upload recent photograph of proposer",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 19383,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Address Proof",
+                        "document": "Driving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "ADP",
+                        "extraRemarks": "",
+                        "description": "ADP-Address proof of the proposer matching with application form (Passport - front & back or Aadhaar - front & back or Driving License or Voter id)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 19382,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "ID proof",
+                        "document": "Drving License",
+                        "reason": "Documents not submitted",
+                        "fupCode": "IDM",
+                        "extraRemarks": "",
+                        "description": "IDM- Upload valid ID proof of proposer (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 19381,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Received",
+                        "ocrStatus": "FAIL",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Financial",
+                        "subCategory": "Self employed/Business/professional",
+                        "document": "ITR/CPI",
+                        "reason": "Income proof not given",
+                        "fupCode": "ITR",
+                        "extraRemarks": "",
+                        "description": "ITR-Last 3 years Income Tax Returns (ITR) along with CA certified Computation of income. For Non-Individuals - Last 3 Years audited Profit and Loss Account and Balance Sheet along with stake holding pattern. For NRIs - Bank statement for 6 months",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19397,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "PAN Card",
+                        "document": "PAN /Form 60",
+                        "reason": "Documents not submitted",
+                        "fupCode": "PAL",
+                        "extraRemarks": "",
+                        "description": "PAL- Please submit PAN Card copy linked with your Aadhaar",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 19395,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Internal",
+                        "subCategory": "Report",
+                        "document": "Agent report",
+                        "reason": "Document not uploaded",
+                        "fupCode": "ACR",
+                        "extraRemarks": "",
+                        "description": "ACR -Agent confidential report not uploaded",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19393,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Internal",
+                        "subCategory": "PIVV",
+                        "document": "Verfication",
+                        "reason": "Verification pending",
+                        "fupCode": "PIV",
+                        "extraRemarks": "",
+                        "description": "PIV-Pre-Issuance video verification",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19392,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "COPS",
+                        "profile": "lifeassured1",
+                        "category": "KYC",
+                        "subCategory": "Ageproof",
+                        "document": "PAN Card",
+                        "reason": "Documents not submitted",
+                        "fupCode": "AGE",
+                        "extraRemarks": "",
+                        "description": "AGE-Age proof of life assured (Passport - front & back or Driving License or Pan Card or Aadhaar - front & back)",
+                        "requirementPoolType": "COPS",
+                        "requirementId": 19391,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Received",
+                        "ocrStatus": "FAIL",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Medicals",
+                        "subCategory": "Grid Medicals",
+                        "document": "Blood test",
+                        "reason": "Mandatory medicals not done",
+                        "fupCode": "AUS",
+                        "extraRemarks": "",
+                        "description": "AUS-Blood Test",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19389,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA",
+                        "lifeNumber": "01"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Application",
+                        "subCategory": "ECS/Bank",
+                        "document": "Bank details",
+                        "reason": "ECS/Bank Details not submitted",
+                        "fupCode": "DSI",
+                        "extraRemarks": "DSI-Set up online auto-debit from your preferred bank account, credit/debit card to automatically pay future policy premiums. Click to set-up now",
+                        "description": "DSI-Set up online auto-debit from your preferred bank account, credit/debit card to automatically pay future policy premiums. Click to set-up now",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19483,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA"
+                    },
+                    {
+                        "status": "Pending",
+                        "ocrStatus": "",
+                        "team": "UW",
+                        "profile": "lifeassured1",
+                        "category": "Application",
+                        "subCategory": "ECS/Bank",
+                        "document": "Bank details",
+                        "reason": "ECS/Bank Details not submitted",
+                        "fupCode": "DSI",
+                        "extraRemarks": "DSI-Set up online auto-debit from your preferred bank account, credit/debit card to automatically pay future policy premiums. Click to set-up now",
+                        "description": "DSI-Set up online auto-debit from your preferred bank account, credit/debit card to automatically pay future policy premiums. Click to set-up now",
+                        "requirementPoolType": "UW",
+                        "requirementId": 19486,
+                        "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                        "memberType": "LA"
+                    }
+                ]
+            },
+            {
+                "name": "latestBreDecision",
+                "label": "BRE Decision",
+                "value": {
+                    "code": "RM",
+                    "columns": [
+                        {
+                            "key": "label",
+                            "header": "BRE"
+                        },
+                        {
+                            "key": "initial",
+                            "header": "Initial BRE"
+                        },
+                        {
+                            "key": "final",
+                            "header": "Final BRE"
+                        }
+                    ],
+                    "rows": [
+                        {
+                            "id": "status",
+                            "label": "BRE Status",
+                            "initial": "SUCCESS",
+                            "final": "SUCCESS"
+                        },
+                        {
+                            "id": "decision",
+                            "label": "BRE Decision",
+                            "initial": [
+                                "RM"
+                            ],
+                            "final": [
+                                "RM"
+                            ]
+                        },
+                        {
+                            "id": "remarks",
+                            "label": "BRE Remarks",
+                            "initial": "General Customer: income less than 15L#Check Basic KYC Document Attestations#Above VMR limit- Medicals required#Financially not eligible#Financially not eligible#QSTN/Document Attached#PIV Mandatory_IDFC Bank login#TSSA value = 42210000#Single Pay Policy#Accuity Case#Revised Income Document",
+                            "final": "General Customer: income less than 15L#Check Basic KYC Document Attestations#Above VMR limit- Medicals required#Financially not eligible#Financially not eligible#QSTN/Document Attached#PIV Mandatory_IDFC Bank login#TSSA value = 42210000#Single Pay Policy#Revised Income Document"
+                        },
+                        {
+                            "id": "discrepancy",
+                            "label": "BRE Discrepancy",
+                            "initial": "IDM#ADP#KYP#MER#S13#ECG#HV1#RUA#AUS#H1C#AGE#PIV#ACR#OCD#PAL#ACY#ITR",
+                            "final": "IDM#ADP#KYP#MER#S13#ECG#HV1#RUA#AUS#H1C#AGE#PIV#ACR#OCD#PAL#ITR"
+                        },
+                        {
+                            "id": "timestamp",
+                            "label": "BRE Timestamp",
+                            "initial": "09/12/2026, 1251hrs",
+                            "final": "09/12/2026, 1257hrs"
+                        }
+                    ]
+                }
+            }
+        ],
         "membersDetails": [
             {
-                "customerDetailId": "a0ca1171-5b06-4c7c-9923-3435a0713784",
-                "memberType": "proposer",
-                "memberKey": "proposer",
-                "name": "Purva Shriram Ghotekar",
+                "memberType": "lifeassured1",
+                "lifeType": "LA",
+                "customerType": "SHNI",
+                "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                "jontFlag": false,
+                "lifeNumber": "01",
+                "clientId": "NA",
+                "proposerLaRelation": "Self",
+                "jointLARelation": "",
+                "jointPRRelation": "",
+                "nriFlag": false,
+                "fatfFlag": false,
                 "rowDetails": [
                     {
                         "id": 0,
                         "fields": [
                             {
-                                "name": "Name",
-                                "value": "Shriram Yadav Ghotekar"
+                                "name": "Product",
+                                "value": "iProtect Supreme - E43"
                             },
                             {
-                                "name": "Pre Login ID",
-                                "value": "OS90311690"
+                                "name": "Channel",
+                                "value": "ICICI Bank"
+                            },
+                            {
+                                "name": "Sum Assured",
+                                "value": "62210000"
+                            },
+                            {
+                                "name": "MPH Name",
+                                "value": ""
+                            },
+                            {
+                                "name": "Policy Term",
+                                "value": "360"
+                            },
+                            {
+                                "name": "Annual Premium",
+                                "value": "127204"
+                            },
+                            {
+                                "name": "PAD",
+                                "value": ""
+                            },
+                            {
+                                "name": "Date of loan disbursement",
+                                "value": ""
+                            },
+                            {
+                                "name": "Coverage option",
+                                "value": ""
+                            },
+                            {
+                                "name": "Loan type",
+                                "value": ""
+                            },
+                            {
+                                "name": "Bank type",
+                                "value": ""
+                            },
+                            {
+                                "name": "Loan term",
+                                "value": ""
+                            },
+                            {
+                                "name": "Loan Account No.",
+                                "value": "6085851120"
+                            },
+                            {
+                                "name": "Share of loan",
+                                "value": ""
+                            },
+                            {
+                                "name": "Applicant status",
+                                "value": ""
+                            },
+                            {
+                                "name": "Loan amount",
+                                "value": ""
+                            },
+                            {
+                                "name": "Master policy holder code",
+                                "value": ""
+                            },
+                            {
+                                "name": "Type of loan",
+                                "value": ""
                             }
                         ]
                     },
@@ -32,24 +562,20 @@
                         "id": 1,
                         "fields": [
                             {
-                                "name": "Gender",
-                                "value": "Male"
+                                "name": "Policy Type",
+                                "value": "Retail New Business"
                             },
                             {
-                                "name": "Age (ACB)",
-                                "value": "41"
+                                "name": "Agent Name",
+                                "value": ""
                             },
                             {
-                                "name": "Occupation",
-                                "value": "Software Engineer"
+                                "name": "Agent Code",
+                                "value": "01405376"
                             },
                             {
-                                "name": "Designation",
-                                "value": "Senior Developer"
-                            },
-                            {
-                                "name": "Company Name",
-                                "value": "Tech Solutions Pvt Ltd"
+                                "name": "Customer Type",
+                                "value": "SHNI"
                             }
                         ]
                     },
@@ -57,313 +583,1397 @@
                         "id": 2,
                         "fields": [
                             {
-                                "name": "Submit Date",
-                                "value": "04/08/2026"
-                            },
-                            {
-                                "name": "Source System",
-                                "value": "DigiDrive"
-                            },
-                            {
-                                "name": "Total Premium",
-                                "value": "125000"
-                            },
-                            {
-                                "name": "Case Type",
-                                "value": "individual"
-                            }
-                        ]
-                    },
-                    {
-                        "id": 3,
-                        "fields": [
-                            {
-                                "name": "Agent Code",
+                                "name": "WOP - SA",
                                 "value": ""
                             },
                             {
-                                "name": "Sales Channel",
+                                "name": "BTBB - SA",
                                 "value": ""
                             },
                             {
-                                "name": "Channel Code",
+                                "name": "TI Rider - SA",
                                 "value": ""
                             },
                             {
-                                "name": "Product Code",
-                                "value": ""
+                                "name": "ADBR - SA",
+                                "value": "0"
                             },
                             {
-                                "name": "Premium",
-                                "value": ""
-                            },
-                            {
-                                "name": "Sum Assured",
-                                "value": ""
+                                "name": "CI Rider - SA",
+                                "value": "0"
                             }
                         ]
                     }
                 ],
-                "cardDetails": [],
                 "sections": [
-                    {
-                        "name": "preloginDecision",
-                        "label": "Decision details",
-                        "value": {
-                            "customerDetailId": "a0ca1171-5b06-4c7c-9923-3435a0713784",
-                            "approvalRequired": "Finance and Medical",
-                            "financialDecision": "",
-                            "medicalDecision": "",
-                            "uwRemarks": ""
-                        }
-                    },
-                    {
-                        "name": "requirementManagement",
-                        "label": "Requirement Management",
-                        "columns": [
-                            {
-                                "label": "Actions"
-                            },
-                            {
-                                "label": "Status"
-                            },
-                            {
-                                "label": "OCR Status"
-                            },
-                            {
-                                "label": "Team"
-                            },
-                            {
-                                "label": "Profile"
-                            },
-                            {
-                                "label": "Category"
-                            },
-                            {
-                                "label": "Sub Category"
-                            },
-                            {
-                                "label": "Document"
-                            },
-                            {
-                                "label": "Reason"
-                            },
-                            {
-                                "label": "FUP Code"
-                            },
-                            {
-                                "label": "Extra Remarks"
-                            },
-                            {
-                                "label": "Description"
-                            }
-                        ],
-                        "rows": [
-                            {
-                                "status": "",
-                                "ocrStatus": "",
-                                "team": "",
-                                "profile": "",
-                                "category": "",
-                                "subCategory": "",
-                                "document": "",
-                                "reason": "",
-                                "fupCode": "",
-                                "extraRemarks": "",
-                                "description": "",
-                                "requirementPoolType": "",
-                                "customerDetailId": "a0ca1171-5b06-4c7c-9923-3435a0713784"
-                            }
-                        ]
-                    }
-                ],
-                "subSections": [
                     {
                         "name": "applicantProfile",
                         "label": "Applicant Profile",
                         "value": {
-                            "customerDetailId": "a0ca1171-5b06-4c7c-9923-3435a0713784",
-                            "personal": {
-                                "profileType": "Partner1",
-                                "customerType": "PR",
-                                "name": "Purva Shriram Ghotekar",
-                                "dob": "1988-03-22",
-                                "gender": "Female",
-                                "occupation": "Teacher",
-                                "companyName": "Delhi Public School",
-                                "website": "",
-                                "linkedinProfile": "",
-                                "designation": "Primary Teacher",
-                                "earnedIncome": "600000",
-                                "pep": "No",
-                                "proposerName": "Rajesh Kumar Sharma",
-                                "pan": "FGHIJ5678K",
-                                "mobileNo": "9876543211",
-                                "emailId": "priya.sharma@example.com"
+                            "memberType": "lifeassured1",
+                            "lifeType": "LA",
+                            "customerType": "SHNI",
+                            "partyId": "139d7ee9-f722-46c3-906b-e06c5992fd43",
+                            "jontFlag": false,
+                            "lifeNumber": "01",
+                            "clientId": "NA",
+                            "proposerLaRelation": "Self",
+                            "jointLARelation": "",
+                            "jointPRRelation": "",
+                            "nriFlag": false,
+                            "fatfFlag": false,
+                            "image_details": {
+                                "label": "Image Details",
+                                "value": {
+                                    "columns": [
+                                        {
+                                            "label": "Document"
+                                        },
+                                        {
+                                            "label": "Face Match Score"
+                                        },
+                                        {
+                                            "label": "Image Quality"
+                                        },
+                                        {
+                                            "label": "Remarks"
+                                        }
+                                    ],
+                                    "rows": [
+                                        {
+                                            "document": "",
+                                            "faceMatchScore": "",
+                                            "imageQuality": "",
+                                            "remarks": "",
+                                            "imageType": ""
+                                        }
+                                    ]
+                                }
                             },
-                            "medical": {
-                                "pastMedicalHistory": "Appendectomy in 2010",
-                                "currentMedicalHistory": "None",
-                                "medicalRemarks": "Fit and healthy"
+                            "personal_kyc": {
+                                "label": "Personal & KYC",
+                                "groups": [
+                                    [
+                                        {
+                                            "label": "Applicant Name",
+                                            "value": "Anupam Kher"
+                                        },
+                                        {
+                                            "key": "proposerSummary.dob",
+                                            "label": "Date Of Birth",
+                                            "value": "1994-03-14"
+                                        },
+                                        {
+                                            "label": "Age",
+                                            "value": "32"
+                                        },
+                                        {
+                                            "key": "proposerSummary.gender",
+                                            "label": "Gender",
+                                            "value": "Male"
+                                        },
+                                        {
+                                            "label": "Marital Status",
+                                            "value": "Married"
+                                        },
+                                        {
+                                            "label": "Nationality",
+                                            "value": "India"
+                                        },
+                                        {
+                                            "label": "Country Of Residence",
+                                            "value": "Indian Resident"
+                                        },
+                                        {
+                                            "label": "Education",
+                                            "value": "Graduate"
+                                        },
+                                        {
+                                            "key": "proposerSummary.residentStatus",
+                                            "label": "Resident Status",
+                                            "value": "Indian Resident"
+                                        },
+                                        {
+                                            "label": "Designation",
+                                            "value": "Senior Manager"
+                                        },
+                                        {
+                                            "label": "Disabled",
+                                            "value": "N"
+                                        },
+                                        {
+                                            "label": "Percentage Of Impairment",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Type Of Impairment",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Udid Number",
+                                            "value": "UDID-40377176"
+                                        }
+                                    ],
+                                    [
+                                        {
+                                            "label": "Uds Link",
+                                            "value": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=TkJLcVRrejRiSzdiaWZYc09vOHVBUT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6InQ1NDRHM3hYVmxlWUtBWThWOW1mcWpqWWpTNFMiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTc0OTYwOTksImlhdCI6MTc5NzQ5NDI5OSwianRpIjoiZGQ0ODJmM2UtZjllZC00MmNjLTk1N2EtZDA0ZTRkZDFlN2VmIn0.Ah-EDcYKAX9cr_83Mfy9JSr1V0zrsxk36fe_9qwqIeEujhiF1kg9F6v4rH2SqVA96l8MRqkBwnJaF-en2OND595BHpiHn2mDn3hi3ek-Ii6e-UJSvRYwuVGIsRCt7qv64xSf3ELkSxMJ0f_L5M1iRFlmrHgNS0rMFMHtGqI3IHOONJGNkLOtgRkH6jOyFIdvtVy08sJrVAgTB9oA1XGTth5rjbYlyWmeKPPQsxFyJ4okXNk16au2eDnYXrkpbfmvffsGzvNnGp6dg4f_5rf1OVXaqvhZPTEH88MKLZUGopaEyNNQvONtNFcK_rRkPXF3Sl4M_tnvaTgOo5igpyiPqgksCoD75qxqnGtTm5mtoypdh-74l74BujnrY4ivcqZw4qnjnmGFvLtFibJdsg1hbgY3auqt8AlhU5m1zYbRPE0dB-N2DQJdjL8nU1Xvp6f052fphMYHhyYQg1V-FAV_IbjW0yTtZjRy17NyXcKwwTUHd3DorzNR8jR_e59Lj3XTE-bd10__tR9oJl_mjtZlAOVts2KkeUoGhBgnu1Vy9doYmEWhtOpcacq3BsXmhriSykNtwxBYg_B77hTRqkulFA_UkvrxttVb6lB4wx3LbABIiEuvyzWSWjyicEKCj2wSY32H2OqO5JpP54GN_BNcNi-NY_PylVatbRYG7QMy29A"
+                                        },
+                                        {
+                                            "key": "kycDetails.pranNo",
+                                            "label": "Pran Number",
+                                            "value": "723456789014"
+                                        },
+                                        {
+                                            "label": "Pran Number Verification",
+                                            "value": "Y"
+                                        },
+                                        {
+                                            "key": "kycDetails.panNumber",
+                                            "label": "Pan Number",
+                                            "value": "AKYBD6578N"
+                                        },
+                                        {
+                                            "key": "kycDetails.isPanValid",
+                                            "label": "Pan Flag",
+                                            "value": "Y"
+                                        },
+                                        {
+                                            "key": "kycDetails.aadharSeedingStatus",
+                                            "label": "Pan Aadhar Seeding Status",
+                                            "value": "Y"
+                                        },
+                                        {
+                                            "label": "Identity Proof Type",
+                                            "value": "PAN"
+                                        },
+                                        {
+                                            "label": "Identity Proof Expiry Date",
+                                            "value": "2099-12-31T00:00"
+                                        },
+                                        {
+                                            "label": "Identity Proof Number",
+                                            "value": "AAAAA1111A"
+                                        },
+                                        {
+                                            "label": "Address Proof",
+                                            "value": "PAN"
+                                        },
+                                        {
+                                            "label": "Income Proof",
+                                            "value": "PAN"
+                                        },
+                                        {
+                                            "label": "Ckyc Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Pep",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "label": "Criminal Proceedings",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "key": "personalDetails.applicantStatus",
+                                            "label": "Applicant Status",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.immigrationStatus",
+                                            "label": "Immigration Status",
+                                            "value": "Indian Resident"
+                                        },
+                                        {
+                                            "key": "kycDetails.nsdlNameMatching",
+                                            "label": "Nsdl Name Matching",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.nsdlDobMatching",
+                                            "label": "Nsdl Dob Matching",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.dobDocument",
+                                            "label": "Dob Document",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.genderDocument",
+                                            "label": "Gender Document",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "kycDetails.pincodeDocument",
+                                            "label": "Pincode Document",
+                                            "value": ""
+                                        }
+                                    ]
+                                ]
                             },
-                            "decision": {
-                                "customerDetailId": "a0ca1171-5b06-4c7c-9923-3435a0713784",
-                                "approvalRequired": "Finance and Medical",
-                                "financialDecision": "",
-                                "medicalDecision": "",
-                                "uwRemarks": ""
+                            "contact_and_address": {
+                                "label": "Contact And Address",
+                                "value": [
+                                    {
+                                        "label": "Communication Address",
+                                        "value": [
+                                            {
+                                                "label": "Address Line1",
+                                                "value": "dfsdde"
+                                            },
+                                            {
+                                                "label": "Address Line2",
+                                                "value": "njwdjed"
+                                            },
+                                            {
+                                                "label": "Address Line3",
+                                                "value": "ddeedw"
+                                            },
+                                            {
+                                                "label": "Landmark",
+                                                "value": "asdfvgbhnm"
+                                            },
+                                            {
+                                                "label": "City",
+                                                "value": "Bhopal"
+                                            },
+                                            {
+                                                "label": "State",
+                                                "value": "MDPR"
+                                            },
+                                            {
+                                                "label": "Country",
+                                                "value": "India"
+                                            },
+                                            {
+                                                "key": "address.communication.pinCode",
+                                                "label": "Pincode",
+                                                "value": "462026"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Permanent Address",
+                                        "value": [
+                                            {
+                                                "label": "Address Line1",
+                                                "value": "jedj"
+                                            },
+                                            {
+                                                "label": "Address Line2",
+                                                "value": "swhhjw"
+                                            },
+                                            {
+                                                "label": "Address Line3",
+                                                "value": "whbdh"
+                                            },
+                                            {
+                                                "label": "Landmark",
+                                                "value": "dwjhjed"
+                                            },
+                                            {
+                                                "label": "City",
+                                                "value": "Bhopal"
+                                            },
+                                            {
+                                                "label": "State",
+                                                "value": "MDPR"
+                                            },
+                                            {
+                                                "label": "Country",
+                                                "value": "India"
+                                            },
+                                            {
+                                                "key": "address.permanent.pinCode",
+                                                "label": "Pincode",
+                                                "value": "462026"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Contact Details",
+                                        "value": [
+                                            {
+                                                "key": "contactDetails.mobileNo",
+                                                "label": "Mobile No",
+                                                "value": "5872627272"
+                                            },
+                                            {
+                                                "key": "contactDetails.emailId",
+                                                "label": "Email Id",
+                                                "value": "AK47@gmail.com"
+                                            },
+                                            {
+                                                "label": "Alternate Mobile",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Std Isd Code",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Landline Number",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Email Pref",
+                                                "value": "Y"
+                                            },
+                                            {
+                                                "label": "Sms Pref",
+                                                "value": "Y"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "generic": {
+                                "label": "Generic",
+                                "value": {
+                                    "label": "Generic",
+                                    "value": [
+                                        {
+                                            "label": "Existing Policy Number",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Existing Policy Sum Assured",
+                                            "value": ""
+                                        },
+                                        {
+                                            "label": "Client Id",
+                                            "value": "NA"
+                                        },
+                                        {
+                                            "label": "Type Of Proposer",
+                                            "value": "Individual"
+                                        },
+                                        {
+                                            "label": "Relationship With Life Assured",
+                                            "value": "Self"
+                                        },
+                                        {
+                                            "label": "Type of Proposal",
+                                            "value": "Retail New Business"
+                                        }
+                                    ]
+                                }
+                            },
+                            "payment_and_payout": {
+                                "label": "Payment and Payout",
+                                "value": [
+                                    {
+                                        "label": "Payment Details",
+                                        "value": [
+                                            {
+                                                "label": "Is it a 3rd Party Payment",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Payment Options",
+                                                "value": ""
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "label": "Payout Details",
+                                        "value": [
+                                            {
+                                                "label": "Account Type",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Bank Type",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Branch",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "MICR Code",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "IFSC Code",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Account Number",
+                                                "value": ""
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
-                    },
+                    }
+                ],
+                "subSections": [
                     {
-                        "name": "viewDocuments",
-                        "label": "View Documents",
-                        "value": {}
+                        "name": "proposalFormAndDocuments",
+                        "label": "Proposal Form and Document",
+                        "value": {
+                            "link": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=TkJLcVRrejRiSzdiaWZYc09vOHVBUT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6InQ1NDRHM3hYVmxlWUtBWThWOW1mcWpqWWpTNFMiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTc0OTYwOTksImlhdCI6MTc5NzQ5NDI5OSwianRpIjoiZGQ0ODJmM2UtZjllZC00MmNjLTk1N2EtZDA0ZTRkZDFlN2VmIn0.Ah-EDcYKAX9cr_83Mfy9JSr1V0zrsxk36fe_9qwqIeEujhiF1kg9F6v4rH2SqVA96l8MRqkBwnJaF-en2OND595BHpiHn2mDn3hi3ek-Ii6e-UJSvRYwuVGIsRCt7qv64xSf3ELkSxMJ0f_L5M1iRFlmrHgNS0rMFMHtGqI3IHOONJGNkLOtgRkH6jOyFIdvtVy08sJrVAgTB9oA1XGTth5rjbYlyWmeKPPQsxFyJ4okXNk16au2eDnYXrkpbfmvffsGzvNnGp6dg4f_5rf1OVXaqvhZPTEH88MKLZUGopaEyNNQvONtNFcK_rRkPXF3Sl4M_tnvaTgOo5igpyiPqgksCoD75qxqnGtTm5mtoypdh-74l74BujnrY4ivcqZw4qnjnmGFvLtFibJdsg1hbgY3auqt8AlhU5m1zYbRPE0dB-N2DQJdjL8nU1Xvp6f052fphMYHhyYQg1V-FAV_IbjW0yTtZjRy17NyXcKwwTUHd3DorzNR8jR_e59Lj3XTE-bd10__tR9oJl_mjtZlAOVts2KkeUoGhBgnu1Vy9doYmEWhtOpcacq3BsXmhriSykNtwxBYg_B77hTRqkulFA_UkvrxttVb6lB4wx3LbABIiEuvyzWSWjyicEKCj2wSY32H2OqO5JpP54GN_BNcNi-NY_PylVatbRYG7QMy29A",
+                            "errorMessage": "successful"
+                        }
                     },
                     {
                         "name": "previousPolicies",
                         "label": "Previous Policies",
                         "value": {
-                            "existing": [],
-                            "simultaneous": []
-                        }
-                    }
-                ],
-                "sectionType": [
-                    "Header",
-                    "Section",
-                    "quickLinks"
-                ],
-                "photo": null
-            },
-            {
-                "customerDetailId": "0236bfe3-777e-4477-8d6e-84fb2542842f",
-                "memberType": "lifeassured1",
-                "memberKey": "lifeAssured1",
-                "name": "Shriram Yadav Ghotekar",
-                "rowDetails": [],
-                "cardDetails": [],
-                "sections": [
-                    {
-                        "name": "preloginDecision",
-                        "label": "Decision details",
-                        "value": {
-                            "customerDetailId": "0236bfe3-777e-4477-8d6e-84fb2542842f",
-                            "approvalRequired": "Finance and Medical",
-                            "financialDecision": "",
-                            "medicalDecision": "",
-                            "uwRemarks": ""
+                            "members": {
+                                "memberKey": "lifeAssured1",
+                                "label": "Life Assured 1",
+                                "dedupePosidex": [
+                                    {
+                                        "clientId": "",
+                                        "firstName": "",
+                                        "surname": "",
+                                        "state": "",
+                                        "city": "",
+                                        "dob": "",
+                                        "mobileNo": "",
+                                        "landlineNo": "",
+                                        "recordType": "",
+                                        "matchPercentage": "",
+                                        "riskIndicator": ""
+                                    }
+                                ],
+                                "ipru": [
+                                    {
+                                        "policyNumber": "",
+                                        "productName": "",
+                                        "sumAssured": "",
+                                        "policyStatus": "",
+                                        "uwDecision": "",
+                                        "applicationDate": "",
+                                        "claimsFlag": "",
+                                        "mortalityClass": "",
+                                        "installmentPremium": "",
+                                        "clientRole": "",
+                                        "companyName": "",
+                                        "yearOfIssueApplication": "",
+                                        "riderDetails": [
+                                            {
+                                                "riderCode": "",
+                                                "riderName": "",
+                                                "riderSubType": "",
+                                                "faceValue": "",
+                                                "mortalityClass": "",
+                                                "uwMortalityClassBase": "",
+                                                "sumAssured": "",
+                                                "rating": "",
+                                                "sarConsideration": "",
+                                                "clientRole": ""
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "iibNonIpru": [
+                                    {
+                                        "questDbNo": "",
+                                        "questSumAssured": "",
+                                        "questPolicyStatus": "",
+                                        "questCompanyName": "",
+                                        "matchingParameter": "",
+                                        "questDopDoc": "",
+                                        "questDateOfDeath": "",
+                                        "questCauseOfDeath": "",
+                                        "questRecordLastUpdated": "",
+                                        "questEntityCautionStatus": "",
+                                        "intermediaryCautionStatus": "",
+                                        "isNegativeMatch": "",
+                                        "whetherStandardLife": "",
+                                        "medicalNonmedical": "",
+                                        "reasonForDecline": "",
+                                        "reasonForPostpone": "",
+                                        "reasonForRepudiation": "",
+                                        "linkedNonLinked": "",
+                                        "productType": "",
+                                        "remarks": "",
+                                        "broadReason": "",
+                                        "granularReason1": "",
+                                        "granularReason2": ""
+                                    },
+                                    {
+                                        "questDbNo": "",
+                                        "questSumAssured": 0,
+                                        "questPolicyStatus": "",
+                                        "questCompanyName": "",
+                                        "matchingParameter": "",
+                                        "questDopDoc": "",
+                                        "questDateOfDeath": "",
+                                        "questCauseOfDeath": "",
+                                        "questRecordLastUpdated": "",
+                                        "questEntityCautionStatus": "",
+                                        "intermediaryCautionStatus": "",
+                                        "isNegativeMatch": "",
+                                        "whetherStandardLife": "",
+                                        "medicalNonmedical": "",
+                                        "reasonForDecline": "",
+                                        "reasonForPostpone": "",
+                                        "reasonForRepudiation": "",
+                                        "linkedNonLinked": "",
+                                        "productType": "",
+                                        "remarks": "",
+                                        "broadReason": "",
+                                        "granularReason1": "",
+                                        "granularReason2": ""
+                                    }
+                                ],
+                                "applicationFormDetails": [
+                                    {
+                                        "companyName": "Aditya Birla SunLife Insurance Co. Ltd.",
+                                        "policyNumber": "01243420",
+                                        "baseSumAssured": 6543459,
+                                        "proposalDate": "",
+                                        "policyDecision": "Offered with modified terms"
+                                    }
+                                ]
+                            },
+                            "familyPolicies": [
+                                {
+                                    "type": "",
+                                    "relationWithLifeAssured": "",
+                                    "insuranceCompany": "",
+                                    "sumAssured": "",
+                                    "annualIncome": "",
+                                    "policyStatus": ""
+                                }
+                            ]
                         }
                     },
                     {
-                        "name": "requirementManagement",
-                        "label": "Requirement Management",
-                        "columns": [
+                        "name": "openOtherTasks",
+                        "label": "Open Tasks",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "Call log date"
+                                },
+                                {
+                                    "label": "Service call ID"
+                                },
+                                {
+                                    "label": "CT"
+                                },
+                                {
+                                    "label": "ST"
+                                },
+                                {
+                                    "label": "Call Details"
+                                },
+                                {
+                                    "label": "User Pool"
+                                },
+                                {
+                                    "label": "Source"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "callLogDate": "",
+                                    "callId": "",
+                                    "ct": "",
+                                    "st": "",
+                                    "callDetails": "",
+                                    "userPoll": "",
+                                    "source": ""
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "auditTrail",
+                        "label": "Audit Trail",
+                        "value": {
+                            "columns": [
+                                {
+                                    "label": "User ID"
+                                },
+                                {
+                                    "label": "User Name"
+                                },
+                                {
+                                    "label": "Pool Name"
+                                },
+                                {
+                                    "label": "Case Status"
+                                },
+                                {
+                                    "label": "Decision"
+                                },
+                                {
+                                    "label": "Date Updated On"
+                                },
+                                {
+                                    "label": "Comments/Remarks"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "Payment & ATS",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T12:57:54",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "IT Exceptional Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T12:53:22",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "AMR Non Medical Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T13:24:16",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "AMR Medical Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T12:58",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T12:58",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T18:58:01",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T00:58:03",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T06:58:04",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T12:58:04",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T18:58:05",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T00:58:05",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T06:58:07",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T12:58:07",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T18:58:07",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T00:58:09",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T06:58:11",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T12:58:12",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T18:58:13",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T00:58:15",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T06:58:16",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T12:58:17",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T18:58:18",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-14T00:58:20",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-14T06:58:21",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-14T18:58:22",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-15T00:58:23",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-15T06:58:25",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-15T12:58:27",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-15T18:58:28",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-16T00:58:29",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-16T06:58:31",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-16T12:58:32",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-16T18:58:34",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-17T00:58:36",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-17T06:58:37",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-17T12:58:37",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-17T12:58:37",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "CPT(Data Entry MR) Task",
+                                    "caseStatus": "Claimed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T13:07:07",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "NLVJ002",
+                                    "userName": "",
+                                    "poolName": "CPT(Data Entry NMR) Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T13:24:15",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "AMR Non Medical Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-15T01:44:57",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "NLVJ002",
+                                    "userName": "",
+                                    "poolName": "CUW Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T15:26:31",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "NLVJ002",
+                                    "userName": "",
+                                    "poolName": "Claim Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T15:52:03",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Claimed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T15:26:33",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "IT Exceptional Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T15:27:33",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T21:26:33",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T03:26:34",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T09:26:35",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T15:26:36",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-10T21:26:37",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T03:26:37",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T09:26:38",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T15:26:39",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-11T21:26:40",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T03:26:41",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T09:26:41",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T15:26:42",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-12T21:26:43",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T03:26:45",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T09:26:46",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T15:26:48",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-13T21:26:49",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-14T03:26:51",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-14T09:26:53",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-14T21:26:57",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "SYSTEM",
+                                    "userName": "",
+                                    "poolName": "ACCUITY Task",
+                                    "caseStatus": "Completed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-15T01:44:54",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "CUW Task",
+                                    "caseStatus": "Claimed",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-09T15:52:05",
+                                    "comments": ""
+                                },
+                                {
+                                    "userId": "",
+                                    "userName": "",
+                                    "poolName": "AMR Non Medical Task",
+                                    "caseStatus": "Assigned",
+                                    "Decision": "",
+                                    "updatedDate": "2026-12-15T01:44:59",
+                                    "comments": ""
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "riskDetails",
+                        "label": "",
+                        "value": [
                             {
-                                "label": "Actions"
-                            },
-                            {
-                                "label": "Status"
-                            },
-                            {
-                                "label": "OCR Status"
-                            },
-                            {
-                                "label": "Team"
-                            },
-                            {
-                                "label": "Profile"
-                            },
-                            {
-                                "label": "Category"
-                            },
-                            {
-                                "label": "Sub Category"
-                            },
-                            {
-                                "label": "Document"
-                            },
-                            {
-                                "label": "Reason"
-                            },
-                            {
-                                "label": "FUP Code"
-                            },
-                            {
-                                "label": "Extra Remarks"
-                            },
-                            {
-                                "label": "Description"
-                            }
-                        ],
-                        "rows": [
-                            {
-                                "status": "",
-                                "ocrStatus": "",
-                                "team": "",
-                                "profile": "",
-                                "category": "",
-                                "subCategory": "",
-                                "document": "",
-                                "reason": "",
-                                "fupCode": "",
-                                "extraRemarks": "",
-                                "description": "",
-                                "requirementPoolType": "",
-                                "customerDetailId": "0236bfe3-777e-4477-8d6e-84fb2542842f"
+                                "risk_details": {
+                                    "label": "Risk Details",
+                                    "memberDetails": {
+                                        "label": "Member Details",
+                                        "value": [
+                                            {
+                                                "label": "KRN No",
+                                                "value": "REF-9"
+                                            },
+                                            {
+                                                "label": "Application No",
+                                                "value": "OS12341235"
+                                            },
+                                            {
+                                                "label": "Customer Name",
+                                                "value": "Anupam Kher"
+                                            },
+                                            {
+                                                "label": "Vendor Name",
+                                                "value": ""
+                                            },
+                                            {
+                                                "label": "Report Revised Date",
+                                                "value": ""
+                                            }
+                                        ]
+                                    }
+                                },
+                                "riskAssessament": {
+                                    "label": "Risk Assessment",
+                                    "value": [
+                                        {
+                                            "label": "Name, address & stay confirmed",
+                                            "value": "Confirmed"
+                                        },
+                                        {
+                                            "label": "Standard of living",
+                                            "value": "Middle"
+                                        },
+                                        {
+                                            "label": "Life assured existence",
+                                            "value": "Yes"
+                                        },
+                                        {
+                                            "label": "Educational qualification",
+                                            "value": "Graduate"
+                                        },
+                                        {
+                                            "label": "Contactability established",
+                                            "value": "Yes"
+                                        },
+                                        {
+                                            "label": "Occupation category",
+                                            "value": "Salaried"
+                                        },
+                                        {
+                                            "label": "Computer applied for policy",
+                                            "value": "Term plan"
+                                        },
+                                        {
+                                            "label": "Annual income",
+                                            "value": "1200000"
+                                        },
+                                        {
+                                            "label": "Met with whom",
+                                            "value": "Life assured"
+                                        },
+                                        {
+                                            "label": "Availability of LC at current address",
+                                            "value": "Available"
+                                        },
+                                        {
+                                            "label": "Hobbies",
+                                            "value": "Non-smoker"
+                                        },
+                                        {
+                                            "label": "Hobbies",
+                                            "value": "No adverse findings"
+                                        },
+                                        {
+                                            "label": "Previous medical history",
+                                            "value": "None"
+                                        },
+                                        {
+                                            "label": "Photo availability of life assured",
+                                            "value": "Yes"
+                                        },
+                                        {
+                                            "label": "Vitality check",
+                                            "value": "Positive"
+                                        },
+                                        {
+                                            "label": "Geo tagging",
+                                            "value": "Verified"
+                                        },
+                                        {
+                                            "label": "Type of house",
+                                            "value": "Owned"
+                                        },
+                                        {
+                                            "label": "Face match",
+                                            "value": "Yes"
+                                        },
+                                        {
+                                            "label": "Have Life Insurance",
+                                            "value": "No"
+                                        },
+                                        {
+                                            "label": "Investigation score",
+                                            "value": "85"
+                                        },
+                                        {
+                                            "label": "FE remarks",
+                                            "value": "All checks satisfactory"
+                                        }
+                                    ]
+                                },
+                                "riskDecision": {
+                                    "label": "Risk Decision",
+                                    "riskRemark": "FE visit done",
+                                    "riskCode": ""
+                                }
                             }
                         ]
-                    }
-                ],
-                "subSections": [
-                    {
-                        "name": "applicantProfile",
-                        "label": "Applicant Profile",
-                        "value": {
-                            "customerDetailId": "0236bfe3-777e-4477-8d6e-84fb2542842f",
-                            "personal": {
-                                "profileType": "Partner1",
-                                "customerType": "LA",
-                                "name": "Shriram Yadav Ghotekar",
-                                "dob": "1985-06-15",
-                                "gender": "Male",
-                                "occupation": "Software Engineer",
-                                "companyName": "Tech Solutions Pvt Ltd",
-                                "website": "https://www.example.com",
-                                "linkedinProfile": "https://linkedin.com/in/rajesh-sharma",
-                                "designation": "Senior Developer",
-                                "earnedIncome": "1500000",
-                                "pep": "No",
-                                "proposerName": "Rajesh Kumar Sharma",
-                                "pan": "ABCDE1234F",
-                                "mobileNo": "9876543210",
-                                "emailId": "rajesh.sharma@example.com"
-                            },
-                            "medical": {
-                                "pastMedicalHistory": "No major illness in past 5 years",
-                                "currentMedicalHistory": "None",
-                                "medicalRemarks": "Non-smoker, regular exercise"
-                            },
-                            "decision": {
-                                "customerDetailId": "0236bfe3-777e-4477-8d6e-84fb2542842f",
-                                "approvalRequired": "Finance and Medical",
-                                "financialDecision": "",
-                                "medicalDecision": "",
-                                "uwRemarks": ""
-                            }
-                        }
                     },
                     {
-                        "name": "viewDocuments",
-                        "label": "View Documents",
-                        "value": {}
-                    },
-                    {
-                        "name": "previousPolicies",
-                        "label": "Previous Policies",
+                        "name": "raiseGrievance",
+                        "label": "",
                         "value": {
-                            "existing": [],
-                            "simultaneous": []
+                            "title": "Raise Grievance",
+                            "section": "Medical Requirements",
+                            "columns": [
+                                {
+                                    "label": "FUP Code"
+                                },
+                                {
+                                    "label": "Profile"
+                                },
+                                {
+                                    "label": "Remarks By User"
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "fupCode": "",
+                                    "profile": "",
+                                    "Remarks": ""
+                                }
+                            ]
                         }
                     }
                 ],

@@ -16,7 +16,9 @@ import {
 import {
   clearDrsTaskIds,
   getDrsRoleLabel,
+  getDrsTaskIds,
   getMasterList,
+  getSessionUser,
   readApiErrorMessage,
 } from "@insurance-poc/utils";
 import {
@@ -31,13 +33,14 @@ import {
   type RequirementItem,
 } from "@insurance-poc/common/requirement-mgmt";
 import { FieldCard } from "@insurance-poc/common/field-card";
+import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import {
   useGetPreLoginDrsQuery,
-  useSavePreLoginDecisionMutation,
   useSavePreLoginRequirementsMutation,
+  useSavePreLoginUwDecisionMutation,
 } from "../../services/drsApi";
-import type { PreLoginDecision } from "../../services/drsService";
+import { CUW_LOB, type PreLoginDecision, type PreLoginUwDecisionRequest } from "../../services/drsService";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
 import { withProposalFormLink } from "./cuwQuickLinks";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
@@ -164,7 +167,7 @@ const PreLoginUser = () => {
   });
   const preLoginId = findRowDetailValue(drs.data?.rowDetails, PRELOGIN_ID_FIELD);
   const [savePreLoginRequirements] = useSavePreLoginRequirementsMutation();
-  const [savePreLoginDecision, { isLoading: isSavingDecision }] = useSavePreLoginDecisionMutation();
+  const [savePreLoginUwDecision, { isLoading: isSavingDecision }] = useSavePreLoginUwDecisionMutation();
   const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
 
   const handleSaveRequirements = async (updatedRequirements: RequirementItem[]) => {
@@ -227,17 +230,31 @@ const PreLoginUser = () => {
 
   const handleSubmitDecision = async () => {
     if (isSavingDecision || completeRetailTaskState.isLoading) return;
-    const customerDetailId = activeMember.customerDetailId;
     const errors = validateDecision(decision);
     setDecisionErrors(errors);
     if (Object.keys(errors).length > 0) return;
+    // uw-decision first; the complete-task API is called only when it succeeds.
+    const taskConfig = getRetailDrsTaskConfig("PRE_LOGIN_CUW_TASK");
+    const { taskId, instanceId } = getDrsTaskIds();
+    const uwDecisionPayload: PreLoginUwDecisionRequest = {
+      applicationNo: drs.data.applicationNo,
+      lob: CUW_LOB,
+      level: "member",
+      partyId: activeMember.partyId,
+      roleType: taskConfig.roleType,
+      screenType: taskConfig.screenType ?? "PRELOGIN",
+      decision: "",
+      financialDecision: decision.financialDecision,
+      medicalDecision: decision.medicalDecision,
+      uwRemarks: decision.uwRemarks.trim(),
+      userId: getSessionUser()?.username ?? "",
+      ...(taskId ? { taskId } : {}),
+      ...(instanceId ? { instanceId } : {}),
+    };
+    console.log("[PreLoginUser] Submit - uw-decision request:", uwDecisionPayload);
     try {
-      await savePreLoginDecision({ preloginId: applicationNo, customerDetailId, decision }).unwrap();
-      // The fetched decision now holds the saved values, so the local edits for this member are dropped.
-      setDecisionEdits((current) => {
-        const { [customerDetailId]: _saved, ...rest } = current;
-        return rest;
-      });
+      const uwDecision = await savePreLoginUwDecision(uwDecisionPayload).unwrap();
+      console.log("[PreLoginUser] Submit - uw-decision response:", uwDecision);
     } catch (reason: unknown) {
       setSnackbarMessage(readApiErrorMessage(reason) || "Failed to submit decision.");
       return;

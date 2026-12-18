@@ -1,7 +1,8 @@
 const DATA_URL_PREFIX = "data:";
 
-/** Base64 magic bytes: JPEG `/9j/`, PNG `iVBORw0KGgo`. */
+/** Base64 magic bytes: JPEG `/9j/`, PNG `iVBORw0KGgo`, PDF `JVBERi0` (`%PDF-`). */
 function guessImageMime(base64: string): string {
+  if (base64.startsWith("JVBER")) return "application/pdf";
   if (base64.startsWith("iVBORw0KGgo")) return "image/png";
   if (base64.startsWith("/9j/") || base64.startsWith("/9j")) return "image/jpeg";
   if (base64.startsWith("R0lGOD")) return "image/gif";

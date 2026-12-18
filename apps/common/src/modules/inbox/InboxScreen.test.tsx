@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderUi } from "../../test/renderUi";
 import { InboxScreen } from "./InboxScreen";
 import type { InboxData } from "./inboxApi";
@@ -44,6 +44,10 @@ function landingData(): InboxData {
 }
 
 describe("InboxScreen", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
   it("shows the loading state", () => {
     renderUi(
       <InboxScreen businessType="RETAIL" data={null} loading error="" onRetry={vi.fn()} />,
@@ -132,6 +136,7 @@ describe("InboxScreen", () => {
       taskId: "RT-1001",
       instanceId: "RI-1001",
       roleType: "CVT_POOL",
+      role: "",
       roleLabel: "CVT Pool",
       applicationNo: "RET-CVT-001",
       poolName: "CVT_POOL",
@@ -226,5 +231,22 @@ describe("InboxScreen", () => {
     expect(onClaimTask).toHaveBeenCalledWith("510");
     expect(navigate).not.toHaveBeenCalled();
     expect(await screen.findByText("Task already claimed by other user")).toBeInTheDocument();
+  });
+
+  it("restores the last selected bucket from session when returning to inbox", () => {
+    sessionStorage.setItem("inboxSelectedTask", "GUW");
+    renderUi(
+      <InboxScreen
+        businessType="RETAIL"
+        data={landingData()}
+        loading={false}
+        error=""
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("GUW Details")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "RET-GUW-001" })).toBeInTheDocument();
+    sessionStorage.removeItem("inboxSelectedTask");
   });
 });

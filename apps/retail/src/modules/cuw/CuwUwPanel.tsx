@@ -243,16 +243,12 @@ const readFirstAvailableMiscOptions = (types: string[]) => {
 
 const readPostponementPeriodOptions = () => readFirstAvailableMiscOptions(["POSTPONE_PERIOD"]);
 
-const DENY_RIDER_TYPE = "Deny Rider";
-
 // Decision Details "Type" master `misc` type per decision.
 const TYPE_MASTER_BY_DECISION: Record<string, string | undefined> = {
   BOR_STD: "CUW_BSTD_TYPE",
   EP: "CUW_EP_TYPE",
   CO: "CUW_CO_TYPE",
 };
-
-const STANDARD_TYPE = "Standard";
 
 /**
  * Decision Details "Type" options from master data: Borderline Standard -> CUW_BSTD_TYPE;
@@ -262,11 +258,16 @@ const STANDARD_TYPE = "Standard";
 const readCounterOfferTypeOptions = (decision: string, isRider: boolean) => {
   const masterType = TYPE_MASTER_BY_DECISION[decision];
   if (!masterType) return [];
-  return readFirstAvailableMiscOptions([masterType]).filter(
-    (option) =>
-      (option.value !== DENY_RIDER_TYPE || isRider) &&
-      (decision !== "BOR_STD" || option.value !== STANDARD_TYPE || isRider),
-  );
+  return readFirstAvailableMiscOptions([masterType]).filter((option) => {
+    const val = (option.value ?? "").trim().toLowerCase();
+    const lbl = (option.label ?? "").trim().toLowerCase();
+    const isDenyRider = val === "deny rider" || val === "deny_rider" || lbl === "deny rider";
+    const isStandard = val === "standard" || val === "std" || lbl === "standard";
+
+    if (isDenyRider && !isRider) return false;
+    if (decision === "BOR_STD" && isStandard && !isRider) return false;
+    return true;
+  });
 };
 
 /**
@@ -438,10 +439,11 @@ function counterOfferRowForProduct(
   productName: string,
 ): CounterOfferRow {
   const product = products.find((p) => p.name === productName);
+  const isRider = product ? Boolean(product.isRider || product.productType?.trim().toLowerCase() === "rider") : false;
   return {
     ...row,
-    isRider: product?.isRider ?? false,
-    productType: product?.productType ?? "base",
+    isRider,
+    productType: product?.productType ?? (isRider ? "rider" : "base"),
     sa: product?.sa ?? "—",
     pt: product?.pt ?? "—",
     type: "",
@@ -1569,20 +1571,23 @@ export function CuwUwPanel({
     }
     if (["CO", "BOR_STD", "EP"].includes(effectiveDecision)) {
       setCounterOfferRows(
-        productList.map((prod, idx) => ({
-          id: `dd-${idx}`,
-          productName: prod.name,
-          isRider: prod.isRider,
-          productType: prod.productType,
-          type: "",
-          bstdCode: "",
-          sa: prod.sa,
-          changedSa: "",
-          pt: prod.pt,
-          changedPt: "",
-          loadingClass: "",
-          loadingReason: "",
-        }))
+        productList.map((prod, idx) => {
+          const isRider = Boolean(prod.isRider || prod.productType?.trim().toLowerCase() === "rider");
+          return {
+            id: `dd-${idx}`,
+            productName: prod.name,
+            isRider,
+            productType: prod.productType,
+            type: "",
+            bstdCode: "",
+            sa: prod.sa,
+            changedSa: "",
+            pt: prod.pt,
+            changedPt: "",
+            loadingClass: "",
+            loadingReason: "",
+          };
+        })
       );
     } else {
       setCounterOfferRows([]);
@@ -1714,20 +1719,23 @@ export function CuwUwPanel({
     setGrievancesRaised(0);
     if (["CO", "BOR_STD", "EP"].includes(effectiveDecision)) {
       setCounterOfferRows(
-        productList.map((prod, idx) => ({
-          id: `dd-${idx}`,
-          productName: prod.name,
-          isRider: prod.isRider,
-          productType: prod.productType,
-          type: "",
-          bstdCode: "",
-          sa: prod.sa,
-          changedSa: "",
-          pt: prod.pt,
-          changedPt: "",
-          loadingClass: "",
-          loadingReason: "",
-        })),
+        productList.map((prod, idx) => {
+          const isRider = Boolean(prod.isRider || prod.productType?.trim().toLowerCase() === "rider");
+          return {
+            id: `dd-${idx}`,
+            productName: prod.name,
+            isRider,
+            productType: prod.productType,
+            type: "",
+            bstdCode: "",
+            sa: prod.sa,
+            changedSa: "",
+            pt: prod.pt,
+            changedPt: "",
+            loadingClass: "",
+            loadingReason: "",
+          };
+        }),
       );
     } else {
       setCounterOfferRows([]);

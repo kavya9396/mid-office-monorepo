@@ -12,7 +12,7 @@ import {
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useGetRetailDrsQuery } from "../../services/drsApi";
-import { useGetRetailMedicalDetailsQuery, useSaveRetailMedicalMutation } from "../../services/medicalApi";
+import { useSaveRetailMedicalMutation } from "../../services/medicalApi";
 
 function readQueryError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
@@ -46,25 +46,17 @@ export function TelemerDrsPage() {
     refetchOnMountOrArgChange: true,
   });
 
-  const applicants = drs.data?.applicants ?? [];
-  const [activeApplicantKey, setActiveApplicantKey] = useState<string>("lifeassured1");
+  const applicants = useMemo(
+    () => (drs.data?.applicants ?? []).filter((a) => a.id.trim().length > 0),
+    [drs.data?.applicants],
+  );
+  const [activeApplicantKey, setActiveApplicantKey] = useState<string>("");
 
   const effectiveApplicantKey = useMemo(() => {
     if (applicants.length === 0) return activeApplicantKey;
     const exists = applicants.some((a) => a.id === activeApplicantKey);
-    return exists ? activeApplicantKey : applicants[0]?.id ?? "lifeassured1";
+    return exists ? activeApplicantKey : (applicants[0]?.id ?? "");
   }, [applicants, activeApplicantKey]);
-
-  const activeApplicant = useMemo(() => {
-    return applicants.find((a) => a.id === effectiveApplicantKey) ?? applicants[0];
-  }, [applicants, effectiveApplicantKey]);
-
-  const activePartyId = activeApplicant?.partyId ?? "PARTY-001";
-
-  const medicalQuery = useGetRetailMedicalDetailsQuery(
-    { applicationNumber: applicationNo, partyId: activePartyId },
-    { skip: applicationNo.length === 0 },
-  );
 
   const [saveMedical] = useSaveRetailMedicalMutation();
   const [completeRetailTask] = useCompleteRetailTaskMutation();
@@ -113,15 +105,32 @@ export function TelemerDrsPage() {
     );
   }
 
+  if (applicants.length === 0) {
+    return (
+      <CustomBox sx={{ p: 2 }}>
+        <CustomTypography>No data available.</CustomTypography>
+      </CustomBox>
+    );
+  }
+
+  // Header is always the life assured's: `lifeassured1` (multiple lives) or `lifeassured` (single life).
+  const headerApplicant =
+    applicants.find((a) => a.id.trim().toLowerCase() === "lifeassured1") ??
+    applicants.find((a) => a.id.trim().toLowerCase() === "lifeassured") ??
+    applicants[0];
+  const headerRowDetails = headerApplicant
+    ? (drs.data?.memberRowDetails[headerApplicant.id] ?? drs.data?.rowDetails)
+    : drs.data?.rowDetails;
+  const headerPhotoUrl = headerApplicant?.profileImage ?? drs.data?.photoUrl ?? undefined;
+
   const applicantBanner = (
     <ApplicantBanner
       sticky={false}
       applicationNo={applicationNo}
-      name={activeApplicant?.label || drs.data?.applicantName}
-      photoUrl={drs.data?.photoUrl ?? undefined}
-      photoPreview={Boolean(drs.data?.photoUrl)}
+      photoUrl={headerPhotoUrl}
+      photoPreview={Boolean(headerPhotoUrl)}
       showAvatar
-      rowDetails={drs.data?.rowDetails}
+      rowDetails={headerRowDetails}
     />
   );
 
@@ -129,14 +138,11 @@ export function TelemerDrsPage() {
     <TelemerScreen
       summary={applicantBanner}
       applicationNo={applicationNo}
-      taskId={taskIds.taskId || "1360"}
+      taskId={taskIds.taskId}
       applicants={applicantTabs}
-      initialApplicantKey={activeApplicantKey}
+      initialApplicantKey={effectiveApplicantKey}
       onApplicantChange={setActiveApplicantKey}
       partyIds={partyIds}
-      groups={medicalQuery.data?.groups}
-      sections={medicalQuery.data?.sections}
-      history={medicalQuery.data?.history}
       onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
       onSubmitTask={handleSubmitTask}
       onNavigateInbox={handleNavigateInbox}

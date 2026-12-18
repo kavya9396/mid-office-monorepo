@@ -1483,6 +1483,25 @@ export function Financial({
   const editingRef = useRef<Record<string, boolean>>({});
   const observerLockUntil = useRef(0);
   const navRef = useRef<HTMLElement | null>(null);
+  /** Height of the pinned applicant banner (if any) so card headers / left panel clear it. */
+  const [stickyOffset, setStickyOffset] = useState<number | null>(null);
+
+  useEffect(() => {
+    const banner = document.querySelector<HTMLElement>('[data-testid="applicant-banner"]');
+    if (!banner) {
+      setStickyOffset(null);
+      return;
+    }
+    const update = () =>
+      setStickyOffset(
+        window.getComputedStyle(banner).position === "sticky" ? banner.offsetHeight : null,
+      );
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, []);
 
   const registerRef = useCallback(
     (sectionKey: string, element: HTMLElement | null) => {
@@ -1614,6 +1633,8 @@ export function Financial({
       section.fields.forEach(([label], index) => {
         // In monthly-income sections "Month N" is rendered as an entry row, not as a field.
         if (monthlyLayout && /^Month \d+$/.test(label)) return;
+        // Locked (auto-calculated) fields are read-only: the user cannot fix them and no error is shown for them.
+        if (FINANCIAL_LOCKED_FIELDS.has(`${section.key}:${label}`)) return;
         check(fieldId(section.key, index), label);
       });
       // Statement sections (e.g. Salary Slips) have a month dropdown beside each monthly value.
@@ -1800,6 +1821,9 @@ export function Financial({
         component="section"
         aria-label="View Financial"
         sx={{
+          ...(stickyOffset === null
+            ? {}
+            : { "--financial-sticky-offset": `${stickyOffset}px` }),
           width: "100%",
           minWidth: 0,
           p: "16px",
