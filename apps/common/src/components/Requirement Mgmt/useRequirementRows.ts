@@ -36,9 +36,15 @@ const ENTRY_FIELDS: RequirementColumnKey[] = [
   "description",
 ];
 
+/** Team and profile are prefilled on add, so they do not count as user entry. */
+const PREFILLED_FIELDS: RequirementColumnKey[] = ["team", "profile"];
+
 /** A newly added row where the user has not entered anything yet. */
 export const isEmptyNewRequirement = (row: RequirementItem): boolean =>
-  isNewRequirement(row) && ENTRY_FIELDS.every((key) => String(row[key] ?? "").trim() === "");
+  isNewRequirement(row) &&
+  ENTRY_FIELDS.filter((key) => !PREFILLED_FIELDS.includes(key)).every(
+    (key) => String(row[key] ?? "").trim() === "",
+  );
 
 /** Local copy of the rows (edits / removals live here until Save) plus the Save flow. */
 export function useRequirementRows(

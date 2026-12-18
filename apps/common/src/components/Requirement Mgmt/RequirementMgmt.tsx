@@ -57,6 +57,8 @@ const MEDICAL_HIDDEN_ROLE_TYPES = new Set(["CPT_DATA_ENTRY_NMR_TASK", "GROUP_DAT
 /** Data-entry (medical-report) tasks see only medical requirements. */
 const MEDICAL_ONLY_ROLE_TYPES = new Set(["CPT_DATA_ENTRY_MR_TASK", "GROUP_DATA_ENTRY_MR_TASK"]);
 const MEDICAL_CATEGORIES = new Set(["medical", "medicals"]);
+/** Roles whose new requirements default to the COPS team; every other role defaults to UW. */
+const COPS_DEFAULT_ROLE_TYPES = new Set(["CVT_TASK", "CPT_DATA_ENTRY_MR_TASK", "CPT_DATA_ENTRY_NMR_TASK"]);
 
 const isMedicalRow = (row: RequirementItem): boolean =>
   MEDICAL_CATEGORIES.has(row.category.trim().toLowerCase());
@@ -167,11 +169,21 @@ export function RequirementMgmt({
   });
 
   const handleAddRequirement = () => {
+    // Profile is prefilled when the member details offer exactly one option.
+    const profileOptions = fieldOptions?.profile;
+    const singleProfile = profileOptions?.length === 1 ? profileOptions[0].value : undefined;
     // Show the existing blank row instead of adding another one.
-    const added = addRow();
+    const added = addRow(singleProfile ? { profile: singleProfile } : undefined);
     filtering.clearFilters();
     pagination.resetPage();
-    if (added) addButton?.onClick?.();
+    if (!added) return;
+    addButton?.onClick?.();
+
+    // Default team by role; selecting it loads the category options.
+    const defaultTeam = COPS_DEFAULT_ROLE_TYPES.has(drsRoleType) ? "COPS" : "UW";
+    const teamValue =
+      masterTeamOptions.find((option) => option.value.toUpperCase() === defaultTeam)?.value ?? defaultTeam;
+    void cascade.onCascadeFieldChange(added, "team", teamValue);
   };
 
   const handleRemoveRow = (id: RequirementItem["id"]) => {
