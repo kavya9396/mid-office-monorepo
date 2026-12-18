@@ -2433,13 +2433,15 @@ export function mapCuwDrsPayload(payload: unknown, memberId?: string): CuwDrsRec
   ).map((r) => {
     const amount = str(r.sumAssured).trim();
     const term = str(r.term).trim();
+    const rawProductType = str(r.productType).trim();
+    const isRider = rawProductType.toLowerCase() === "rider";
     return {
       code: str(r.productCode),
       name: str(r.productName),
-      isRider: str(r.productType).trim().toLowerCase() !== "base",
-      productType: str(r.productType),
-      sa: amount ? formatIndianCurrency(amount) : "â€”",
-      pt: term || "â€”",
+      isRider,
+      productType: isRider ? "rider" : (rawProductType || "base"),
+      sa: amount ? formatIndianCurrency(amount) : "—",
+      pt: term || "—",
     };
   });
   // Riders: `previousPolicies.members[].ipru[].riderDetails[]` (members is an object or a list)

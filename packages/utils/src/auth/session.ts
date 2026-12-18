@@ -21,6 +21,7 @@ import { clearBreRetriggerCount } from "./breRetriggerCount";
 import { clearInboxNavigationLoading } from "./inboxNavigationLoading";
 import { removeDrsTaskContext } from "./drsTaskContext";
 import { clearVendorCmoDecisionDrafts } from "./vendorCmoDecisionDraft";
+import { clearInboxSelectedTask } from "./inboxSelectedTask";
 
 export type SessionBusinessType = "RETAIL" | "GROUP";
 
@@ -75,6 +76,7 @@ export function clearToken(): void {
   clearBreRetriggerCount();
   clearInboxNavigationLoading();
   clearVendorCmoDecisionDrafts();
+  clearInboxSelectedTask();
 }
 
 export function setSessionId(sessionId: string): void {

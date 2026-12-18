@@ -1,5 +1,6 @@
 import {
   mapReinsurerFetchResponse,
+  resolveLifeAssuredPartyId,
   type BackToCuwValues,
   type ReinsurerDecisionValues,
   type ReinsurerDrsRecord,
@@ -76,11 +77,13 @@ export async function fetchRetailReinsurerDrs(applicationNo: string): Promise<Re
     throw new Error(readApiErrorMessage(drsResult.error, "Unable to load the Retail DRS."));
   }
   const drs = drsResult.data;
-  partyIdByApplication.set(applicationNo, drs.memberContext.partyId ?? "");
+  // partyId of the `lifeassured` / `lifeassured1` member; falls back to the primary member's party context.
+  const partyId = resolveLifeAssuredPartyId(drs.applicants) || (drs.memberContext.partyId ?? "");
+  partyIdByApplication.set(applicationNo, partyId);
 
   const fetchRequest = store.dispatch(
     retailDrsApi.endpoints.getReinsurerFetch.initiate(
-      { applicationNumber: applicationNo, lob: CUW_LOB, partyId: drs.memberContext.partyId ?? "" },
+      { applicationNumber: applicationNo, lob: CUW_LOB, partyId },
       { forceRefetch: true },
     ),
   );

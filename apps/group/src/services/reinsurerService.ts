@@ -1,5 +1,6 @@
 import {
   mapReinsurerFetchResponse,
+  resolveLifeAssuredPartyId,
   type BackToCuwValues,
   type ReinsurerDecisionValues,
   type ReinsurerDrsRecord,
@@ -84,11 +85,13 @@ export async function fetchGroupReinsurerDrs(applicationNo: string): Promise<Rei
   } catch (reason: unknown) {
     throw new Error(reason instanceof Error ? reason.message : "Unable to load the Group DRS.");
   }
-  partyIdByApplication.set(applicationNo, drs.memberContext.partyId ?? "");
+  // partyId of the `lifeassured` / `lifeassured1` member; falls back to the primary member's party context.
+  const partyId = resolveLifeAssuredPartyId(drs.applicants) || (drs.memberContext.partyId ?? "");
+  partyIdByApplication.set(applicationNo, partyId);
 
   const fetchRequest = store.dispatch(
     groupDrsApi.endpoints.getReinsurerFetch.initiate(
-      { applicationNumber: applicationNo, lob: GUW_LOB, partyId: drs.memberContext.partyId ?? "" },
+      { applicationNumber: applicationNo, lob: GUW_LOB, partyId },
       { forceRefetch: true },
     ),
   );

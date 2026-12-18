@@ -2198,11 +2198,13 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
   ).map((r) => {
     const amount = str(r.sumAssured).trim();
     const term = str(r.term).trim();
+    const rawProductType = str(r.productType).trim();
+    const isRider = rawProductType.toLowerCase() === "rider";
     return {
       code: str(r.productCode),
       name: str(r.productName),
-      isRider: str(r.productType).trim().toLowerCase() !== "base",
-      productType: str(r.productType),
+      isRider,
+      productType: isRider ? "rider" : (rawProductType || "base"),
       sa: amount ? formatIndianCurrency(amount) : "—",
       pt: term || "—",
     };
