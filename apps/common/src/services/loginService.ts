@@ -1,10 +1,12 @@
 import {
   authUrls,
+  buildApigeeBearerHeaders,
   buildJsonAuthPostHeaders,
   buildLoginAuthHeaders,
   decryptPayload,
   encodeBase64,
   encryptPayload,
+  fetchApigeeJwtToken,
   getLastLoginAt,
   isApigeeMode,
   getRefreshToken,
@@ -461,20 +463,18 @@ function toAuthActionError(status: number, message: string): AuthActionResponse 
   return asAuthAction({ response_code: status, error: true, message });
 }
 
-async function postAuthAction(
-  url: string,
-  body: unknown,
+async function readAuthActionHttp(
+  response: Response,
   action: string,
-  bearerToken?: string,
+  decryptResponse: boolean,
 ): Promise<AuthActionResponse> {
-  const response = await postAuth(url, body, bearerToken);
   const parsed = await parseResponseBody(response);
   if (parsed.kind === "empty") {
     throw new Error(`${action} response did not include a message.`);
   }
   if (parsed.kind === "text") return toAuthActionError(response.status, parsed.text);
 
-  const payload = parsed.payload;
+  const payload = decryptResponse ? await unwrapLoginPayload(parsed.payload) : parsed.payload;
   if (
     isRecord(payload) &&
     typeof payload.response_code === "number" &&
@@ -490,13 +490,62 @@ async function postAuthAction(
   throw new Error(`${action} response is not in the expected format.`);
 }
 
+async function postAuthAction(
+  url: string,
+  body: unknown,
+  action: string,
+  bearerToken?: string,
+): Promise<AuthActionResponse> {
+  const response = await postAuth(url, body, bearerToken);
+  return readAuthActionHttp(response, action, false);
+}
+
+/**
+ * Apigee gateway JWT via shared `fetchApigeeJwtToken()` in `@insurance-poc/utils`.
+ * Returns the API failure when the token is missing, and does not continue.
+ */
+export async function fetchApigeeGatewayToken(): Promise<
+  { token: string } | { error: AuthActionResponse }
+> {
+  const result = await fetchApigeeJwtToken(authUrls.apigeeJwt);
+  if (!result.ok) {
+    return { error: toAuthActionError(result.status, result.message) };
+  }
+  return { token: result.token };
+}
+
+async function postApigeeAuthAction(
+  url: string,
+  plainBody: unknown,
+  action: string,
+): Promise<AuthActionResponse> {
+  const gateway = await fetchApigeeGatewayToken();
+  if ("error" in gateway) return gateway.error;
+
+  const body = { encryptedRequest: await encryptPayload(plainBody) };
+  const response = await postAuth(
+    url,
+    body,
+    undefined,
+    buildApigeeBearerHeaders(gateway.token),
+  );
+  return readAuthActionHttp(response, action, true);
+}
+
+async function postApigeeForgotPassword(userId: string): Promise<AuthActionResponse> {
+  return postApigeeAuthAction(authUrls.forgotPassword, { userId }, "Forgot password");
+}
+
 export async function fetchForgotPassword(
   request: ForgotPasswordRequest,
 ): Promise<AuthActionResponse> {
   const userId = request.userId.trim();
   return resolveAuth(
     () => mockForgotPassword(userId),
-    () => postAuthAction(authUrls.forgotPassword, { userId }, "Forgot password"),
+    () =>
+      isApigeeMode()
+        ? postApigeeForgotPassword(userId)
+        : postAuthAction(authUrls.forgotPassword, { userId }, "Forgot password"),
   );
 }
 
@@ -516,11 +565,17 @@ export async function fetchResetPassword(
   return resolveAuth(
     () => mockResetPassword(token, request.newPassword),
     () =>
-      postAuthAction(
-        authUrls.resetPassword,
-        { token, newPassword: request.newPassword },
-        "Reset password",
-      ),
+      isApigeeMode()
+        ? postApigeeAuthAction(
+            authUrls.resetPassword,
+            { token, newPassword: request.newPassword },
+            "Reset password",
+          )
+        : postAuthAction(
+            authUrls.resetPassword,
+            { token, newPassword: request.newPassword },
+            "Reset password",
+          ),
   );
 }
 
@@ -572,15 +627,25 @@ export async function fetchChangePassword(
       if (username.length === 0) {
         throw new Error("Sign in before changing your password.");
       }
-      return postAuthAction(
-        authUrls.changePassword,
-        {
-          username,
-          oldPassword: request.oldPassword,
-          newPassword: request.newPassword,
-        },
-        "Change password",
-      );
+      return isApigeeMode()
+        ? postApigeeAuthAction(
+            authUrls.changePassword,
+            {
+              username,
+              oldPassword: request.oldPassword,
+              newPassword: request.newPassword,
+            },
+            "Change password",
+          )
+        : postAuthAction(
+            authUrls.changePassword,
+            {
+              username,
+              oldPassword: request.oldPassword,
+              newPassword: request.newPassword,
+            },
+            "Change password",
+          );
     },
   );
 }

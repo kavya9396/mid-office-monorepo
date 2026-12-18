@@ -15,6 +15,7 @@ import {
   getDrsRoleType,
   getSessionBusinessType,
   getSessionUser,
+  isApigeeMode,
   retailBusinessUrls,
   useMock,
   userUrls,
@@ -635,14 +636,14 @@ export const retailDrsApi = createApi({
           return { data: arg.requirements };
         }
 
-        const drsDataUrl = retailBusinessUrls.drsData;
+        const drsDataUrl = retailBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Retail DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json", "X-LOB": "R" },
         });
@@ -683,14 +684,14 @@ export const retailDrsApi = createApi({
           return { data: arg.decision };
         }
 
-        const drsDataUrl = retailBusinessUrls.drsData;
+        const drsDataUrl = retailBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Retail DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json", "X-LOB": "R" },
         });
@@ -1132,14 +1133,14 @@ export const retailDrsApi = createApi({
 
         if (useMock) return { data: applyToCache(arg.requirements) };
 
-        const drsDataUrl = retailBusinessUrls.drsData;
+        const drsDataUrl = retailBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Retail DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
@@ -1172,14 +1173,14 @@ export const retailDrsApi = createApi({
           return { data: null };
         }
 
-        const drsDataUrl = retailBusinessUrls.drsData;
+        const drsDataUrl = retailBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Retail DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
@@ -1225,14 +1226,14 @@ export const retailDrsApi = createApi({
           return { data: mockResponse };
         }
 
-        const drsDataUrl = retailBusinessUrls.drsData;
+        const drsDataUrl = retailBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Retail DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });

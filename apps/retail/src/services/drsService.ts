@@ -29,6 +29,8 @@ import {
   getSessionUser,
   getToken,
   masterUrls,
+  prepareApigeeMasterRequest,
+  unwrapApigeeMasterResponse,
   useMock,
 } from "@insurance-poc/utils";
 import retailMock from "../../../../mock/drs/retail-drs.json";
@@ -3118,7 +3120,8 @@ export async function fetchCuwDecisionCodeOptions(
   headers.set("Content-Type", "application/json");
   applyBusinessApiAuthHeaders(headers);
 
-  const response = await fetch(url, { method: "POST", body: JSON.stringify(request), headers });
+  const requestBody = await prepareApigeeMasterRequest(request);
+  const response = await fetch(url, { method: "POST", body: JSON.stringify(requestBody), headers });
   const text = await response.text();
   if (!response.ok) {
     throw new Error(text.trim().length > 0 ? text.trim() : `Masters request failed (${response.status}).`);
@@ -3130,8 +3133,9 @@ export async function fetchCuwDecisionCodeOptions(
   } catch {
     throw new Error("Masters response is not valid JSON.");
   }
-  console.log("[cuwDecisionMapping] response:", payload);
-  return mapCuwDecisionCodeOptions(payload);
+  const resolvedPayload = await unwrapApigeeMasterResponse(payload);
+  console.log("[cuwDecisionMapping] response:", resolvedPayload);
+  return mapCuwDecisionCodeOptions(resolvedPayload);
 }
 
 /* ------------------------------------------------------------------ */

@@ -21,6 +21,7 @@ import {
   getSessionBusinessType,
   getSessionUser,
   groupBusinessUrls,
+  isApigeeMode,
   useMock,
   userUrls,
 } from "@insurance-poc/utils";
@@ -1054,14 +1055,14 @@ export const groupDrsApi = createApi({
           return { data: applyResponseToCache(groupDrsApplicantSaveMock) };
         }
 
-        const drsDataUrl = groupBusinessUrls.drsData;
+        const drsDataUrl = groupBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Group DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
@@ -1137,14 +1138,14 @@ export const groupDrsApi = createApi({
           return { data: groupDrsApplicantSaveMock };
         }
 
-        const drsDataUrl = groupBusinessUrls.drsData;
+        const drsDataUrl = groupBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Group DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
@@ -1182,14 +1183,14 @@ export const groupDrsApi = createApi({
           return { data: mockResponse };
         }
 
-        const drsDataUrl = groupBusinessUrls.drsData;
+        const drsDataUrl = groupBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Group DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
