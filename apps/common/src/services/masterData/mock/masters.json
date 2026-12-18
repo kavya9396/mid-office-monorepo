@@ -7295,6 +7295,14 @@
         "type": "CLOSE_TASK"
       },
       {
+        "code": "REFRESH_INBOX",
+        "description": "30",
+        "value": "30",
+        "isActive": "Y",
+        "miscMastId": "9001",
+        "type": "REFRESH_INBOX"
+      },
+      {
         "code": "Waived",
         "description": "Waived",
         "value": "Waived",

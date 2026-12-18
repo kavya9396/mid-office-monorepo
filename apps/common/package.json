@@ -234,6 +234,11 @@
       "import": "./src/modules/inbox/inboxApi.ts",
       "default": "./src/modules/inbox/inboxApi.ts"
     },
+    "./inbox-refresh": {
+      "types": "./src/modules/inbox/inboxRefresh.ts",
+      "import": "./src/modules/inbox/inboxRefresh.ts",
+      "default": "./src/modules/inbox/inboxRefresh.ts"
+    },
     "./inbox-screen": {
       "types": "./src/modules/inbox/InboxScreen.tsx",
       "import": "./src/modules/inbox/InboxScreen.tsx",

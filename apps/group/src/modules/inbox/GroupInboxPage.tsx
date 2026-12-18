@@ -1,8 +1,9 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TPA_MEDICAL_HEADER_LABEL } from "@insurance-poc/common/tpa";
 import { tpaMedicalRoutePath } from "@insurance-poc/routes";
 import { clearBreRetriggerCount, clearInboxNavigationLoading, setDrsOpenContext } from "@insurance-poc/utils";
+import { getInboxRefreshIntervalMs, useInboxLoading } from "@insurance-poc/common/inbox-refresh";
 import { InboxScreen } from "@insurance-poc/common/inbox-screen";
 import {
   useClaimGroupTaskMutation,
@@ -31,7 +32,14 @@ export function GroupInboxPage() {
     clearInboxNavigationLoading();
   }, []);
 
-  const inbox = useGetGroupInboxQuery();
+  // Reload the role list on entering the inbox (e.g. after completing a task), then poll at the
+  // `misc` / `REFRESH_INBOX` master interval (seconds). 0 = no polling.
+  const [pollingInterval] = useState(getInboxRefreshIntervalMs);
+  const inbox = useGetGroupInboxQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+    pollingInterval,
+  });
+  const inboxLoading = useInboxLoading(inbox);
   const [loadColumns] = useLazyFetchGroupPoolColumnsQuery();
   const [saveColumns] = useSaveGroupPoolColumnsMutation();
   const [claimTask] = useClaimGroupTaskMutation();
@@ -73,7 +81,7 @@ export function GroupInboxPage() {
     <InboxScreen
       businessType="GROUP"
       data={inbox.data ?? null}
-      loading={inbox.isLoading}
+      loading={inboxLoading}
       error={inbox.isError ? readQueryError(inbox.error) : ""}
       onRetry={() => {
         void inbox.refetch();

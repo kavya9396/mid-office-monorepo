@@ -485,6 +485,8 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
           </>
         ) : null}
 
+        {page.kind === "loading" ? <CustomLoader message="Loading application" /> : null}
+
         {page.kind === "missing-id" ? (
           <Box role="alert" sx={{ p: 2, color: "#302a27", fontSize: "12px" }}>
             Application number is missing.
