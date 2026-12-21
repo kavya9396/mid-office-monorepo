@@ -352,6 +352,19 @@ const ACTION_DECISION_OPTIONS = [
   { value: "APPROVER", label: "Counter Sign" },
 ];
 
+function resolveGuwUwDecisionDialogTitle(
+  dialogStep: number,
+  dialogDecision: string,
+  labelForCode: (code: string) => string,
+): string {
+  if (dialogStep === 2) return "UW Guidelines";
+  const actionLabel = ACTION_DECISION_OPTIONS.find((option) => option.value === dialogDecision)?.label;
+  if (actionLabel) return actionLabel;
+  const trimmed = dialogDecision.trim();
+  if (trimmed.length > 0) return labelForCode(trimmed);
+  return "Case UW Decision";
+}
+
 /**
  * Raise Referral "Refer To" rows from master `misc` type GUW_REF_TO, in master order: `value` is the master
  * `code` (the decision code that is sent), `label` the master value. Read at render time because the master data
@@ -1589,6 +1602,8 @@ export function GuwUwPanel({
   const decisionLabel = (code: string) =>
     ALL_DECISION_OPTIONS.find((o) => o.value === code)?.label ?? code;
 
+  const decisionDialogTitle = resolveGuwUwDecisionDialogTitle(dialogStep, dialogDecision, decisionLabel);
+
   const actionDecisionOptions = actionOptions ?? ACTION_DECISION_OPTIONS;
   const isActionDecision =
     actionDecisionOptions.some((o) => o.value === dialogDecision) ||
@@ -2502,8 +2517,7 @@ export function GuwUwPanel({
       <CustomDialog
         open={dialogOpen}
         onClose={handleDialogClose}
-        title={dialogStep === 2 ? "UW Guidelines" : undefined}
-        showCloseIcon={dialogStep === 2}
+        title={decisionDialogTitle}
         maxWidth="lg"
         fullWidth
         contentSx={{
@@ -2672,34 +2686,6 @@ export function GuwUwPanel({
           ) : (
             /* STEP 1: CASE UW DECISION FIELDS VIEW */
             <>
-              {/* Custom circular Close button matching prototype */}
-              <Box
-                component="button"
-                onClick={handleDialogClose}
-                sx={{
-                  position: "absolute",
-                  top: "12px",
-                  right: "12px",
-                  zIndex: 10,
-                  display: "grid",
-                  placeItems: "center",
-                  width: "24px",
-                  height: "24px",
-                  border: "2px solid #aa262a",
-                  borderRadius: "50%",
-                  background: "transparent",
-                  color: "#aa262a",
-                  cursor: "pointer",
-                  padding: 0,
-                  transition: "background 0.2s",
-                  "&:hover": {
-                    background: "rgba(170, 38, 42, 0.08)",
-                  },
-                }}
-              >
-                <span style={{ fontSize: "12px", fontWeight: "bold", lineHeight: 1 }}>✕</span>
-              </Box>
-
               {/* DECISION + DEPENDENT FIELDS GRID - Case UW Decision leads, UW Remarks is last */}
           <Box
             sx={{
@@ -3743,11 +3729,7 @@ export function GuwUwPanel({
       <CustomDialog
         open={partyValidationRows.length > 0}
         onClose={() => setPartyValidationRows([])}
-        title={
-          <Typography component="span" sx={{ fontSize: 16, fontWeight: 700 }}>
-            Validations
-          </Typography>
-        }
+        title="Validations"
         maxWidth="md"
         fullWidth
       >
