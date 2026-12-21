@@ -993,10 +993,11 @@ describe("login module", () => {
       vi.useFakeTimers();
     });
 
-    it("returns the logged-out response when a refresh token is present", async () => {
+    it("returns the logged-out response when userId and sessionId are present", async () => {
       const { fetchLogout } = await loadLogin();
-      const { setRefreshToken } = await import("@insurance-poc/utils");
-      setRefreshToken("UNySFLgYgMokV7ty3i7bK_K-0amHmAjhDqx8DXXwwis");
+      const { setSessionId, setSessionUser } = await import("@insurance-poc/utils");
+      setSessionUser({ username: "E12345", displayName: "Retail Underwriter" });
+      setSessionId("opaque-session-id");
 
       const result = await runMock(() => fetchLogout());
 
@@ -1008,7 +1009,7 @@ describe("login module", () => {
       });
     });
 
-    it("rejects logout when the refresh token is missing", async () => {
+    it("rejects logout when userId or sessionId is missing", async () => {
       const { fetchLogout } = await loadLogin();
       const result = await runMock(() => fetchLogout());
 
@@ -1031,7 +1032,7 @@ describe("login module", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it("posts the refresh token with the user bearer token", async () => {
+    it("posts userId and sessionId with the user bearer token", async () => {
       authMode.useMock = false;
       vi.useRealTimers();
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -1039,9 +1040,10 @@ describe("login module", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
       const { fetchLogout } = await loadLogin();
-      const { setRefreshToken, setToken } = await import("@insurance-poc/utils");
+      const { setSessionId, setSessionUser, setToken } = await import("@insurance-poc/utils");
       setToken("user-jwt");
-      setRefreshToken("UNySFLgYgMokV7ty3i7bK_K-0amHmAjhDqx8DXXwwis");
+      setSessionUser({ username: "E12345", displayName: "Retail Underwriter" });
+      setSessionId("opaque-session-id");
 
       const result = await fetchLogout();
 
@@ -1055,9 +1057,8 @@ describe("login module", () => {
       );
       expect(posted.headers.get("accept")).toBe("*/*");
       expect(posted.headers.get("Content-Type")).toBe("application/json");
-      expect(readString(posted.body, "refreshToken")).toBe(
-        "UNySFLgYgMokV7ty3i7bK_K-0amHmAjhDqx8DXXwwis",
-      );
+      expect(readString(posted.body, "userId")).toBe("E12345");
+      expect(readString(posted.body, "sessionId")).toBe("opaque-session-id");
     });
   });
 

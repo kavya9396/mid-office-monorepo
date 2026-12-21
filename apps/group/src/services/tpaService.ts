@@ -1,7 +1,8 @@
+import type { BaseQueryApi } from "@reduxjs/toolkit/query";
 import { mapTpaCaseDetailsPayload, type MedicalTpaDrsRecord, type MedicalTpaSubmitPayload } from "@insurance-poc/common/tpa";
 import {
-  applyBusinessApiAuthHeaders,
-  getToken,
+  absoluteApiBaseUrl,
+  createBusinessBaseQuery,
   isApiFailureBody,
   readApiErrorMessage as readFailureMessage,
   tpaCaseDetailsUrls,
@@ -10,37 +11,27 @@ import {
 import tpaCaseDetailsMock from "../../../../mock/drs/tpa-case-details-fetch.json";
 import tpaRealignMock from "../../../../mock/drs/tpa-realign.json";
 
+const tpaBaseQuery = createBusinessBaseQuery(absoluteApiBaseUrl);
+
+function createTpaBaseQueryApi(endpoint: string, type: "query" | "mutation"): BaseQueryApi {
+  return {
+    signal: new AbortController().signal,
+    abort: () => {},
+    dispatch: () => ({ type: "" }),
+    getState: () => ({}),
+    extra: undefined,
+    endpoint,
+    type,
+  };
+}
+
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
 }
 
-async function readJsonBody(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-function businessJsonHeaders(): Headers {
-  const headers = new Headers({
-    accept: "*/*",
-    "Content-Type": "application/json",
-  });
-  applyBusinessApiAuthHeaders(headers);
-  const loginToken = getToken()?.trim() ?? "";
-  if (loginToken.length > 0) {
-    headers.set(
-      "Authorization",
-      loginToken.startsWith("Bearer ") ? loginToken : `Bearer ${loginToken}`,
-    );
-  }
-  return headers;
-}
-
-/** POST `{ applicationNumber }` only. Inbox claim already ran before this screen opens. */
+/** POST `{ applicationNumber }` via `createBusinessBaseQuery`. Inbox claim already ran before this screen opens. */
 async function callTpaCaseDetailsApi(
   applicationNumber: string,
 ): Promise<MedicalTpaDrsRecord | null> {
@@ -51,15 +42,27 @@ async function callTpaCaseDetailsApi(
     );
   }
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers: businessJsonHeaders(),
-    body: JSON.stringify({ applicationNumber }),
-  });
-  const body = await readJsonBody(response);
-  if (!response.ok || isApiFailureBody(body)) {
+  const result = await tpaBaseQuery(
+    {
+      url,
+      method: "POST",
+      headers: { accept: "*/*", "Content-Type": "application/json" },
+      body: { applicationNumber },
+      decryptResponse: false,
+    },
+    createTpaBaseQueryApi("tpaCaseDetailsFetch", "query"),
+    {},
+  );
+  if (result.error) {
+    const status = typeof result.error.status === "number" ? ` (${result.error.status})` : "";
     throw new Error(
-      readFailureMessage(body, `TPA details request failed (${response.status}).`),
+      readFailureMessage(result.error, `TPA details request failed${status}.`),
+    );
+  }
+  const body = result.data;
+  if (isApiFailureBody(body)) {
+    throw new Error(
+      readFailureMessage(body, "TPA details request failed."),
     );
   }
   return mapTpaCaseDetailsPayload(body, applicationNumber);
@@ -144,11 +147,19 @@ export async function submitMedicalTpaServiceProvider(
     );
   }
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers: businessJsonHeaders(),
-    body: JSON.stringify(request),
-  });
-  const body = await readJsonBody(response);
-  return readRealignResult(body, response.ok);
+  const result = await tpaBaseQuery(
+    {
+      url,
+      method: "POST",
+      headers: { accept: "*/*", "Content-Type": "application/json" },
+      body: request,
+      decryptResponse: false,
+    },
+    createTpaBaseQueryApi("tpaRealign", "mutation"),
+    {},
+  );
+  if (result.error) {
+    throw new Error(readFailureMessage(result.error, "TPA realign request failed."));
+  }
+  return readRealignResult(result.data, true);
 }

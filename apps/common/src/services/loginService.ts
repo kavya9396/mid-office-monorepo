@@ -9,7 +9,7 @@ import {
   fetchApigeeJwtToken,
   getLastLoginAt,
   isApigeeMode,
-  getRefreshToken,
+  getSessionId,
   getSessionUser,
   getToken,
   meetsPasswordPolicy,
@@ -586,22 +586,43 @@ function mockChangePassword(request: ChangePasswordRequest): AuthActionResponse 
   return asAuthAction(payload);
 }
 
-function mockLogout(refreshToken: string): AuthActionResponse {
+function mockLogout(userId: string, sessionId: string): AuthActionResponse {
   const payload =
-    refreshToken.trim().length > 0 ? logoutMock.success : logoutMock.failure;
+    userId.trim().length > 0 && sessionId.trim().length > 0
+      ? logoutMock.success
+      : logoutMock.failure;
   return asAuthAction(payload);
 }
 
+async function postApigeeLogout(
+  payload: { userId: string; sessionId: string },
+  token: string,
+): Promise<AuthActionResponse> {
+  console.log("[loginService] Logout payload before encryption:", "POST", authUrls.logout, payload);
+  const body = { encryptedRequest: await encryptPayload(payload) };
+  const response = await postAuth(
+    authUrls.logout,
+    body,
+    undefined,
+    buildApigeeBearerHeaders(token),
+  );
+  return readAuthActionHttp(response, "Logout", true);
+}
+
 export async function fetchLogout(): Promise<AuthActionResponse> {
-  const refreshToken = getRefreshToken()?.trim() ?? "";
+  const userId = getSessionUser()?.username?.trim() ?? "";
+  const sessionId = getSessionId()?.trim() ?? "";
   return resolveAuth(
-    () => mockLogout(refreshToken),
+    () => mockLogout(userId, sessionId),
     () => {
       const token = getToken()?.trim() ?? "";
-      if (token.length === 0 || refreshToken.length === 0) {
+      if (token.length === 0 || userId.length === 0 || sessionId.length === 0) {
         throw new Error("Sign in before logging out.");
       }
-      return postAuthAction(authUrls.logout, { refreshToken }, "Logout", token);
+      const payload = { userId, sessionId };
+      return isApigeeMode()
+        ? postApigeeLogout(payload, token)
+        : postAuthAction(authUrls.logout, payload, "Logout", token);
     },
   );
 }
@@ -685,8 +706,8 @@ function authorizeFromSession(
     status: "SUCCESS",
     message: "Authorized",
     accessToken: token,
-    refreshToken: getRefreshToken()?.trim() ?? "",
-    sessionId: "",
+    refreshToken: "",
+    sessionId: getSessionId()?.trim() ?? "",
     firstLogin: false,
     mustChangePassword: false,
     lastLoginAt: getLastLoginAt()?.trim() ?? "",

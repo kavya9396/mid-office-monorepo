@@ -8,11 +8,14 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_SERVICE?: string;
   readonly VITE_AUTH_LOGIN_API?: string;
   readonly VITE_APIGEE_BASE_URL?: string;
+  readonly VITE_APIGEE_AUTH_SERVICE?: string;
   readonly VITE_APIGEE_AUTH_LOGIN_API?: string;
   readonly VITE_APIGEE_JWT_API?: string;
   readonly VITE_APIGEE_AUTH_FORGOT_PASSWORD_API?: string;
   readonly VITE_APIGEE_AUTH_RESET_PASSWORD_API?: string;
   readonly VITE_APIGEE_AUTH_CHANGE_PASSWORD_API?: string;
+  readonly VITE_APIGEE_AUTH_LOGOUT_API?: string;
+  readonly VITE_APIGEE_API_SERVICE?: string;
   readonly VITE_APIGEE_MASTERS_API?: string;
   readonly VITE_APIGEE_ROLE_LIST_API?: string;
   readonly VITE_APIGEE_POOL_COLUMNS_API?: string;
@@ -22,6 +25,13 @@ interface ImportMetaEnv {
   readonly VITE_APIGEE_DRS_DATA_SAVE_API?: string;
   readonly VITE_APIGEE_RETAIL_COMPLETE_TASK_API?: string;
   readonly VITE_APIGEE_GROUP_COMPLETE_TASK_API?: string;
+  readonly VITE_APIGEE_FINANCIAL_FETCH_API?: string;
+  readonly VITE_APIGEE_FINANCIAL_SAVE_API?: string;
+  readonly VITE_APIGEE_MEDICAL_FETCH_API?: string;
+  readonly VITE_APIGEE_MEDICAL_SAVE_API?: string;
+  readonly VITE_APIGEE_BRE_RETRIGGER_API?: string;
+  readonly VITE_APIGEE_MMT_GRIEVANCE_FETCH_API?: string;
+  readonly VITE_APIGEE_MMT_GRIEVANCE_SAVE_API?: string;
   readonly VITE_AUTH_FORGOT_PASSWORD_API?: string;
   readonly VITE_AUTH_RESET_PASSWORD_API?: string;
   readonly VITE_AUTH_CHANGE_PASSWORD_API?: string;

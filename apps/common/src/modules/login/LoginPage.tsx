@@ -17,7 +17,6 @@ import {
   clearSession,
   setLastLoginAt,
   setFirstLoginChangePending,
-  setRefreshToken,
   setSessionBusinessType,
   setSessionId,
   setSessionUser,
@@ -68,7 +67,6 @@ function readResetMessage(state: unknown): string {
 
 type LoginSuccessHandlerArgs = {
   accessToken: string;
-  refreshToken: string;
   sessionId: string;
   user: Parameters<typeof setSessionUser>[0];
   firstLogin: boolean;
@@ -80,7 +78,6 @@ type LoginSuccessHandlerArgs = {
 
 function applyLoginSession({
   accessToken,
-  refreshToken,
   sessionId,
   user,
   lastLoginAt,
@@ -90,7 +87,6 @@ function applyLoginSession({
   "firstLogin" | "mustChangePassword" | "navigateToChangePassword"
 >): void {
   setToken(accessToken);
-  setRefreshToken(refreshToken);
   setSessionId(sessionId);
   setSessionUser(user);
   setSessionBusinessType(businessType);
@@ -103,7 +99,6 @@ async function completeLoginAfterAuth(args: LoginSuccessHandlerArgs): Promise<vo
     businessType,
     navigateToChangePassword,
     accessToken,
-    refreshToken,
     sessionId,
     user,
     lastLoginAt,
@@ -112,13 +107,13 @@ async function completeLoginAfterAuth(args: LoginSuccessHandlerArgs): Promise<vo
 
   if (needsPasswordChange) {
     setFirstLoginChangePending(true);
-    applyLoginSession({ accessToken, refreshToken, sessionId, user, lastLoginAt, businessType });
+    applyLoginSession({ accessToken, sessionId, user, lastLoginAt, businessType });
     navigateToChangePassword();
     return;
   }
 
   setFirstLoginChangePending(false);
-  applyLoginSession({ accessToken, refreshToken, sessionId, user, lastLoginAt, businessType });
+  applyLoginSession({ accessToken, sessionId, user, lastLoginAt, businessType });
   try {
     await fetchAndStoreMasterData();
   } catch (err: unknown) {
@@ -311,7 +306,6 @@ export function LoginPage() {
       try {
         await completeLoginAfterAuth({
           accessToken: loginResult.accessToken,
-          refreshToken: loginResult.refreshToken,
           sessionId: loginResult.sessionId,
           user: {
             username: loginResult.user.username,

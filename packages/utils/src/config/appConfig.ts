@@ -64,7 +64,9 @@ export const authUrls = {
         );
   },
   get logout(): string {
-    return requiredUrl(import.meta.env.VITE_AUTH_LOGOUT_API, "VITE_AUTH_LOGOUT_API");
+    return isApigeeMode()
+      ? requiredUrl(import.meta.env.VITE_APIGEE_AUTH_LOGOUT_API, "VITE_APIGEE_AUTH_LOGOUT_API")
+      : requiredUrl(import.meta.env.VITE_AUTH_LOGOUT_API, "VITE_AUTH_LOGOUT_API");
   },
 };
 
@@ -140,7 +142,9 @@ export const userUrls = {
 /** BRE wrapper orchestrator (shared Retail / Group retrigger). */
 export const breUrls = {
   get retrigger(): string {
-    return configuredUrl(import.meta.env.VITE_BRE_RETRIGGER_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_BRE_RETRIGGER_API)
+      : configuredUrl(import.meta.env.VITE_BRE_RETRIGGER_API);
   },
   /** Retail SUW Reinstatement BRE retrigger (different API from `retrigger`). Empty when unset. */
   get reinstatementRetrigger(): string {
@@ -184,10 +188,14 @@ export const cmoDecisionUrls = {
 /** MMT grievance fetch / save. Empty when unset — mock mode skips them. */
 export const mmtGrievanceUrls = {
   get fetch(): string {
-    return configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MMT_GRIEVANCE_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_FETCH_API);
   },
   get save(): string {
-    return configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MMT_GRIEVANCE_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_SAVE_API);
   },
 };
 /** Pre Issuance CVT (Retail) fetch / save. Empty when unset — mock mode skips them. */
@@ -273,16 +281,24 @@ export const groupBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_UPDATE_API);
   },
   get financialFetch(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
   },
   get financialSave(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
   },
   get medicalFetch(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
   },
   get medicalSave(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
   },
 };
 
@@ -299,16 +315,24 @@ export const retailBusinessUrls = {
       : configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
   },
   get financialFetch(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
   },
   get financialSave(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
   },
   get medicalFetch(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
   },
   get medicalSave(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
   },
   get cvtValidation(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_CVT_VALIDATION_API);
