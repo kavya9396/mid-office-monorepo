@@ -327,6 +327,7 @@ const CptMrUser = () => {
       <LifeAssured
         applicants={applicants}
         tabs={CPT_MR_LIFE_ASSURED_TABS}
+        hideEdit
         onViewMedical={openMedical}
         renderEditDialog={(applicant, onClose) => {
           const initialValues = editValues[applicant.id];
