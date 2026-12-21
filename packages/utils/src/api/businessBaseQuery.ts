@@ -81,7 +81,9 @@ async function prepareFetchArgs(
   if (method !== "GET" && request.body !== undefined) {
     if (apigeeCall && !isFormDataBody(request.body)) {
       try {
-        fetchArgs.body = { encryptedRequest: await encryptPayload(withApigeeUserId(request.body)) };
+        const payload = withApigeeUserId(request.body);
+        console.log("[businessBaseQuery] Payload before encryption:", method, request.url, payload);
+        fetchArgs.body = { encryptedRequest: await encryptPayload(payload) };
       } catch {
         return customError("Unable to encrypt the request.");
       }
