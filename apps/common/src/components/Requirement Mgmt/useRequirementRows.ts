@@ -52,10 +52,12 @@ export function useRequirementRows(
   onSave?: (requirements: RequirementItem[]) => void | Promise<void>,
 ) {
   const [rows, setRows] = useState<RequirementItem[]>(requirements);
+  const [savedRequirements, setSavedRequirements] = useState<RequirementItem[]>(requirements);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setRows(requirements);
+    setSavedRequirements(requirements);
   }, [requirements]);
 
   /** True while an added row is still blank - another one must not be added / saved. */
@@ -80,17 +82,29 @@ export function useRequirementRows(
     setRows((current) => current.filter((item) => item.id !== id));
 
   /** True while the local rows differ from the last saved `requirements`. */
-  const isDirty = JSON.stringify(rows) !== JSON.stringify(requirements);
+  const isDirty = JSON.stringify(rows) !== JSON.stringify(savedRequirements);
 
   const save = async () => {
     if (!onSave || saving || hasEmptyNewRow) return;
     setSaving(true);
     try {
       await onSave(rows);
+      setSavedRequirements(rows);
     } finally {
       setSaving(false);
     }
   };
 
-  return { rows, saving, isDirty, hasEmptyNewRow, addRow, updateRow, patchRow, removeRow, save };
+  return {
+    rows,
+    savedRequirements,
+    saving,
+    isDirty,
+    hasEmptyNewRow,
+    addRow,
+    updateRow,
+    patchRow,
+    removeRow,
+    save,
+  };
 }

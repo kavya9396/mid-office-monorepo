@@ -37,12 +37,6 @@ const matchesFilters = (row: RequirementItem, filters: Filters) => {
 const countStatuses = (rows: RequirementItem[], order: string[]) => {
   const counts = new Map<string, number>();
 
-  order.forEach((status) => {
-    if (status && status.trim().length > 0) {
-      counts.set(status, 0);
-    }
-  });
-
   rows.forEach((row) => {
     const raw = (row.status ?? "").trim();
     if (!raw) return;
@@ -54,9 +48,11 @@ const countStatuses = (rows: RequirementItem[], order: string[]) => {
     counts.set(key, (counts.get(key) ?? 0) + 1);
   });
 
-  return Array.from(counts.entries()).sort(
-    ([a], [b]) => statusRank(order, a) - statusRank(order, b) || a.localeCompare(b),
-  );
+  return Array.from(counts.entries())
+    .filter(([, count]) => count > 0)
+    .sort(
+      ([a], [b]) => statusRank(order, a) - statusRank(order, b) || a.localeCompare(b),
+    );
 };
 
 const collectFilterValues = (rows: RequirementItem[], fields: RequirementFilterField[]) => {

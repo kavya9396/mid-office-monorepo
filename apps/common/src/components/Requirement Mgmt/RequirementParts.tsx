@@ -101,7 +101,8 @@ export function RequirementFilterBar({
   onClear,
   onOpenFilter,
 }: Readonly<FilterBarProps>) {
-  const hasStatusData = statusCounts.some(([, count]) => count > 0);
+  const visibleStatusCounts = statusCounts.filter(([, count]) => count > 0);
+  const hasStatusData = visibleStatusCounts.length > 0;
   return (
     <Box
       sx={{
@@ -120,12 +121,9 @@ export function RequirementFilterBar({
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5, mr: "auto" }}>
-        {showStatusPills && !hasStatusData && (
-          <Badge label="All" count={0} variant="All" selected />
-        )}
         {showStatusPills &&
           hasStatusData &&
-          statusCounts.map(([status, count]) => (
+          visibleStatusCounts.map(([status, count]) => (
             <Badge
               key={status}
               label={status}

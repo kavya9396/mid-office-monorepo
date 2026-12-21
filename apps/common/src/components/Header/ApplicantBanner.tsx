@@ -6,6 +6,7 @@ import { Badge, UserProfileIcon } from "@insurance-poc/ui";
 import { resolveMemberPhotoSrc } from "@insurance-poc/utils";
 import { ProfilePhotoPreviewDialog } from "../ProfilePhotoPreviewDialog";
 import { usePhotoImageSrc } from "./usePhotoImageSrc";
+import { BannerSearch } from "../SearchApplication/BannerSearch";
 
 /* ------------------------------------------------------------------ */
 /* ApplicantBanner — spec: docs/spec/screens/00-shared-layout.md §4    */
@@ -382,6 +383,7 @@ export function ApplicantBanner({
             </Box>
           ))}
           {children}
+          <BannerSearch />
         </Box>
       </Box>
       {openPhotoPreview && (

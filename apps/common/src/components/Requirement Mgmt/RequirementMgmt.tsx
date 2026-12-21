@@ -44,13 +44,16 @@ import type {
 export * from "./types";
 export { defaultRequirementColumns, defaultRequirementFilterFields } from "./defaults";
 export {
+  isLockedRequirementStatus,
+  LOCKED_REQUIREMENT_STATUSES,
   normalizeRequirementStatus,
   requirementStatusOrder,
   requirementStatusVariants,
 } from "./requirementStatusData";
 export { createEmptyRequirement, isNewRequirement, useRequirementRows } from "./useRequirementRows";
+import { isLockedRequirementStatus } from "./requirementStatusData";
 
-const EMPTY_BADGE_VARIANTS = {};
+import { requirementStatusVariants } from "./requirementStatusData";
 
 /** Data-entry (non-medical-report) tasks never see medical requirements. */
 const MEDICAL_HIDDEN_ROLE_TYPES = new Set(["CPT_DATA_ENTRY_NMR_TASK", "GROUP_DATA_ENTRY_NMR_TASK","CVT_TASK"]);
@@ -102,7 +105,7 @@ export function RequirementMgmt({
   statusOptions,
   fieldOptions,
   statusOrder = NO_STATUS_ORDER,
-  statusVariants = EMPTY_BADGE_VARIANTS,
+  statusVariants = requirementStatusVariants,
   filter,
   initialStatus,
   labels: labelOverrides,
@@ -115,10 +118,18 @@ export function RequirementMgmt({
   const masterTeamOptions = readMasterTeamOptions();
   const filterConfig = resolveFilterConfig(filter, readOnly);
 
-  const { rows, saving, isDirty, hasEmptyNewRow, addRow, updateRow, patchRow, removeRow, save } = useRequirementRows(
-    requirements,
-    onSave,
-  );
+  const {
+    rows,
+    savedRequirements,
+    saving,
+    isDirty,
+    hasEmptyNewRow,
+    addRow,
+    updateRow,
+    patchRow,
+    removeRow,
+    save,
+  } = useRequirementRows(requirements, onSave);
   const cascade = useRequirementMstCascade(patchRow);
   const [dialogValue, setDialogValue] = useState<{ title: string; value: string } | null>(null);
 
@@ -214,7 +225,14 @@ export function RequirementMgmt({
         ...fieldOptions,
       },
       resolveRowFieldOptions,
-      isRowFieldDisabled: cascade.isRowFieldDisabled,
+      isRowFieldDisabled: (row, key) => {
+        if (key === "status") {
+          const savedRow = savedRequirements.find((r) => String(r.id) === String(row.id));
+          if (!savedRow) return false;
+          return isLockedRequirementStatus(savedRow.status);
+        }
+        return cascade.isRowFieldDisabled(row, key);
+      },
       rows,
       labels,
       onValueChange: handleValueChange,

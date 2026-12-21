@@ -16,7 +16,7 @@ export interface SearchApplicationDialogProps {
   closeLabel?: string;
 }
 
-const APP_NO_PATTERN = /^[A-Za-z0-9]{10}$/;
+export const APP_NO_PATTERN = /^(?:[A-Za-z0-9]{10}|[A-Za-z0-9]{15})$/;
 
 export function SearchApplicationDialog({
   open,
@@ -36,8 +36,8 @@ export function SearchApplicationDialog({
   const helpMessage =
     apiError ||
     (error
-      ? "Enter exactly 10 letters or numbers, without spaces or special characters."
-      : "Enter exactly 10 letters or numbers.");
+      ? "Enter exactly 10 or 15 letters or numbers, without spaces or special characters."
+      : "Enter exactly 10 or 15 letters or numbers.");
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -111,7 +111,7 @@ export function SearchApplicationDialog({
           helperText={helpMessage}
           slotProps={{
             htmlInput: {
-              maxLength: 10,
+              maxLength: 15,
               spellCheck: "false",
               "aria-invalid": error,
               "aria-describedby": helpId,

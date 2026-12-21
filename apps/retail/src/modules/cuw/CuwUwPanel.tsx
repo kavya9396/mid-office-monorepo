@@ -18,7 +18,7 @@ import {
   NoteIcon,
   TaskIcon,
 } from "@insurance-poc/ui";
-import { retailPaths } from "@insurance-poc/routes";
+import { replaceUrl, retailPaths } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
 import {
   ReferralSheetDialog,
@@ -2217,8 +2217,10 @@ export function CuwUwPanel({
     setDialogOpen(false);
     notify("Decision submitted successfully", "success");
 
-    // TEMP: redirection on hold (was: replaceUrl(redirectUrl) after 700ms -> inbox / member summary page)
-    console.log("[CuwUwPanel] redirect on hold:", redirectUrl);
+    // Inbox, or the member summary page for multi-life
+    setTimeout(() => {
+      replaceUrl(redirectUrl);
+    }, 700);
   };
 
   // Main Submit: final submit of the decision already saved from the dialog

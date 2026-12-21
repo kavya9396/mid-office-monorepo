@@ -9,10 +9,17 @@ export function normalizeRequirementStatus(status?: string | null): string {
   if (value === "WAIVE" || value === "WAIVED") return "Waived";
   if (value === "ACCEPT" || value === "ACCEPTED") return "Accept";
   if (value === "REJECT" || value === "REJECTED") return "Reject";
-  if (value === "CANCELLED" || value === "CANCEL") return "Cancelled";
+  if (value === "CANCELLED" || value === "CANCEL" || value === "CANCELED") return "Cancelled";
   if (value === "RECEIVED") return "Received";
   const trimmed = status.trim();
   return trimmed.length > 0 ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : "";
+}
+
+export const LOCKED_REQUIREMENT_STATUSES = new Set(["Accept", "Reject", "Cancelled"]);
+
+export function isLockedRequirementStatus(status?: string | null): boolean {
+  const normalized = normalizeRequirementStatus(status);
+  return LOCKED_REQUIREMENT_STATUSES.has(normalized);
 }
 
 /** Status pill order and badge variants — aligned with Retail/Group `requirementData.ts`. */

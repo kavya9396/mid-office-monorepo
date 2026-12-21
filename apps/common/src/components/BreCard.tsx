@@ -180,15 +180,18 @@ export function BreCard({
         </Box>
       </Box>
 
-      {statusChips.length > 0 && (
+      {statusChips.filter((chip) => chip.count > 0).length > 0 && (
         <Box sx={{ mt: 1, p: "6px", border: "1px solid #e8e1de", borderRadius: "8px", background: "#fff" }}>
           <Box sx={{ mb: "6px" }}>
             <TinyHeading>{statusHeading}</TinyHeading>
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
-            {statusChips.map((chip) => {
-              const tone = CHIP_TONES[chip.tone ?? "default"];
-              return (
+            {statusChips
+              .filter((chip) => chip.count > 0)
+              .map((chip) => {
+                const toneKey = (chip.tone ?? chip.label.toLowerCase().trim()) as BreStatusTone;
+                const tone = CHIP_TONES[toneKey in CHIP_TONES ? toneKey : "default"];
+                return (
                 <ButtonBase
                   key={chip.key}
                   disabled={!onStatusClick}

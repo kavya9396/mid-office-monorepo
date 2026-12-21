@@ -9,7 +9,11 @@ import {
   parseQuickLinkApplicationNo,
   searchApplicationRoutePath,
 } from "@insurance-poc/routes";
-import { SEARCH_APPLICATION_SOURCE, SEARCH_APPLICATION_SOURCE_PARAM } from "@insurance-poc/common/search-application";
+import {
+  SEARCH_APPLICATION_SOURCE,
+  SEARCH_APPLICATION_SOURCE_PARAM,
+  SearchPanelShortcut,
+} from "@insurance-poc/common/search-application";
 import {
   absorbDrsQueryFromSearch,
   getDrsApplicationNo,
@@ -112,6 +116,7 @@ export function GroupAppLayout() {
       <Box component="main" sx={{ flex: 1, minWidth: 0, minHeight: 0, overflow: isInbox ? "hidden" : "auto" }}>
         <Outlet />
       </Box>
+      <SearchPanelShortcut />
     </Box>
   );
 }

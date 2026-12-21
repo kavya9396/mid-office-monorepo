@@ -2024,13 +2024,17 @@ const BRE_ROW_DIFF: Record<string, ComparisonRow["diff"]> = {
 /** BRE card status chips ("All" + one per requirement status) counted from the requirement rows. */
 export function buildBreStatusChips(requirements: ReadonlyArray<{ status: string }>): CuwBreStatusChip[] {
   const statuses = ["Pending", "Received", "Accept", "Cancelled", "Reject", "Waived"];
-  return [
-    { label: "All", count: requirements.length },
-    ...statuses.map((label) => ({
-      label,
-      count: requirements.filter((r) => r.status.toLowerCase() === label.toLowerCase()).length,
-    })),
-  ];
+  const chips: CuwBreStatusChip[] = [];
+  if (requirements.length > 0) {
+    chips.push({ label: "All", count: requirements.length });
+    for (const label of statuses) {
+      const count = requirements.filter((r) => r.status.toLowerCase() === label.toLowerCase()).length;
+      if (count > 0) {
+        chips.push({ label, count });
+      }
+    }
+  }
+  return chips;
 }
 
 /**
