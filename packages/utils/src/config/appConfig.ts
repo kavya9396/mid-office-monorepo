@@ -96,6 +96,14 @@ export const userUrls = {
   get usersByRole(): string {
     return configuredUrl(import.meta.env.VITE_USERS_BY_ROLE_API);
   },
+  /** Non-LDAP user creation (POST). Empty when unset — mock mode skips it. */
+  get userCreation(): string {
+    return configuredUrl(import.meta.env.VITE_USER_CREATION_API);
+  },
+  /** User lookup (GET). The app appends `/{ntid}`. Empty when unset — mock mode skips it. */
+  get userDetails(): string {
+    return configuredUrl(import.meta.env.VITE_USER_DETAILS_API);
+  },
 };
 
 /** BRE wrapper orchestrator (shared Retail / Group retrigger). */
