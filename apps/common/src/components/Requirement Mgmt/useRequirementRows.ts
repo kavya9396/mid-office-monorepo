@@ -36,9 +36,15 @@ const ENTRY_FIELDS: RequirementColumnKey[] = [
   "description",
 ];
 
+/** Team and profile are prefilled on add, so they do not count as user entry. */
+const PREFILLED_FIELDS: RequirementColumnKey[] = ["team", "profile"];
+
 /** A newly added row where the user has not entered anything yet. */
 export const isEmptyNewRequirement = (row: RequirementItem): boolean =>
-  isNewRequirement(row) && ENTRY_FIELDS.every((key) => String(row[key] ?? "").trim() === "");
+  isNewRequirement(row) &&
+  ENTRY_FIELDS.filter((key) => !PREFILLED_FIELDS.includes(key)).every(
+    (key) => String(row[key] ?? "").trim() === "",
+  );
 
 /** Local copy of the rows (edits / removals live here until Save) plus the Save flow. */
 export function useRequirementRows(
@@ -46,10 +52,12 @@ export function useRequirementRows(
   onSave?: (requirements: RequirementItem[]) => void | Promise<void>,
 ) {
   const [rows, setRows] = useState<RequirementItem[]>(requirements);
+  const [savedRequirements, setSavedRequirements] = useState<RequirementItem[]>(requirements);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setRows(requirements);
+    setSavedRequirements(requirements);
   }, [requirements]);
 
   /** True while an added row is still blank - another one must not be added / saved. */
@@ -74,17 +82,29 @@ export function useRequirementRows(
     setRows((current) => current.filter((item) => item.id !== id));
 
   /** True while the local rows differ from the last saved `requirements`. */
-  const isDirty = JSON.stringify(rows) !== JSON.stringify(requirements);
+  const isDirty = JSON.stringify(rows) !== JSON.stringify(savedRequirements);
 
   const save = async () => {
     if (!onSave || saving || hasEmptyNewRow) return;
     setSaving(true);
     try {
       await onSave(rows);
+      setSavedRequirements(rows);
     } finally {
       setSaving(false);
     }
   };
 
-  return { rows, saving, isDirty, hasEmptyNewRow, addRow, updateRow, patchRow, removeRow, save };
+  return {
+    rows,
+    savedRequirements,
+    saving,
+    isDirty,
+    hasEmptyNewRow,
+    addRow,
+    updateRow,
+    patchRow,
+    removeRow,
+    save,
+  };
 }

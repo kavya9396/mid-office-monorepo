@@ -1,4 +1,5 @@
 export { SearchApplicationDialog, type SearchApplicationDialogProps } from "../../components/SearchApplication/SearchApplicationDialog";
+export { SearchPanelShortcut } from "../../components/SearchApplication/SearchPanelShortcut";
 export { SearchApplicationDrsPage } from "./SearchApplicationDrsPage";
 export {
   fetchSearchApplicationDrs,

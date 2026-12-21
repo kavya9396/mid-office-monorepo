@@ -223,11 +223,7 @@ export function GuwRaiseGrievanceDialog({
     <CustomDialog
       open={open}
       onClose={onClose}
-      title={
-        <Typography component="span" sx={{ fontSize: 12, fontWeight: 800 }}>
-          {data?.title ?? "Raise Grievance"}
-        </Typography>
-      }
+      title={data?.title ?? "Raise Grievance"}
       maxWidth="lg"
       fullWidth
       actions={

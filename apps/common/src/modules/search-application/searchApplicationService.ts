@@ -182,13 +182,17 @@ function buildStatusChips(requirements: RequirementItem[]): Array<{ label: strin
     return index === -1 ? requirementStatusOrder.length : index;
   };
   present.sort((a, b) => rank(a) - rank(b));
-  return [
-    { label: "All", count: requirements.length },
-    ...present.map((label) => ({
-      label,
-      count: requirements.filter((req) => req.status === label).length,
-    })),
-  ];
+  const chips: Array<{ label: string; count: number }> = [];
+  if (requirements.length > 0) {
+    chips.push({ label: "All", count: requirements.length });
+    for (const label of present) {
+      const count = requirements.filter((req) => req.status === label).length;
+      if (count > 0) {
+        chips.push({ label, count });
+      }
+    }
+  }
+  return chips;
 }
 
 function mapMemberRecord(

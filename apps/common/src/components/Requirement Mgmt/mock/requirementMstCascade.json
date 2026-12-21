@@ -11,6 +11,9 @@
     },
     "COPS": {
       "categories": ["Application", "Internal"]
+    },
+    "GOPS": {
+      "categories": ["Application", "Internal"]
     }
   },
   "byCategory": {

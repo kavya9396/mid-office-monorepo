@@ -37,7 +37,7 @@ describe("SearchApplicationDialog", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(
-      screen.getByText("Enter exactly 10 letters or numbers, without spaces or special characters."),
+      screen.getByText("Enter exactly 10 or 15 letters or numbers, without spaces or special characters."),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });

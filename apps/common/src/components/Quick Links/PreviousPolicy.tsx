@@ -222,22 +222,24 @@ function formatCurrency(raw: unknown): string {
     : `₹ ${Number(raw).toLocaleString("en-IN")}`;
 }
 
-/** Year, month and day strings from `yyyy-mm-dd...` or `dd/mm/yyyy...`, or null when neither matches. */
+/** Year, month and day strings from `yyyy-mm-dd...` or `dd/mm/yyyy...` / `dd-mm-yyyy...`, or null when none match. */
 function dateParts(value: string): string[] | null {
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   if (iso) return [iso[1], iso[2], iso[3]];
-  const local = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(value);
+  const local = /^(\d{2})[/-](\d{2})[/-](\d{4})/.exec(value);
   if (local) return [local[3], local[2], local[1]];
   return null;
 }
 
 function formatDateOnly(raw: unknown): string {
   if (raw === null || raw === undefined || raw === "" || raw === "-") return "";
-  const parts = dateParts(primitiveText(raw));
-  if (!parts) return "";
+  const text = primitiveText(raw);
+  const parts = dateParts(text);
+  // Not a recognised date format: show the API value as-is instead of a blank cell.
+  if (!parts) return text.trim();
   const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   return Number.isNaN(date.getTime())
-    ? ""
+    ? text.trim()
     : date.toLocaleDateString("en-GB", {
         day: "numeric",
         month: "short",

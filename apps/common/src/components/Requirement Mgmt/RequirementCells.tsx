@@ -177,7 +177,18 @@ function TextCell({ value }: Readonly<{ value: string }>) {
 function selectOptions(ctx: CellContext): RequirementStatusOption[] {
   const { config, row, statusOptions, rows = [], fieldOptions, resolveRowFieldOptions } = ctx;
   if (config.options && config.options.length > 0) return config.options;
-  if (config.key === "status") return statusOptions;
+  if (config.key === "status") {
+    const list = statusOptions;
+    const currentValue = row[config.key]?.trim();
+    if (
+      currentValue &&
+      currentValue !== "-" &&
+      !list.some((opt) => opt.value === currentValue || opt.label === currentValue)
+    ) {
+      return [{ label: currentValue, value: currentValue }, ...list];
+    }
+    return list;
+  }
 
   const rowList = resolveRowFieldOptions?.(row, config.key);
   if (rowList !== undefined) return rowList;

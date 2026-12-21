@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import {
+  Badge,
   CustomBox,
   CustomButton,
-  CustomCheckbox,
   CustomDialog,
   CustomSelect,
   CustomTable,
@@ -87,8 +87,6 @@ type DecisionFields = Omit<ReinsurerDecisionValues, "productCode">;
 
 type DetailTableRow = ReinsurerDetailRow & DecisionFields;
 
-type AssignTableRow = Record<string, string | boolean>;
-
 export type ReinsurerPanelProps = {
   rows: ReinsurerDetailRow[];
   documents: ReinsurerDocumentRow[];
@@ -108,7 +106,25 @@ export type ReinsurerPanelProps = {
 
 const EMPTY_DECISION: DecisionFields = { remarks: "", decision: "", decisionId: "", decisionMatch: "" };
 
-const ASSIGN_DOCUMENT_KEY = "documentName";
+// Read-only cards (Assigned Documents, Remarks): orange title strip, white body, no form controls
+const readOnlyCardSx = {
+  border: "1px solid #D8D8D8",
+  borderRadius: "14px",
+  overflow: "hidden",
+  background: "#ffffff",
+} as const;
+
+const readOnlyCardHeaderSx = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  px: 3,
+  py: 1.2,
+  backgroundColor: "#E45F14",
+  color: "#FFFFFF",
+} as const;
+
+const emptyStateSx = { px: "16px", py: "14px", color: "#7b716c", fontSize: "12px", fontStyle: "italic" } as const;
 
 const FIELD_ERROR_REASON = "Please select a reason.";
 const FIELD_ERROR_REMARK = "Please enter a remark.";
@@ -228,34 +244,8 @@ export function ReinsurerPanel({
     },
   ];
 
-  // Assign Documents: one column per distinct system reinsurer name.
-  const reinsurerNames = Array.from(new Set(rows.map((row) => row.reinsurerNameSystem)));
-  const assignRows: AssignTableRow[] = documents.map((doc) => ({
-    id: doc.id,
-    [ASSIGN_DOCUMENT_KEY]: doc.documentName,
-    ...Object.fromEntries(
-      reinsurerNames.map((name, index) => [`reinsurer-${index}`, doc.assignedReinsurers.includes(name)]),
-    ),
-  }));
-  const assignColumns: Column<AssignTableRow>[] = [
-    { key: ASSIGN_DOCUMENT_KEY, header: "Document name", width: "40%" },
-    ...reinsurerNames.map((name, index): Column<AssignTableRow> => {
-      const key = `reinsurer-${index}`;
-      return {
-        key,
-        header: name,
-        render: (_value, row) => {
-          const assigned = row[key] === true;
-          const ariaLabel = `${String(row[ASSIGN_DOCUMENT_KEY])} ${assigned ? "assigned to" : "not assigned to"} ${name}`;
-          return (
-            <CustomBox sx={{ display: "flex", justifyContent: "flex-start" }}>
-              <CustomCheckbox checked={assigned} disabled slotProps={{ input: { "aria-label": ariaLabel } }} />
-            </CustomBox>
-          );
-        },
-      };
-    }),
-  ];
+  // Assigned Documents: only documents assigned to at least one reinsurer are listed.
+  const assignedDocuments = documents.filter((doc) => doc.assignedReinsurers.length > 0);
 
   const openBackDialog = () => {
     setBackReason("");
@@ -294,32 +284,94 @@ export function ReinsurerPanel({
         getRowId={(row) => row.id}
       />
 
-      <CustomTable<AssignTableRow>
-        title="Assign Documents"
-        columns={assignColumns}
-        data={assignRows}
-        getRowId={(row) => String(row.id)}
-      />
+      <CustomBox component="section" aria-label="Assigned Documents" sx={readOnlyCardSx}>
+        <CustomBox sx={readOnlyCardHeaderSx}>
+          <CustomTypography sx={{ fontSize: "12px", fontWeight: 700 }}>Assigned Documents</CustomTypography>
+          <Badge
+            label={`${assignedDocuments.length} ${assignedDocuments.length === 1 ? "document" : "documents"}`}
+            sx={{ backgroundColor: "#ffffff", color: "#9a2529", fontWeight: 800 }}
+          />
+        </CustomBox>
+        {assignedDocuments.length === 0 ? (
+          <CustomTypography sx={emptyStateSx}>No documents assigned</CustomTypography>
+        ) : (
+          <CustomBox component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+            {assignedDocuments.map((doc, index) => (
+              <CustomBox
+                key={doc.id}
+                component="li"
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  px: "16px",
+                  py: "10px",
+                  borderTop: index === 0 ? "none" : "1px solid #f1ebe7",
+                }}
+              >
+                <CustomBox
+                  component="span"
+                  aria-hidden="true"
+                  sx={{
+                    flex: "0 0 auto",
+                    width: "22px",
+                    height: "22px",
+                    borderRadius: "50%",
+                    background: "#ffead7",
+                    color: "#9a2529",
+                    fontSize: "10px",
+                    fontWeight: 800,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {index + 1}
+                </CustomBox>
+                <CustomTypography
+                  title={doc.documentName}
+                  sx={{
+                    flex: "1 1 auto",
+                    minWidth: 0,
+                    color: "#302a27",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {doc.documentName}
+                </CustomTypography>
+                <CustomBox
+                  sx={{ flex: "0 1 auto", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px", justifyContent: "flex-end" }}
+                >
+                  <CustomTypography sx={{ color: "#7b716c", fontSize: "11px" }}>Assigned to</CustomTypography>
+                  {doc.assignedReinsurers.map((name) => (
+                    <Badge key={name} label={name} variant="Neutral" />
+                  ))}
+                </CustomBox>
+              </CustomBox>
+            ))}
+          </CustomBox>
+        )}
+      </CustomBox>
 
-      <CustomBox
-        sx={{
-          p: "12px",
-          border: "1px solid #f1d8c8",
-          borderRadius: "8px",
-          background: "#fff",
-        }}
-      >
-        <CustomTypography sx={{ mb: "8px", color: "#5b261c", fontSize: "12px", fontWeight: 800 }}>
-          Remarks
-        </CustomTypography>
-        <CustomTextField
-          fullWidth
-          multiline
-          minRows={3}
-          placeholder="No remarks provided"
-          value={remarks}
-          slotProps={{ input: { readOnly: true }, htmlInput: { "aria-label": "Remarks", "aria-readonly": true } }}
-        />
+      <CustomBox component="section" aria-label="Remarks" sx={readOnlyCardSx}>
+        <CustomBox sx={readOnlyCardHeaderSx}>
+          <CustomTypography sx={{ fontSize: "12px", fontWeight: 700 }}>Remarks</CustomTypography>
+        </CustomBox>
+        {remarks.trim() === "" ? (
+          <CustomTypography sx={emptyStateSx}>No remarks provided</CustomTypography>
+        ) : (
+          <CustomBox sx={{ m: "12px 16px", p: "10px 14px", background: "#fff8f3", borderLeft: "3px solid #9a2529", borderRadius: "4px" }}>
+            <CustomTypography
+              sx={{ color: "#302a27", fontSize: "12px", lineHeight: 1.6, whiteSpace: "pre-wrap", wordBreak: "break-word" }}
+            >
+              {remarks}
+            </CustomTypography>
+          </CustomBox>
+        )}
       </CustomBox>
 
       <CustomBox

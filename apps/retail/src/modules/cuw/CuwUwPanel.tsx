@@ -18,7 +18,7 @@ import {
   NoteIcon,
   TaskIcon,
 } from "@insurance-poc/ui";
-import { retailPaths } from "@insurance-poc/routes";
+import { replaceUrl, retailPaths } from "@insurance-poc/routes";
 import { ValidationList } from "@insurance-poc/common/validation-list";
 import {
   ReferralSheetDialog,
@@ -353,6 +353,19 @@ const ACTION_DECISION_OPTIONS = [
   { value: "HOLD", label: "Hold" },
   { value: "APPROVER", label: "Counter Sign" },
 ];
+
+function resolveCuwUwDecisionDialogTitle(
+  dialogStep: number,
+  dialogDecision: string,
+  labelForCode: (code: string) => string,
+): string {
+  if (dialogStep === 2) return "UW Guidelines";
+  const actionLabel = ACTION_DECISION_OPTIONS.find((option) => option.value === dialogDecision)?.label;
+  if (actionLabel) return actionLabel;
+  const trimmed = dialogDecision.trim();
+  if (trimmed.length > 0) return labelForCode(trimmed);
+  return "Case UW Decision";
+}
 
 /**
  * Raise Referral "Refer To" rows from master `misc` type CUW_REF_TO, in master order: `value` is the master
@@ -1597,6 +1610,8 @@ export function CuwUwPanel({
   const decisionLabel = (code: string) =>
     ALL_DECISION_OPTIONS.find((o) => o.value === code)?.label ?? code;
 
+  const decisionDialogTitle = resolveCuwUwDecisionDialogTitle(dialogStep, dialogDecision, decisionLabel);
+
   const actionDecisionOptions = actionOptions ?? ACTION_DECISION_OPTIONS;
   const isActionDecision =
     actionDecisionOptions.some((o) => o.value === dialogDecision) ||
@@ -2217,8 +2232,10 @@ export function CuwUwPanel({
     setDialogOpen(false);
     notify("Decision submitted successfully", "success");
 
-    // TEMP: redirection on hold (was: replaceUrl(redirectUrl) after 700ms -> inbox / member summary page)
-    console.log("[CuwUwPanel] redirect on hold:", redirectUrl);
+    // Inbox, or the member summary page for multi-life
+    setTimeout(() => {
+      replaceUrl(redirectUrl);
+    }, 700);
   };
 
   // Main Submit: final submit of the decision already saved from the dialog
@@ -2527,8 +2544,7 @@ export function CuwUwPanel({
       <CustomDialog
         open={dialogOpen}
         onClose={handleDialogClose}
-        title={dialogStep === 2 ? "UW Guidelines" : undefined}
-        showCloseIcon={dialogStep === 2}
+        title={decisionDialogTitle}
         maxWidth="lg"
         fullWidth
         contentSx={{
@@ -2695,34 +2711,6 @@ export function CuwUwPanel({
           ) : (
             /* STEP 1: CASE UW DECISION FIELDS VIEW */
             <>
-              {/* Custom circular Close button matching prototype */}
-              <Box
-                component="button"
-                onClick={handleDialogClose}
-                sx={{
-                  position: "absolute",
-                  top: "12px",
-                  right: "12px",
-                  zIndex: 10,
-                  display: "grid",
-                  placeItems: "center",
-                  width: "24px",
-                  height: "24px",
-                  border: "2px solid #aa262a",
-                  borderRadius: "50%",
-                  background: "transparent",
-                  color: "#aa262a",
-                  cursor: "pointer",
-                  padding: 0,
-                  transition: "background 0.2s",
-                  "&:hover": {
-                    background: "rgba(170, 38, 42, 0.08)",
-                  },
-                }}
-              >
-                <span style={{ fontSize: "12px", fontWeight: "bold", lineHeight: 1 }}>✕</span>
-              </Box>
-
               {/* DECISION + DEPENDENT FIELDS GRID - Case UW Decision leads, UW Remarks is last */}
           <Box
             sx={{
@@ -3766,11 +3754,7 @@ export function CuwUwPanel({
       <CustomDialog
         open={partyValidationRows.length > 0}
         onClose={() => setPartyValidationRows([])}
-        title={
-          <Typography component="span" sx={{ fontSize: 16, fontWeight: 700 }}>
-            Validations
-          </Typography>
-        }
+        title="Validations"
         maxWidth="md"
         fullWidth
       >
