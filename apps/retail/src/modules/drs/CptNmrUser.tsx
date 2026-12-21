@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   CustomBox,
@@ -9,13 +9,15 @@ import {
   DeleteIcon,
 } from "@insurance-poc/ui";
 import { drsRoutePath } from "@insurance-poc/routes";
-import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
+import { clearDrsTaskIds, readApiErrorMessage } from "@insurance-poc/utils";
 import { Financial } from "@insurance-poc/common/financial";
-import { QuickLinksModule } from "@insurance-poc/common/quick-links";
-import { pickQuickLinks } from "@insurance-poc/common/quick-link-items";
-import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
-import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
+import {
+  hasPendingPanPendcode,
+  LifeAssured,
+  type LifeAssuredTab,
+  type PanValidationInput,
+  type PanValidationResult,
+} from "@insurance-poc/common/life-assured";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import {
   RequirementMgmt,
@@ -24,12 +26,21 @@ import {
 } from "@insurance-poc/common/requirement-mgmt";
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
-import { useGetRetailDrsQuery, useSaveRetailDrsRequirementsMutation } from "../../services/drsApi";
+import {
+  useGetRetailDrsQuery,
+  useSaveRetailDrsApplicantMutation,
+  useSaveRetailDrsRequirementsMutation,
+} from "../../services/drsApi";
 import {
   useGetRetailFinancialDetailsQuery,
   useSaveRetailFinancialMutation,
 } from "../../services/financialApi";
+import { useValidateNsdlPanMutation } from "../../services/nsdlApi";
+import { createNsdlPanValidateRequest, resolveNsdlOutcome } from "../../services/nsdlService";
 import { RETAIL_FINANCIAL_ACTIONS_CONFIG } from "../config/financialActions.config";
+import { CvtEditApplicantDialog } from "./CvtEditApplicantDialog";
+import { isDobGenderEditDisabled } from "./CvtUser";
+import { RetailDrsBreDecisionSection } from "./RetailDrsBreDecisionSection";
 import { requirementStatusOrder, requirementStatusVariants } from "./requirementData";
 
 /** Row 0 is the product / loan line, row 1 the policy / agent line, row 2 the rider sums assured. */
@@ -40,15 +51,8 @@ const CPT_NMR_ROLE_TYPE = "CPT_DATA_ENTRY_NMR_TASK";
 /** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
 const CPT_NMR_SUBMIT_DECISION = "CLS_TASK";
 
-/** Only Applicant Profile is shown in Quick Links on the CPT NMR DRS. */
-const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cptNmr;
-
-const APPLICANT_PROFILE_LINK_ID = "applicant-profile";
-const APPLICANT_PROFILE_LINK_LABEL = "Applicant Profile";
-const NO_APPLICANT_PROFILE_MESSAGE = "No data available for Applicant Profile.";
-
-/** Applicant Profile popup tabs (same set as the CVT DRS life assured profile). */
-const CPT_NMR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
+/** Life assured profile tabs on the main CPT NMR DRS (same as CVT). */
+const CPT_NMR_LIFE_ASSURED_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
 
 /** Requirement save `lob` for Retail. */
 const RETAIL_LOB = "R";
@@ -80,7 +84,8 @@ const CptNmrUser = () => {
   const applicationNo = applicationNoParam?.trim() ?? "";
   const navigate = useNavigate();
   const { search, pathname, state: locationState } = useLocation();
-  const isFinancialRoute = pathname.toLowerCase().includes("/drs/financial");
+  const lowerPath = pathname.toLowerCase();
+  const isFinancialRoute = lowerPath.includes("/drs/financial");
   const drsBasePath = applicationNo.length > 0 ? drsRoutePath(applicationNo) : "";
   const financialPath = applicationNo.length > 0 ? drsRoutePath(applicationNo, "financial") : "";
   const currentApplicantId = readApplicantId(locationState);
@@ -101,9 +106,14 @@ const CptNmrUser = () => {
   );
   const [saveFinancial] = useSaveRetailFinancialMutation();
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
+  const [saveRetailDrsApplicant] = useSaveRetailDrsApplicantMutation();
+  const [validateNsdlPan] = useValidateNsdlPanMutation();
   const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
-  const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
+  const isDobGenderDisabled = useMemo(
+    () => isDobGenderEditDisabled(drs.data?.rowDetails),
+    [drs.data?.rowDetails],
+  );
 
   const handleSubmit = async () => {
     if (completeRetailTaskState.isLoading) return;
@@ -151,22 +161,74 @@ const CptNmrUser = () => {
     );
   }
 
+  const { requirements, editValues, breDecision } = drs.data;
+
   const closeSubPage = () => {
     void navigate({ pathname: drsBasePath, search });
   };
 
-  // The DRS may omit the `applicantProfile` sub-section; the link must still be listed.
-  const drsQuickLinks = pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds);
-  const quickLinkItems = drsQuickLinks.some((item) => item.id === APPLICANT_PROFILE_LINK_ID)
-    ? drsQuickLinks
-    : [{ id: APPLICANT_PROFILE_LINK_ID, label: APPLICANT_PROFILE_LINK_LABEL }, ...drsQuickLinks];
+  const openFinancial = (applicantId: string) => {
+    void navigate({ pathname: financialPath, search }, { state: { applicantId } satisfies ApplicantRouteState });
+  };
+  const handleFinancialApplicantChange = (applicantKey: string) => {
+    void navigate(
+      { pathname: financialPath, search },
+      { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
+    );
+  };
 
-  const handleApplicantProfileClick = () => {
-    if (applicants.length === 0) {
-      setSnackbarMessage(NO_APPLICANT_PROFILE_MESSAGE);
-      return;
+  const handleSaveEditApplicant = async (
+    applicantId: string,
+    values: Parameters<typeof saveRetailDrsApplicant>[0]["values"],
+  ) => {
+    const applicant = applicants.find((item) => item.id === applicantId);
+    try {
+      await saveRetailDrsApplicant({
+        applicationNo,
+        applicantId,
+        partyId: applicant?.partyId,
+        memberType: applicant?.memberType ?? applicantId,
+        values,
+        initialValues: editValues[applicantId],
+        roleType: drsTaskConfig.roleType,
+        screenType: drsTaskConfig.screenType,
+        businessType: drsTaskConfig.businessType,
+        queryArg: drsQueryArg,
+      }).unwrap();
+      setSnackbarMessage("Applicant details updated successfully.");
+    } catch (reason: unknown) {
+      setSnackbarMessage(readApiErrorMessage(reason) || "Failed to update applicant details.");
     }
-    setApplicantProfileOpen(true);
+  };
+
+  const handleValidatePan = async (applicantId: string, input: PanValidationInput): Promise<PanValidationResult> => {
+    const applicant = applicants.find((item) => item.id === applicantId);
+    const applicantName = applicant?.personalFields.find((field) => field.label === "Applicant Name")?.value;
+    const request = createNsdlPanValidateRequest({
+      applicationNumber: applicationNo,
+      pan: input.panNumber,
+      name: applicantName === null || applicantName === undefined ? "" : String(applicantName),
+      dob: input.dob,
+      fatherName: "",
+    });
+    const response = await validateNsdlPan(request);
+    const result =
+      "data" in response && response.data
+        ? response.data
+        : {
+            apiSuccess: false,
+            panValid: false,
+            message: readApiErrorMessage(response.error),
+            matches: { nameMatching: false, dobMatching: false, aadharSeeding: false },
+          };
+    const outcome = resolveNsdlOutcome(result, hasPendingPanPendcode(requirements));
+    return {
+      apiFailed: !result.apiSuccess,
+      message: result.message,
+      matches: result.matches,
+      panValid: outcome === "apiErrorShowMessage" ? undefined : outcome === "success",
+      raisePendcode: outcome === "apiErrorRaisePendcode",
+    };
   };
 
   const applicantBanner = (
@@ -194,12 +256,7 @@ const CptNmrUser = () => {
         initialApplicantKey={selectedApplicant?.id}
         sections={financialQuery.data}
         actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cptNmr}
-        onApplicantChange={(applicantKey) => {
-          void navigate(
-            { pathname: financialPath, search },
-            { replace: true, state: { applicantId: applicantKey } satisfies ApplicantRouteState },
-          );
-        }}
+        onApplicantChange={handleFinancialApplicantChange}
         onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
         onSubmit={closeSubPage}
       />
@@ -219,31 +276,15 @@ const CptNmrUser = () => {
     >
       {applicantBanner}
 
-      <QuickLinksModule
-        items={quickLinkItems}
+      <RetailDrsBreDecisionSection
         applicationNo={applicationNo}
-        roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
-        onNavigate={(path) => {
-          void navigate(path);
-        }}
-        onNotify={(message) => setSnackbarMessage(message)}
-        title="Quick Links"
-        dialogItemIds={[...quickLinksConfig.dialogLinkIds]}
-        onDialogItemClick={handleApplicantProfileClick}
-      />
-
-      <ApplicantProfile
-        applicants={drs.data.applicants}
-        memberTabs
-        variant="guw"
-        tabs={CPT_NMR_PROFILE_TABS}
-        open={applicantProfileOpen}
-        onClose={() => setApplicantProfileOpen(false)}
+        breDecision={breDecision}
+        onNotify={setSnackbarMessage}
       />
 
       <RequirementMgmt
         applicationKey={applicationNo}
-        requirements={drs.data.requirements}
+        requirements={requirements}
         statusOrder={requirementStatusOrder}
         statusVariants={requirementStatusVariants}
         fieldOptions={{
@@ -263,17 +304,30 @@ const CptNmrUser = () => {
         onSave={handleSaveRequirements}
       />
 
-      <CustomBox sx={{ display: "flex", justifyContent: "center", gap: "15px", py: 1 }}>
-        <CustomButton
-          onClick={() => {
-            void navigate(
-              { pathname: financialPath, search },
-              { state: { applicantId: selectedApplicant?.id } satisfies ApplicantRouteState },
-            );
-          }}
-        >
-          View Financial
-        </CustomButton>
+      <LifeAssured
+        applicants={applicants}
+        tabs={CPT_NMR_LIFE_ASSURED_TABS}
+        onViewFinancial={openFinancial}
+        renderEditDialog={(applicant, onClose) => {
+          const initialValues = editValues[applicant.id];
+          if (!initialValues) return null;
+          return (
+            <CvtEditApplicantDialog
+              key={applicant.id}
+              initialValues={initialValues}
+              isDobGenderDisabled={isDobGenderDisabled}
+              onClose={onClose}
+              onSave={(values) => {
+                void handleSaveEditApplicant(applicant.id, values);
+                onClose();
+              }}
+              onValidatePan={(input) => handleValidatePan(applicant.id, input)}
+            />
+          );
+        }}
+      />
+
+      <CustomBox sx={{ display: "flex", justifyContent: "center", py: 1 }}>
         <CustomButton onClick={() => void handleSubmit()} disabled={completeRetailTaskState.isLoading}>
           Submit
         </CustomButton>
