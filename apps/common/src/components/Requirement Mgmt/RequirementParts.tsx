@@ -83,6 +83,7 @@ type FilterBarProps = {
   statusCounts: [string, number][];
   statusVariants: Record<string, RequirementBadgeVariant>;
   selectedStatuses: string[];
+  totalCount?: number;
   hasActiveFilters: boolean;
   onToggleStatus: (status: string) => void;
   onClear: () => void;
@@ -96,13 +97,17 @@ export function RequirementFilterBar({
   statusCounts,
   statusVariants,
   selectedStatuses,
+  totalCount,
   hasActiveFilters,
   onToggleStatus,
   onClear,
   onOpenFilter,
 }: Readonly<FilterBarProps>) {
   const visibleStatusCounts = statusCounts.filter(([, count]) => count > 0);
-  const hasStatusData = visibleStatusCounts.length > 0;
+  const total = totalCount ?? visibleStatusCounts.reduce((acc, [, count]) => acc + count, 0);
+  const hasStatusData = total > 0;
+  const isAllSelected = selectedStatuses.length === 0 || selectedStatuses.some((s) => s.toUpperCase() === "ALL");
+
   return (
     <Box
       sx={{
@@ -121,21 +126,31 @@ export function RequirementFilterBar({
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5, mr: "auto" }}>
-        {showStatusPills &&
-          hasStatusData &&
-          visibleStatusCounts.map(([status, count]) => (
+        {showStatusPills && hasStatusData && (
+          <>
             <Badge
-              key={status}
-              label={status}
-              count={count}
-              variant={
-                statusVariants[status] ??
-                (statusVariants[normalizeRequirementStatus(status)] ?? "All")
-              }
-              selected={selectedStatuses.some((s) => s.toUpperCase() === status.toUpperCase())}
-              onClick={() => onToggleStatus(status)}
+              key="All"
+              label="All"
+              count={total}
+              variant="All"
+              selected={isAllSelected}
+              onClick={() => onToggleStatus("All")}
             />
-          ))}
+            {visibleStatusCounts.map(([status, count]) => (
+              <Badge
+                key={status}
+                label={status}
+                count={count}
+                variant={
+                  statusVariants[status] ??
+                  (statusVariants[normalizeRequirementStatus(status)] ?? "All")
+                }
+                selected={!isAllSelected && selectedStatuses.some((s) => s.toUpperCase() === status.toUpperCase())}
+                onClick={() => onToggleStatus(status)}
+              />
+            ))}
+          </>
+        )}
       </Box>
 
       {hasActiveFilters && (

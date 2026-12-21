@@ -115,6 +115,10 @@ export function useRequirementFilters({
   };
 
   const toggleStatusFilter = (status: string) => {
+    if (status.trim().toUpperCase() === "ALL") {
+      applyFilters({ ...filters, status: [] });
+      return;
+    }
     const isSelected = (filters.status ?? []).some(
       (s) => s.toUpperCase() === status.toUpperCase(),
     );
