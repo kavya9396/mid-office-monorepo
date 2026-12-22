@@ -26,7 +26,7 @@ function MagnifierIcon() {
   );
 }
 
-function BannerSearchInner() {
+function BannerSearchInner({ mt }: Readonly<{ mt: string | number }>) {
   const { search, loading, error, clearError } = useApplicationSearch();
   const [value, setValue] = useState("");
 
@@ -36,7 +36,7 @@ function BannerSearchInner() {
   };
 
   return (
-    <Box sx={{ mt: "10px", display: "flex", justifyContent: "flex-end" }}>
+    <Box sx={{ mt, display: "flex", justifyContent: "flex-end" }}>
       <Box
         component="form"
         role="search"
@@ -56,9 +56,9 @@ function BannerSearchInner() {
           backgroundColor: "#ffffff",
           border: "1px solid #e4dedb",
           transition: "border-color .15s ease, box-shadow .15s ease",
-          "&:hover": { borderColor: "#e45f14" },
+          "&:hover": { borderColor: (theme) => theme.palette.primary.main },
           "&:focus-within": {
-            borderColor: "#e45f14",
+            borderColor: (theme) => theme.palette.primary.main,
             boxShadow: "0 0 0 3px rgba(228, 95, 20, .18)",
           },
         }}
@@ -108,8 +108,11 @@ function BannerSearchInner() {
             fontWeight: 700,
             cursor: "pointer",
             display: { xs: "none", sm: "block" },
-            "&:hover": { color: "#9a2529", borderColor: "#9a2529" },
-            "&:focus-visible": { outline: "2px solid #e45f14" },
+            "&:hover": {
+              color: (theme) => theme.palette.primary.main,
+              borderColor: (theme) => theme.palette.primary.main,
+            },
+            "&:focus-visible": { outline: (theme) => `2px solid ${theme.palette.primary.main}` },
           }}
         >
           Ctrl K
@@ -129,11 +132,11 @@ function BannerSearchInner() {
             border: 0,
             borderRadius: "50%",
             color: "#ffffff",
-            backgroundColor: "#9a2529",
+            backgroundColor: (theme) => theme.palette.primary.main,
             cursor: loading ? "progress" : "pointer",
             opacity: loading ? 0.6 : 1,
-            "&:hover": { backgroundColor: "#7e1d21" },
-            "&:focus-visible": { outline: "2px solid #e45f14", outlineOffset: 1 },
+            "&:hover": { backgroundColor: (theme) => theme.palette.primary.dark },
+            "&:focus-visible": { outline: (theme) => `2px solid ${theme.palette.primary.main}`, outlineOffset: 1 },
           }}
         >
           <MagnifierIcon />
@@ -148,7 +151,10 @@ function BannerSearchInner() {
   );
 }
 
-/** Compact search box shown inside the applicant banner. Renders nothing outside a router. */
-export function BannerSearch() {
-  return useInRouterContext() ? <BannerSearchInner /> : null;
+/**
+ * Compact search box shown inside the applicant banner, or above the detail cards on screens that have no
+ * banner (`mt={0}`). Renders nothing outside a router.
+ */
+export function BannerSearch({ mt = "10px" }: Readonly<{ mt?: string | number }>) {
+  return useInRouterContext() ? <BannerSearchInner mt={mt} /> : null;
 }
