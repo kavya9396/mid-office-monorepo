@@ -46,6 +46,7 @@ export interface UserLookup {
   ticketId: string;
   lastLogin: string;
   active: boolean;
+  mobileNumber?: string;
   /** Roles the user can still be given plus the ones already given. */
   availableRoles: UserRole[];
   selectedRoles: UserRole[];
@@ -70,6 +71,20 @@ function readText(value: unknown): string {
 
 function readNumber(value: unknown): number | null {
   return typeof value === "number" ? value : null;
+}
+
+function readId(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return "";
+}
+
+function stripTrailingSlashes(url: string): string {
+  let clean = url;
+  while (clean.endsWith("/")) {
+    clean = clean.slice(0, -1);
+  }
+  return clean;
 }
 
 function readList(value: unknown): Record<string, unknown>[] {
@@ -114,7 +129,7 @@ function toKeyValue(item: Record<string, unknown>): UserKeyValue {
 
 function toAllocationGroup(item: Record<string, unknown>): UserAllocationGroup {
   return {
-    id: String(item.groupId ?? ""),
+    id: readId(item.groupId),
     groupCode: readText(item.groupCode),
     groupName: readText(item.groupName),
     minTsa: readNumber(item.minTsa),
@@ -145,6 +160,7 @@ function toUserLookup(data: Record<string, unknown>): UserLookup {
     ticketId: readText(data.ticketId),
     lastLogin: formatDateTime(readText(data.lastLogin)),
     active: data.active === true,
+    mobileNumber: readText(data.mobileNumber || data.mobile || data.contactNumber),
     availableRoles: readList(data.availableAssignmentGroup).map(toRole),
     selectedRoles: readList(data.selectedAssignmentGroup).map(toRole),
     medicalAuthorityGroups: readList(data.medicalAuthorityGroups).map(toKeyValue),
@@ -167,7 +183,7 @@ export async function fetchUserByNtid(ntid: string): Promise<UserLookupOutcome> 
   if (baseUrl.length === 0) return { ok: false, message: "VITE_USER_DETAILS_API is not configured." };
 
   try {
-    const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/${encodeURIComponent(ntid)}`, {
+    const response = await fetch(`${stripTrailingSlashes(baseUrl)}/${encodeURIComponent(ntid)}`, {
       method: "GET",
       headers: buildAuthServiceGetHeaders(),
     });

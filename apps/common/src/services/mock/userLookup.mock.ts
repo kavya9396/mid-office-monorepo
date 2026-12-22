@@ -17,6 +17,7 @@ export function mockUserLookup(ntid: string): UserLookup {
     ticketId: "",
     lastLogin: "01 Jul 2025, 09:14 am",
     active: true,
+    mobileNumber: "9515919368",
     availableRoles: rawRoles,
     selectedRoles: [],
     medicalAuthorityGroups: rawAuthorityGroups.medicalAuthorityGroups,

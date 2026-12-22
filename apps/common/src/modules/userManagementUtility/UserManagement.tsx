@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Box, Collapse, Paper, Typography } from '@mui/material';
 import {
   Badge,
@@ -30,6 +30,7 @@ import {
   type UserLookup,
   type UserRole,
 } from '../../services/userLookupApi';
+import { provisionUser, type UserProvisionRequest } from '../../services/userProvisionApi';
 import DualListBox from './DualListBox';
 
 /* ─────────────────────── Brand (tokens from @insurance-poc/ui theme) ───── */
@@ -52,6 +53,7 @@ interface UserForm {
   location: string;
   ticketId: string;
   lastLogin: string;
+  mobileNumber: string;
   active: boolean;
 }
 
@@ -81,8 +83,23 @@ const EMPTY_FORM: UserForm = {
   ntid: '', name: '', emailId: '', employeeCode: '',
   officeAddress: '', department: '', title: '',
   accountExpiry: '', location: '', ticketId: '',
-  lastLogin: '', active: false,
+  lastLogin: '', mobileNumber: '', active: false,
 };
+
+/** Converts a formatted date (e.g. "31 Dec 2026") or ISO string to "YYYY-MM-DD". */
+function toIsoDateString(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const d = new Date(trimmed);
+  if (!Number.isNaN(d.getTime())) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return trimmed;
+}
 
 /* ─────────────────────── Master data from the user lookup API ────────── */
 const buildParentRoles = (roles: UserRole[], app: AppType): ParentRole[] => {
@@ -127,8 +144,105 @@ const AUDIT_TRAIL: AuditEntry[] = [
   { date: '25 Jun 2025, 11:05:50 am', performedBy: 'ipru74574', action: 'Role Removed',  parentRole: 'Retail', childRoles: 'RETAIL IT USER',                             remarks: 'Access revoked — team transfer' },
 ];
 
-const auditVariant = (action: string): BadgeVariant =>
-  action === 'Role Added' ? 'Accept' : action === 'Role Removed' ? 'Reject' : 'Pending';
+const auditVariant = (action: string): BadgeVariant => {
+  if (action === 'Role Added') return 'Accept';
+  if (action === 'Role Removed') return 'Reject';
+  return 'Pending';
+};
+
+const AUDIT_COLUMNS: Column<AuditEntry>[] = [
+  { key: 'date', header: 'Date & Time', width: '160px' },
+  { key: 'performedBy', header: 'Performed By', width: '110px' },
+  {
+    key: 'action',
+    header: 'Action',
+    width: '120px',
+    render: (_v, row) => <Badge variant={auditVariant(row.action)} label={row.action} />,
+  },
+  { key: 'parentRole', header: 'Parent Role', width: '100px' },
+  { key: 'childRoles', header: 'Child Roles' },
+  { key: 'remarks', header: 'Remarks' },
+];
+
+/* ─────────────────────── Allocation table checkboxes ───────────── */
+interface AllocationHeaderCheckboxProps {
+  checked: boolean;
+  indeterminate: boolean;
+  onChange: () => void;
+}
+
+const AllocationHeaderCheckbox: React.FC<AllocationHeaderCheckboxProps> = ({
+  checked,
+  indeterminate,
+  onChange,
+}) => (
+  <CustomCheckbox
+    checked={checked}
+    indeterminate={indeterminate}
+    onChange={onChange}
+    slotProps={{ input: { 'aria-label': 'Select all allocation groups' } }}
+  />
+);
+
+interface AllocationRowCheckboxProps {
+  checked: boolean;
+  groupName: string;
+  onChange: () => void;
+}
+
+const AllocationRowCheckbox: React.FC<AllocationRowCheckboxProps> = ({
+  checked,
+  groupName,
+  onChange,
+}) => (
+  <CustomCheckbox
+    checked={checked}
+    onChange={onChange}
+    slotProps={{ input: { 'aria-label': `Select ${groupName}` } }}
+  />
+);
+
+/** Builds the table `headerRender` at module level so no component is defined inside the parent component. */
+const selectAllAllocationHeaderRender =
+  (props: AllocationHeaderCheckboxProps) => (): React.ReactNode => <AllocationHeaderCheckbox {...props} />;
+
+/** Builds the allocation table columns at module level so no nested component is defined inside the parent component. */
+function buildAllocationColumns(
+  allAllocChecked: boolean,
+  someAllocChecked: boolean,
+  toggleAllAllocation: () => void,
+  selAllocation: Set<string>,
+  toggleAllocation: (id: string) => void,
+): Column<AllocationGroupRow>[] {
+  return [
+    {
+      key: 'id',
+      width: '48px',
+      headerRender: selectAllAllocationHeaderRender({
+        checked: allAllocChecked,
+        indeterminate: someAllocChecked && !allAllocChecked,
+        onChange: toggleAllAllocation,
+      }),
+      render: (_v, row) => (
+        <AllocationRowCheckbox
+          checked={selAllocation.has(row.id)}
+          groupName={row.groupName}
+          onChange={() => toggleAllocation(row.id)}
+        />
+      ),
+    },
+    { key: 'groupName', header: 'Group Name' },
+    { key: 'minTsa', header: 'Min TSA', render: (v) => formatAmount(typeof v === 'number' ? v : null) },
+    { key: 'maxTsa', header: 'Max TSA', render: (v) => formatAmount(typeof v === 'number' ? v : null) },
+    { key: 'nonMedical', header: 'Non Medical' },
+    { key: 'medical', header: 'Medical' },
+    { key: 'risk', header: 'Risk' },
+    { key: 'taskPriority', header: 'Task Priority' },
+    { key: 'medicalDecision', header: 'Medical Decision' },
+    { key: 'financialDecision', header: 'Financial Decision' },
+    { key: 'breOverallDecision', header: 'BRE Overall Case Decision' },
+  ];
+}
 
 /* ─────────────────────── Card header ───────────────────────────── */
 interface CHProps {
@@ -176,7 +290,19 @@ const UserManagement: React.FC = () => {
   const [form, setForm]               = useState<UserForm>(EMPTY_FORM);
   const [accessOpen, setAccessOpen]   = useState<boolean>(true);
   const [auditOpen, setAuditOpen]     = useState<boolean>(false);
-  const [toast, setToast]             = useState<string>('');
+  const [snackbar, setSnackbar]       = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'error' | 'warning' | 'info';
+  }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
+
+  const showSnackbar = (message: string, severity: 'success' | 'error' | 'warning' | 'info' = 'success'): void => {
+    setSnackbar({ open: true, message, severity });
+  };
 
   /* user type popup (LDAP / Non-LDAP) */
   const [userType, setUserType]       = useState<UserType | null>(null);
@@ -190,6 +316,8 @@ const UserManagement: React.FC = () => {
   const [detailsSaved, setDetailsSaved] = useState<boolean>(false);
   /* user creation API call in flight */
   const [creating, setCreating]       = useState<boolean>(false);
+  /* user provision / save API call in flight */
+  const [saving, setSaving]           = useState<boolean>(false);
 
   /* user lookup API: call in flight and the data it returned (roles, authority groups, allocation groups) */
   const [searching, setSearching]     = useState<boolean>(false);
@@ -233,7 +361,7 @@ const UserManagement: React.FC = () => {
       setSelNonMedical('');
       setSelAllocation(new Set());
       setForm((prev) => ({ ...EMPTY_FORM, ntid: prev.ntid }));
-      setToast(outcome.message);
+      showSnackbar(outcome.message, 'error');
       return;
     }
 
@@ -251,6 +379,7 @@ const UserManagement: React.FC = () => {
       location: user.location,
       ticketId: user.ticketId,
       lastLogin: user.lastLogin,
+      mobileNumber: user.mobileNumber || '',
       active: user.active,
     }));
     setLookup(user);
@@ -325,40 +454,79 @@ const UserManagement: React.FC = () => {
     setCreating(false);
 
     if (!outcome.ok) {
-      setToast(outcome.message);
+      showSnackbar(outcome.message, 'error');
       return;
     }
     // New Non-LDAP user created: show the NTID returned by the API and lock the details
     setForm((prev) => ({ ...prev, ntid: outcome.data.ntid, active: outcome.data.active }));
     setDetailsSaved(true);
-    setToast(`${outcome.message}. NTID: ${outcome.data.ntid}`);
+    showSnackbar(`${outcome.message}. NTID: ${outcome.data.ntid}`, 'success');
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (manualEntry && !detailsSaved && MANUAL_MANDATORY_FIELDS.some((f) => !form[f].trim())) {
       setSubmitted(true);
-      setToast('Please fill all mandatory fields.');
+      showSnackbar('Please fill all mandatory fields.', 'warning');
       return;
     }
     if (isNewNonLdap) {
       if (!creating) void createUser();
       return;
     }
-    console.log('UserManagement submit', {
-      ...form,
-      userType,
-      processApp: app,
-      roles: Object.fromEntries(
-        parentRoles
-          .map((p) => [p.id, p.childRoles.filter((c) => selChildren.has(c.id)).map((c) => c.id)] as const)
-          .filter(([, ids]) => ids.length > 0),
-      ),
-      medicalAuthorityGroup: selMedical,
-      nonMedicalAuthorityGroup: selNonMedical,
-      allocationGroups: [...selAllocation],
+
+    if (!form.ntid.trim()) {
+      showSnackbar('Please search or enter an NTID first.', 'warning');
+      return;
+    }
+
+    setSaving(true);
+    const selectedMed = lookup?.medicalAuthorityGroups.find((g) => g.key === selMedical) ?? {
+      key: selMedical,
+      value: '',
+    };
+    const selectedNonMed = lookup?.nonMedicalAuthorityGroups.find((g) => g.key === selNonMedical) ?? {
+      key: selNonMedical,
+      value: '',
+    };
+    const selectedAlloc = Array.from(selAllocation).map((id) => {
+      const g = lookup?.allocationGroups.find((item) => String(item.id) === id);
+      return {
+        key: id,
+        value: g?.groupCode || g?.groupName || id,
+      };
     });
-    setToast('User access saved successfully.');
+
+    const payload: UserProvisionRequest = {
+      ntid: form.ntid.trim(),
+      emailId: form.emailId.trim(),
+      fullName: form.name.trim(),
+      empCode: form.employeeCode.trim(),
+      department: form.department.trim(),
+      title: form.title.trim(),
+      location: form.location.trim(),
+      officeAddress: form.officeAddress.trim(),
+      accountExpiry: toIsoDateString(form.accountExpiry),
+      mobileNumber: form.mobileNumber?.trim() || '9515919368',
+      processApp: app,
+      roles: Array.from(selChildren),
+      active: form.active,
+      medicalAuthorityGroup: selectedMed,
+      nonMedicalAuthorityGroup: selectedNonMed,
+      allocationGroups: selectedAlloc,
+    };
+
+    console.log('UserManagement save request payload:', payload);
+
+    const outcome = await provisionUser(payload);
+    setSaving(false);
+
+    if (!outcome.ok) {
+      showSnackbar(outcome.message, 'error');
+      return;
+    }
+
+    showSnackbar(outcome.message || 'User access saved successfully.', 'success');
   };
 
   const activeParent = parentRoles.find((p) => p.id === selParent);
@@ -374,6 +542,12 @@ const UserManagement: React.FC = () => {
   /* New Non-LDAP user (not in existing list) whose details are not saved yet:
      only user details + Save are shown */
   const isNewNonLdap = userType === 'NON_LDAP_CREATE' && !detailsSaved;
+
+  const getSubmitButtonLabel = (): string => {
+    if (saving) return 'Saving...';
+    if (isNewNonLdap) return 'Create';
+    return 'Save';
+  };
 
   const isMandatory = (name: TextFieldName): boolean =>
     manualEntry && MANUAL_MANDATORY_FIELDS.includes(name);
@@ -415,51 +589,17 @@ const UserManagement: React.FC = () => {
     setSelAllocation(allAllocChecked ? new Set() : new Set(allocationGroups.map((g) => g.id)));
   };
 
-  const allocationColumns: Column<AllocationGroupRow>[] = [
-    {
-      key: 'id',
-      width: '48px',
-      headerRender: () => (
-        <CustomCheckbox
-          checked={allAllocChecked}
-          indeterminate={someAllocChecked && !allAllocChecked}
-          onChange={toggleAllAllocation}
-          inputProps={{ 'aria-label': 'Select all allocation groups' }}
-        />
+  const allocationColumns = useMemo(
+    () =>
+      buildAllocationColumns(
+        allAllocChecked,
+        someAllocChecked,
+        toggleAllAllocation,
+        selAllocation,
+        toggleAllocation,
       ),
-      render: (_v, row) => (
-        <CustomCheckbox
-          checked={selAllocation.has(row.id)}
-          onChange={() => toggleAllocation(row.id)}
-          inputProps={{ 'aria-label': `Select ${row.groupName}` }}
-        />
-      ),
-    },
-    { key: 'groupName', header: 'Group Name' },
-    { key: 'minTsa', header: 'Min TSA', render: (v) => formatAmount(typeof v === 'number' ? v : null) },
-    { key: 'maxTsa', header: 'Max TSA', render: (v) => formatAmount(typeof v === 'number' ? v : null) },
-    { key: 'nonMedical', header: 'Non Medical' },
-    { key: 'medical', header: 'Medical' },
-    { key: 'risk', header: 'Risk' },
-    { key: 'taskPriority', header: 'Task Priority' },
-    { key: 'medicalDecision', header: 'Medical Decision' },
-    { key: 'financialDecision', header: 'Financial Decision' },
-    { key: 'breOverallDecision', header: 'BRE Overall Case Decision' },
-  ];
-
-  const auditColumns: Column<AuditEntry>[] = [
-    { key: 'date', header: 'Date & Time', width: '160px' },
-    { key: 'performedBy', header: 'Performed By', width: '110px' },
-    {
-      key: 'action',
-      header: 'Action',
-      width: '120px',
-      render: (_v, row) => <Badge variant={auditVariant(row.action)} label={row.action} />,
-    },
-    { key: 'parentRole', header: 'Parent Role', width: '100px' },
-    { key: 'childRoles', header: 'Child Roles' },
-    { key: 'remarks', header: 'Remarks' },
-  ];
+    [allAllocChecked, someAllocChecked, toggleAllAllocation, selAllocation, toggleAllocation],
+  );
 
   /* ── render ── */
   return (
@@ -690,7 +830,7 @@ const UserManagement: React.FC = () => {
             <Collapse in={auditOpen}>
               <Box sx={{ px: '18px', py: '14px', overflowX: 'auto' }}>
                 <CustomTable<AuditEntry>
-                  columns={auditColumns}
+                  columns={AUDIT_COLUMNS}
                   data={AUDIT_TRAIL}
                   getRowId={(_row, i) => i}
                 />
@@ -702,8 +842,13 @@ const UserManagement: React.FC = () => {
           {/* ── Action buttons ── */}
           <Box sx={{ display: 'flex', justifyContent: 'center', gap: '12px', mt: '4px' }}>
             {!(userType === 'NON_LDAP_CREATE' && detailsSaved) && (
-              <CustomButton type="submit" variant="contained" disabled={creating} sx={{ px: 4, py: 1 }}>
-                {isNewNonLdap ? 'Create' : 'Save'}
+              <CustomButton
+                type="submit"
+                variant="contained"
+                disabled={creating || saving}
+                sx={{ px: 4, py: 1 }}
+              >
+                {getSubmitButtonLabel()}
               </CustomButton>
             )}
             {!isNewNonLdap && (
@@ -746,9 +891,11 @@ const UserManagement: React.FC = () => {
       </CustomDialog>
 
       <CustomSnackbar
-        open={toast !== ''}
-        message={toast}
-        onClose={() => setToast('')}
+        open={snackbar.open}
+        message={snackbar.message}
+        severity={snackbar.severity}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        autoHideDuration={3000}
       />
     </Box>
   );

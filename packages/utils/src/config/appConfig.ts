@@ -104,6 +104,10 @@ export const userUrls = {
   get userDetails(): string {
     return configuredUrl(import.meta.env.VITE_USER_DETAILS_API);
   },
+  /** User access provision / save (POST). Empty when unset — mock mode skips it. */
+  get userProvision(): string {
+    return configuredUrl(import.meta.env.VITE_USER_PROVISION_API);
+  },
 };
 
 /** BRE wrapper orchestrator (shared Retail / Group retrigger). */
