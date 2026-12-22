@@ -212,10 +212,13 @@ export function EditApplicantDialog({
 
   const panNumber = watch("panNumber") ?? "";
   const dob = watch("dob") ?? "";
+  const isPanValid = watch("isPanValid") ?? "";
 
   const isPanOrDobChanged =
     panNumber.trim().toUpperCase() !== (initialValues?.panNumber ?? "").trim().toUpperCase() ||
     dob !== (initialValues?.dob ?? "");
+
+  const isNsdlEnabled = isPanValid !== PAN_VALID_YES || isPanOrDobChanged;
 
   useEffect(() => {
     if (open) {
@@ -451,7 +454,7 @@ export function EditApplicantDialog({
               type="button"
               variant="outlined"
               onClick={handleNsdl}
-              disabled={!isPanOrDobChanged || validatingPan}
+              disabled={!isNsdlEnabled || validatingPan}
               // sx={{ minWidth: 64, height: 36 }}
             >
               NSDL
