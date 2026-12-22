@@ -4,9 +4,12 @@ import {
   masterUrls,
   useMock,
 } from "@insurance-poc/utils";
-import type { RequirementMstLevelResult, RequirementMstRequest } from "./requirementMstTypes";
+import type {
+  RequirementMstEntry,
+  RequirementMstLevelResult,
+  RequirementMstRequest,
+} from "./requirementMstTypes";
 import cascadeMock from "./mock/requirementMstCascade.json";
-import mastersMock from "../../services/masterData/mock/masters.json";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -17,6 +20,29 @@ function readStringList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
 }
 
+function readText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function readRequirementEntries(value: unknown): RequirementMstEntry[] {
+  if (!Array.isArray(value)) return [];
+  const entries: RequirementMstEntry[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    if (readText(item.isActive).toUpperCase() === "N") continue;
+    entries.push({
+      code: readText(item.code),
+      category: readText(item.requirementCategory),
+      subCategory: readText(item.requirementSubCategory),
+      document: readText(item.document),
+      reason: readText(item.reason),
+      description: readText(item.description),
+      ocrReq: readText(item.ocrReq),
+    });
+  }
+  return entries;
+}
+
 function parseRequirementMstPayload(payload: unknown): RequirementMstLevelResult {
   const root = isRecord(payload) ? payload : {};
   const data = isRecord(root.data) ? root.data : root;
@@ -24,7 +50,11 @@ function parseRequirementMstPayload(payload: unknown): RequirementMstLevelResult
   const level = typeof mst.level === "string" ? mst.level.trim().toLowerCase() : "";
 
   if (level === "category") {
-    return { level: "category", options: readStringList(mst.categories) };
+    return {
+      level: "category",
+      options: readStringList(mst.categories),
+      entries: readRequirementEntries(mst.requirements),
+    };
   }
   if (level === "subcategory") {
     return { level: "subCategory", options: readStringList(mst.subCategories) };
@@ -51,57 +81,12 @@ function parseRequirementMstPayload(payload: unknown): RequirementMstLevelResult
   };
 }
 
-function mockLookup(request: RequirementMstRequest): RequirementMstLevelResult {
-  const mst = request.requirementMst;
-  const team = mst.team?.trim() ?? "";
-  const category = mst.category?.trim() ?? "";
-  const subCategory = mst.subCategory?.trim() ?? "";
-  const document = mst.document?.trim() ?? "";
-  const reason = mst.reason?.trim() ?? "";
-  const fupCode = mst.fupCode?.trim() ?? "";
-
-  const byTeam = cascadeMock.byTeam as Record<string, { categories: string[] }>;
-  const byCategory = cascadeMock.byCategory as Record<string, { subCategories: string[] }>;
-  const bySubCategory = cascadeMock.bySubCategory as Record<string, { documents: string[] }>;
-  const byDocument = cascadeMock.byDocument as Record<string, { reasons: string[] }>;
-  const byReason = cascadeMock.byReason as Record<string, { fupCodes: string[] }>;
-  const byFupCode = cascadeMock.byFupCode as Record<
-    string,
-    { requirements: Array<{ description: string; ocrReq?: string }> }
-  >;
-
-  if (fupCode.length > 0) {
-    const key = `${team}|${category}|${subCategory}|${document}|${reason}|${fupCode}`;
-    const req = byFupCode[key]?.requirements?.[0];
-    return {
-      level: "requirement",
-      description: req?.description ?? "",
-      ocrStatus: req?.ocrReq?.trim() || "-",
-    };
-  }
-  if (reason.length > 0) {
-    const key = `${team}|${category}|${subCategory}|${document}|${reason}`;
-    return { level: "fupCode", options: byReason[key]?.fupCodes ?? [] };
-  }
-  if (document.length > 0) {
-    const key = `${team}|${category}|${subCategory}|${document}`;
-    return { level: "reason", options: byDocument[key]?.reasons ?? [] };
-  }
-  if (subCategory.length > 0) {
-    const key = `${team}|${category}|${subCategory}`;
-    return { level: "document", options: bySubCategory[key]?.documents ?? [] };
-  }
-  if (category.length > 0) {
-    const key = `${team}|${category}`;
-    return { level: "subCategory", options: byCategory[key]?.subCategories ?? [] };
-  }
-  if (team.length > 0) {
-    // Same response the masters API returns when a team is selected.
-    const masterResult = parseRequirementMstPayload(mastersMock);
-    if (masterResult.level === "category" && masterResult.options.length > 0) return masterResult;
-    return { level: "category", options: byTeam[team]?.categories ?? [] };
-  }
-  return { level: "category", options: [] };
+/** Mock of the masters POST response for a team (same shape as the real API). */
+function mockPayload(request: RequirementMstRequest): unknown {
+  const team = request.requirementMst.team?.trim() ?? "";
+  const byTeam: Record<string, unknown> = cascadeMock.byTeam;
+  const requirementMst = byTeam[team] ?? { level: "category", profiles: [], categories: [], requirements: [] };
+  return { data: { requirement_mst: requirementMst }, unknownTypes: [] };
 }
 
 export function buildRequirementMstRequest(
@@ -110,82 +95,6 @@ export function buildRequirementMstRequest(
   return {
     types: ["requirement_mst"],
     requirementMst: { ...selection },
-  };
-}
-
-const WIRE_PROFILES = ["Life Assured", "Payer", "Proposer"];
-
-/** Dev-only wire JSON shaped like the masters POST API (for mock console parity). */
-function formatRequirementMstWireResponse(
-  result: RequirementMstLevelResult,
-  request: RequirementMstRequest,
-): unknown {
-  if (result.level === "requirement") {
-    const mst = request.requirementMst;
-    const team = mst.team?.trim() ?? "";
-    const category = mst.category?.trim() ?? "";
-    const subCategory = mst.subCategory?.trim() ?? "";
-    const document = mst.document?.trim() ?? "";
-    const reason = mst.reason?.trim() ?? "";
-    const fupCode = mst.fupCode?.trim() ?? "";
-    const byFupCode = cascadeMock.byFupCode as Record<
-      string,
-      { requirements: Array<Record<string, unknown>> }
-    >;
-    const key = `${team}|${category}|${subCategory}|${document}|${reason}|${fupCode}`;
-    const requirements = byFupCode[key]?.requirements ?? [
-      {
-        code: fupCode,
-        description: result.description,
-        isActive: "Y",
-        team,
-        document,
-        reason,
-        ocrReq: "N",
-      },
-    ];
-
-    return {
-      data: {
-        requirement_mst: {
-          level: "requirement",
-          requirements,
-        },
-      },
-      unknownTypes: [],
-    };
-  }
-
-  const requirementMst: Record<string, unknown> = {
-    profiles: WIRE_PROFILES,
-  };
-
-  switch (result.level) {
-    case "category":
-      requirementMst.level = "category";
-      requirementMst.categories = result.options;
-      break;
-    case "subCategory":
-      requirementMst.level = "subCategory";
-      requirementMst.subCategories = result.options;
-      break;
-    case "document":
-      requirementMst.level = "document";
-      requirementMst.documents = result.options;
-      break;
-    case "reason":
-      requirementMst.level = "reason";
-      requirementMst.reasons = result.options;
-      break;
-    case "fupCode":
-      requirementMst.level = "fupCode";
-      requirementMst.fupCodes = result.options;
-      break;
-  }
-
-  return {
-    data: { requirement_mst: requirementMst },
-    unknownTypes: [],
   };
 }
 
@@ -206,9 +115,9 @@ export async function fetchRequirementMstLevel(
 ): Promise<RequirementMstLevelResult> {
   if (useMock) {
     await new Promise((resolve) => setTimeout(resolve, 120));
-    const result = mockLookup(request);
-    logRequirementMstTrace("mock", request, formatRequirementMstWireResponse(result, request));
-    return result;
+    const payload = mockPayload(request);
+    logRequirementMstTrace("mock", request, payload);
+    return parseRequirementMstPayload(payload);
   }
 
   const url = masterUrls.masters;
