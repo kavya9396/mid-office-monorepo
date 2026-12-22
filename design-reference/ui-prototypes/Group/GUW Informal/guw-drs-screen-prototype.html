@@ -267,33 +267,85 @@
       font-weight: 800;
     }
 
-    .banner-actions {
+    .banner-search-wrap {
+      margin-top: 10px;
       display: flex;
       justify-content: flex-end;
-      padding: 0 10px 6px;
-      background: #fff;
     }
 
-    .grievance-history-button {
-      min-width: auto;
-      padding: 5px 11px;
-      border: 1px solid #e45f14;
+    .banner-search-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 320px;
+      height: 36px;
+      padding: 0 4px 0 12px;
       border-radius: 18px;
-      background: #fff4ec;
-      color: #a92129;
-      font-size: 11px;
-      font-weight: 900;
-      line-height: 1.2;
-      white-space: nowrap;
-      box-shadow: 0 2px 7px rgba(169, 33, 41, .12);
-      transition: background-color .15s, border-color .15s, box-shadow .15s, transform .15s;
+      background-color: #ffffff;
+      border: 1px solid #e4dedb;
+      transition: border-color .15s ease, box-shadow .15s ease;
     }
 
-    .grievance-history-button:hover {
-      border-color: #c83c2f;
-      background: #ffead7;
-      box-shadow: 0 3px 9px rgba(169, 33, 41, .18);
-      transform: translateY(-1px);
+    .banner-search-form:hover {
+      border-color: #e45f14;
+    }
+
+    .banner-search-form:focus-within {
+      border-color: #e45f14;
+      box-shadow: 0 0 0 3px rgba(228, 95, 20, .18);
+    }
+
+    .banner-search-input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background-color: transparent;
+      color: #302a27;
+      font-size: 12px;
+    }
+
+    .banner-search-input::placeholder {
+      color: #7b716c;
+      opacity: 1;
+    }
+
+    .banner-search-kbd {
+      padding: 2px 6px;
+      border: 1px solid #e4dedb;
+      border-radius: 4px;
+      background-color: #f0f3f8;
+      color: #7b716c;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-block;
+      font-family: inherit;
+    }
+
+    .banner-search-kbd:hover {
+      color: #e45f14;
+      border-color: #e45f14;
+    }
+
+    .banner-search-btn {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      color: #ffffff;
+      background-color: #e45f14;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color .15s ease;
+    }
+
+    .banner-search-btn:hover {
+      background-color: #c94f0d;
     }
 
     .content {
@@ -655,7 +707,7 @@
 
     .sdt-row {
       display: grid;
-      grid-template-columns: minmax(130px, .65fr) minmax(0, 2fr) auto;
+      grid-template-columns: repeat(3, minmax(130px, 1fr)) auto;
       margin-top: 7px;
       background: #fcfaf9;
       border: 1px solid #e4dedb;
@@ -2928,13 +2980,20 @@
             TPSA - ₹10,00,000 / TFSA - ₹10,00,000 / TSSA - ₹10,00,000 /
             ADBR TSA - ₹5,00,000 / ATPD TSA - ₹5,00,000 / CI Rider TSA - ₹3,00,000 /
             CI Rider TRSA - ₹3,00,000 / BTBB TSA - ₹5,00,000</p>
+          <div class="banner-search-wrap">
+            <form class="banner-search-form" role="search" aria-label="Application quick search" onsubmit="event.preventDefault();">
+              <input type="search" placeholder="Search by App No, Mobile No..." aria-label="Search by Application Number or Mobile Number" class="banner-search-input">
+              <kbd class="banner-search-kbd">Ctrl K</kbd>
+              <button type="submit" aria-label="Search" class="banner-search-btn">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </button>
+            </form>
+          </div>
         </div>
       </div>
-    </div>
-
-    <div class="banner-actions">
-      <button id="grievance-history-button" class="grievance-history-button" type="button"
-        aria-label="Open Grievance History">Grievance History</button>
     </div>
 
     <div class="content">
@@ -3009,9 +3068,13 @@
         <div class="sdt-row">
           <div><span>Financial Decision</span><strong>Standard</strong></div>
           <div><span>Medical Decision</span><strong>Standard</strong></div>
-          <div class="sdt-action"><button id="claim-audit" class="contained" type="button">Claim Audit
-              (1)</button><button id="uw-guidelines" class="contained" type="button">UW Guidelines (7)</button><button
-              id="special-remarks" class="contained" type="button">Special Remarks</button></div>
+          <div><span>LumiQ Decision</span><strong>Standard</strong></div>
+          <div class="sdt-action">
+            <button id="grievance-history-button" class="contained" type="button">Grievance History (0)</button>
+            <button id="claim-audit" class="contained" type="button">Claim Audit (1)</button>
+            <button id="uw-guidelines" class="contained" type="button">UW Guidelines (7)</button>
+            <button id="special-remarks" class="contained" type="button">Special Remarks</button>
+          </div>
         </div>
       </div>
     </div>
