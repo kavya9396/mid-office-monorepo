@@ -36,7 +36,7 @@ import {
   buildGuwCounterSignParallelDecisionRequest,
   buildGuwReferralParallelDecisionRequests,
   buildGuwUwDecisionMappingRequest,
-  buildGuwUwDecisionProducts,
+  buildGuwValidationProducts,
   buildGuwUwDecisionRequest,
   clearGuwSubmittedDecision,
   fetchGuwDecisionCodeOptions,
@@ -1898,18 +1898,29 @@ export function GuwUwPanel({
   // Main Submit: validation API first; `uw-decision` / `parallel-decision` only when nothing is left to resolve
   const validateAndSubmit = async () => {
     const requestApplicationNo = drsApplicationNo || applicationNo;
-    const userId = getSessionUser()?.username ?? "";
+    // Decision Details rows for Borderline Standard / Counter Offer / Extra Premium, else the member's products
+    const validationRows = hasGuwDecisionProducts(selectedDecision)
+      ? decisionRowInputs()
+      : (products ?? []).map((prod) => ({
+          productName: prod.name,
+          productCode: prod.code,
+          isRider: prod.isRider,
+          productType: prod.productType,
+          type: "",
+          bstdCode: "",
+          sa: prod.sa,
+          changedSa: "",
+          pt: prod.pt,
+          changedPt: "",
+          loadingClass: "",
+          loadingReason: "",
+        }));
     const validationRequest = toGuwValidationRequest(requestApplicationNo, {
       partyId,
       decision: selectedDecision,
       // Raise Referral: the master GUW_REF_TO codes of the selected Refer To rows (not their descriptions)
-      ...(dialogDecision === "REFERRAL"
-        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.target) }
-        : {}),
-      // Decision Details table rows only for Borderline Standard / Counter Offer / Extra Premium
-      ...(hasGuwDecisionProducts(selectedDecision)
-        ? { products: buildGuwUwDecisionProducts(requestApplicationNo, partyId, userId, decisionRowInputs()) }
-        : {}),
+      referTo: dialogDecision === "REFERRAL" ? referralRows.filter((r) => r.selected).map((r) => r.target) : [],
+      products: buildGuwValidationProducts(requestApplicationNo, partyId, validationRows),
     });
     console.log("[GuwUwPanel] validation request body:", validationRequest);
 

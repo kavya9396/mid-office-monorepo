@@ -49,6 +49,8 @@ const loadMasters = () =>
         entry("SIS", "SISTER", "Y", "RELATION"),
         entry("DEAD", "DEAD", "Y", "DEAD_ALIVE"),
         entry("ALIVE", "ALIVE", "Y", "DEAD_ALIVE"),
+        entry("Standard", "Standard", "Y", "medical_decision"),
+        entry("Non Standard", "Non Standard", "Y", "medical_decision"),
         entry("PAST_MED", "PAST MEDICAL", "Y", "MEDICAL_TYPE"),
         entry("REG_MED", "REGULAR MEDICAL", "Y", "MEDICAL_TYPE"),
         entry("NORMAL", "Normal", "Y", "FINDINGS"),
@@ -108,6 +110,17 @@ describe("Medical coded dropdowns read from the master", () => {
     expect(getMedicalFieldValidator("cot", "Value")?.options).toEqual([]);
     expect(getMedicalParameterValidator("rua_group", "Urine_Blood", "value")?.options).toEqual([]);
     expect(getMedicalFieldValidator("2decho", "Findings")?.validate("NORMAL")).toBe("Findings has an invalid selection");
+  });
+
+  it("maps the Decision section's Medical Decision to the medical_decision master", () => {
+    expect(resolveMedicalControlKind("decision", "Medical Decision")).toBe("medicalDecision");
+    expect(getMedicalOptions("medicalDecision")).toEqual([]);
+    loadMasters();
+    expect(getMedicalOptions("medicalDecision")).toEqual([
+      { label: "Standard", value: "Standard" },
+      { label: "Non Standard", value: "Non Standard" },
+    ]);
+    expect(valueOf(sectionOf("decision"), "Medical Decision")).toBe("Standard");
   });
 
   it("uses the master code as the value and the description as the label", () => {

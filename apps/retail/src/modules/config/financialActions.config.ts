@@ -31,10 +31,13 @@ export const RETAIL_FINANCIAL_ACTIONS_CONFIG: Record<
     defaultMode: "edit",
     sectionModes: {},
   },
-  // Same as Group GUW: every section shown, with Edit / Reset / Save and Agree.
+  // Same as Group GUW: every section shown, with Edit / Reset / Save and Agree,
+  // except Credit Bureau Details, which is read-only.
   cuw: {
     hiddenSectionKeys: [],
     defaultMode: "editAndReview",
-    sectionModes: {},
+    sectionModes: {
+      credit_bureau_details: "readOnly", // Credit Bureau Details
+    },
   },
 };

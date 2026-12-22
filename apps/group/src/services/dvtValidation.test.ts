@@ -1,5 +1,71 @@
 import { describe, expect, it } from "vitest";
-import { readDvtValidationResponse } from "./dvtValidationService";
+import { readDvtValidationResponse, readMemberProducts } from "./dvtValidationService";
+
+describe("Dvt - validation request products", () => {
+  it("maps applicantProfile product_details rows per party", () => {
+    const result = readMemberProducts(
+      [
+        {
+          subSections: [
+            {
+              name: "applicantProfile",
+              value: {
+                partyId: "P-1",
+                product_details: {
+                  value: {
+                    rows: [{ productCode: "GL1", productName: "Group Life", productType: "base", sumAssured: "5000000", term: "20" }],
+                  },
+                },
+              },
+            },
+          ],
+        },
+        { partyId: "P-2" },
+      ],
+      "APP-1",
+    );
+    expect(result["P-1"]).toEqual([
+      {
+        productLineId: 1,
+        partyId: "P-1",
+        applicationNumber: "APP-1",
+        productCode: "GL1",
+        productName: "Group Life",
+        lineType: "BASE",
+        deciType: "Standard",
+        bstdCode: null,
+        sa: "5000000",
+        changedSa: null,
+        pt: "20",
+        changedPt: null,
+        ppt: null,
+        changedPpt: null,
+        loadingClass: null,
+        loadingReason: null,
+      },
+    ]);
+    expect(result["P-2"]).toEqual([
+      {
+        productLineId: 1,
+        partyId: "P-2",
+        applicationNumber: "APP-1",
+        productCode: null,
+        productName: null,
+        lineType: null,
+        deciType: "Standard",
+        bstdCode: null,
+        sa: null,
+        changedSa: null,
+        pt: null,
+        changedPt: null,
+        ppt: null,
+        changedPpt: null,
+        loadingClass: null,
+        loadingReason: null,
+      },
+    ]);
+  });
+});
 
 describe("Dvt - validation response", () => {
   it("reads a full response", () => {

@@ -39,6 +39,7 @@ export const groupDvtValidationApi = createApi({
   endpoints: (build) => ({
     fetchDvtValidation: build.mutation<DvtValidationResult, DvtValidationRequest>({
       async queryFn(request, _api, _extra, baseQuery) {
+        console.log("[DVT] validation request payload:", request);
         if (useMock) {
           try {
             const template = readDvtValidationResponse(dvtValidationMock);

@@ -42,7 +42,7 @@ import {
   type CuwReferralKind,
   buildCuwCounterSignParallelDecisionRequest,
   buildCuwReferralParallelDecisionRequests,
-  buildCuwUwDecisionProducts,
+  buildCuwValidationProducts,
   buildCuwUwDecisionRequest,
   hasCuwDecisionProducts,
   CUW_UW_DECISION_SCREEN_TYPE,
@@ -1909,18 +1909,29 @@ export function CuwUwPanel({
   // Main Submit: validation API first; `uw-decision` / `parallel-decision` only when nothing is left to resolve
   const validateAndSubmit = async () => {
     const requestApplicationNo = drsApplicationNo || applicationNo;
-    const userId = getSessionUser()?.username ?? "";
+    // Decision Details rows for Borderline Standard / Counter Offer / Extra Premium, else the member's products
+    const validationRows = hasCuwDecisionProducts(selectedDecision)
+      ? decisionRowInputs()
+      : (products ?? []).map((prod) => ({
+          productName: prod.name,
+          productCode: prod.code,
+          isRider: prod.isRider,
+          productType: prod.productType,
+          type: "",
+          bstdCode: "",
+          sa: prod.sa,
+          changedSa: "",
+          pt: prod.pt,
+          changedPt: "",
+          loadingClass: "",
+          loadingReason: "",
+        }));
     const validationRequest = toCuwValidationRequest(requestApplicationNo, {
       partyId,
       decision: selectedDecision,
       // Raise Referral: the master CUW_REF_TO codes of the selected Refer To rows (not their descriptions)
-      ...(dialogDecision === "REFERRAL"
-        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.target) }
-        : {}),
-      // Decision Details table rows only for Borderline Standard / Counter Offer / Extra Premium
-      ...(hasCuwDecisionProducts(selectedDecision)
-        ? { products: buildCuwUwDecisionProducts(requestApplicationNo, partyId, userId, decisionRowInputs()) }
-        : {}),
+      referTo: dialogDecision === "REFERRAL" ? referralRows.filter((r) => r.selected).map((r) => r.target) : [],
+      products: buildCuwValidationProducts(requestApplicationNo, partyId, validationRows),
     });
     console.log("[CuwUwPanel] validation request body:", validationRequest);
 
