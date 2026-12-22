@@ -171,6 +171,10 @@
         "code": "33",
         "description": "BRE Financial Decision",
         "value": "bre_financial_decision"
+      },{
+        "code": "34",
+        "description": "Decision",
+        "value": "decision"
       }
     ],
     "documents": {

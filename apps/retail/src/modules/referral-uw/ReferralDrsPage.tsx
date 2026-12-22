@@ -59,7 +59,7 @@ import {
 } from "../../services/drsApi";
 import { useReferralCompleteTask } from "./useReferralCompleteTask";
 import { ReferralDecisionSection } from "./ReferralDecisionSection";
-import { ReferralSubPage, readReferralSubPageKind } from "./ReferralSubPages";
+import { ReferralSubPage, readReferralSubPageKind, type ActiveMemberInfo } from "./ReferralSubPages";
 
 // Row 0 is the member line (Name / App No. are shown in the banner header); row 1 is the product line (bold); row 2 is Riders; row 3 is Sum at Risk.
 // Same Quick Links as the CUW screen.
@@ -132,6 +132,7 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [requirementStatus, setRequirementStatus] = useState("");
   const [breRetriggerFinals, setBreRetriggerFinals] = useState<BreRetriggerFinalOverrides>({});
   const [breRetriggerBarDecision, setBreRetriggerBarDecision] = useState<string | null>(null);
+  const [activeMember, setActiveMember] = useState<ActiveMemberInfo | null>(null);
   const [breRetriggerLimitDialogOpen, setBreRetriggerLimitDialogOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
@@ -259,22 +260,24 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
       <Box>
         {page.kind === "ready" ? (
           <>
+            {/* Banner with photo: updates dynamically when member tab changes on sub-pages */}
             <ApplicantBanner
-              name={page.record.applicantName}
-              photoUrl={page.record.photoUrl ?? undefined}
-              photoPreview={Boolean(page.record.photoUrl)}
+              name={activeMember?.name || page.record.applicantName}
+              photoUrl={activeMember?.photoUrl ?? page.record.photoUrl ?? undefined}
+              photoPreview={Boolean(activeMember?.photoUrl ?? page.record.photoUrl)}
               showAvatar
               applicationNo={page.record.applicationNo}
-              rowDetails={page.record.rowDetails}
+              rowDetails={activeMember?.rowDetails && activeMember.rowDetails.length > 0 ? activeMember.rowDetails : page.record.rowDetails}
             />
 
-            {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
+            {/* View Financial / View Medical: the banner above stays and updates on applicant tab switch */}
             {subPageKind ? (
               <ReferralSubPage
                 kind={subPageKind}
                 record={page.record}
                 applicationNo={applicationNo}
                 memberId={memberId}
+                onMemberChange={setActiveMember}
                 onClose={closeSubPage}
               />
             ) : (

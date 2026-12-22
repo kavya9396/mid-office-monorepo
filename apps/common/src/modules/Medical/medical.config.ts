@@ -179,6 +179,7 @@ export interface MedicalDocument {
 export interface MedicalApplicantTab {
   key: string;
   label: string;
+  partyId?: string;
 }
 
 /** One past record of a section: `values` use the same ids as `MedicalSubmitPayload.values`. */

@@ -1796,14 +1796,14 @@ export function Financial({
     onSubmit?.({ applicantKey: activeApplicantKey });
   };
 
-  const activeApplicant = applicants.find(
-    (applicant) => applicant.key === activeApplicantKey,
+  const activeApplicant =
+    applicants.find((applicant) => applicant.key === activeApplicantKey) ??
+    applicants[0];
+  /** All applicant tabs based on member types */
+  const applicantTabs = useMemo(
+    () => applicants.map(({ key, label }) => ({ key, label })),
+    [applicants],
   );
-  /** Only the selected applicant is shown in the tabs; falls back to all when none matches. */
-  const applicantTabs = useMemo(() => {
-    const visible = activeApplicant ? [activeApplicant] : applicants;
-    return visible.map(({ key, label }) => ({ key, label }));
-  }, [activeApplicant, applicants]);
   /** Master data documents (`FIN_DOC_TABLE`) filtered by documents already present in sections / table_of_finance_documents. */
   const editableOptions = useMemo(
     () => buildFinancialDocumentOptions(sections),
