@@ -1287,8 +1287,11 @@ const SectionCard = memo(function SectionCard({
   onReset,
   registerRef,
 }: Readonly<SectionCardProps>) {
+  const isDisagreeAndAgree = mode === "disagreeAndAgree";
+  // Disagree / Agree mode keeps Agree in the header instead of the review bar below the section.
   const hasReviewActions = mode === "review" || mode === "editAndReview";
-  const hasEditActions = mode === "edit" || mode === "editAndReview";
+  const hasEditActions =
+    mode === "edit" || mode === "editAndReview" || isDisagreeAndAgree;
   const setRef = useCallback(
     (element: HTMLElement | null) => registerRef(section.key, element),
     [registerRef, section.key],
@@ -1331,7 +1334,17 @@ const SectionCard = memo(function SectionCard({
                   onClick={() => onEdit(section.key)}
                   sx={HEAD_BUTTON_SX}
                 >
-                  Edit
+                  {isDisagreeAndAgree ? "Disagree" : "Edit"}
+                </CustomButton>
+              )}
+              {isDisagreeAndAgree && (
+                <CustomButton
+                  variant="outlined"
+                  aria-pressed={review === "agree"}
+                  onClick={() => onReview(section.key, "agree")}
+                  sx={review === "agree" ? AGREE_SELECTED_SX : AGREE_SX}
+                >
+                  Agree
                 </CustomButton>
               )}
             </Box>

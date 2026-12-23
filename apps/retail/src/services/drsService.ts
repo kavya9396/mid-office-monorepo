@@ -2075,13 +2075,24 @@ function mapCard(raw: unknown): RiskCardData | null {
     fields = expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
   }
 
+  // Remark attributes can be long, so the dialog shows them as standalone rows below the grid.
+  const isRemark = (f: RiskCardField) => /remark/i.test(f.name);
+  const remarks = expanded.filter(isRemark);
+
   return {
     id: type,
     title,
     tone: CARD_TONES[type] ?? "success",
     viewLabel: CARD_VIEW_LABELS[type],
     fields,
-    details: expanded.length > 0 ? { title: `${title} Details`, fields: expanded } : undefined,
+    details:
+      expanded.length > 0
+        ? {
+            title: `${title} Details`,
+            fields: expanded.filter((f) => !isRemark(f)),
+            ...(remarks.length > 0 ? { remarks } : {}),
+          }
+        : undefined,
   };
 }
 

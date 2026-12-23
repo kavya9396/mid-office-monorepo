@@ -5,8 +5,10 @@ import {
     Chip,
     FormControl,
     FormHelperText,
+    ListSubheader,
     MenuItem,
     Select,
+    TextField,
     Typography,
 } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material/Select";
@@ -31,6 +33,8 @@ type CustomMultiSelectProps = {
     showCheckbox?: boolean;
     /** Shows a Select All / Clear All button. Hidden by default. */
     showSelectAll?: boolean;
+    /** Shows a search box at the top of the options list. Hidden by default. */
+    searchable?: boolean;
 };
 export default function CustomMultiSelect({
     label,
@@ -45,7 +49,14 @@ export default function CustomMultiSelect({
     maxCount,
     showCheckbox = true,
     showSelectAll = false,
+    searchable = false,
 }: Readonly<CustomMultiSelectProps>) {
+    const [search, setSearch] = React.useState("");
+    const visibleOptions = searchable && search.trim()
+        ? options.filter((option) =>
+              option.label.toLowerCase().includes(search.trim().toLowerCase()),
+          )
+        : options;
     const selectableValues = Array.from(
         new Set(
             options
@@ -247,6 +258,7 @@ export default function CustomMultiSelect({
                     disabled={disabled}
                     displayEmpty
                     onChange={handleChange}
+                    onClose={() => setSearch("")}
                     renderValue={renderValue}
                     MenuProps={{
                         sx: {
@@ -286,7 +298,33 @@ export default function CustomMultiSelect({
                         },
                     }}
                 >
-                    {options.map((option) => {
+                    {searchable && (
+                        <ListSubheader
+                            sx={{ px: 1, py: 1, lineHeight: "normal" }}
+                        >
+                            <TextField
+                                autoFocus
+                                fullWidth
+                                size="small"
+                                placeholder="Search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key !== "Escape") event.stopPropagation();
+                                }}
+                                slotProps={{ htmlInput: { "aria-label": "Search options" } }}
+                                sx={{
+                                    "& .MuiInputBase-input": { fontSize: "12px" },
+                                }}
+                            />
+                        </ListSubheader>
+                    )}
+                    {searchable && visibleOptions.length === 0 && (
+                        <MenuItem disabled sx={{ fontSize: "12px" }}>
+                            No options found
+                        </MenuItem>
+                    )}
+                    {visibleOptions.map((option) => {
                         const isSelected = value.includes(
                             option.value,
                         );

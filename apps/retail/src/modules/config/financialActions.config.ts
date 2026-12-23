@@ -9,6 +9,7 @@ export type RetailFinancialScreen = "cvt" | "cptNmr" | "cuw";
  *   - "edit":          Edit / Reset / Save
  *   - "review":        Agree / Disagree
  *   - "editAndReview": Both
+ *   - "disagreeAndAgree": Disagree and Agree together in the section header
  *   - "readOnly":      no buttons
  */
 export const RETAIL_FINANCIAL_ACTIONS_CONFIG: Record<
@@ -31,11 +32,11 @@ export const RETAIL_FINANCIAL_ACTIONS_CONFIG: Record<
     defaultMode: "edit",
     sectionModes: {},
   },
-  // Same as Group GUW: every section shown, with Edit / Reset / Save and Agree,
+  // Every section shown, with Disagree and Agree together in the section header,
   // except Credit Bureau Details, which is read-only.
   cuw: {
     hiddenSectionKeys: [],
-    defaultMode: "editAndReview",
+    defaultMode: "disagreeAndAgree",
     sectionModes: {
       credit_bureau_details: "readOnly", // Credit Bureau Details
     },
