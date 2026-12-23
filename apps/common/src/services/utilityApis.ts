@@ -5,3 +5,4 @@ export { reinsurerDecisionApi, useSaveReinsurerDecisionMutation } from "./reinsu
 export { caseMovementApi, useSaveCaseMovementMutation, useGetPaymentPendingMutation } from "./caseMovementApi";
 export { fupCodeClosureApi, useSaveFupCodeClosureMutation } from "./fupCodeClosureApi";
 export { caseReallocationApi, useSaveCaseReallocationMutation } from "./caseReallocationApi";
+export { decisionUpdateApi, useSaveDecisionUpdateMutation } from "./decisionUpdateApi";

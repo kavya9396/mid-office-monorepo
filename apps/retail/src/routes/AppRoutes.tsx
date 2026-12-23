@@ -25,6 +25,7 @@ import { RetailAppLayout } from "./RetailAppLayout";
 import AdminCaseMovementUtility from '@insurance-poc/common/case-movement';
 import BulkComments from '@insurance-poc/common/bulk-comments';
 import FupCodeClosure from '@insurance-poc/common/fup-code-closure';
+import DecisionUpdate from '@insurance-poc/common/decision-update';
 import ReinsurerDecision from '@insurance-poc/common/reinsurer-decision';
 import CaseReallocation from '@insurance-poc/common/case-reallocation';
 import UserManagement from '@insurance-poc/common/user-management';
@@ -77,6 +78,7 @@ export function AppRoutes() {
           <Route path="/admin-case-movement-utility" element={<AdminCaseMovementUtility />} />
           <Route path="/bulk-comments" element={<BulkComments />} />
           <Route path="/fup-code-closure" element={<FupCodeClosure />} />
+          <Route path="/decision-update" element={<DecisionUpdate />} />
           <Route path="/reinsurer-decision" element={<ReinsurerDecision />} />
           <Route path="/bulk-claim-review" element={<BulkClaimReview />} />
            <Route path="/case-reallocation" element={<CaseReallocation />} />

@@ -28,6 +28,8 @@ import { InboxSidebar, type InboxUtilityItem } from "./InboxSidebar";
 import AdminCaseMovementUtility from "../caseMovementUtility/CaseMovement";
 import BulkComments from "../bulkCommentsUtility/BulkComments";
 import FupCodeClosure from "../fupCodeClosureUtility/FupCodeClosure";
+import DecisionUpdate from "../decisionUpdateUtility/DecisionUpdate";
+import UserManagement from "../userManagementUtility/UserManagement";
 import ReinsurerDecision from "../reinsurerDecisionUtility/ReinsurerDecision";
 import CaseReallocation from "../caseReallocationUtility/CaseReallocation";
 import BulkClaimReview from "../bulkClaimReviewUtility/BulkClaimReview";
@@ -39,6 +41,8 @@ const ADMIN_UTILITIES: InboxUtilityItem[] = [
   { key: "admin-case-movement-utility", label: "Admin Case Movement Utility" },
   { key: "bulk-comments", label: "Bulk Comments" },
   { key: "fup-code-closure", label: "FUP Code Closure" },
+  // { key: "decision-update", label: "Decision Update" },
+  { key: "user-management", label: "User Management" },
   { key: "reinsurer-decision", label: "Reinsurer Decision" },
   { key: "case-reallocation", label: "Case Reallocation" },
   { key: "bulk-claim-review", label: "Bulk Claim Review" },
@@ -52,6 +56,10 @@ function UtilityPanel({ utilityKey }: Readonly<{ utilityKey: string }>) {
       return <BulkComments />;
     case "fup-code-closure":
       return <FupCodeClosure />;
+    // case "decision-update":
+    //   return <DecisionUpdate />;
+    case "user-management":
+      return <UserManagement />;
     case "reinsurer-decision":
       return <ReinsurerDecision />;
     case "bulk-claim-review":
