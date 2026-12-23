@@ -17,8 +17,19 @@ export type RequirementMstRequirementRow = {
   ocrReq?: string;
 };
 
+/** One flattened record of the team-level `requirements` list (kept so the cascade can be resolved locally). */
+export type RequirementMstEntry = {
+  code: string;
+  category: string;
+  subCategory: string;
+  document: string;
+  reason: string;
+  description: string;
+  ocrReq: string;
+};
+
 export type RequirementMstLevelResult =
-  | { level: "category"; options: string[] }
+  | { level: "category"; options: string[]; entries?: RequirementMstEntry[] }
   | { level: "subCategory"; options: string[] }
   | { level: "document"; options: string[] }
   | { level: "reason"; options: string[] }

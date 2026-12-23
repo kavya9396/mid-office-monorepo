@@ -6,10 +6,12 @@ import {
   CustomDialog,
   CustomMultiSelect,
   CustomRadioGroup,
+  CustomSearchSelect,
   CustomSelect,
   CustomTextField,
   CustomTooltip,
   CustomSnackbar,
+  DeleteIcon,
   EditIcon,
   DangerIcon,
   EyeIcon,
@@ -36,7 +38,7 @@ import {
   buildGuwCounterSignParallelDecisionRequest,
   buildGuwReferralParallelDecisionRequests,
   buildGuwUwDecisionMappingRequest,
-  buildGuwUwDecisionProducts,
+  buildGuwValidationProducts,
   buildGuwUwDecisionRequest,
   clearGuwSubmittedDecision,
   fetchGuwDecisionCodeOptions,
@@ -352,6 +354,19 @@ const ACTION_DECISION_OPTIONS = [
   { value: "APPROVER", label: "Counter Sign" },
 ];
 
+function resolveGuwUwDecisionDialogTitle(
+  dialogStep: number,
+  dialogDecision: string,
+  labelForCode: (code: string) => string,
+): string {
+  if (dialogStep === 2) return "UW Guidelines";
+  const actionLabel = ACTION_DECISION_OPTIONS.find((option) => option.value === dialogDecision)?.label;
+  if (actionLabel) return actionLabel;
+  const trimmed = dialogDecision.trim();
+  if (trimmed.length > 0) return labelForCode(trimmed);
+  return "Case UW Decision";
+}
+
 /**
  * Raise Referral "Refer To" rows from master `misc` type GUW_REF_TO, in master order: `value` is the master
  * `code` (the decision code that is sent), `label` the master value. Read at render time because the master data
@@ -648,73 +663,6 @@ function toggleReferralRows(
   return updateReferralRow(prev, index, { selected: checked });
 }
 
-function referralActionButtonSx(active: boolean, open: boolean) {
-  const base = {
-    fontSize: "11px",
-    py: 0.5,
-    px: 1.5,
-    minWidth: "60px",
-    textTransform: "none",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-  };
-  if (!active) return { ...base, color: "#aaa", borderColor: "#ddd" };
-  return {
-    ...base,
-    background: open ? "#e45f14" : "transparent",
-    color: open ? "#fff" : "#e45f14",
-    borderColor: "#e45f14",
-    "&:hover": {
-      background: open ? "#c94f0d" : "#fff2e8",
-      borderColor: "#c94f0d",
-    },
-  };
-}
-
-function ReferralActionCell({
-  row,
-  isReinsurer,
-  isMmtGrievance,
-  reinsurerEditOpen,
-  grievancesRaised,
-  onEdit,
-}: Readonly<{
-  row: ReferralRowState;
-  isReinsurer: boolean;
-  isMmtGrievance: boolean;
-  reinsurerEditOpen: boolean;
-  grievancesRaised: number;
-  onEdit: () => void;
-}>) {
-  const hasAction = isReinsurer || isMmtGrievance;
-  return (
-    <td style={{ padding: "6px 8px", border: "1px solid #ded9d6", textAlign: "center" }}>
-      {hasAction ? (
-        <CustomButton
-          variant={reinsurerEditOpen && isReinsurer ? "contained" : "outlined"}
-          aria-label={isReinsurer && reinsurerEditOpen ? "Hide" : "Edit"}
-          disabled={!row.selected}
-          onClick={onEdit}
-          sx={referralActionButtonSx(row.selected, reinsurerEditOpen)}
-        >
-          <EditIcon width={16} height={16} />
-        </CustomButton>
-      ) : (
-        "-"
-      )}
-      {isMmtGrievance && row.selected && (
-        <Typography
-          data-testid="mmt-grievances-raised"
-          sx={{ mt: 0.5, fontSize: "10px", color: grievancesRaised === 0 ? "#d32f2f" : "#7b716c" }}
-        >
-          Grievances raised: {grievancesRaised}
-        </Typography>
-      )}
-    </td>
-  );
-}
-
 const REFERRAL_CELL_STYLE = { padding: "6px 8px", border: "1px solid #ded9d6" } as const;
 
 function ReferralTableRow({
@@ -722,23 +670,19 @@ function ReferralTableRow({
   flags,
   referralCodes,
   assigneeOptions,
-  reinsurerEditOpen,
   grievancesRaised,
   onToggle,
   onChange,
-  onEdit,
 }: Readonly<{
   row: ReferralRowState;
   flags: ReferralRowFlags;
   referralCodes: GuwReferralCodes;
   assigneeOptions: GuwAssigneeOption[];
-  reinsurerEditOpen: boolean;
   grievancesRaised: number;
   onToggle: (checked: boolean) => void;
   onChange: (patch: ReferralRowPatch) => void;
-  onEdit: () => void;
 }>) {
-  const { isReinsurer, isMmtGrievance, isRowDisabled, canAssign, isReasonDisabled, background } = flags;
+  const { isMmtGrievance, isRowDisabled, canAssign, isReasonDisabled, background } = flags;
   const rowLocked = !row.selected || isRowDisabled;
   return (
     <tr style={{ background, color: isRowDisabled ? "#888" : "inherit" }}>
@@ -754,10 +698,20 @@ function ReferralTableRow({
           }}
         />
       </td>
-      <td style={{ padding: "8px 12px", border: "1px solid #ded9d6", fontWeight: 600 }}>{row.label}</td>
+      <td style={{ padding: "8px 12px", border: "1px solid #ded9d6", fontWeight: 600 }}>
+        {row.label}
+        {isMmtGrievance && row.selected && (
+          <Typography
+            data-testid="mmt-grievances-raised"
+            sx={{ mt: 0.5, fontSize: "10px", fontWeight: 400, color: grievancesRaised === 0 ? "#d32f2f" : "#7b716c" }}
+          >
+            Grievances raised: {grievancesRaised}
+          </Typography>
+        )}
+      </td>
       <td style={REFERRAL_CELL_STYLE}>
         {hasReferralReasonOptions(referralCodes, row.target) ? (
-          <CustomSelect
+          <CustomSearchSelect
             value={row.reason}
             onChange={(val) => onChange({ reason: val })}
             options={isReasonDisabled ? [] : readReferralReasonOptions(referralCodes, row.target)}
@@ -768,15 +722,6 @@ function ReferralTableRow({
         ) : (
           "-"
         )}
-      </td>
-      <td style={REFERRAL_CELL_STYLE}>
-        <CustomTextField
-          value={row.remarks}
-          onChange={(e) => onChange({ remarks: e.target.value })}
-          disabled={rowLocked}
-          placeholder="Enter remarks"
-          fullWidth
-        />
       </td>
       <td style={REFERRAL_CELL_STYLE}>
         {canAssign ? (
@@ -792,14 +737,6 @@ function ReferralTableRow({
           "-"
         )}
       </td>
-      <ReferralActionCell
-        row={row}
-        isReinsurer={isReinsurer}
-        isMmtGrievance={isMmtGrievance}
-        reinsurerEditOpen={reinsurerEditOpen}
-        grievancesRaised={grievancesRaised}
-        onEdit={onEdit}
-      />
     </tr>
   );
 }
@@ -822,15 +759,19 @@ function violatesMandatoryReferral(
 
 const REFERRAL_REQUIRED_FIELDS: ReadonlyArray<readonly [keyof ReferralRowState, string]> = [
   ["reason", "Reason"],
-  ["remarks", "Remarks"],
   ["assignedTo", "Assigned To"],
 ];
 
-// Sr UW / HOD Opinion: Reason, Remarks and Assigned To are mandatory
-function incompleteReferralError(selected: readonly ReferralRowState[], codes: GuwReferralCodes): string | null {
+// Sr UW / HOD Opinion: Reason, Assigned To and the common UW Remarks are mandatory
+function incompleteReferralError(
+  selected: readonly ReferralRowState[],
+  codes: GuwReferralCodes,
+  remarks: string,
+): string | null {
   for (const row of selected) {
     if (!isAssignableReferral(codes, row.target)) continue;
-    const missing = REFERRAL_REQUIRED_FIELDS.filter(([key]) => !String(row[key]).trim()).map(([, label]) => label);
+    const missing: string[] = REFERRAL_REQUIRED_FIELDS.filter(([key]) => !String(row[key]).trim()).map(([, label]) => label);
+    if (!remarks.trim()) missing.push("Remarks");
     if (missing.length > 0) return `Please enter ${missing.join(", ")} for ${row.label}`;
   }
   return null;
@@ -842,13 +783,14 @@ function referralSelectionError(
   codes: GuwReferralCodes,
   mandatoryRef: string | undefined,
   grievancesRaised: number,
+  remarks: string,
 ): string | null {
   const selected = rows.filter((r) => r.selected);
   if (selected.length === 0) return "Please select at least one referral";
   if (violatesMandatoryReferral(rows, "REFERRAL", mandatoryRef)) {
     return `Only referral to ${mandatoryRef} is allowed for this decision.`;
   }
-  const incomplete = incompleteReferralError(selected, codes);
+  const incomplete = incompleteReferralError(selected, codes, remarks);
   if (incomplete) return incomplete;
   // MMT Grievance: at least one grievance must be raised from the Raise Grievance screen
   const needsGrievance = selected.some((r) => isKind(codes, r.target, "MMT_GRIEVANCE"));
@@ -1039,12 +981,11 @@ const labelledReferralValues = (
     .map((r) => `${r.label}: ${getValue(r)}`)
     .join("; ");
 
-/** Refer To / Referral Reason / Referral Remarks / Assigned To of the selected Raise Referral rows. */
+/** Refer To / Referral Reason / Assigned To of the selected Raise Referral rows. */
 function referralSelectionFields(selected: readonly SubmittedReferralRow[]): SubmittedField[] {
   const fields: SubmittedField[] = [{ label: "Refer To", value: selected.map((r) => r.label).join(", ") }];
   const optional: [string, string][] = [
     ["Referral Reason", labelledReferralValues(selected, (r) => r.reason)],
-    ["Referral Remarks", labelledReferralValues(selected, (r) => r.remarks.trim())],
     ["Assigned To", labelledReferralValues(selected, (r) => r.assignedTo)],
   ];
   for (const [label, value] of optional) {
@@ -1331,14 +1272,13 @@ export function GuwUwPanel({
     const savedReferrals = initialSubmittedDecision?.fields.find((f) => f.label === "Refer To")?.value;
     const names = savedReferrals ? savedReferrals.split(",").map((s) => s.trim().toLowerCase()) : [];
     const savedReason = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Reason")?.value ?? "";
-    const savedRemarks = initialSubmittedDecision?.fields.find((f) => f.label === "Referral Remarks")?.value ?? "";
     const savedAssigned = initialSubmittedDecision?.fields.find((f) => f.label === "Assigned To")?.value ?? "";
     return readReferralTypeOptions(grievance !== undefined, fupCodes).map((opt) => ({
       target: opt.value,
       label: opt.label,
       selected: names.includes(opt.label.toLowerCase()) || names.includes(opt.value.toLowerCase()),
       reason: savedReason,
-      remarks: savedRemarks,
+      remarks: "",
       assignedTo: savedAssigned,
     }));
   });
@@ -1489,24 +1429,6 @@ export function GuwUwPanel({
     if (isKind(referralCodes, row.target, "MMT_GRIEVANCE")) setGrievanceDialogOpen(checked);
   };
 
-  const handleReferralEditClick = (row: ReferralRowState) => {
-    if (!row.selected) return;
-    if (isKind(referralCodes, row.target, "MMT_GRIEVANCE")) {
-      setGrievanceDialogOpen(true);
-      return;
-    }
-    if (isKind(referralCodes, row.target, "REINSURER")) {
-      setReinsurerEditOpen((prev) => {
-        const next = !prev;
-        if (next) {
-          setTimeout(scrollToReinsurerSection, 60);
-          setTimeout(scrollToReinsurerSection, 200);
-        }
-        return next;
-      });
-    }
-  };
-
 
   // Auto-focus and scroll to Reinsurer edit section when opened
   useEffect(() => {
@@ -1589,6 +1511,8 @@ export function GuwUwPanel({
   const decisionLabel = (code: string) =>
     ALL_DECISION_OPTIONS.find((o) => o.value === code)?.label ?? code;
 
+  const decisionDialogTitle = resolveGuwUwDecisionDialogTitle(dialogStep, dialogDecision, decisionLabel);
+
   const actionDecisionOptions = actionOptions ?? ACTION_DECISION_OPTIONS;
   const isActionDecision =
     actionDecisionOptions.some((o) => o.value === dialogDecision) ||
@@ -1646,8 +1570,6 @@ export function GuwUwPanel({
     const isReinsurerSelected = isReferralDialog
       ? selectedReferrals.some((r) => isGuwReferralKind(referralCodes, r.target, "REINSURER"))
       : isGuwReferralKind(referralCodes, effectiveDecision, "REINSURER");
-    const referralRemarks = labelledReferralValues(selectedReferrals, (r) => r.remarks.trim());
-
     return {
       fields,
       reconsiderationFields: reconsiderationFieldsFor({
@@ -1658,8 +1580,7 @@ export function GuwUwPanel({
         reqType: reconsiderReqType,
         reqTypeOther: reconsiderReqTypeOther,
       }),
-      // Referral dialog: the per-row remarks, falling back to the dialog remarks when no row has any
-      remarks: (isReferralDialog && referralRemarks) || dialogRemarks,
+      remarks: dialogRemarks,
       counterOfferRows: SUBMITTED_COUNTER_OFFER_DECISIONS.has(caseDecision)
         ? counterOfferRows.map((r) => ({ ...r }))
         : [],
@@ -1820,7 +1741,7 @@ export function GuwUwPanel({
     const isReferral = dialogDecision === "REFERRAL";
     // Step 1 Validation
     const stepError = isReferral
-      ? referralSelectionError(referralRows, referralCodes, validation?.mandatoryReferTo, grievancesRaised)
+      ? referralSelectionError(referralRows, referralCodes, validation?.mandatoryReferTo, grievancesRaised, dialogRemarks)
       : decisionDetailsError(dialogRemarks, effectiveDecision, decisionCodeOptions.length, decisionCodeValue);
     const error =
       stepError ??
@@ -1883,18 +1804,29 @@ export function GuwUwPanel({
   // Main Submit: validation API first; `uw-decision` / `parallel-decision` only when nothing is left to resolve
   const validateAndSubmit = async () => {
     const requestApplicationNo = drsApplicationNo || applicationNo;
-    const userId = getSessionUser()?.username ?? "";
+    // Decision Details rows for Borderline Standard / Counter Offer / Extra Premium, else the member's products
+    const validationRows = hasGuwDecisionProducts(selectedDecision)
+      ? decisionRowInputs()
+      : (products ?? []).map((prod) => ({
+          productName: prod.name,
+          productCode: prod.code,
+          isRider: prod.isRider,
+          productType: prod.productType,
+          type: "",
+          bstdCode: "",
+          sa: prod.sa,
+          changedSa: "",
+          pt: prod.pt,
+          changedPt: "",
+          loadingClass: "",
+          loadingReason: "",
+        }));
     const validationRequest = toGuwValidationRequest(requestApplicationNo, {
       partyId,
       decision: selectedDecision,
       // Raise Referral: the master GUW_REF_TO codes of the selected Refer To rows (not their descriptions)
-      ...(dialogDecision === "REFERRAL"
-        ? { refer_to: referralRows.filter((r) => r.selected).map((r) => r.target) }
-        : {}),
-      // Decision Details table rows only for Borderline Standard / Counter Offer / Extra Premium
-      ...(hasGuwDecisionProducts(selectedDecision)
-        ? { products: buildGuwUwDecisionProducts(requestApplicationNo, partyId, userId, decisionRowInputs()) }
-        : {}),
+      referTo: dialogDecision === "REFERRAL" ? referralRows.filter((r) => r.selected).map((r) => r.target) : [],
+      products: buildGuwValidationProducts(requestApplicationNo, partyId, validationRows),
     });
     console.log("[GuwUwPanel] validation request body:", validationRequest);
 
@@ -2077,6 +2009,7 @@ export function GuwUwPanel({
       .filter((r) => r.selected)
       .map((r) => ({
         ...r,
+        remarks: dialogRemarks,
         assignedToNtid: ntidOf(assigneeRoleForReferralRow(r.target), r.assignedTo),
       }));
     console.log(
@@ -2432,6 +2365,22 @@ export function GuwUwPanel({
                 </CustomButton>
               </CustomTooltip>
             )}
+            <CustomTooltip title="Clear decision">
+              <span style={{ display: "inline-flex", flexShrink: 0 }}>
+                <CustomButton
+                  variant="outlined"
+                  aria-label="Clear decision"
+                  disabled={!selectedDecision || decisionReadOnly}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleMainSelectChange("CLEAR");
+                  }}
+                  sx={{ width: 30, minWidth: 30, minHeight: 28, p: 0.5, borderRadius: "6px", flexShrink: 0 }}
+                >
+                  <DeleteIcon width={18} height={18} />
+                </CustomButton>
+              </span>
+            </CustomTooltip>
           </Box>
         </Box>
         {decisionReadOnly && (
@@ -2502,8 +2451,7 @@ export function GuwUwPanel({
       <CustomDialog
         open={dialogOpen}
         onClose={handleDialogClose}
-        title={dialogStep === 2 ? "UW Guidelines" : undefined}
-        showCloseIcon={dialogStep === 2}
+        title={decisionDialogTitle}
         maxWidth="lg"
         fullWidth
         contentSx={{
@@ -2672,34 +2620,6 @@ export function GuwUwPanel({
           ) : (
             /* STEP 1: CASE UW DECISION FIELDS VIEW */
             <>
-              {/* Custom circular Close button matching prototype */}
-              <Box
-                component="button"
-                onClick={handleDialogClose}
-                sx={{
-                  position: "absolute",
-                  top: "12px",
-                  right: "12px",
-                  zIndex: 10,
-                  display: "grid",
-                  placeItems: "center",
-                  width: "24px",
-                  height: "24px",
-                  border: "2px solid #aa262a",
-                  borderRadius: "50%",
-                  background: "transparent",
-                  color: "#aa262a",
-                  cursor: "pointer",
-                  padding: 0,
-                  transition: "background 0.2s",
-                  "&:hover": {
-                    background: "rgba(170, 38, 42, 0.08)",
-                  },
-                }}
-              >
-                <span style={{ fontSize: "12px", fontWeight: "bold", lineHeight: 1 }}>✕</span>
-              </Box>
-
               {/* DECISION + DEPENDENT FIELDS GRID - Case UW Decision leads, UW Remarks is last */}
           <Box
             sx={{
@@ -2816,14 +2736,8 @@ export function GuwUwPanel({
                         <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "200px" }}>
                           Reason
                         </th>
-                        <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800 }}>
-                          UW Remarks
-                        </th>
                         <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "140px" }}>
                           Assigned To
-                        </th>
-                        <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "center", fontWeight: 800, width: "90px" }}>
-                          Action
                         </th>
                       </tr>
                     </thead>
@@ -2839,11 +2753,9 @@ export function GuwUwPanel({
                             flags={flags}
                             referralCodes={referralCodes}
                             assigneeOptions={flags.canAssign ? assigneeOptionsForRole(assigneeRoleForReferralRow(row.target)) : []}
-                            reinsurerEditOpen={reinsurerEditOpen}
                             grievancesRaised={grievancesRaised}
                             onToggle={(checked) => handleReferralRowToggle(row, index, checked)}
                             onChange={(patch) => setReferralRows((prev) => updateReferralRow(prev, index, patch))}
-                            onEdit={() => handleReferralEditClick(row)}
                           />
                         );
                       })}
@@ -3150,7 +3062,7 @@ export function GuwUwPanel({
                   onChange={(val) => setSubStdReason(val)}
                   options={effectiveDecision === "REJ" ? rejectReasonOptions : allReasonOptions}
                   placeholder="Select reasons"
-                  showSelectAll
+                  searchable
                 />
               </Box>
             )}
@@ -3217,7 +3129,7 @@ export function GuwUwPanel({
                 >
                   Referral Reason
                 </Typography>
-                <CustomSelect
+                <CustomSearchSelect
                   value={referralReason}
                   onChange={(val) => setReferralReason(val)}
                   options={readReferralReasonOptions(referralCodes, effectiveDecision)}
@@ -3269,7 +3181,7 @@ export function GuwUwPanel({
                   >
                     Reason
                   </Typography>
-                  <CustomSelect
+                  <CustomSearchSelect
                     value={approverReason}
                     onChange={(val) => setApproverReason(val)}
                     options={readApproverReasonOptions(approverTarget)}
@@ -3659,48 +3571,50 @@ export function GuwUwPanel({
             </Box>
           )}
 
-          {/* UW REMARKS - last field before Submit (non-referral decisions) */}
-          {dialogDecision !== "REFERRAL" && (
-            <Box sx={{ mt: 3 }}>
-              <Typography
-                component="span"
-                sx={{
-                  display: "block",
-                  marginBottom: "5px",
-                  color: "#444",
-                  fontSize: "11px",
-                }}
-              >
-                UW Remarks
-              </Typography>
-              <CustomTextField
-                value={dialogRemarks}
-                onChange={(e) => setDialogRemarks(e.target.value.slice(0, 10000))}
-                placeholder="Enter remarks..."
-                multiline
-                rows={3}
-                fullWidth
-                sx={{
-                  "& .MuiOutlinedInput-root.MuiInputBase-multiline": {
-                    height: "auto",
-                    minHeight: "80px",
-                    padding: "8px 14px",
-                  },
-                }}
-              />
-              <Typography
-                sx={{
-                  display: "block",
-                  textAlign: "right",
-                  fontSize: "10px",
-                  color: "#938883",
-                  mt: 0.5,
-                }}
-              >
-                {dialogRemarks.length}/10000
-              </Typography>
-            </Box>
-          )}
+          {/* UW REMARKS - last field before Submit (common to every decision, including Raise Referral) */}
+          <Box sx={{ mt: 3 }}>
+            <Typography
+              component="span"
+              sx={{
+                display: "block",
+                marginBottom: "5px",
+                color: "#444",
+                fontSize: "11px",
+              }}
+            >
+              UW Remarks
+            </Typography>
+            <CustomTextField
+              value={dialogRemarks}
+              onChange={(e) => setDialogRemarks(e.target.value.slice(0, 10000))}
+              placeholder="Enter remarks..."
+              multiline
+              rows={3}
+              fullWidth
+              sx={{
+                "& .MuiOutlinedInput-root.MuiInputBase-multiline": {
+                  height: "auto",
+                  minHeight: "80px",
+                  padding: "8px 14px",
+                },
+                "& .MuiInputBase-inputMultiline": {
+                  resize: "vertical",
+                  minHeight: "56px",
+                },
+              }}
+            />
+            <Typography
+              sx={{
+                display: "block",
+                textAlign: "right",
+                fontSize: "10px",
+                color: "#938883",
+                mt: 0.5,
+              }}
+            >
+              {dialogRemarks.length}/10000
+            </Typography>
+          </Box>
 
           {/* BACK (only when opened from UW Guidelines) + SUBMIT BUTTONS */}
           <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: 4 }}>
@@ -3743,11 +3657,7 @@ export function GuwUwPanel({
       <CustomDialog
         open={partyValidationRows.length > 0}
         onClose={() => setPartyValidationRows([])}
-        title={
-          <Typography component="span" sx={{ fontSize: 16, fontWeight: 700 }}>
-            Validations
-          </Typography>
-        }
+        title="Validations"
         maxWidth="md"
         fullWidth
       >

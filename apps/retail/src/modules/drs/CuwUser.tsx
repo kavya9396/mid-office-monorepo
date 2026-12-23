@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   clearBreRetriggerCount,
@@ -15,7 +15,7 @@ import { retailPaths } from "@insurance-poc/routes";
 import type { RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CuwSectionDialogs, type CuwSectionDialogKey } from "../cuw/CuwSectionDialogs";
 import { cuwMemberDecisionKey } from "../../services/drsService";
-import { CuwSubPage, readCuwSubPageKind } from "./CuwSubPages";
+import { CuwSubPage, readCuwSubPageKind, type ActiveMemberInfo } from "./CuwSubPages";
 import {
   CuwBreDetailDialog,
   CuwDrsSummary,
@@ -53,6 +53,7 @@ const CuwUser = () => {
   const [requirementOpen, setRequirementOpen] = useState(false);
   // Status of the BRE card chip that opened the Requirement Management dialog ("" = All).
   const [requirementStatus, setRequirementStatus] = useState("");
+  const [activeMember, setActiveMember] = useState<ActiveMemberInfo | null>(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
 
@@ -78,9 +79,18 @@ const CuwUser = () => {
     setRequirementStatus(status);
     setRequirementOpen(true);
   };
+  useEffect(() => {
+    if (!subPageKind) {
+      setActiveMember(null);
+    }
+  }, [subPageKind]);
+
   const openCardPage = (card: RiskCardData) =>
     navigate({ pathname: card.id === "MEDICAL" ? medicalPath : financialPath, search });
-  const closeSubPage = () => navigate({ pathname: drsBasePath, search });
+  const closeSubPage = () => {
+    setActiveMember(null);
+    navigate({ pathname: drsBasePath, search });
+  };
 
   const goToInbox = () => {
     clearBreRetriggerCount();
@@ -98,23 +108,28 @@ const CuwUser = () => {
       <Box>
         {readyRecord ? (
           <>
-            {/* Banner with photo */}
+            {/* Banner with photo: updates dynamically when member tab changes on sub-pages; restores original on return */}
             <ApplicantBanner
-              name={readyRecord.applicantName}
-              photoUrl={readyRecord.photoUrl ?? undefined}
-              photoPreview={Boolean(readyRecord.photoUrl)}
+              name={subPageKind ? (activeMember?.name || readyRecord.applicantName) : readyRecord.applicantName}
+              photoUrl={subPageKind ? (activeMember?.photoUrl ?? readyRecord.photoUrl ?? undefined) : (readyRecord.photoUrl ?? undefined)}
+              photoPreview={Boolean(subPageKind ? (activeMember?.photoUrl ?? readyRecord.photoUrl) : readyRecord.photoUrl)}
               showAvatar
               applicationNo={readyRecord.applicationNo}
-              rowDetails={readyRecord.rowDetails}
+              rowDetails={
+                subPageKind && activeMember?.rowDetails && activeMember.rowDetails.length > 0
+                  ? activeMember.rowDetails
+                  : readyRecord.rowDetails
+              }
             />
 
-            {/* View Financial / View Medical: the banner above stays; the page is appended below it */}
+            {/* View Financial / View Medical: the banner above stays and updates on applicant tab switch */}
             {subPageKind ? (
               <CuwSubPage
                 kind={subPageKind}
                 record={readyRecord}
                 applicationNo={applicationNo}
                 memberId={memberId}
+                onMemberChange={setActiveMember}
                 onClose={closeSubPage}
               />
             ) : (

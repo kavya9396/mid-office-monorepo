@@ -58,13 +58,11 @@ export type PreviousPolicyProps = {
 /* Theme                                                                      */
 /* -------------------------------------------------------------------------- */
 
-const { text, divider, grey, background } = appTheme.palette;
+const { divider, background } = appTheme.palette;
 
 /* -------------------------------------------------------------------------- */
 /* Static data (copied from design-reference/.../CUW/previous-policy.html)    */
 /* -------------------------------------------------------------------------- */
-
-const PAGE_SIZE = 3;
 
 const MEMBERS = [
   { key: "lifeAssured1", label: "Lifeassured1" },
@@ -222,22 +220,24 @@ function formatCurrency(raw: unknown): string {
     : `₹ ${Number(raw).toLocaleString("en-IN")}`;
 }
 
-/** Year, month and day strings from `yyyy-mm-dd...` or `dd/mm/yyyy...`, or null when neither matches. */
+/** Year, month and day strings from `yyyy-mm-dd...` or `dd/mm/yyyy...` / `dd-mm-yyyy...`, or null when none match. */
 function dateParts(value: string): string[] | null {
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   if (iso) return [iso[1], iso[2], iso[3]];
-  const local = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(value);
+  const local = /^(\d{2})[/-](\d{2})[/-](\d{4})/.exec(value);
   if (local) return [local[3], local[2], local[1]];
   return null;
 }
 
 function formatDateOnly(raw: unknown): string {
   if (raw === null || raw === undefined || raw === "" || raw === "-") return "";
-  const parts = dateParts(primitiveText(raw));
-  if (!parts) return "";
+  const text = primitiveText(raw);
+  const parts = dateParts(text);
+  // Not a recognised date format: show the API value as-is instead of a blank cell.
+  if (!parts) return text.trim();
   const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   return Number.isNaN(date.getTime())
-    ? ""
+    ? text.trim()
     : date.toLocaleDateString("en-GB", {
         day: "numeric",
         month: "short",
@@ -362,12 +362,12 @@ const FAMILY_COLUMNS: Column<Row>[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Paged table (CustomTable + pagination footer)                              */
+/* Table container                                                            */
 /* -------------------------------------------------------------------------- */
 
 const COMPACT_COLUMN_WIDTH = 138;
 
-type PagedTableProps = {
+type PolicyTableProps = {
   title: string;
   columns: Column<Row>[];
   rows: Row[];
@@ -375,72 +375,20 @@ type PagedTableProps = {
   wide?: boolean;
 };
 
-const PagedTable = ({ title, columns, rows, wide = false }: Readonly<PagedTableProps>) => {
-  const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const visibleRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+const PolicyTable = ({ title, columns, rows, wide = false }: Readonly<PolicyTableProps>) => {
+  const table = <CustomTable<Row> title={title} columns={columns} data={rows} />;
 
-  const table = <CustomTable<Row> title={title} columns={columns} data={visibleRows} />;
-
-  return (
-    <div style={{ minWidth: 0 }}>
-      {wide ? (
+  if (wide) {
+    return (
+      <div style={{ minWidth: 0 }}>
         <div style={{ overflowX: "auto" }}>
           <div style={{ minWidth: columns.length * COMPACT_COLUMN_WIDTH }}>{table}</div>
         </div>
-      ) : (
-        table
-      )}
+      </div>
+    );
+  }
 
-      <nav
-        aria-label={`${title} pagination`}
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: 2,
-          minHeight: 34,
-          // padding: 8,
-          backgroundColor: grey[100],
-        }}
-      >
-        <CustomButton
-          variant="text"
-          aria-label="Previous page"
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-          sx={{ minWidth: 20, height: 20, color: text.secondary }}
-        >
-          ‹
-        </CustomButton>
-        {Array.from({ length: totalPages }, (_, index) => index + 1).map((p) => (
-          <CustomButton
-            key={p}
-            variant={p === currentPage ? "contained" : "text"}
-            aria-label={String(p)}
-            onClick={() => setPage(p)}
-            sx={{
-              minWidth: 20,
-              height: 20,
-              ...(p === currentPage ? {} : { color: text.secondary }),
-            }}
-          >
-            {p}
-          </CustomButton>
-        ))}
-        <CustomButton
-          variant="text"
-          aria-label="Next page"
-          disabled={currentPage === totalPages}
-          onClick={() => setPage(currentPage + 1)}
-          sx={{ minWidth: 20, height: 20, color: text.secondary }}
-        >
-          ›
-        </CustomButton>
-      </nav>
-    </div>
-  );
+  return <div style={{ minWidth: 0 }}>{table}</div>;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -471,7 +419,7 @@ export function PreviousPolicy({
             defaultExpanded={memberIndex === 0}
             detailPadding="2px"
           >
-            <PagedTable title="Dedupe - Posidex" columns={DEDUPE_COLUMNS} rows={member.dedupePosidex} />
+            <PolicyTable title="Dedupe - Posidex" columns={DEDUPE_COLUMNS} rows={member.dedupePosidex} />
 
             <div style={{ marginTop: 12 }}>
               {/* 16 columns share the full width, so cell text and padding are slightly smaller here. */}
@@ -482,8 +430,8 @@ export function PreviousPolicy({
                   "& .MuiTable-root td .MuiTypography-root": { fontSize: "10px" },
                 }}
               >
-                <PagedTable
-                  title="IPRU"
+                <PolicyTable
+                  title="ICICI Life"
                   columns={IPRU_COLUMNS((ipruIndex) => openRiders(member, ipruIndex))}
                   rows={member.ipru.map((item, ipruIndex) => ({ ...item.row, ipruIndex }))}
                 />
@@ -491,7 +439,7 @@ export function PreviousPolicy({
             </div>
 
             <div style={{ marginTop: 12 }}>
-              <PagedTable
+              <PolicyTable
                 title="IIB / Non IPRU and Negative Match Details"
                 columns={IIB_COLUMNS}
                 rows={member.iibNonIpru}
@@ -501,7 +449,7 @@ export function PreviousPolicy({
 
             {showApplicationForm && (
               <div style={{ marginTop: 12 }}>
-                <PagedTable
+                <PolicyTable
                   title="Details as per application form"
                   columns={APPLICATION_FORM_COLUMNS}
                   rows={member.applicationForm}
@@ -513,7 +461,7 @@ export function PreviousPolicy({
       ))}
 
       <div style={{ marginTop: 16, marginLeft: 5, minWidth: 0 }}>
-        <PagedTable
+        <PolicyTable
           title="Parents / Husbands / Siblings"
           columns={FAMILY_COLUMNS}
           rows={data.familyPolicies}
@@ -528,7 +476,7 @@ export function PreviousPolicy({
           maxWidth="xl"
           paperSx={{ borderRadius: "8px", border: `1px solid ${divider}` }}
         >
-          <PagedTable
+          <PolicyTable
             title="Riders"
             columns={IPRU_DETAIL_COLUMNS}
             rows={riderView.rows}

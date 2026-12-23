@@ -218,6 +218,28 @@ const drsData = {
     { id: "la1", label: "Life Assured 1", partyId: "P-1", memberType: "lifeAssured1", personalFields: [] },
     { id: "la2", label: "Life Assured 2", partyId: "P-2", memberType: "lifeAssured2", personalFields: [] },
   ],
+  partyProducts: {
+    "P-1": [
+      {
+        productLineId: 1,
+        partyId: "P-1",
+        applicationNumber: "APP-1",
+        productCode: "GL1",
+        productName: "Group Life",
+        lineType: "BASE",
+        deciType: "Standard",
+        bstdCode: null,
+        sa: "5000000",
+        changedSa: null,
+        pt: "20",
+        changedPt: null,
+        ppt: null,
+        changedPpt: null,
+        loadingClass: null,
+        loadingReason: null,
+      },
+    ],
+  },
   breDecision: {
     initialDecision: "Refer",
     decision: "Accept",
@@ -466,8 +488,8 @@ describe("CVT DRS screen (retail)", () => {
       role: "CVT",
       applicationNo: "APP-1",
       partyDecision: [
-        { partyId: "P-1", decision: "APPROVE" },
-        { partyId: "P-2", decision: "APPROVE" },
+        { partyId: "P-1", decision: "APPROVE", referTo: [], products: drsData.partyProducts["P-1"] },
+        { partyId: "P-2", decision: "APPROVE", referTo: [], products: [] },
       ],
     });
   });

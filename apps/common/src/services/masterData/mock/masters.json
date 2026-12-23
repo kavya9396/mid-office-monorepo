@@ -5487,6 +5487,7 @@
       "level": "team",
       "teams": [
         "COPS",
+        "GOPS",
         "UW"
       ]
     },
@@ -7293,6 +7294,14 @@
         "isActive": "Y",
         "miscMastId": "1032",
         "type": "CLOSE_TASK"
+      },
+      {
+        "code": "REFRESH_INBOX",
+        "description": "30",
+        "value": "30",
+        "isActive": "Y",
+        "miscMastId": "9001",
+        "type": "REFRESH_INBOX"
       },
       {
         "code": "Waived",
@@ -14717,6 +14726,23 @@
         "miscMastId": "FINANCIAL_DECISION",
         "type": "financial_decision"
       },
+      {
+        "code": "Standard",
+        "description": "Standard",
+        "value": "Standard",
+        "isActive": "Y",
+        "miscMastId": "MEDICAL_DECISION",
+        "type": "medical_decision"
+      },
+      {
+        "code": "Non Standard",
+        "description": "Non Standard",
+        "value": "Non Standard",
+        "isActive": "Y",
+        "miscMastId": "MEDICAL_DECISION",
+        "type": "medical_decision"
+      },
+ 
       {
         "code": "Reject",
         "description": "Reject",

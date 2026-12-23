@@ -5,6 +5,7 @@ import { CustomButton, CustomLoader, CustomSnackbar, DeleteIcon } from "@insuran
 import { drsRoutePath } from "@insurance-poc/routes";
 import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
 import { DetailCard } from "@insurance-poc/common/detail-card";
+import { BannerSearch } from "@insurance-poc/common/search-application";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import type { LifeAssuredTab } from "@insurance-poc/common/life-assured";
 import { Medical } from "@insurance-poc/common/medical";
@@ -177,16 +178,19 @@ const DptMrUser = () => {
   };
 
   const detailCards = (
-    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 2 }}>
-      {drs.data.cardDetails.map((card) => (
-        <DetailCard
-          key={card.type}
-          title={CARD_TITLES[card.type]}
-          attributes={card.attributes}
-          expandedAttributes={card.expandedAttributes}
-          tables={card.tables}
-        />
-      ))}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 2 }}>
+        {drs.data.cardDetails.map((card) => (
+          <DetailCard
+            key={card.type}
+            title={CARD_TITLES[card.type]}
+            attributes={card.attributes}
+            expandedAttributes={card.expandedAttributes}
+            tables={card.tables}
+          />
+        ))}
+      </Box>
+      <BannerSearch mt={0} />
     </Box>
   );
 

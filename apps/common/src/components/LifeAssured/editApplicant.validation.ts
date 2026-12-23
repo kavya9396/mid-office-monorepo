@@ -24,9 +24,9 @@ export const editApplicantSchema = z.object({
   immigrationStatus: required("Immigration Status"),
   panNumber: requiredFormat("PAN No", "pan"),
   isPanValid: required("Is PAN Valid"),
-  aadharSeedingStatus: required("Aadhar Seeding Status"),
-  nsdlNameMatching: required("Is NSDL Name Matching"),
-  nsdlDobMatching: required("Is NSDL DOB Matching"),
+  aadharSeedingStatus: z.string().optional(),
+  nsdlNameMatching: z.string().optional(),
+  nsdlDobMatching: z.string().optional(),
   nsdlTab: z.string(),
   // All Edit Profile fields are mandatory
   emailId: required("Email ID"),

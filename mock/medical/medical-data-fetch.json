@@ -300,6 +300,29 @@
                 "diagnosticCentrePincode": "400001",
                 "dateOfExamination": "2026-01-01",
                 "anyPreviousLifeInsurancePolicyDeclinePostponeOrIssuedOnRevisedTermSd": "N"
+              },{
+                "applicationNo": "OS90377743",
+                "firstName": "Himanshu",
+                "lastName": "Sharma",
+                "isMerNameSameAsProposalName": "Yes",
+                "placeOfExamination": "RES_OFFICE",
+                "gender": "M",
+                "nameOfMe": "Deepa Ram Kudi",
+                "meCode": "RMC-49004-P",
+                "isIdentityProofAndApplicationPhotoMatch": "Yes",
+                "examineeDob": "1994-10-27",
+                "examTime": "10:30",
+                "examineeEducationSd": "GRAD",
+                "examineeOccupationSd": "SAL",
+                "examineeIncomeSd": "1200000",
+                "examineePhotoIdProof": "Aadhaar Card",
+                "examineeContactNo": "9876543210",
+                "faceMatchScore": "98.5",
+                "diagnosticCentreName": "NA",
+                "diagnosticCentreAddress": "NA",
+                "diagnosticCentrePincode": "400001",
+                "dateOfExamination": "2026-01-01",
+                "anyPreviousLifeInsurancePolicyDeclinePostponeOrIssuedOnRevisedTermSd": "N"
               }
             ]
           },

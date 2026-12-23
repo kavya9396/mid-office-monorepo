@@ -741,7 +741,7 @@ export function Header({
           alt="ICICI Life Logo"
           sx={{ height: "100%", width: "150px", display: "block", objectFit: "cover" }}
         />
-        <HeaderBusinessToggle />
+        {normalizedPathname === "/inbox" ? <HeaderBusinessToggle /> : null}
       </Box>
 
       <Box

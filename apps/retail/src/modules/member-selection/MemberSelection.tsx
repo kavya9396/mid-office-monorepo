@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { CustomButton, CustomSnackbar, EyeIcon } from "@insurance-poc/ui";
+import { CustomButton, CustomLoader, CustomSnackbar, EyeIcon } from "@insurance-poc/ui";
 import { drsRoutePath, retailPaths, replaceUrl } from "@insurance-poc/routes";
 import {
   getDrsApplicationNo,
@@ -191,6 +191,7 @@ export function MemberSelection() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open DRS when member list resolves
   }, [members, applicationNo, roleType, role, drsPath, navigate]);
 
+  if (!members && applicationNo) return <CustomLoader message="Loading application" />;
   if (!members || members.length <= 1) return null;
 
   /** Navigate to the DRS for the selected member. */

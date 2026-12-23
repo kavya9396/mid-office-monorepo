@@ -10,7 +10,7 @@ import {
   type RequirementItem,
 } from "@insurance-poc/common/requirement-mgmt";
 import { RiskCards, type RiskCardData } from "@insurance-poc/common/risk-cards";
-import { CustomDialog, DeleteIcon } from "@insurance-poc/ui";
+import { CustomDialog, CustomLoader, DeleteIcon } from "@insurance-poc/ui";
 import type { GuwDrsRecord, ReferralDecisionHistoryRow } from "../../services/drsService";
 import { GuwSdtRow } from "../guw/GuwSdtRow";
 import type { GuwSectionDialogKey } from "../guw/GuwSectionDialogs";
@@ -67,8 +67,11 @@ type GuwPageStatusProps = {
   applicationNo: string;
 };
 
-/** Message shown instead of the DRS when there is no application number or no GUW record. */
+/** Loader or message shown instead of the DRS while loading, or when there is no application number or no GUW record. */
 export const GuwPageStatus = ({ kind, applicationNo }: Readonly<GuwPageStatusProps>) => {
+  if (kind === "loading") {
+    return <CustomLoader message="Loading application" />;
+  }
   if (kind === "missing-id") {
     return (
       <Box role="alert" sx={alertSx}>

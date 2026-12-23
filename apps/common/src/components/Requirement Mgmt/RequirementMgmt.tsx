@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import { colors, CustomTable } from "@insurance-poc/ui";
 import { getDrsRoleType, getMasterList } from "@insurance-poc/utils";
 import { buildTableColumns } from "./buildTableColumns";
+import { DROPDOWN_FIELDS } from "./RequirementCells";
 import {
   DEFAULT_LABELS,
   NO_STATUS_ORDER,
@@ -44,19 +45,68 @@ import type {
 export * from "./types";
 export { defaultRequirementColumns, defaultRequirementFilterFields } from "./defaults";
 export {
+  isLockedRequirementStatus,
+  LOCKED_REQUIREMENT_STATUSES,
   normalizeRequirementStatus,
   requirementStatusOrder,
   requirementStatusVariants,
 } from "./requirementStatusData";
 export { createEmptyRequirement, isNewRequirement, useRequirementRows } from "./useRequirementRows";
+import { isLockedRequirementStatus } from "./requirementStatusData";
 
-const EMPTY_BADGE_VARIANTS = {};
+import { requirementStatusVariants } from "./requirementStatusData";
 
 /** Data-entry (non-medical-report) tasks never see medical requirements. */
 const MEDICAL_HIDDEN_ROLE_TYPES = new Set(["CPT_DATA_ENTRY_NMR_TASK", "GROUP_DATA_ENTRY_NMR_TASK","CVT_TASK"]);
 /** Data-entry (medical-report) tasks see only medical requirements. */
 const MEDICAL_ONLY_ROLE_TYPES = new Set(["CPT_DATA_ENTRY_MR_TASK", "GROUP_DATA_ENTRY_MR_TASK"]);
 const MEDICAL_CATEGORIES = new Set(["medical", "medicals"]);
+/** Roles whose new requirements default to the GOPS team (DVT and Group data entry screens). */
+const GOPS_DEFAULT_ROLE_TYPES = new Set([
+  "DVT_TASK",
+  "PRE_ISSUANCE_DVT_TASK",
+  "DVT_INFORMAL",
+  "DVT_FORMAL",
+  "DVT_POOL",
+  "GOPS_DVT",
+  "DVT USER",
+  "DVT",
+  "GROUP_DATA_ENTRY_NMR_TASK",
+  "GROUP_DATA_ENTRY_MR_TASK",
+  "GRP_DE_NMR",
+  "GRP_DE_MR",
+]);
+
+/** Roles whose new requirements default to the COPS team (CVT and CPT data entry screens). */
+const COPS_DEFAULT_ROLE_TYPES = new Set([
+  "CVT_TASK",
+  "PRE_ISSUANCE_CVT_TASK",
+  "CPT_DATA_ENTRY_MR_TASK",
+  "CPT_DATA_ENTRY_NMR_TASK",
+  "CPT_DE_MR",
+  "CPT_DE_NMR",
+]);
+
+const resolveDefaultTeam = (roleType: string): "GOPS" | "COPS" | "UW" => {
+  const role = roleType.trim().toUpperCase();
+  if (
+    GOPS_DEFAULT_ROLE_TYPES.has(role) ||
+    role.includes("DVT") ||
+    role.includes("GROUP_DATA_ENTRY") ||
+    role.includes("GRP_DE")
+  ) {
+    return "GOPS";
+  }
+  if (
+    COPS_DEFAULT_ROLE_TYPES.has(role) ||
+    role.includes("CVT") ||
+    role.includes("CPT_DATA_ENTRY") ||
+    role.includes("CPT_DE")
+  ) {
+    return "COPS";
+  }
+  return "UW";
+};
 
 const isMedicalRow = (row: RequirementItem): boolean =>
   MEDICAL_CATEGORIES.has(row.category.trim().toLowerCase());
@@ -100,7 +150,7 @@ export function RequirementMgmt({
   statusOptions,
   fieldOptions,
   statusOrder = NO_STATUS_ORDER,
-  statusVariants = EMPTY_BADGE_VARIANTS,
+  statusVariants = requirementStatusVariants,
   filter,
   initialStatus,
   labels: labelOverrides,
@@ -113,10 +163,18 @@ export function RequirementMgmt({
   const masterTeamOptions = readMasterTeamOptions();
   const filterConfig = resolveFilterConfig(filter, readOnly);
 
-  const { rows, saving, isDirty, hasEmptyNewRow, addRow, updateRow, patchRow, removeRow, save } = useRequirementRows(
-    requirements,
-    onSave,
-  );
+  const {
+    rows,
+    savedRequirements,
+    saving,
+    isDirty,
+    hasEmptyNewRow,
+    addRow,
+    updateRow,
+    patchRow,
+    removeRow,
+    save,
+  } = useRequirementRows(requirements, onSave);
   const cascade = useRequirementMstCascade(patchRow);
   const [dialogValue, setDialogValue] = useState<{ title: string; value: string } | null>(null);
 
@@ -166,12 +224,32 @@ export function RequirementMgmt({
     hasMultiplePages: pagination.hasMultiplePages,
   });
 
+  /** A new row is complete only when every visible dropdown column has a value. */
+  const requiredDropdownKeys = columnConfigs
+    .map((column) => column.key)
+    .filter((key) => DROPDOWN_FIELDS.has(key));
+  const hasIncompleteNewRow = rows.some(
+    (row) =>
+      isNewRequirement(row) &&
+      requiredDropdownKeys.some((key) => String(row[key] ?? "").trim() === ""),
+  );
+
   const handleAddRequirement = () => {
+    // Profile is prefilled when the member details offer exactly one option.
+    const profileOptions = fieldOptions?.profile;
+    const singleProfile = profileOptions?.length === 1 ? profileOptions[0].value : undefined;
     // Show the existing blank row instead of adding another one.
-    const added = addRow();
+    const added = addRow(singleProfile ? { profile: singleProfile } : undefined);
     filtering.clearFilters();
     pagination.resetPage();
-    if (added) addButton?.onClick?.();
+    if (!added) return;
+    addButton?.onClick?.();
+
+    // Default team by role: GOPS for DVT / Group data entry; COPS for CVT / CPT data entry; UW for GUW / CUW / others.
+    const defaultTeam = resolveDefaultTeam(drsRoleType);
+    const teamValue =
+      masterTeamOptions.find((option) => option.value.toUpperCase() === defaultTeam)?.value ?? defaultTeam;
+    void cascade.onCascadeFieldChange(added, "team", teamValue);
   };
 
   const handleRemoveRow = (id: RequirementItem["id"]) => {
@@ -202,7 +280,14 @@ export function RequirementMgmt({
         ...fieldOptions,
       },
       resolveRowFieldOptions,
-      isRowFieldDisabled: cascade.isRowFieldDisabled,
+      isRowFieldDisabled: (row, key) => {
+        if (key === "status") {
+          const savedRow = savedRequirements.find((r) => String(r.id) === String(row.id));
+          if (!savedRow) return false;
+          return isLockedRequirementStatus(savedRow.status);
+        }
+        return cascade.isRowFieldDisabled(row, key);
+      },
       rows,
       labels,
       onValueChange: handleValueChange,
@@ -245,6 +330,7 @@ export function RequirementMgmt({
             statusCounts={filtering.statusCounts}
             statusVariants={statusVariants}
             selectedStatuses={filtering.selectedStatuses}
+            totalCount={visibleRows.length}
             hasActiveFilters={filtering.hasActiveFilters}
             onToggleStatus={filtering.toggleStatusFilter}
             onClear={filtering.clearFilters}
@@ -270,7 +356,7 @@ export function RequirementMgmt({
             pageCount={pagination.pageCount}
             onPageChange={pagination.setPage}
             showSave={visibility.showSave}
-            saveDisabled={rows.length === 0 || saving || hasEmptyNewRow}
+            saveDisabled={rows.length === 0 || saving || !isDirty || hasEmptyNewRow || hasIncompleteNewRow}
             saving={saving}
             onSave={save}
           />

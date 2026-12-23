@@ -107,6 +107,8 @@ export type LifeAssuredProps = {
   /** Last NSDL result per applicant id, kept by the app so it survives closing and reopening the dialog. */
   panStatusByApplicant?: Readonly<Record<string, PanStatus>>;
   onPanStatusChange?: (applicantId: string, status: PanStatus) => void;
+  /** When true the Edit button is hidden. */
+  hideEdit?: boolean;
   onViewMedical?: (applicantId: string) => void;
   onViewFinancial?: (applicantId: string) => void;
   /** When true the profile image column is hidden (e.g. inside a dialog). */
@@ -188,6 +190,7 @@ type ApplicantProfileSectionProps = Omit<LifeAssuredProps, "applicants" | "onMem
 function ApplicantProfileSection({
   applicant,
   onEdit,
+  hideEdit = false,
   onViewMedical,
   onViewFinancial,
   hideProfileImage = false,
@@ -285,7 +288,7 @@ function ApplicantProfileSection({
               "&:empty": { display: "none" },
             }}
           >
-            {onEdit && variant !== "guw" && (
+            {onEdit && !hideEdit && variant !== "guw" && (
               <CustomButton variant="outlined" onClick={() => onEdit(applicant.id)}>
                 Edit
               </CustomButton>

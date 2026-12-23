@@ -220,10 +220,15 @@ const CvtReinstatementUser = () => {
         userId: getSessionUser()?.username ?? "",
         role: "CVT_REINSTATEMENT",
         applicationNo,
-        partyDecision: applicants.map((applicant) => ({
-          partyId: applicant.partyId ?? "",
-          decision: payload.decision,
-        })),
+        partyDecision: applicants.map((applicant) => {
+          const partyId = applicant.partyId ?? "";
+          return {
+            partyId,
+            decision: payload.decision,
+            referTo: [],
+            products: drs.data?.partyProducts[partyId] ?? [],
+          };
+        }),
       }).unwrap();
       const rows: ValidationRow[] = validation.partyValidations.flatMap((party) =>
         party.validations.map((item) => ({

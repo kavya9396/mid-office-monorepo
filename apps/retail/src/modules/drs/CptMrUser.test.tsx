@@ -16,6 +16,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../services/drsApi", () => ({
   useGetRetailDrsQuery: mocks.drs,
   useSaveRetailDrsRequirementsMutation: () => [mocks.saveRequirements],
+  useSaveRetailDrsApplicantMutation: () => [vi.fn()],
+}));
+vi.mock("../../services/nsdlApi", () => ({
+  useValidateNsdlPanMutation: () => [vi.fn()],
+}));
+vi.mock("./CvtEditApplicantDialog", () => ({ CvtEditApplicantDialog: () => null }));
+vi.mock("./CvtUser", () => ({ isDobGenderEditDisabled: () => false }));
+vi.mock("../../services/breRetriggerApi", () => ({
+  useRetriggerRetailBreMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("./RetailDrsBreDecisionSection", () => ({
+  RetailDrsBreDecisionSection: () => <div data-testid="bre-section" />,
 }));
 vi.mock("../../services/medicalApi", () => ({
   useGetRetailMedicalDetailsQuery: () => ({ data: undefined }),
@@ -26,25 +38,35 @@ vi.mock("../../services/completeTaskApi", () => ({
 }));
 vi.mock("@insurance-poc/utils", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/utils")>("@insurance-poc/utils");
-  return { ...actual, clearDrsTaskIds: mocks.clearDrsTaskIds, getDrsRoleLabel: () => "" };
+  return { ...actual, clearDrsTaskIds: mocks.clearDrsTaskIds };
 });
 vi.mock("@insurance-poc/common/applicant-banner", () => ({
   ApplicantBanner: ({ applicationNo }: { applicationNo: string }) => <div data-testid="banner">{applicationNo}</div>,
 }));
-vi.mock("@insurance-poc/common/applicant-profile", () => ({
-  ApplicantProfile: ({ open }: { open: boolean }) => (open ? <div data-testid="profile-dialog" /> : null),
-}));
-vi.mock("@insurance-poc/common/quick-links", () => ({
-  QuickLinksModule: ({ items, onDialogItemClick }: { items: { id: string; label: string }[]; onDialogItemClick: () => void }) => (
-    <div data-testid="quick-links">
-      {items.map((item) => (
-        <button key={item.id} onClick={onDialogItemClick}>
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
-}));
+vi.mock("@insurance-poc/common/life-assured", async () => {
+  const actual = await vi.importActual<typeof import("@insurance-poc/common/life-assured")>(
+    "@insurance-poc/common/life-assured",
+  );
+  return {
+    ...actual,
+    LifeAssured: ({
+      applicants,
+      onViewMedical,
+    }: {
+      applicants: unknown[];
+      onViewMedical?: (id: string) => void;
+    }) => (
+      <div data-testid="life-assured">
+        <span>{applicants.length} applicants</span>
+        {onViewMedical && (
+          <button type="button" onClick={() => onViewMedical("la1")}>
+            View Medical
+          </button>
+        )}
+      </div>
+    ),
+  };
+});
 vi.mock("@insurance-poc/common/requirement-mgmt", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/common/requirement-mgmt")>(
     "@insurance-poc/common/requirement-mgmt",
@@ -77,7 +99,20 @@ function renderScreen() {
 }
 
 const loaded = {
-  data: { rowDetails: [], quickLinkItems: [{ id: "applicant-profile", label: "Applicant Profile" }], applicants: [], requirements: [{ id: 1 }, { id: 2 }], profileOptions: [] },
+  data: {
+    rowDetails: [],
+    quickLinkItems: [{ id: "applicant-profile", label: "Applicant Profile" }],
+    applicants: [],
+    requirements: [{ id: 1 }, { id: 2 }],
+    profileOptions: [],
+    editValues: {},
+    breDecision: {
+      headers: { label: "BRE", initial: "Initial BRE", final: "Final BRE" },
+      rows: [],
+      initialDecision: "",
+      decision: "",
+    },
+  },
   isLoading: false,
   isError: false,
   error: undefined,
@@ -118,35 +153,12 @@ describe("CPT Data Entry MR screen", () => {
     );
   });
 
-  it("shows the banner, Applicant Profile quick link and requirements", () => {
+  it("shows the banner, BRE section, requirements and applicant profile section", () => {
     renderScreen();
     expect(screen.getByTestId("banner")).toHaveTextContent("APP-1");
-    expect(screen.getByRole("button", { name: "Applicant Profile" })).toBeInTheDocument();
+    expect(screen.getByTestId("bre-section")).toBeInTheDocument();
     expect(screen.getByText("2 requirements")).toBeInTheDocument();
-  });
-
-  it("opens the Applicant Profile dialog from the quick link", async () => {
-    const user = userEvent.setup();
-    mocks.drs.mockReturnValue({ ...loaded, data: { ...loaded.data, applicants: [{ id: "lifeassured1" }] } });
-    renderScreen();
-    expect(screen.queryByTestId("profile-dialog")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Applicant Profile" }));
-    expect(screen.getByTestId("profile-dialog")).toBeInTheDocument();
-  });
-
-  it("keeps the Applicant Profile quick link when the DRS has no such sub-section", () => {
-    mocks.drs.mockReturnValue({ ...loaded, data: { ...loaded.data, quickLinkItems: [] } });
-    renderScreen();
-    expect(screen.getByRole("button", { name: "Applicant Profile" })).toBeInTheDocument();
-  });
-
-  it("shows a no data message instead of the dialog when there is no applicant profile", async () => {
-    const user = userEvent.setup();
-    mocks.drs.mockReturnValue({ ...loaded, data: { ...loaded.data, quickLinkItems: [], applicants: [] } });
-    renderScreen();
-    await user.click(screen.getByRole("button", { name: "Applicant Profile" }));
-    expect(screen.queryByTestId("profile-dialog")).not.toBeInTheDocument();
-    expect(await screen.findByText("No data available for Applicant Profile.")).toBeInTheDocument();
+    expect(screen.getByTestId("life-assured")).toHaveTextContent("0 applicants");
   });
 
   it("has View Medical and Submit buttons", () => {

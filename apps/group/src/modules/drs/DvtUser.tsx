@@ -28,6 +28,7 @@ import {
   type ComparisonRow,
 } from "@insurance-poc/common/decision-bar";
 import { DetailCard } from "@insurance-poc/common/detail-card";
+import { BannerSearch } from "@insurance-poc/common/search-application";
 import { DecisionSection, type DecisionSubmitPayload } from "@insurance-poc/common/decision-section";
 import { ValidationList, type ValidationRow } from "@insurance-poc/common/validation-list";
 import {
@@ -463,10 +464,15 @@ const DvtUser = () => {
         userId: getSessionUser()?.username ?? "",
         role: "DVT",
         applicationNo: appNo,
-        partyDecision: applicants.map((applicant) => ({
-          partyId: applicant.partyId ?? "",
-          decision: memberDecisions[applicant.id]?.decision ?? "",
-        })),
+        partyDecision: applicants.map((applicant) => {
+          const partyId = applicant.partyId ?? "";
+          return {
+            partyId,
+            decision: memberDecisions[applicant.id]?.decision ?? "",
+            referTo: [],
+            products: drs.data?.partyProducts[partyId] ?? [],
+          };
+        }),
       }).unwrap();
       const rows: ValidationRow[] = validation.partyValidations.flatMap((party) =>
         party.validations.map((item) => ({
@@ -575,22 +581,25 @@ const DvtUser = () => {
   const decisionOptions = [readDvtDecisionOptions(), dvtDecision.decisionOptions].find((options) => options.length > 0);
 
   const detailCards = (
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-        gap: 2,
-      }}
-    >
-      {cardDetails.map((card) => (
-        <DetailCard
-          key={card.type}
-          title={CARD_TITLES[card.type]}
-          attributes={card.attributes}
-          expandedAttributes={card.expandedAttributes}
-          tables={card.tables}
-        />
-      ))}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: 2,
+        }}
+      >
+        {cardDetails.map((card) => (
+          <DetailCard
+            key={card.type}
+            title={CARD_TITLES[card.type]}
+            attributes={card.attributes}
+            expandedAttributes={card.expandedAttributes}
+            tables={card.tables}
+          />
+        ))}
+      </Box>
+      <BannerSearch mt={0} />
     </Box>
   );
 

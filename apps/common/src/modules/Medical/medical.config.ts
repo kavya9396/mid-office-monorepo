@@ -159,6 +159,8 @@ export type MedicalControlKind =
   | "findings"
   /** `misc` row type `MEDICAL_TYPE`. */
   | "medicalType"
+  /** Decision section "Medical Decision": `misc` row type `medical_decision`. */
+  | "medicalDecision"
   /** `misc` row type `METS`. */
   | "mets"
   | "date"
@@ -179,6 +181,7 @@ export interface MedicalDocument {
 export interface MedicalApplicantTab {
   key: string;
   label: string;
+  partyId?: string;
 }
 
 /** One past record of a section: `values` use the same ids as `MedicalSubmitPayload.values`. */
@@ -1947,6 +1950,9 @@ export function resolveMedicalControlKind(
   sectionKey: string,
   label: string,
 ): MedicalControlKind {
+  if (sectionKey === MEDICAL_DECISION_SECTION.key && label === "Medical Decision") {
+    return "medicalDecision";
+  }
   if (sectionKey === MEDICAL_TELE_MER_SECTION.key) {
     return MEDICAL_TELE_MER_CONTROL_KINDS[label] ?? "text";
   }
@@ -1983,6 +1989,7 @@ const MEDICAL_MASTER_KINDS: Readonly<Partial<Record<MedicalControlKind, readonly
   familyRelation: ["misc", "RELATION"],
   healthStatus: ["misc", "HLTH_STATUS"],
   medicalType: ["misc", "MEDICAL_TYPE"],
+  medicalDecision: ["misc", "medical_decision"],
   mets: ["misc", "METS"],
 };
 

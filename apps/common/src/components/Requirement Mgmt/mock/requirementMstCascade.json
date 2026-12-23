@@ -1,50 +1,76 @@
 {
   "byTeam": {
-    "UW": {
+    "COPS": {
+      "level": "category",
+      "profiles": [],
       "categories": [
         "Application",
         "Business Insurance",
         "Consent",
-        "Covid"
-       
+        "Declaration",
+        "Internal",
+        "KYC",
+        "PIV",
+        "POM & ACR",
+        "Questionnaire",
+        "Student"
+      ],
+      "requirements": [
+        { "code": "AAD", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Address Proof", "team": "COPS", "document": "Passport", "reason": "Mismatch in documents submitted with apllication form" },
+        { "code": "AAD", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Address Proof", "team": "COPS", "document": "Driving License", "reason": "Mismatch in documents submitted with apllication form" },
+        { "code": "AAD", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Address Proof", "team": "COPS", "document": "Aadhaar", "reason": "Mismatch in documents submitted with apllication form" },
+        { "code": "AAD", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Address Proof", "team": "COPS", "document": "Voter ID", "reason": "Mismatch in documents submitted with apllication form" },
+        { "code": "AAM", "isActive": "Y", "requirementCategory": "POM & ACR", "requirementSubCategory": "ACR", "team": "COPS", "document": "Questionnaire", "reason": "Descrepency Noted on given document" },
+        { "code": "AAP", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Address Proof", "team": "COPS", "document": "Aadhaar", "reason": "Resubmit documents as Documents submitted not clear" },
+        { "code": "ACR", "isActive": "Y", "requirementCategory": "POM & ACR", "requirementSubCategory": "ACR", "team": "COPS", "document": "ACR Form", "reason": "Document not uploaded" },
+        { "code": "ADH", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Address Proof", "team": "COPS", "document": "Aadhaar", "reason": "Documents not submitted" },
+        { "code": "ADI", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "ID proof", "team": "COPS", "document": "PAN Card", "reason": "Mismatch in documents submitted with apllication form" },
+        { "code": "ADI", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "ID proof", "team": "COPS", "document": "Aadhaar", "reason": "Mismatch in documents submitted with apllication form" },
+        { "code": "AGE", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Ageproof", "team": "COPS", "document": "Voter ID", "reason": "Documents not submitted" },
+        { "code": "AGE", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Ageproof", "team": "COPS", "document": "PAN Card", "reason": "Documents not submitted" },
+        { "code": "AGE", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "Ageproof", "team": "COPS", "document": "Passport", "reason": "Documents not submitted" },
+        { "code": "ANR", "isActive": "Y", "requirementCategory": "Application", "requirementSubCategory": "NRI", "team": "COPS", "document": "Declaration", "reason": "Document not submitted" },
+        { "code": "ARP", "isActive": "Y", "requirementCategory": "Business Insurance", "requirementSubCategory": "Employer - Employee", "team": "COPS", "document": "PAN", "reason": "Documents not submitted" },
+        { "code": "ARP", "isActive": "Y", "requirementCategory": "KYC", "requirementSubCategory": "PAN Card", "team": "COPS", "document": "PAN /Form 60", "reason": "Documents not submitted" },
+        { "code": "BCR", "isActive": "Y", "requirementCategory": "Application", "requirementSubCategory": "Banker's Certificate", "team": "COPS", "document": "Bank Certificate /Stamp", "reason": "Mismatch in documents submitted with apllication form" },
+        { "code": "CAP", "isActive": "Y", "requirementCategory": "Student", "requirementSubCategory": "Minor life", "team": "COPS", "document": "School/College admission proof", "reason": "Mandatory details are not provided" },
+        { "code": "CFR", "isActive": "Y", "requirementCategory": "Student", "requirementSubCategory": "Minor life", "team": "COPS", "document": "School/College fee receipt", "reason": "Mandatory details are not provided" },
+        { "code": "STU", "isActive": "Y", "requirementCategory": "Student", "requirementSubCategory": "ID Proof", "team": "COPS", "document": "ID card/Fee reciept", "reason": "document not submitted, submit document" },
+        { "code": "CDA", "isActive": "Y", "requirementCategory": "Declaration", "requirementSubCategory": "Customer declaration form", "team": "COPS", "document": "Declaration form", "reason": "Document provided is Incomplete" },
+        { "code": "CDN", "isActive": "Y", "requirementCategory": "Declaration", "requirementSubCategory": "Customer declaration", "team": "COPS", "document": "Declaration form", "reason": "Documents not submitted" },
+        { "code": "DIN", "isActive": "Y", "requirementCategory": "Declaration", "requirementSubCategory": "Customer declaration", "team": "COPS", "document": "Declaration form", "reason": "Incomplete/Invalid document submitted" },
+        { "code": "ECS", "isActive": "Y", "requirementCategory": "POM & ACR", "requirementSubCategory": "ECS Mandate", "team": "COPS", "document": "Mandate form with supporting document", "reason": "Incomplete/Invalid document submitted" },
+        { "code": "ECR", "isActive": "Y", "requirementCategory": "POM & ACR", "requirementSubCategory": "ECS Mandate", "team": "COPS", "document": "Mandate form with supporting document", "reason": "Document not submitted" },
+        { "code": "IIF", "isActive": "Y", "requirementCategory": "PIV", "requirementSubCategory": "Video Verifcation", "team": "COPS", "document": "verification Call", "reason": "Verifcation Call" },
+        { "code": "IPV", "isActive": "Y", "requirementCategory": "PIV", "requirementSubCategory": "Video verification", "team": "COPS", "document": "PIVV", "reason": "Verifcation Call" },
+        { "code": "PAM", "isActive": "Y", "requirementCategory": "PIV", "requirementSubCategory": "Video verification", "team": "COPS", "document": "PIVV", "reason": "Details mismatch during video verification" },
+        { "code": "INQ", "isActive": "Y", "requirementCategory": "Questionnaire", "requirementSubCategory": "Non Medical", "team": "COPS", "document": "NRI Questionnaire", "reason": "Incomplete Questionnaire received" },
+        { "code": "OQU", "isActive": "Y", "requirementCategory": "Questionnaire", "requirementSubCategory": "Non Medical", "team": "COPS", "document": "Occupation Questionnaire", "reason": "Questionnaire Required" },
+        { "code": "PPL", "isActive": "Y", "requirementCategory": "Consent", "requirementSubCategory": "previous policy lapsed", "team": "COPS", "document": "Approval", "reason": "Approval required" },
+        { "code": "RMP", "isActive": "Y", "requirementCategory": "Consent", "requirementSubCategory": "TOF", "team": "COPS", "document": "Fund Transfer", "reason": "Document not uploaded" },
+        { "code": "SCI", "isActive": "Y", "requirementCategory": "Internal", "requirementSubCategory": "SPAARC call", "team": "COPS", "document": "SPAARC call ID", "reason": "Call ID to be raised for details mismatch in Application form" }
       ]
     },
-    "COPS": {
-      "categories": ["Application", "Internal"]
-    }
-  },
-  "byCategory": {
-    "UW|Covid": {
-      "subCategories": ["Certificate", "Declaration"]
-    },
-    "UW|Application": {
-      "subCategories": ["Form", "KYC"]
-    }
-  },
-  "bySubCategory": {
-    "UW|Covid|Certificate": {
-      "documents": ["Clear copy", "Declaration"]
-    }
-  },
-  "byDocument": {
-    "UW|Covid|Certificate|Declaration": {
-      "reasons": ["Document not uplaoded"]
-    }
-  },
-  "byReason": {
-    "UW|Covid|Certificate|Declaration|Document not uplaoded": {
-      "fupCodes": ["CVD"]
-    }
-  },
-  "byFupCode": {
-    "UW|Covid|Certificate|Declaration|Document not uplaoded|CVD": {
+    "GOPS": {
+      "level": "category",
+      "profiles": [],
+      "categories": ["Application", "Internal"],
       "requirements": [
-        {
-          "code": "CVD",
-          "description": "CVD-Upload Covid 19 Declaration",
-          "isActive": "Y",
-          "ocrReq": "N"
-        }
+        { "code": "NOM", "isActive": "Y", "requirementCategory": "Application", "requirementSubCategory": "App form", "team": "GOPS", "document": "Nominee", "reason": "Document not submitted" },
+        { "code": "WLC", "isActive": "Y", "requirementCategory": "Application", "requirementSubCategory": "App form", "team": "GOPS", "document": "Fresh application", "reason": "Submit fresh case, incorrect details provided" },
+        { "code": "DGN", "isActive": "Y", "requirementCategory": "Application", "requirementSubCategory": "App form", "team": "GOPS", "document": "Fresh application", "reason": "Submit fresh case, details cannot be modified" },
+        { "code": "SCI", "isActive": "Y", "requirementCategory": "Internal", "requirementSubCategory": "SPAARC call", "team": "GOPS", "document": "SPAARC call ID", "reason": "Call ID to be raised for details mismatch in Application form" }
+      ]
+    },
+    "UW": {
+      "level": "category",
+      "profiles": [],
+      "categories": ["Application", "Business Insurance", "Consent", "Covid"],
+      "requirements": [
+        { "code": "CVD", "isActive": "Y", "requirementCategory": "Covid", "requirementSubCategory": "Certificate", "team": "UW", "document": "Declaration", "reason": "Document not uplaoded", "description": "CVD-Upload Covid 19 Declaration", "ocrReq": "N" },
+        { "code": "PPL", "isActive": "Y", "requirementCategory": "Consent", "requirementSubCategory": "previous policy lapsed", "team": "UW", "document": "Approval", "reason": "Approval required" },
+        { "code": "NOM", "isActive": "Y", "requirementCategory": "Application", "requirementSubCategory": "App form", "team": "UW", "document": "Nominee", "reason": "Document not submitted" },
+        { "code": "ARP", "isActive": "Y", "requirementCategory": "Business Insurance", "requirementSubCategory": "Employer - Employee", "team": "UW", "document": "PAN", "reason": "Documents not submitted" }
       ]
     }
   }

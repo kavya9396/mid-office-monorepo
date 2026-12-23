@@ -39,6 +39,7 @@ export const retailCvtValidationApi = createApi({
   endpoints: (build) => ({
     fetchCvtValidation: build.mutation<CvtValidationResult, CvtValidationRequest>({
       async queryFn(request, _api, _extra, baseQuery) {
+        console.log("[CVT] validation request payload:", request);
         if (useMock) {
           try {
             const template = readCvtValidationResponse(cvtValidationMock);

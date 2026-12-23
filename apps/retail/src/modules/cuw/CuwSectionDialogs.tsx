@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect } from "react";
 import Typography from "@mui/material/Typography";
 import { ClaimAudit } from "@insurance-poc/common/claim-audit";
 import { GrievanceHistory } from "@insurance-poc/common/grievance-history";
@@ -40,13 +40,6 @@ export interface CuwSectionDialogsProps {
   /** Context sent to `VITE_MMT_GRIEVANCE_FETCH_API` when fetching grievance history. */
   grievanceContext?: MmtGrievanceMemberContext;
 }
-
-/** Dialog title styled like the other dialogs (Raise Grievance, BRE Decision). */
-const dialogTitle = (text: ReactNode) => (
-  <Typography component="span" sx={{ fontSize: 12, fontWeight: 800 }}>
-    {text}
-  </Typography>
-);
 
 /**
  * Grievance History, Claim Audit, UW Guidelines and Special Remarks dialogs shared by every CUW-family
@@ -93,7 +86,7 @@ export function CuwSectionDialogs({
       <CustomDialog
         open={open === "grievanceHistory"}
         onClose={onClose}
-        title={dialogTitle(grievanceHistory.title)}
+        title={grievanceHistory.title}
         maxWidth="xl"
         fullWidth
       >
@@ -110,7 +103,7 @@ export function CuwSectionDialogs({
       <CustomDialog
         open={open === "claimAudit"}
         onClose={onClose}
-        title={dialogTitle(claimAudit.title)}
+        title={claimAudit.title}
         maxWidth="lg"
         fullWidth
       >
@@ -131,7 +124,7 @@ export function CuwSectionDialogs({
       <CustomDialog
         open={open === "specialRemarks"}
         onClose={onClose}
-        title={dialogTitle(specialRemarks.title)}
+        title={specialRemarks.title}
         maxWidth="md"
         fullWidth
       >
@@ -152,7 +145,7 @@ export function CuwSectionDialogs({
       <CustomDialog
         open={open === "uwGuidelines"}
         onClose={onClose}
-        title={dialogTitle(uwGuidelines.title)}
+        title={uwGuidelines.title}
         maxWidth="lg"
         fullWidth
       >

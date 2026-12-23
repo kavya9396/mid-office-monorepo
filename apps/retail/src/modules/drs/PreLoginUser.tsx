@@ -299,6 +299,10 @@ const PreLoginUser = () => {
         items={withProposalFormLink(
           [...PRELOGIN_QUICK_LINKS, ...pickQuickLinks(drs.data.quickLinkItems, quickLinksConfig.linkIds)],
           drs.data.proposalFormLink,
+        ).map((item) =>
+          item.id === "proposal-documents" && !item.href
+            ? { ...item, onClick: () => setSnackbarMessage("No documents available") }
+            : item,
         )}
         applicationNo={applicationNo}
         roleType={getDrsRoleLabel()}
