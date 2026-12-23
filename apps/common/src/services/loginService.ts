@@ -627,6 +627,20 @@ export async function fetchLogout(): Promise<AuthActionResponse> {
   );
 }
 
+async function postApigeeChangePassword(
+  payload: ChangePasswordRequest,
+  token: string,
+): Promise<AuthActionResponse> {
+  const body = { encryptedRequest: await encryptPayload(payload) };
+  const response = await postAuth(
+    authUrls.changePassword,
+    body,
+    undefined,
+    buildApigeeBearerHeaders(token),
+  );
+  return readAuthActionHttp(response, "Change password", true);
+}
+
 export async function fetchChangePassword(
   request: ChangePasswordRequest,
 ): Promise<AuthActionResponse> {
@@ -648,25 +662,14 @@ export async function fetchChangePassword(
       if (username.length === 0) {
         throw new Error("Sign in before changing your password.");
       }
+      const payload: ChangePasswordRequest = {
+        username,
+        oldPassword: request.oldPassword,
+        newPassword: request.newPassword,
+      };
       return isApigeeMode()
-        ? postApigeeAuthAction(
-            authUrls.changePassword,
-            {
-              username,
-              oldPassword: request.oldPassword,
-              newPassword: request.newPassword,
-            },
-            "Change password",
-          )
-        : postAuthAction(
-            authUrls.changePassword,
-            {
-              username,
-              oldPassword: request.oldPassword,
-              newPassword: request.newPassword,
-            },
-            "Change password",
-          );
+        ? postApigeeChangePassword(payload, token)
+        : postAuthAction(authUrls.changePassword, payload, "Change password", token);
     },
   );
 }

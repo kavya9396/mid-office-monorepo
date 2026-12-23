@@ -1063,6 +1063,17 @@ export const retailDrsApi = createApi({
           return { error: customError("Users by role API is not configured.") };
         }
 
+        if (isApigeeMode()) {
+          console.log("[getUsersByRole] apigee request url:", baseUrl, { param: roleName });
+          const result = await baseQuery({
+            url: baseUrl,
+            method: "POST",
+            body: { param: roleName },
+          });
+          if (result.error) return { error: result.error };
+          return { data: mapUsersByRole(result.data) };
+        }
+
         let headers: Record<string, string>;
         try {
           headers = buildAuthServiceGetHeaders();

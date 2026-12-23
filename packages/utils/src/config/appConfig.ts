@@ -132,10 +132,12 @@ export const masterUrls = {
   },
 };
 
-/** IAM user lookup. Empty when unset — mock mode skips it. `usersByRole` is the URL up to `/by-role`; append `/{roleName}`. */
+/** IAM user lookup. Empty when unset — mock mode skips it. Normal mode appends `/{roleName}`; Apigee mode POSTs `{ param: roleName }`. */
 export const userUrls = {
   get usersByRole(): string {
-    return configuredUrl(import.meta.env.VITE_USERS_BY_ROLE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_USERS_BY_ROLE_API)
+      : configuredUrl(import.meta.env.VITE_USERS_BY_ROLE_API);
   },
 };
 

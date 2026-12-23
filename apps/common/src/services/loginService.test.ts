@@ -932,7 +932,7 @@ describe("login module", () => {
       expect(result.message).toBe(changePasswordMock.success.message);
       const posted = postedRequest(fetchMock);
       expect(posted.url).toBe(authMode.urls.changePassword);
-      expect(posted.headers.get("Authorization")).toBeNull();
+      expect(posted.headers.get("Authorization")).toBe("Bearer user-jwt");
       expect(posted.headers.get("X-Apigee-Authorization")).toBe(
         `Basic ${btoa(`${BASIC_USER}:${BASIC_PASSWORD}`)}`,
       );
@@ -941,7 +941,7 @@ describe("login module", () => {
       expect(readString(posted.body, "newPassword")).toBe(POLICY_NEW_PASSWORD);
     });
 
-    it("calls the gateway JWT before an encrypted change-password request in apigee mode", async () => {
+    it("sends the session bearer token directly on an encrypted change-password request in apigee mode", async () => {
       authMode.useMock = false;
       vi.useRealTimers();
       vi.stubEnv("VITE_USE_APIGEE", "true");
@@ -950,14 +950,12 @@ describe("login module", () => {
       vi.stubEnv("VITE_CLIENT_ID", "12345678901234567890123456789012");
       authMode.urls.changePassword = "https://apigee.test/changepassword";
       const { decryptPayload, encryptPayload } = await import("@insurance-poc/utils");
-      const fetchMock = vi.fn<typeof fetch>()
-        .mockResolvedValueOnce(jsonResponse({ token: "gateway-token" }))
-        .mockResolvedValueOnce(
-          jsonResponse({
-            statusCode: "200",
-            encryptedResponse: await encryptPayload(changePasswordMock.success),
-          }),
-        );
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        jsonResponse({
+          statusCode: "200",
+          encryptedResponse: await encryptPayload(changePasswordMock.success),
+        }),
+      );
       vi.stubGlobal("fetch", fetchMock);
       const { fetchChangePassword } = await loadLogin();
       const { setSessionUser, setToken } = await import("@insurance-poc/utils");
@@ -972,11 +970,10 @@ describe("login module", () => {
 
       expect(result.error).toBe(false);
       expect(result.message).toBe(changePasswordMock.success.message);
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      const posted = postedRequestAt(fetchMock, 1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const posted = postedRequestAt(fetchMock, 0);
       expect(posted.url).toBe("https://apigee.test/changepassword");
-      expect(posted.headers.get("Authorization")).toBe("Bearer gateway-token");
-      expect(posted.headers.get("Authorization")).not.toBe("Bearer user-jwt");
+      expect(posted.headers.get("Authorization")).toBe("Bearer user-jwt");
       expect(posted.headers.get("X-Apigee-Authorization")).toBeNull();
       const decrypted = await decryptPayload<Record<string, unknown>>(
         readString(posted.body, "encryptedRequest"),

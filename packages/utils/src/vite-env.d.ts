@@ -32,6 +32,7 @@ interface ImportMetaEnv {
   readonly VITE_APIGEE_BRE_RETRIGGER_API?: string;
   readonly VITE_APIGEE_MMT_GRIEVANCE_FETCH_API?: string;
   readonly VITE_APIGEE_MMT_GRIEVANCE_SAVE_API?: string;
+  readonly VITE_APIGEE_USERS_BY_ROLE_API?: string;
   readonly VITE_AUTH_FORGOT_PASSWORD_API?: string;
   readonly VITE_AUTH_RESET_PASSWORD_API?: string;
   readonly VITE_AUTH_CHANGE_PASSWORD_API?: string;
