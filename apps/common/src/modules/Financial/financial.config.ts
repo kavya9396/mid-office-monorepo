@@ -933,9 +933,16 @@ export const FINANCIAL_LOCKED_FIELDS: ReadonlySet<string> = new Set<string>([
  * - "edit":          Edit / Reset / Save
  * - "review":        Agree button only
  * - "editAndReview": Edit / Reset / Save and the Agree button (the built-in behaviour for reviewable sections)
+ * - "disagreeAndAgree": Disagree (opens the section for editing, then Reset / Save) and Agree, together
+ *                    in the section header
  * - "readOnly":      no buttons, the section cannot be edited
  */
-export type FinancialActionMode = "edit" | "review" | "editAndReview" | "readOnly";
+export type FinancialActionMode =
+  | "edit"
+  | "review"
+  | "editAndReview"
+  | "disagreeAndAgree"
+  | "readOnly";
 
 export interface FinancialActionsConfig {
   /**

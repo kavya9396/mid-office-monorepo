@@ -2095,6 +2095,12 @@ export function Medical({
   const [activeApplicantKey, setActiveApplicantKey] = useState(
     initialApplicantKey ?? applicants[0]?.key ?? "",
   );
+
+  useEffect(() => {
+    if (initialApplicantKey && initialApplicantKey !== activeApplicantKey) {
+      setActiveApplicantKey(initialApplicantKey);
+    }
+  }, [initialApplicantKey, activeApplicantKey]);
   // The store is built once per `sections` prop, so a save never rebuilds it (other sections keep their edits).
   const store = useMemo(
     () => createMedicalStore(createInitialValues(sectionsProp)),
@@ -2828,14 +2834,14 @@ export function Medical({
     });
   };
 
-  const activeApplicant = applicants.find(
-    (applicant) => applicant.key === activeApplicantKey,
+  const activeApplicant =
+    applicants.find((applicant) => applicant.key === activeApplicantKey) ??
+    applicants[0];
+  /** All applicant tabs based on member types */
+  const applicantTabs = useMemo(
+    () => applicants.map(({ key, label }) => ({ key, label })),
+    [applicants],
   );
-  /** Only the selected applicant is shown in the tabs; falls back to all when none matches. */
-  const applicantTabs = useMemo(() => {
-    const visible = activeApplicant ? [activeApplicant] : applicants;
-    return visible.map(({ key, label }) => ({ key, label }));
-  }, [activeApplicant, applicants]);
 
   // The documents still to add: the `MED_DOC_TABLE` master documents that are not shown yet (the built-in
   // catalog when the master is not loaded). Only the first section of a combined group (MER, Tele MER) is

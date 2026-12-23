@@ -1,4 +1,4 @@
-import type { RequirementMstCascadeKey } from "./requirementMstTypes";
+import type { RequirementMstCascadeKey, RequirementMstEntry } from "./requirementMstTypes";
 
 const STORAGE_KEY = "requirementMgmtMstContext";
 
@@ -73,8 +73,21 @@ function writeRoot(root: RequirementMstSessionRoot): void {
   readStorage()?.setItem(STORAGE_KEY, JSON.stringify(root));
 }
 
+/** Team-level `requirements` list per new row (too large for sessionStorage, so kept in memory). */
+const rowEntries = new Map<string, RequirementMstEntry[]>();
+
+export function getRequirementMstRowEntries(rowId: string): RequirementMstEntry[] | undefined {
+  return rowEntries.get(rowId);
+}
+
+export function setRequirementMstRowEntries(rowId: string, entries: RequirementMstEntry[] | undefined): void {
+  if (entries && entries.length > 0) rowEntries.set(rowId, entries);
+  else rowEntries.delete(rowId);
+}
+
 export function clearRequirementMstContext(): void {
   readStorage()?.removeItem(STORAGE_KEY);
+  rowEntries.clear();
 }
 
 export function ensureRequirementMstApplicationKey(applicationKey: string): void {
@@ -82,6 +95,7 @@ export function ensureRequirementMstApplicationKey(applicationKey: string): void
   if (trimmed.length === 0) return;
   const root = readRoot();
   if (root.applicationKey === trimmed) return;
+  rowEntries.clear();
   writeRoot({ applicationKey: trimmed, rows: {} });
 }
 
@@ -96,6 +110,7 @@ export function setRequirementMstRowSession(rowId: string, session: RequirementM
 }
 
 export function removeRequirementMstRowSession(rowId: string): void {
+  rowEntries.delete(rowId);
   const root = readRoot();
   if (!root.rows[rowId]) return;
   delete root.rows[rowId];

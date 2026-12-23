@@ -46,10 +46,10 @@ export const RETAIL_MEDICAL_ACTIONS_CONFIG: Record<RetailMedicalScreen, MedicalA
     defaultMode: "readOnly",
     sectionModes: {},
   },
-  // Same as Group GUW: every section shown, with Edit / Reset / Save and Agree.
+  // Every section shown, with Edit / Reset / Save only (no Agree).
   cuw: {
     hiddenSectionKeys: [],
-    defaultMode: "editAndReview",
+    defaultMode: "edit",
     sectionModes: {},
   },
 };

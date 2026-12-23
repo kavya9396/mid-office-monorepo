@@ -464,10 +464,15 @@ const DvtUser = () => {
         userId: getSessionUser()?.username ?? "",
         role: "DVT",
         applicationNo: appNo,
-        partyDecision: applicants.map((applicant) => ({
-          partyId: applicant.partyId ?? "",
-          decision: memberDecisions[applicant.id]?.decision ?? "",
-        })),
+        partyDecision: applicants.map((applicant) => {
+          const partyId = applicant.partyId ?? "";
+          return {
+            partyId,
+            decision: memberDecisions[applicant.id]?.decision ?? "",
+            referTo: [],
+            products: drs.data?.partyProducts[partyId] ?? [],
+          };
+        }),
       }).unwrap();
       const rows: ValidationRow[] = validation.partyValidations.flatMap((party) =>
         party.validations.map((item) => ({

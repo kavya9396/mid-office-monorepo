@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import { colors, CustomTable } from "@insurance-poc/ui";
 import { getDrsRoleType, getMasterList } from "@insurance-poc/utils";
 import { buildTableColumns } from "./buildTableColumns";
+import { DROPDOWN_FIELDS } from "./RequirementCells";
 import {
   DEFAULT_LABELS,
   NO_STATUS_ORDER,
@@ -223,6 +224,16 @@ export function RequirementMgmt({
     hasMultiplePages: pagination.hasMultiplePages,
   });
 
+  /** A new row is complete only when every visible dropdown column has a value. */
+  const requiredDropdownKeys = columnConfigs
+    .map((column) => column.key)
+    .filter((key) => DROPDOWN_FIELDS.has(key));
+  const hasIncompleteNewRow = rows.some(
+    (row) =>
+      isNewRequirement(row) &&
+      requiredDropdownKeys.some((key) => String(row[key] ?? "").trim() === ""),
+  );
+
   const handleAddRequirement = () => {
     // Profile is prefilled when the member details offer exactly one option.
     const profileOptions = fieldOptions?.profile;
@@ -345,7 +356,7 @@ export function RequirementMgmt({
             pageCount={pagination.pageCount}
             onPageChange={pagination.setPage}
             showSave={visibility.showSave}
-            saveDisabled={rows.length === 0 || saving || hasEmptyNewRow}
+            saveDisabled={rows.length === 0 || saving || !isDirty || hasEmptyNewRow || hasIncompleteNewRow}
             saving={saving}
             onSave={save}
           />

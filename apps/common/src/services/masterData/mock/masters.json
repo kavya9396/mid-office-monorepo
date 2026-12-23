@@ -14727,6 +14727,23 @@
         "type": "financial_decision"
       },
       {
+        "code": "Standard",
+        "description": "Standard",
+        "value": "Standard",
+        "isActive": "Y",
+        "miscMastId": "MEDICAL_DECISION",
+        "type": "medical_decision"
+      },
+      {
+        "code": "Non Standard",
+        "description": "Non Standard",
+        "value": "Non Standard",
+        "isActive": "Y",
+        "miscMastId": "MEDICAL_DECISION",
+        "type": "medical_decision"
+      },
+ 
+      {
         "code": "Reject",
         "description": "Reject",
         "value": "Reject",

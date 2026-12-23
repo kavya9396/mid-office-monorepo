@@ -45,7 +45,11 @@ import {
 import { mapPdrDetails } from "../modules/reinstatement/pdr.mapper";
 import type { PdrDetails } from "../modules/reinstatement/pdr.types";
 import type { MmtGrievanceMemberContext } from "./mmtGrievanceService";
-import { readCvtValidationResponse } from "./cvtValidationService";
+import {
+  readCvtValidationResponse,
+  readMemberProducts,
+  type CvtValidationProduct,
+} from "./cvtValidationService";
 
 export type { BannerRowDetail, GrievanceHistoryRow };
 
@@ -130,6 +134,8 @@ export type RetailDrsData = {
   /** Subsections used by Quick Link pages (previous policy, open tasks, audit trail, risk details). */
   quickLinks?: QuickLinksSubSections;
   applicants: LifeAssuredApplicant[];
+  /** Validation request `products` per `partyId` (`membersDetails[].applicantProfile.product_details`). */
+  partyProducts: Record<string, CvtValidationProduct[]>;
   profileOptions: Array<{ label: string; value: string }>;
   /** Edit Applicant dialog initial values per applicant id. */
   editValues: Record<string, CvtEditApplicantValues>;
@@ -597,6 +603,7 @@ export function mapRetailDrsPayload(value: unknown): RetailDrsData {
     quickLinkItems: memberQuickLinks.items,
     quickLinks: memberQuickLinks,
     applicants,
+    partyProducts: readMemberProducts(membersDetails, applicationNo),
     profileOptions: readProfileOptions(membersDetails),
     editValues,
     applicantName: fieldValue(nameRow?.fields, "Name"),
@@ -985,6 +992,70 @@ export function buildCuwUwDecisionProducts(
 /** Decisions that carry the Decision Details table (Borderline Standard / Counter Offer / Extra Premium). */
 export function hasCuwDecisionProducts(decision: string): boolean {
   return PRODUCT_DECISIONS.has(decision);
+}
+
+/** One `products` entry of the validation request (same keys as the DVT / CVT validation request). */
+export interface CuwValidationProduct {
+  productLineId: number;
+  partyId: string;
+  applicationNumber: string;
+  productCode: string | null;
+  productName: string | null;
+  lineType: string | null;
+  deciType: string;
+  bstdCode: string | null;
+  sa: string | null;
+  changedSa: string | null;
+  pt: string | null;
+  changedPt: string | null;
+  ppt: string | null;
+  changedPpt: string | null;
+  loadingClass: string | null;
+  loadingReason: string | null;
+}
+
+const EMPTY_VALIDATION_ROW: CuwDecisionRowInput = {
+  productName: "",
+  productCode: "",
+  isRider: false,
+  productType: "",
+  type: "",
+  bstdCode: "",
+  sa: "",
+  changedSa: "",
+  pt: "",
+  changedPt: "",
+  loadingClass: "",
+  loadingReason: "",
+};
+
+/**
+ * Rows -> validation `products`, for every decision. A decision without rows still sends one product object
+ * with every key (values null), and a row without a type is sent as "Standard".
+ */
+export function buildCuwValidationProducts(
+  applicationNo: string,
+  partyId: string,
+  rows: CuwDecisionRowInput[],
+): CuwValidationProduct[] {
+  return (rows.length > 0 ? rows : [EMPTY_VALIDATION_ROW]).map((row, index) => ({
+    productLineId: index + 1,
+    partyId,
+    applicationNumber: applicationNo,
+    productCode: orNull(row.productCode),
+    productName: orNull(row.productName),
+    lineType: orNull(row.productType)?.toUpperCase() ?? null,
+    deciType: row.type.trim() || "Standard",
+    bstdCode: orNull(row.bstdCode),
+    sa: toAmount(row.sa),
+    changedSa: toAmount(row.changedSa),
+    pt: toAmount(row.pt),
+    changedPt: toAmount(row.changedPt),
+    ppt: null,
+    changedPpt: null,
+    loadingClass: orNull(row.loadingClass),
+    loadingReason: orNull(row.loadingReason),
+  }));
 }
 
 /**
@@ -1757,10 +1828,10 @@ export interface CuwSavedValidationRow extends CuwValidationRow {
 export interface CuwValidationPartyDecision {
   partyId: string;
   decision: string;
-  /** Raise Referral only: the master CUW_REF_TO codes (not descriptions) of the selected rows. */
-  refer_to?: string[];
-  /** Decision Details table; only for Borderline Standard / Counter Offer / Extra Premium. */
-  products?: CuwUwDecisionProduct[];
+  /** Raise Referral: the master CUW_REF_TO codes of the selected Refer To rows; `[]` for every other decision. */
+  referTo: string[];
+  /** Always sent: the Decision Details rows for Borderline Standard / Counter Offer / Extra Premium, else the member's products. */
+  products: CuwValidationProduct[];
 }
 
 export interface CuwValidationRequest {
@@ -2004,13 +2075,24 @@ function mapCard(raw: unknown): RiskCardData | null {
     fields = expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
   }
 
+  // Remark attributes can be long, so the dialog shows them as standalone rows below the grid.
+  const isRemark = (f: RiskCardField) => /remark/i.test(f.name);
+  const remarks = expanded.filter(isRemark);
+
   return {
     id: type,
     title,
     tone: CARD_TONES[type] ?? "success",
     viewLabel: CARD_VIEW_LABELS[type],
     fields,
-    details: expanded.length > 0 ? { title: `${title} Details`, fields: expanded } : undefined,
+    details:
+      expanded.length > 0
+        ? {
+            title: `${title} Details`,
+            fields: expanded.filter((f) => !isRemark(f)),
+            ...(remarks.length > 0 ? { remarks } : {}),
+          }
+        : undefined,
   };
 }
 
