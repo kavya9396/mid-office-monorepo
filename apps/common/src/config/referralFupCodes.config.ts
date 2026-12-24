@@ -7,7 +7,7 @@ export const REFERRAL_REQUIRED_FUP_CODES: Readonly<Record<string, readonly strin
   TELE_MER: ["TME", "TUW"],
   VMER: ["VMR"],
   CMO: ["ECG", "TMT"],
-  RISK: ["RSK"],
+  RISK: ["RSK","LNM"],
   ACCUITY: ["ACY"],
 };
 

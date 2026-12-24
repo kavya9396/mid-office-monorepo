@@ -4,8 +4,9 @@ import type { CuwSavedValidationRow } from "../../services/drsService";
 import {
   GUIDELINE_CELL,
   GUIDELINE_CELL_LAST,
-  GuidelineCategoryIcon,
+  GuidelineGroup,
   OTHER_REASON_CODE,
+  groupRowsByValidationType,
   isJustificationRow,
 } from "./CuwUwPanel";
 
@@ -27,7 +28,9 @@ const HEAD_CELL = { ...GUIDELINE_CELL, textAlign: "left" } as const;
 
 export function CuwGuidelinesTable({ rows, readOnly = false, onChange }: Readonly<CuwGuidelinesTableProps>) {
   return (
-    <Box sx={{ border: "1px solid #eadfd9", borderRadius: "10px", overflowX: "auto" }}>
+    <>
+      {groupRowsByValidationType(rows).map((group) => (
+    <GuidelineGroup key={group[0].validationType ?? "other"} type={group[0].validationType}>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
         <thead>
           <tr style={{ background: "#ffead7", color: "#5b261c", fontWeight: 800 }}>
@@ -54,7 +57,8 @@ export function CuwGuidelinesTable({ rows, readOnly = false, onChange }: Readonl
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, rowIndex) => {
+          {group.map((row) => {
+            const rowIndex = rows.indexOf(row);
             const isEditable = !readOnly && isJustificationRow(row);
             // validationType "V": display only, no dropdown and no remark box
             const isDisplayOnly = row.validationType === "V";
@@ -109,10 +113,7 @@ export function CuwGuidelinesTable({ rows, readOnly = false, onChange }: Readonl
             return (
               <tr key={`${row.category}-${row.validationId}-${rowIndex}`} data-testid={`cuw-guideline-${row.validationId}`}>
                 <td style={{ ...GUIDELINE_CELL, whiteSpace: "nowrap" }}>{row.validationId || "—"}</td>
-                <td style={GUIDELINE_CELL}>
-                  <GuidelineCategoryIcon category={row.category} />
-                  {row.reason}
-                </td>
+                <td style={GUIDELINE_CELL}>{row.reason}</td>
                 <td style={GUIDELINE_CELL}>{row.remark}</td>
                 <td style={GUIDELINE_CELL}>{row.systemAction || "—"}</td>
                 <td style={GUIDELINE_CELL}>{reasonCell}</td>
@@ -122,6 +123,8 @@ export function CuwGuidelinesTable({ rows, readOnly = false, onChange }: Readonl
           })}
         </tbody>
       </table>
-    </Box>
+    </GuidelineGroup>
+      ))}
+    </>
   );
 }

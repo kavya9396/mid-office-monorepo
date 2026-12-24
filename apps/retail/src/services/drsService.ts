@@ -654,14 +654,17 @@ const PRELOGIN_PERSONAL_FIELDS: Array<[string, string]> = [
   ["profileType", "Profile Type"],
   ["customerType", "Customer Type"],
   ["name", "Name"],
-  ["dob", "DOB"],
+  ["maritalStatus", "Marital Status"],
   ["gender", "Gender"],
+  ["dob", "DOB"],
+  ["education", "Education"],
   ["occupation", "Occupation"],
   ["companyName", "Company Name"],
   ["website", "Website"],
   ["linkedinProfile", "LinkedIn Profile"],
   ["designation", "Designation"],
   ["earnedIncome", "Earned Income"],
+  ["criminalHistory", "Criminal History"],
   ["pep", "PEP"],
   ["proposerName", "Proposer Name"],
   ["pan", "PAN"],
@@ -1225,6 +1228,7 @@ export const CUW_REFERRAL_KINDS = [
   "MMT_GRIEVANCE",
   "VMER",
   "RAISE_REQUIREMENT",
+  "COPS",
 ] as const;
 
 export type CuwReferralKind = (typeof CUW_REFERRAL_KINDS)[number];
@@ -1246,6 +1250,7 @@ const CUW_REFERRAL_KIND_BY_MASTER_VALUE: Record<string, CuwReferralKind | undefi
   mmt: "MMT_GRIEVANCE",
   vmer: "VMER",
   "raise requirement": "RAISE_REQUIREMENT",
+  cops: "COPS",
 };
 
 /** One Raise Referral row from the master: `value` is the master code, `label` the master value. */
@@ -1307,6 +1312,7 @@ export function readCuwReferralCodes(options: CuwReferralOption[] = readCuwRefer
     MMT_GRIEVANCE: "",
     VMER: "",
     RAISE_REQUIREMENT: "",
+    COPS: "",
   };
   for (const option of options) {
     if (option.kind && codes[option.kind] === "") codes[option.kind] = option.value;
@@ -1386,20 +1392,34 @@ function toParallelDecisionRequest(
 
 // const referToOf = (items: CuwParallelDecisionItem[]) => items.map((item) => item.referTo.referName);
 
+/** Master `CUW_REF_CVT_RSN` code of the Reason picked on the COPS row; "" when none is picked or it is not in the master. */
+function copsReasonCode(reason: string): string {
+  const wanted = reason.trim();
+  if (wanted === "") return "";
+  const entry = getMasterList("misc", "CUW_REF_CVT_RSN").find(
+    (item) => item.isActive === "Y" && (item.value ?? item.description) === wanted,
+  );
+  return entry?.code ?? "";
+}
+
 /**
  * Raise Referral: selected rows -> `parallel-decision` requests. `action` is one value per request, so
  * Sr UW / HOD Opinion rows are sent as OPINION and the other rows as RAISE_REFERRAL (one request each, when present).
+ * A COPS row sends its Reason code (CUW_REF_CVT_RSN) as `referTo.referValue`.
  */
 export function buildCuwReferralParallelDecisionRequests(
   base: CuwParallelDecisionBaseInput,
   rows: (CuwReferralRowInput & { label: string })[],
 ): CuwParallelDecisionRequest[] {
+  const codes = readCuwReferralCodes();
   const toItem = (row: CuwReferralRowInput & { label: string }): CuwParallelDecisionItem => {
     const assignedTo = row.assignedTo.trim();
     const ntid = row.assignedToNtid?.trim() ?? "";
+    // COPS row: the selected Reason code (CUW_REF_CVT_RSN) is sent as `referValue`; without a reason it stays the row code
+    const referValue = isCuwReferralKind(codes, row.target, "COPS") ? copsReasonCode(row.reason) || row.target : row.target;
     return {
       referTo: {
-        referValue: row.target,
+        referValue,
         description: row.label,
         referName: row.label,
         remarks: row.remarks.trim(),
@@ -1408,7 +1428,6 @@ export function buildCuwReferralParallelDecisionRequests(
       ...(assignedTo ? { assignedTo: { name: assignedTo, description: assignedTo, value: ntid } } : {}),
     };
   };
-  const codes = readCuwReferralCodes();
   const opinions = rows.filter((row) => isOpinionReferral(codes, row.target)).map(toItem);
   const referrals = rows.filter((row) => !isOpinionReferral(codes, row.target)).map(toItem);
   const requests: CuwParallelDecisionRequest[] = [];

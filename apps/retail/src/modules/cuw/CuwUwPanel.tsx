@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import {
   CustomButton,
+  CustomCheckbox,
   CustomDialog,
   CustomMultiSelect,
   CustomRadioGroup,
@@ -257,7 +258,7 @@ const TYPE_MASTER_BY_DECISION: Record<string, string | undefined> = {
  * Extra Premium -> CUW_EP_TYPE; Counter Offer -> CUW_CO_TYPE. "Deny Rider" is offered for rider rows only.
  * For Borderline Standard, "Standard" is offered for rider rows only (base rows get only "Borderline Standard").
  */
-const readCounterOfferTypeOptions = (decision: string, isRider: boolean) => {
+const readCounterOfferTypeOptions = (decision: string, isRider: boolean, hasRiders: boolean) => {
   const masterType = TYPE_MASTER_BY_DECISION[decision];
   if (!masterType) return [];
   return readFirstAvailableMiscOptions([masterType]).filter((option) => {
@@ -268,6 +269,11 @@ const readCounterOfferTypeOptions = (decision: string, isRider: boolean) => {
 
     if (isDenyRider && !isRider) return false;
     if (decision === "BOR_STD" && isStandard && !isRider) return false;
+    // No riders on the case: Counter Offer / Extra Premium must not offer the Standard / Borderline Standard decisions as a Type
+    const isBorderlineStandard = val === "borderline standard" || val === "bstd" || lbl === "borderline standard";
+    if (!hasRiders && (decision === "CO" || decision === "EP") && (isStandard || isBorderlineStandard)) return false;
+    // Extra Premium on a base-only case: only the Extra Premium (loading) types are allowed
+    if (!hasRiders && decision === "EP" && !isLoadingType(option.value ?? "")) return false;
     return true;
   });
 };
@@ -419,6 +425,7 @@ const REFERRAL_REASON_MASTER_TYPE_BY_KIND: Partial<Record<CuwReferralKind, strin
   RISK: "CUW_REF_RSK",
   TELE_MER: "CUW_TELE_MER_RSN",
   VIDEO_MER: "CUW_VIDEO_MER_RSN",
+  COPS: "CUW_REF_CVT_RSN",
 };
 
 const referralReasonMasterType = (codes: CuwReferralCodes, target: string) => {
@@ -481,6 +488,16 @@ function counterOfferRowForType(row: CounterOfferRow, type: string): CounterOffe
     loadingReason: isLoadingType(type) ? row.loadingReason : "",
   };
 }
+
+const CHANGED_PT_ABOVE_PT_MESSAGE = "Changed PT cannot be greater than PT.";
+
+/** Reduce PT row whose Changed PT is greater than its PT. */
+const isChangedPtAbovePt = (row: CounterOfferRow): boolean => {
+  if (row.type !== "Reduce PT" || row.changedPt.trim() === "") return false;
+  const changedPt = Number(row.changedPt);
+  const pt = Number(row.pt);
+  return Number.isFinite(changedPt) && Number.isFinite(pt) && changedPt > pt;
+};
 
 /** One Decision Details cell edit, plus the dependent fields it resets (product / type triggers). */
 function applyCounterOfferChange(
@@ -668,6 +685,44 @@ const readExclusiveReferrals = (codes: CuwReferralCodes) => [
 
 const guidelineRowKey = (row: { category: CuwGuidelineCategory; validationId: string }) =>
   `${row.category}-${row.validationId}`;
+
+const GUIDELINE_TYPE_ORDER = ["V", "J", "C"] as const;
+
+const GUIDELINE_GROUP_TITLES: Readonly<Record<string, string>> = {
+  V: "Validation",
+  J: "Justification",
+  C: "Checklist",
+};
+
+/** One validationType table with its heading (Validation / Justification / Checklist). */
+export function GuidelineGroup({
+  type,
+  children,
+}: Readonly<{ type?: string; children: ReactElement }>) {
+  const title = type ? GUIDELINE_GROUP_TITLES[type] : undefined;
+  return (
+    <Box sx={{ mb: 3 }}>
+      {title && (
+        <Typography component="h4" sx={{ color: "#5b261c", fontSize: "13px", fontWeight: 800, mb: 1 }}>
+          {title}
+        </Typography>
+      )}
+      <Box sx={{ border: "1px solid #eadfd9", borderRadius: "10px", overflowX: "auto" }}>{children}</Box>
+    </Box>
+  );
+}
+
+/** Splits guideline rows into one list per validationType, shown as separate tables in the order V, J, C (others last). */
+export function groupRowsByValidationType<T extends { validationType?: string }>(rows: readonly T[]): T[][] {
+  const groups = [...GUIDELINE_TYPE_ORDER, undefined].map((type) =>
+    rows.filter((row) =>
+      type === undefined
+        ? !GUIDELINE_TYPE_ORDER.some((known) => known === row.validationType)
+        : row.validationType === type,
+    ),
+  );
+  return groups.filter((group) => group.length > 0);
+}
 
 // Justification and checklist rows are filled by the user; hard / soft alerts and validationType "V" rows are locked
 export const isJustificationRow = (row: CuwValidationRow) =>
@@ -1038,6 +1093,16 @@ function ReferralTableRow({
         />
       </td>
       <td style={REFERRAL_CELL_STYLE}>
+        <CustomTextField
+          value={row.remarks}
+          onChange={(e) => onChange({ remarks: e.target.value.slice(0, 10000) })}
+          placeholder="Enter remarks"
+          disabled={rowLocked}
+          fullWidth
+          size="small"
+        />
+      </td>
+      <td style={REFERRAL_CELL_STYLE}>
         {canAssign ? (
           <CustomSelect
             value={row.assignedTo}
@@ -1170,6 +1235,13 @@ export function CuwUwPanel({
   // Submit is final and Back returns to UW Guidelines
   const [guidelinesConfirmed, setGuidelinesConfirmed] = useState<boolean>(false);
   const [dialogRemarks, setDialogRemarks] = useState<string>("");
+  // Counter Sign checkbox of the terminal decision popup: the draft is what the popup shows, the requested value is
+  // what the held decision carries (it enables the Counter Sign button)
+  const [counterSignDraft, setCounterSignDraft] = useState<boolean>(false);
+  const [counterSignRequested, setCounterSignRequested] = useState<boolean>(false);
+  const [counterSignPromptOpen, setCounterSignPromptOpen] = useState<boolean>(false);
+  // Assessment Comment typed beside the action buttons; it prefills the common remarks box of every decision popup
+  const [assessmentComment, setAssessmentComment] = useState<string>("");
 
   // Dialog multi-step & decision-validation (UW Guidelines) states
   const [dialogStep, setDialogStep] = useState<number>(1);
@@ -1486,6 +1558,7 @@ export function CuwUwPanel({
 
   // Products of the member's `product_details`; the built-in list is only a fallback when the payload has none
   const productList = resolveProductList(products);
+  const hasRiders = productList.some((p) => Boolean(p.isRider || p.productType?.trim().toLowerCase() === "rider"));
 
   // Initialize Counter Offer rows when dialog decision turns to CO, BOR_STD, or EP
   useEffect(() => {
@@ -1612,7 +1685,7 @@ export function CuwUwPanel({
   };
 
   const resetDecisionFields = () => {
-    setDialogRemarks("");
+    setDialogRemarks(assessmentComment);
     setSubStdReason([]);
     setPostponementPeriod("");
     setHoldReason("");
@@ -1710,7 +1783,14 @@ export function CuwUwPanel({
 
   const openDecisionDialog = (code: string) => {
     setDialogDecision(code);
-    setApproverBaseDecision("");
+    // Counter Sign opened for a held terminal decision keeps that decision as the case decision
+    const keepsBaseDecision =
+      code === "APPROVER" &&
+      counterSignRequested &&
+      selectedDecision !== "" &&
+      !ACTION_DECISION_OPTIONS.some((o) => o.value === selectedDecision);
+    setApproverBaseDecision(keepsBaseDecision ? selectedDecision : "");
+    setCounterSignDraft(counterSignRequested);
     setGuidelinesConfirmed(false);
     setDialogStep(1);
     setValidation(null);
@@ -1733,6 +1813,8 @@ export function CuwUwPanel({
   const handleMainSelectChange = (value: string) => {
     if (!value) return;
     if (value === "CLEAR") {
+      setCounterSignRequested(false);
+      setCounterSignDraft(false);
       setSelectedDecision("");
       setSubmittedDecision(null);
       setRemarks("");
@@ -1786,6 +1868,14 @@ export function CuwUwPanel({
       }
     }
 
+    // Terminal decision with Counter Sign checked: the decision is held, then the Counter Sign form opens next.
+    // Closing that form without saving keeps the held decision and drops Counter Sign.
+    if (counterSignDraft && !isActionDecision && !guidelinesConfirmed) {
+      saveDraft(validationRows.length > 0 ? validationRows : (submittedDecision?.validationRows ?? []));
+      switchToActionDecision("APPROVER");
+      return;
+    }
+
     // The decision is held and the main Submit validates and submits it
     saveAndClose();
   };
@@ -1816,6 +1906,10 @@ export function CuwUwPanel({
 
   // Main Submit: validation API first; `uw-decision` / `parallel-decision` only when nothing is left to resolve
   const validateAndSubmit = async () => {
+    if (hasCuwDecisionProducts(selectedDecision) && counterOfferRows.some(isChangedPtAbovePt)) {
+      notify(CHANGED_PT_ABOVE_PT_MESSAGE, "error");
+      return;
+    }
     const requestApplicationNo = drsApplicationNo || applicationNo;
     // Decision Details rows for Borderline Standard / Counter Offer / Extra Premium, else the member's products
     const validationRows = hasCuwDecisionProducts(selectedDecision)
@@ -1913,6 +2007,7 @@ export function CuwUwPanel({
   // Hold the current decision (and UW Guidelines rows) in state + session, and link the main dropdown
   const saveDraft = (rows: CuwSavedValidationRow[] = validationRows) => {
     const draft = buildSubmittedDecision(rows);
+    setCounterSignRequested(counterSignDraft);
     setSubmittedDecision(draft);
     setSelectedDecision(caseDecision);
     setRemarks(dialogRemarks);
@@ -1921,6 +2016,17 @@ export function CuwUwPanel({
       decisionCode: caseDecision,
       remarks: dialogRemarks,
     });
+  };
+
+  // Assessment Comment edit: keeps the held decision's remarks (popup box, session copy and Submit payload) in step
+  const handleAssessmentCommentChange = (value: string) => {
+    setAssessmentComment(value);
+    setDialogRemarks(value);
+    if (!submittedDecision) return;
+    const updated = { ...submittedDecision, remarks: value };
+    setRemarks(value);
+    setSubmittedDecision(updated);
+    saveCuwSubmittedDecision(storageKey ?? applicationNo, { ...updated, decisionCode: selectedDecision });
   };
 
   // Popup "Save": hold the decision (no API call) and close the popup; the main Submit calls the APIs
@@ -2036,7 +2142,7 @@ export function CuwUwPanel({
       .filter((r) => r.selected)
       .map((r) => ({
         ...r,
-        remarks: dialogRemarks,
+        remarks: r.remarks.trim() || dialogRemarks,
         assignedToNtid: ntidOf(assigneeRoleForReferralRow(r.target), r.assignedTo),
       }));
     console.log(
@@ -2065,6 +2171,7 @@ export function CuwUwPanel({
     for (const parallelRequest of parallelRequests) {
       console.log("[CuwUwPanel] parallel-decision payload:", JSON.stringify(parallelRequest, null, 2));
       const response = await saveParallelDecision(parallelRequest);
+      console.log("[CuwUwPanel] parallel-decision response:", response);
       if ("error" in response) {
         console.error("[CuwUwPanel] parallel-decision failed:", response.error);
         return false;
@@ -2113,6 +2220,7 @@ export function CuwUwPanel({
     });
     console.log("[CuwUwPanel] uw-decision payload:", JSON.stringify(uwDecisionRequest, null, 2));
     const response = await getUwDecision(uwDecisionRequest);
+    console.log("[CuwUwPanel] uw-decision response:", response);
     if ("error" in response) {
       console.error("[CuwUwPanel] uw-decision failed:", response.error);
       return false;
@@ -2153,6 +2261,9 @@ export function CuwUwPanel({
     notify("Decision submitted successfully", "success");
 
     // Inbox, or the member summary page for multi-life
+    // TEMPORARY: redirect held so the decision payload stays visible in the console. Set to false to restore.
+    const HOLD_REDIRECT_FOR_CONSOLE = true;
+    if (HOLD_REDIRECT_FOR_CONSOLE) return;
     setTimeout(() => {
       replaceUrl(redirectUrl);
     }, 700);
@@ -2170,33 +2281,63 @@ export function CuwUwPanel({
       notify(pendingValidation, "error");
       return;
     }
+    // Counter Sign is ticked but its form was not saved: ask before submitting
+    if (counterSignRequested && dialogDecision !== "APPROVER") {
+      setCounterSignPromptOpen(true);
+      return;
+    }
     console.log("[CuwUwPanel] main Submit clicked", { selectedDecision, dialogDecision, partyId });
     void validateAndSubmit();
   };
 
   const handleDialogClose = () => {
+    // Counter Sign form of a terminal decision closed without saving: the terminal decision stays held as it is
+    // and the Counter Sign checkbox stays ticked; Submit asks whether to continue with Counter Sign
+    if (dialogDecision === "APPROVER" && approverBaseDecision && !guidelinesConfirmed) {
+      keepCounterOfferRowsRef.current = true;
+      setDialogDecision(approverBaseDecision);
+      setApproverBaseDecision("");
+      setApproverReason("");
+      setApproverTarget("");
+      setApproverAssignedTo("");
+    }
     setDialogOpen(false);
   };
 
+  // Submit prompt "Yes": open the Counter Sign form for the held terminal decision
+  const handleCounterSignPromptYes = () => {
+    setCounterSignPromptOpen(false);
+    switchToActionDecision("APPROVER");
+    setDialogOpen(true);
+  };
+
+  // Submit prompt "No": untick Counter Sign and submit the terminal decision
+  const handleCounterSignPromptNo = () => {
+    setCounterSignPromptOpen(false);
+    setCounterSignRequested(false);
+    setCounterSignDraft(false);
+    void validateAndSubmit();
+  };
+
   const handleAddEpRow = () => {
-    setCounterOfferRows((prev) => [
-      ...prev,
-      {
-        id: `dd-u${Date.now()}`,
-        productName: "",
-        isRider: false,
-        productType: "base",
-        type: "",
-        bstdCode: "",
-        sa: "—",
-        changedSa: "",
-        pt: "—",
-        changedPt: "",
-        loadingClass: "",
-        loadingReason: "",
-        isUserAdded: true,
-      },
-    ]);
+    const newRow: CounterOfferRow = {
+      id: `dd-u${Date.now()}`,
+      productName: "",
+      isRider: false,
+      productType: "base",
+      type: "",
+      bstdCode: "",
+      sa: "—",
+      changedSa: "",
+      pt: "—",
+      changedPt: "",
+      loadingClass: "",
+      loadingReason: "",
+      isUserAdded: true,
+    };
+    // Only one product to choose from: select it automatically
+    const onlyProduct = productList.length === 1 ? productList[0] : undefined;
+    setCounterOfferRows((prev) => [...prev, onlyProduct ? counterOfferRowForProduct({ ...newRow, productName: onlyProduct.name }, productList, onlyProduct.name) : newRow]);
   };
 
   const handleRemoveRow = (id: string) => {
@@ -2439,10 +2580,25 @@ export function CuwUwPanel({
 
         {/* Action buttons + Submit */}
         <Box sx={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: "8px", pr: "70px" }}>
+          <Box sx={{ flex: 1, minWidth: 220 }}>
+            <CustomTextField
+              value={assessmentComment}
+              onChange={(e) => handleAssessmentCommentChange(e.target.value.slice(0, 10000))}
+              placeholder="Assessment Comment"
+              multiline
+              minRows={1}
+              maxRows={6}
+              fullWidth
+              size="small"
+              htmlInputProps={{ "aria-label": "Assessment Comment" }}
+            />
+          </Box>
           {actionDecisionOptions.map((opt) => (
             <CustomButton
               key={opt.value}
               variant="outlined"
+              // Counter Sign is available only when the Counter Sign checkbox of the terminal decision is checked
+              disabled={opt.value === "APPROVER" && !counterSignRequested}
               onClick={() => {
                 if (onActionClick) {
                   onActionClick(opt.value);
@@ -2497,14 +2653,8 @@ export function CuwUwPanel({
           {dialogStep === 2 ? (
             /* STEP 2: UW GUIDELINES VIEW */
             <Box>
-              <Box
-                sx={{
-                  border: "1px solid #eadfd9",
-                  borderRadius: "10px",
-                  overflowX: "auto",
-                  mb: 3,
-                }}
-              >
+              {groupRowsByValidationType(validationRows).map((group) => (
+              <GuidelineGroup key={group[0].validationType ?? "other"} type={group[0].validationType}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
                   <thead>
                     <tr style={{ background: "#ffead7", color: "#5b261c", fontWeight: 800 }}>
@@ -2539,7 +2689,7 @@ export function CuwUwPanel({
                     </tr>
                   </thead>
                   <tbody>
-                    {validationRows.map((row, rowIndex) => {
+                    {group.map((row, rowIndex) => {
                       const rowKey = guidelineRowKey(row);
                       // Only justification rows are editable; hard / soft alerts are locked
                       const isEditable = isJustificationRow(row);
@@ -2560,10 +2710,7 @@ export function CuwUwPanel({
                       return (
                        <tr key={`${rowKey}-${rowIndex}`} data-testid={`cuw-guideline-${row.validationId}`}>
                          <td style={{ ...GUIDELINE_CELL, whiteSpace: "nowrap" }}>{row.validationId || "—"}</td>
-                         <td style={GUIDELINE_CELL}>
-                           <GuidelineCategoryIcon category={row.category} />
-                           {row.reason}
-                         </td>
+                         <td style={GUIDELINE_CELL}>{row.reason}</td>
                          <td style={GUIDELINE_CELL}>{row.remark}</td>
                          <td style={GUIDELINE_CELL}>{row.systemAction || "—"}</td>
                          <td style={GUIDELINE_CELL}>
@@ -2604,7 +2751,8 @@ export function CuwUwPanel({
                     })}
                   </tbody>
                 </table>
-              </Box>
+              </GuidelineGroup>
+              ))}
 
               {routingMessage && (
                 <Typography
@@ -2762,6 +2910,9 @@ export function CuwUwPanel({
                         </th>
                         <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "200px" }}>
                           Reason
+                        </th>
+                        <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "200px" }}>
+                          Remarks
                         </th>
                         <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "140px" }}>
                           Assigned To
@@ -3453,7 +3604,16 @@ export function CuwUwPanel({
                   <tbody>
                     {counterOfferRows.map((row) => {
                       // Type dropdown options come from master data based on the effective decision
-                      const typeOpts = readCounterOfferTypeOptions(effectiveDecision, row.isRider);
+                      const allTypeOpts = readCounterOfferTypeOptions(effectiveDecision, row.isRider, hasRiders);
+                      // Counter Offer / Extra Premium: a Type already chosen for the same product in another row is not offered again
+                      const usedTypes = new Set(
+                        ["CO", "EP"].includes(effectiveDecision)
+                          ? counterOfferRows
+                              .filter((other) => other.id !== row.id && other.productName === row.productName && other.type)
+                              .map((other) => other.type)
+                          : [],
+                      );
+                      const typeOpts = allTypeOpts.filter((option) => !usedTypes.has(option.value));
 
                       const isLoadingRow = isLoadingType(row.type);
 
@@ -3531,6 +3691,8 @@ export function CuwUwPanel({
                               onChange={(e) => handleRowFieldChange(row.id, "changedPt", e.target.value)}
                               placeholder="Enter PT"
                               disabled={row.type !== "Reduce PT"}
+                              error={isChangedPtAbovePt(row)}
+                              helperText={isChangedPtAbovePt(row) ? CHANGED_PT_ABOVE_PT_MESSAGE : undefined}
                               fullWidth
                               size="small"
                             />
@@ -3644,7 +3806,16 @@ export function CuwUwPanel({
           </Box>
 
           {/* BACK (only when opened from UW Guidelines) + SUBMIT BUTTONS */}
-          <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: 4 }}>
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2, mt: 4 }}>
+            {!isActionDecision && !isCuwReferralKind(referralCodes, effectiveDecision, "REINSURER") && (
+              <Box sx={{ mr: "auto" }}>
+                <CustomCheckbox
+                  label="Counter Sign"
+                  checked={counterSignDraft}
+                  onChange={(e) => setCounterSignDraft(e.target.checked)}
+                />
+              </Box>
+            )}
             {guidelinesConfirmed && ["APPROVER", "REFERRAL"].includes(dialogDecision) && (
               <CustomButton
                 variant="outlined"
@@ -3677,6 +3848,35 @@ export function CuwUwPanel({
           </Box>
           </>
           )}
+        </Box>
+      </CustomDialog>
+
+      {/* Counter Sign is ticked but not filled: ask before Submit */}
+      <CustomDialog
+        open={counterSignPromptOpen}
+        onClose={() => setCounterSignPromptOpen(false)}
+        title="Counter Sign"
+        maxWidth="xs"
+        fullWidth
+      >
+        <Typography sx={{ fontSize: "13px", color: "#302a27" }}>
+          You have selected Counter Sign. Do you want to continue?
+        </Typography>
+        <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: 3 }}>
+          <CustomButton
+            variant="outlined"
+            onClick={handleCounterSignPromptNo}
+            sx={{ borderColor: "#eadfd9", color: "#7b716c", fontWeight: "bold", px: 4 }}
+          >
+            No
+          </CustomButton>
+          <CustomButton
+            variant="contained"
+            onClick={handleCounterSignPromptYes}
+            sx={{ background: "#e45f14", color: "#fff", fontWeight: "bold", px: 4, "&:hover": { background: "#c94f0d" } }}
+          >
+            Yes
+          </CustomButton>
         </Box>
       </CustomDialog>
 
@@ -3970,7 +4170,11 @@ export function CuwDecisionDetailsDialog({
               <Typography component="h3" sx={{ color: "#5b261c", fontSize: "14px", fontWeight: 800, mb: 1.5 }}>
                 UW Guidelines
               </Typography>
-              <Box sx={{ border: "1px solid #eadfd9", borderRadius: "10px", overflowX: "auto" }}>
+              {(submittedDecision.validationRows && submittedDecision.validationRows.length > 0
+                ? groupRowsByValidationType(submittedDecision.validationRows)
+                : [null]
+              ).map((group, groupIndex) => (
+              <GuidelineGroup key={group?.[0].validationType ?? `other-${groupIndex}`} type={group?.[0].validationType}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
                   <thead>
                     <tr style={{ background: "#ffead7", color: "#5b261c", fontWeight: 800 }}>
@@ -3985,18 +4189,15 @@ export function CuwDecisionDetailsDialog({
                     </tr>
                   </thead>
                   <tbody>
-                    {submittedDecision.validationRows && submittedDecision.validationRows.length > 0
-                      ? submittedDecision.validationRows.map((row, rowIndex) => {
+                    {group
+                      ? group.map((row, rowIndex) => {
                           const savedReason = row.justificationOptions.find(
                             (o) => o.code === row.selectedReasonCode,
                           )?.text;
                           return (
                             <tr key={`${guidelineRowKey(row)}-${rowIndex}`} data-testid={`cuw-guideline-${row.validationId}`}>
                               <td style={{ ...GUIDELINE_CELL, whiteSpace: "nowrap" }}>{row.validationId || "—"}</td>
-                              <td style={GUIDELINE_CELL}>
-                                <GuidelineCategoryIcon category={row.category} />
-                                {row.reason}
-                              </td>
+                              <td style={GUIDELINE_CELL}>{row.reason}</td>
                               <td style={GUIDELINE_CELL}>{row.remark}</td>
                               <td style={GUIDELINE_CELL}>{row.systemAction || "—"}</td>
                               <td style={GUIDELINE_CELL}>{savedReason || "—"}</td>
@@ -4015,7 +4216,8 @@ export function CuwDecisionDetailsDialog({
                         ))}
                   </tbody>
                 </table>
-              </Box>
+              </GuidelineGroup>
+              ))}
             </Box>
           ) : null}
         </Box>
