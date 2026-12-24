@@ -842,8 +842,19 @@ export const creditBureauDetailsSchema = z.object({
 
 export type CreditBureauDetailsValues = z.infer<typeof creditBureauDetailsSchema>;
 
+/** Decision */
+export const decisionSchema = z.object({
+  verifiedIncomeDoc: requiredSelect("Verified Income Doc"),
+  verifiedIncome: optionalNumeric("Verified Income"),
+  justification: freeText.optional(),
+  financialDecision: requiredSelect("Financial Decision"),
+});
+
+export type DecisionValues = z.infer<typeof decisionSchema>;
+
 /** Section key (see `FINANCIAL_SECTIONS`) → section schema. */
 export const FINANCIAL_SECTION_SCHEMAS: Readonly<Record<string, z.ZodObject<z.ZodRawShape>>> = {
+  decision: decisionSchema,
   credit_bureau_details: creditBureauDetailsSchema,
   appointment_letter: appointmentLetterSchema,
   commission_statement: commissionStatementSchema,
@@ -879,6 +890,12 @@ export const FINANCIAL_SECTION_SCHEMAS: Readonly<Record<string, z.ZodObject<z.Zo
 
 /** Section key → field label (as in `FINANCIAL_SECTIONS`) → schema property name. */
 export const FINANCIAL_FIELD_KEYS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  decision: {
+    "Verified Income Doc": "verifiedIncomeDoc",
+    "Verified Income": "verifiedIncome",
+    Justification: "justification",
+    "Financial Decision": "financialDecision",
+  },
   credit_bureau_details: {
     "Experian Income": "experianIncome",
     "Experian Score": "experianScore",
