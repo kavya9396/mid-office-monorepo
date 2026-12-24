@@ -1,6 +1,7 @@
+import type { BaseQueryApi } from "@reduxjs/toolkit/query";
 import {
   absoluteApiBaseUrl,
-  applyBusinessApiAuthHeaders,
+  createBusinessBaseQuery,
   getDrsRoleType,
   isApiFailureBody,
   memberPhotoToDataUrl,
@@ -367,13 +368,18 @@ export interface SearchApplicationApiResponse {
   data: SearchApplicationRecord;
 }
 
-function parseJsonSafely(text: string): unknown {
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+const searchApplicationBaseQuery = createBusinessBaseQuery(absoluteApiBaseUrl);
+
+function createBaseQueryApi(endpoint: string): BaseQueryApi {
+  return {
+    signal: new AbortController().signal,
+    abort: () => {},
+    dispatch: () => ({ type: "" }),
+    getState: () => ({}),
+    extra: undefined,
+    endpoint,
+    type: "query",
+  };
 }
 
 function resolveSearchApplicationUrl(): string {
@@ -391,7 +397,7 @@ export interface SearchApplicationRequest {
 }
 
 /**
- * Calls the Search Application API (request is `{ applicationNo, roleType }`).
+ * Calls the Search Application API (request is `{ applicationNo, roleType }`) via `createBusinessBaseQuery`.
  * `roleType` defaults to the role type of the current DRS task context.
  * Throws with a user-readable message on failure.
  */
@@ -409,20 +415,25 @@ export async function searchApplicationApi(
   const url = resolveSearchApplicationUrl();
   if (!url) throw new Error("Search application API not found.");
 
-  const headers = new Headers();
-  headers.set("Accept", "*/*");
-  headers.set("Content-Type", "application/json");
-  applyBusinessApiAuthHeaders(headers);
+  const result = await searchApplicationBaseQuery(
+    {
+      url,
+      method: "POST",
+      body: requestBody,
+      headers: { Accept: "*/*", "Content-Type": "application/json" },
+      decryptResponse: false,
+    },
+    createBaseQueryApi("searchApplication"),
+    {},
+  );
 
-  const response = await fetch(url, {
-    method: "POST",
-    body: JSON.stringify(requestBody),
-    headers,
-  });
-  const payload = parseJsonSafely(await response.text());
-
-  if (!response.ok || isApiFailureBody(payload)) {
-    throw new Error(readApiErrorMessage(payload, `Search application request failed (${response.status}).`));
+  if (result.error) {
+    const status = typeof result.error.status === "number" ? ` (${result.error.status})` : "";
+    throw new Error(readApiErrorMessage(result.error, `Search application request failed${status}.`));
+  }
+  const payload = result.data;
+  if (isApiFailureBody(payload)) {
+    throw new Error(readApiErrorMessage(payload, "Search application request failed."));
   }
   return { success: true, data: mapSearchApplicationDrs(payload, appNo) };
 }

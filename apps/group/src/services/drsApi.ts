@@ -21,6 +21,7 @@ import {
   getSessionBusinessType,
   getSessionUser,
   groupBusinessUrls,
+  isApigeeMode,
   useMock,
   userUrls,
 } from "@insurance-poc/utils";
@@ -964,6 +965,17 @@ export const groupDrsApi = createApi({
           return { error: customError("Users by role API is not configured.") };
         }
 
+        if (isApigeeMode()) {
+          console.log("[getUsersByRole] apigee request url:", baseUrl, { param: roleName });
+          const result = await baseQuery({
+            url: baseUrl,
+            method: "POST",
+            body: { param: roleName },
+          });
+          if (result.error) return { error: result.error };
+          return { data: mapUsersByRole(result.data) };
+        }
+
         let headers: Record<string, string>;
         try {
           headers = buildAuthServiceGetHeaders();
@@ -1054,14 +1066,14 @@ export const groupDrsApi = createApi({
           return { data: applyResponseToCache(groupDrsApplicantSaveMock) };
         }
 
-        const drsDataUrl = groupBusinessUrls.drsData;
+        const drsDataUrl = groupBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Group DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
@@ -1137,14 +1149,14 @@ export const groupDrsApi = createApi({
           return { data: groupDrsApplicantSaveMock };
         }
 
-        const drsDataUrl = groupBusinessUrls.drsData;
+        const drsDataUrl = groupBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Group DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
@@ -1182,14 +1194,14 @@ export const groupDrsApi = createApi({
           return { data: mockResponse };
         }
 
-        const drsDataUrl = groupBusinessUrls.drsData;
+        const drsDataUrl = groupBusinessUrls.drsDataSave;
         if (drsDataUrl.length === 0) {
           return { error: customError("Group DRS data API is not configured.") };
         }
 
         const result = await baseQuery({
           url: drsDataUrl,
-          method: "PUT",
+          method: isApigeeMode() ? "POST" : "PUT",
           body,
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });

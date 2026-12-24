@@ -26,26 +26,47 @@ export const authUrls = {
       ? requiredUrl(import.meta.env.VITE_APIGEE_AUTH_LOGIN_API, "VITE_APIGEE_AUTH_LOGIN_API")
       : requiredUrl(import.meta.env.VITE_AUTH_LOGIN_API, "VITE_AUTH_LOGIN_API");
   },
+  /** Apigee gateway JWT. Used only when `VITE_USE_APIGEE=true`. */
+  get apigeeJwt(): string {
+    return requiredUrl(import.meta.env.VITE_APIGEE_JWT_API, "VITE_APIGEE_JWT_API");
+  },
   get forgotPassword(): string {
-    return requiredUrl(
-      import.meta.env.VITE_AUTH_FORGOT_PASSWORD_API,
-      "VITE_AUTH_FORGOT_PASSWORD_API",
-    );
+    return isApigeeMode()
+      ? requiredUrl(
+          import.meta.env.VITE_APIGEE_AUTH_FORGOT_PASSWORD_API,
+          "VITE_APIGEE_AUTH_FORGOT_PASSWORD_API",
+        )
+      : requiredUrl(
+          import.meta.env.VITE_AUTH_FORGOT_PASSWORD_API,
+          "VITE_AUTH_FORGOT_PASSWORD_API",
+        );
   },
   get resetPassword(): string {
-    return requiredUrl(
-      import.meta.env.VITE_AUTH_RESET_PASSWORD_API,
-      "VITE_AUTH_RESET_PASSWORD_API",
-    );
+    return isApigeeMode()
+      ? requiredUrl(
+          import.meta.env.VITE_APIGEE_AUTH_RESET_PASSWORD_API,
+          "VITE_APIGEE_AUTH_RESET_PASSWORD_API",
+        )
+      : requiredUrl(
+          import.meta.env.VITE_AUTH_RESET_PASSWORD_API,
+          "VITE_AUTH_RESET_PASSWORD_API",
+        );
   },
   get changePassword(): string {
-    return requiredUrl(
-      import.meta.env.VITE_AUTH_CHANGE_PASSWORD_API,
-      "VITE_AUTH_CHANGE_PASSWORD_API",
-    );
+    return isApigeeMode()
+      ? requiredUrl(
+          import.meta.env.VITE_APIGEE_AUTH_CHANGE_PASSWORD_API,
+          "VITE_APIGEE_AUTH_CHANGE_PASSWORD_API",
+        )
+      : requiredUrl(
+          import.meta.env.VITE_AUTH_CHANGE_PASSWORD_API,
+          "VITE_AUTH_CHANGE_PASSWORD_API",
+        );
   },
   get logout(): string {
-    return requiredUrl(import.meta.env.VITE_AUTH_LOGOUT_API, "VITE_AUTH_LOGOUT_API");
+    return isApigeeMode()
+      ? requiredUrl(import.meta.env.VITE_APIGEE_AUTH_LOGOUT_API, "VITE_APIGEE_AUTH_LOGOUT_API")
+      : requiredUrl(import.meta.env.VITE_AUTH_LOGOUT_API, "VITE_AUTH_LOGOUT_API");
   },
 };
 
@@ -56,52 +77,76 @@ function configuredUrl(value: string | undefined): string {
 /** Full landing-service URLs from .env (role-list, pool columns). Empty when unset — mock mode skips them. */
 export const landingUrls = {
   get retailRoleList(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_ROLE_LIST_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_ROLE_LIST_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_ROLE_LIST_API);
   },
   get groupRoleList(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_ROLE_LIST_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_ROLE_LIST_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_ROLE_LIST_API);
   },
   get retailPoolColumns(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_API);
   },
   get retailPoolColumnsSave(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_POOL_COLUMNS_SAVE_API);
   },
   get groupPoolColumns(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_API);
   },
   get groupPoolColumnsSave(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_POOL_COLUMNS_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_POOL_COLUMNS_SAVE_API);
   },
   get retailCompleteTask(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_COMPLETE_TASK_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_RETAIL_COMPLETE_TASK_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_COMPLETE_TASK_API);
   },
   get groupCompleteTask(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_COMPLETE_TASK_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_GROUP_COMPLETE_TASK_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_COMPLETE_TASK_API);
   },
   get claimTask(): string {
-    return configuredUrl(import.meta.env.VITE_CLAIM_TASK_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_CLAIM_TASK_API)
+      : configuredUrl(import.meta.env.VITE_CLAIM_TASK_API);
   },
 };
 
 /** Master-data service (shared Retail/Group reference lists). Empty when unset — mock mode skips it. */
 export const masterUrls = {
   get masters(): string {
-    return configuredUrl(import.meta.env.VITE_MASTERS_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MASTERS_API)
+      : configuredUrl(import.meta.env.VITE_MASTERS_API);
   },
 };
 
-/** IAM user lookup. Empty when unset — mock mode skips it. `usersByRole` is the URL up to `/by-role`; append `/{roleName}`. */
+/** IAM user lookup. Empty when unset — mock mode skips it. Normal mode appends `/{roleName}`; Apigee mode POSTs `{ param: roleName }`. */
 export const userUrls = {
   get usersByRole(): string {
-    return configuredUrl(import.meta.env.VITE_USERS_BY_ROLE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_USERS_BY_ROLE_API)
+      : configuredUrl(import.meta.env.VITE_USERS_BY_ROLE_API);
   },
 };
 
 /** BRE wrapper orchestrator (shared Retail / Group retrigger). */
 export const breUrls = {
   get retrigger(): string {
-    return configuredUrl(import.meta.env.VITE_BRE_RETRIGGER_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_BRE_RETRIGGER_API)
+      : configuredUrl(import.meta.env.VITE_BRE_RETRIGGER_API);
   },
   /** Retail SUW Reinstatement BRE retrigger (different API from `retrigger`). Empty when unset. */
   get reinstatementRetrigger(): string {
@@ -145,10 +190,14 @@ export const cmoDecisionUrls = {
 /** MMT grievance fetch / save. Empty when unset — mock mode skips them. */
 export const mmtGrievanceUrls = {
   get fetch(): string {
-    return configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MMT_GRIEVANCE_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_FETCH_API);
   },
   get save(): string {
-    return configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MMT_GRIEVANCE_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_MMT_GRIEVANCE_SAVE_API);
   },
 };
 /** Pre Issuance CVT (Retail) fetch / save. Empty when unset — mock mode skips them. */
@@ -191,7 +240,14 @@ export const tpaCaseDetailsUrls = {
 /** Full Group DRS / Financial service URLs from .env. Empty when unset — mock mode skips them. */
 export const groupBusinessUrls = {
   get drsData(): string {
-    return configuredUrl(import.meta.env.VITE_GROUP_DRS_DATA_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_DRS_DATA_API);
+  },
+  get drsDataSave(): string {
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_GROUP_DRS_DATA_API);
   },
   get uwDecision(): string {
     return configuredUrl(import.meta.env.VITE_GROUP_UW_DECISION_API);
@@ -227,35 +283,58 @@ export const groupBusinessUrls = {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_UPDATE_API);
   },
   get financialFetch(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
   },
   get financialSave(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
   },
   get medicalFetch(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
   },
   get medicalSave(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
   },
 };
 
 /** Full Retail DRS service URLs from .env. Empty when unset — mock mode skips them. */
 export const retailBusinessUrls = {
   get drsData(): string {
-    return configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
+  },
+  get drsDataSave(): string {
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_DRS_DATA_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_RETAIL_DRS_DATA_API);
   },
   get financialFetch(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_FETCH_API);
   },
   get financialSave(): string {
-    return configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_FINANCIAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_FINANCIAL_SAVE_API);
   },
   get medicalFetch(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_FETCH_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_FETCH_API);
   },
   get medicalSave(): string {
-    return configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
+    return isApigeeMode()
+      ? configuredUrl(import.meta.env.VITE_APIGEE_MEDICAL_SAVE_API)
+      : configuredUrl(import.meta.env.VITE_MEDICAL_SAVE_API);
   },
   get cvtValidation(): string {
     return configuredUrl(import.meta.env.VITE_RETAIL_CVT_VALIDATION_API);

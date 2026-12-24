@@ -3,6 +3,7 @@ import type { BusinessRequest, SessionBusinessType } from "@insurance-poc/utils"
 import {
   getSessionBusinessType,
   getSessionUser,
+  isApigeeMode,
   isApiFailureBody,
   isFirstLoginChangePending,
   readApiErrorMessage,
@@ -120,13 +121,22 @@ export async function queryLandingPoolColumns(
   if (username.length === 0) {
     return { error: customError("Sign in before loading column configuration.") };
   }
-  const result = await baseQuery({
-    url: config.poolColumnsUrl,
-    method: "GET",
-    params: { username, poolKey },
-    encryptRequest: false,
-    decryptResponse: false,
-  });
+  const result = isApigeeMode()
+    ? await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "POST",
+        body: { username, poolKey },
+        headers: { accept: "*/*", "Content-Type": "application/json" },
+        encryptRequest: false,
+        decryptResponse: false,
+      })
+    : await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "GET",
+        params: { username, poolKey },
+        encryptRequest: false,
+        decryptResponse: false,
+      });
   if ("error" in result) {
     return { error: toCustomQueryError(result.error) };
   }
@@ -176,13 +186,25 @@ export async function mutateLandingSavePoolColumns(
   if (isApiFailureBody(saved.data)) {
     return { error: customError(readApiErrorMessage(saved.data)) };
   }
-  const fetched = await baseQuery({
-    url: config.poolColumnsUrl,
-    method: "GET",
-    params: { username, poolKey: request.poolKey },
-    encryptRequest: false,
-    decryptResponse: false,
-  });
+  const fetched = isApigeeMode()
+    ? await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "POST",
+        body: {
+          username,
+          poolKey: request.poolKey,
+        },
+        headers: { accept: "*/*", "Content-Type": "application/json" },
+        encryptRequest: false,
+        decryptResponse: false,
+      })
+    : await baseQuery({
+        url: config.poolColumnsUrl,
+        method: "GET",
+        params: { username, poolKey: request.poolKey },
+        encryptRequest: false,
+        decryptResponse: false,
+      });
   if ("error" in fetched) {
     return { error: toCustomQueryError(fetched.error) };
   }

@@ -2,6 +2,8 @@ import {
   applyBusinessApiAuthHeaders,
   getToken,
   masterUrls,
+  prepareApigeeMasterRequest,
+  unwrapApigeeMasterResponse,
   useMock,
 } from "@insurance-poc/utils";
 import type {
@@ -134,9 +136,10 @@ export async function fetchRequirementMstLevel(
   headers.set("Content-Type", "application/json");
   applyBusinessApiAuthHeaders(headers);
 
+  const requestBody = await prepareApigeeMasterRequest(request);
   const response = await fetch(url, {
     method: "POST",
-    body: JSON.stringify(request),
+    body: JSON.stringify(requestBody),
     headers,
   });
   const text = await response.text();
@@ -152,7 +155,8 @@ export async function fetchRequirementMstLevel(
     throw new Error("Masters response is not valid JSON.");
   }
 
-  const result = parseRequirementMstPayload(payload);
-  logRequirementMstTrace("api", request, payload);
+  const resolvedPayload = await unwrapApigeeMasterResponse(payload);
+  const result = parseRequirementMstPayload(resolvedPayload);
+  logRequirementMstTrace("api", request, resolvedPayload);
   return result;
 }

@@ -1,5 +1,4 @@
 const TOKEN_KEY = "token";
-const REFRESH_TOKEN_KEY = "refreshToken";
 /** Session username (login API `data.username`); pool-columns and landing use this query param. */
 const USERNAME_KEY = "username";
 /** Legacy key — migrated on read/write; removed on clear. */
@@ -44,24 +43,9 @@ export function setToken(token: string): void {
   readStorage()?.setItem(TOKEN_KEY, token);
 }
 
-export function getRefreshToken(): string | null {
-  return readStorage()?.getItem(REFRESH_TOKEN_KEY) ?? null;
-}
-
-export function setRefreshToken(token: string): void {
-  const storage = readStorage();
-  if (!storage) return;
-  if (token.trim().length === 0) {
-    storage.removeItem(REFRESH_TOKEN_KEY);
-    return;
-  }
-  storage.setItem(REFRESH_TOKEN_KEY, token);
-}
-
 export function clearToken(): void {
   const storage = readStorage();
   storage?.removeItem(TOKEN_KEY);
-  storage?.removeItem(REFRESH_TOKEN_KEY);
   storage?.removeItem(USERNAME_KEY);
   storage?.removeItem(LEGACY_USER_ID_KEY);
   storage?.removeItem(DISPLAY_NAME_KEY);
