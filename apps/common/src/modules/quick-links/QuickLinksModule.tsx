@@ -210,8 +210,9 @@ export const QuickLinksModule = ({
     let dy = event.clientY - drag.pointerY;
     if (!drag.moved && Math.abs(dy) < DRAG_THRESHOLD_PX) return;
     drag.moved = true;
-    // Vertical drag only, kept inside the viewport.
-    dy = Math.min(Math.max(dy, -drag.rect.top), window.innerHeight - drag.rect.bottom);
+    // Vertical drag only, kept in the lower half of the viewport.
+    const minDy = Math.min(window.innerHeight / 1.8 - drag.rect.top, 0);
+    dy = Math.min(Math.max(dy, minDy), window.innerHeight - drag.rect.bottom);
     setOffset({ x: 0, y: drag.startOffset.y + dy });
   };
 
