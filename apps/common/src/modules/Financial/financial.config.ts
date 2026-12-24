@@ -727,7 +727,7 @@ export const FINANCIAL_SECTIONS: readonly FinancialSection[] = [
     cols: 3,
     fields: [
       ["Verified Income Doc", "", true],
-      ["Verified Income", "", true],
+      ["Verified Income", ""],
       ["Justification", ""],
       ["Financial Decision", ""],
     ],
@@ -926,6 +926,8 @@ export const FINANCIAL_LOCKED_FIELDS: ReadonlySet<string> = new Set<string>([
   "bank_statement_salary_credit:Net Salary Credited PA",
   "bank_statement_salary_credit:Average Annual Income",
   "epf_advanced:Annual Income",
+  "decision:Verified Income",
+  "bre_financial_decision:Verified Income",
 ]);
 
 /**
@@ -971,6 +973,7 @@ export const FINANCIAL_NON_REVIEWABLE_SECTION_KEYS: readonly string[] = [
 /** Non-reviewable sections that still have Edit / Reset / Save buttons (but no Agree / Disagree). */
 export const FINANCIAL_EDIT_ONLY_SECTION_KEYS: readonly string[] = [
   "credit_bureau_details",
+  "decision",
 ];
 
 /** Action mode of a section: the `actions` config first, then the built-in behaviour. */
@@ -1014,7 +1017,8 @@ export function buildFinancialDocumentOptions(
           key.length > 0 &&
           !existingKeys.has(key) &&
           (entry.value === null || !existingKeys.has(entry.value)) &&
-          !existingKeys.has(entry.code)
+          !existingKeys.has(entry.code) &&
+          !FINANCIAL_NON_REVIEWABLE_SECTION_KEYS.includes(key)
         );
       })
       .map((entry) => ({
@@ -1054,21 +1058,96 @@ export function buildFinancialDecisionOptions(value: string): FinancialOption[] 
 const VERIFIED_INCOME_DOC_EXCLUDED_KEYS: ReadonlySet<string> = new Set([
   "financial_profession",
   "credit_bureau_details",
+  "employee_id_card",
+  "bre_financial_decision",
   "decision",
 ]);
 
+/** Options always shown at the top of the "Verified Income Doc" dropdown. */
+const VERIFIED_INCOME_DOC_TOP_OPTIONS: readonly FinancialOption[] = [
+  { label: "Application Form Financial & Professional Details", value: "financial_profession" },
+  { label: "Credit Bureau Details - Experian Income", value: "credit_bureau_experian_income" },
+  { label: "Credit Bureau Details - Crif Income", value: "credit_bureau_crif_income" },
+  { label: "Credit Bureau Details - Cibil Income", value: "credit_bureau_cibil_income" },
+  { label: "Credit Bureau Details - Imputed Income", value: "credit_bureau_imputed_income" },
+  { label: "Credit Bureau Details - Digital Income", value: "credit_bureau_digital_income" },
+  { label: "Credit Bureau Details - PayU Income", value: "credit_bureau_payu_income" },
+];
+
+/** Field of a section that supplies the "Verified Income" for a selected "Verified Income Doc". */
+export interface FinancialVerifiedIncomeSource {
+  sectionKey: string;
+  label: string;
+}
+
+const bureauIncome = (label: string): FinancialVerifiedIncomeSource => ({
+  sectionKey: "credit_bureau_details",
+  label,
+});
+
+/** "Verified Income Doc" value -> the field its value is copied into "Verified Income". */
+export const FINANCIAL_VERIFIED_INCOME_SOURCES: Readonly<
+  Record<string, FinancialVerifiedIncomeSource>
+> = {
+  financial_profession: { sectionKey: "financial_profession", label: "Annual Income" },
+  credit_bureau_experian_income: bureauIncome("Experian Income"),
+  credit_bureau_crif_income: bureauIncome("Crif Income"),
+  credit_bureau_cibil_income: bureauIncome("Cibil Income"),
+  credit_bureau_imputed_income: bureauIncome("Imputed Income"),
+  credit_bureau_digital_income: bureauIncome("Digital Income"),
+  credit_bureau_payu_income: bureauIncome("PayU Income"),
+  appointment_letter: { sectionKey: "appointment_letter", label: "CTC" },
+  commission_statement: { sectionKey: "commission_statement", label: "Average Annual Income" },
+  computation_of_income: { sectionKey: "computation_of_income", label: "Average Gross Total Income" },
+  credit_card: { sectionKey: "credit_card", label: "Average Income" },
+  fixed_deposit_receipt: { sectionKey: "fixed_deposit_receipt", label: "Average Income" },
+  form16: { sectionKey: "form16", label: "Average Annual Income" },
+  form16a: { sectionKey: "form16a", label: "Average Annual Income" },
+  form_j: { sectionKey: "form_j", label: "Derived Income Receipt1" },
+  govt_bonds: { sectionKey: "govt_bonds", label: "Average Income" },
+  itr_non_individual: { sectionKey: "itr_non_individual", label: "Average Gross Total Income" },
+  itr_individual: { sectionKey: "itr_individual", label: "Average Gross Total Income" },
+  loan_statement: { sectionKey: "loan_statement", label: "Average Income" },
+  mutual_fund: { sectionKey: "mutual_fund", label: "Average Income" },
+  pension_statement: { sectionKey: "pension_statement", label: "Pension Received pa" },
+  profit_and_loss: { sectionKey: "profit_and_loss", label: "Average Gross Income" },
+  property_purchase: { sectionKey: "property_purchase", label: "Derived Income" },
+  property_valuation: { sectionKey: "property_valuation", label: "Derived Income" },
+  salary_certificate: { sectionKey: "salary_certificate", label: "Derived Income" },
+  salary_revision_letter: { sectionKey: "salary_revision_letter", label: "Derived Income" },
+  salary_slips: { sectionKey: "salary_slips", label: "Average Annual Income" },
+  bank_statement: { sectionKey: "bank_statement", label: "Average Annual income" },
+  stock_holding: { sectionKey: "stock_holding", label: "Average Income" },
+  vehicle_ownership: { sectionKey: "vehicle_ownership", label: "Derived Income" },
+  vahan: { sectionKey: "vahan", label: "Average Annual Income" },
+  sip_statement: { sectionKey: "sip_statement", label: "Average Annual Income" },
+  gst_income: { sectionKey: "gst_income", label: "Average Annual Income" },
+  bank_statement_salary_credit: {
+    sectionKey: "bank_statement_salary_credit",
+    label: "Average Annual Income",
+  },
+  epf_basic: { sectionKey: "epf_basic", label: "Income" },
+  epf_advanced: { sectionKey: "epf_advanced", label: "Annual Income" },
+};
+
+/** "Verified Income Doc" value that makes Verified Income (entered by hand) and Justification mandatory. */
+export const VERIFIED_INCOME_DOC_OTHERS = "Others";
+
 /**
- * "Verified Income Doc" options: the documents listed in `table_of_finance_documents`
- * (one section per document), barring the excluded documents.
+ * "Verified Income Doc" options: the fixed top options, then the documents listed in
+ * `table_of_finance_documents` (one section per document), barring the excluded documents,
+ * and finally "Others".
  */
 export function buildFinancialVerifiedIncomeDocOptions(
   sections: readonly FinancialSection[],
 ): FinancialOption[] {
   return [
     { label: "Select document", value: "" },
+    ...VERIFIED_INCOME_DOC_TOP_OPTIONS,
     ...sections
       .filter((section) => !VERIFIED_INCOME_DOC_EXCLUDED_KEYS.has(section.key))
       .map((section) => ({ label: section.title, value: section.key })),
+    { label: "Others", value: VERIFIED_INCOME_DOC_OTHERS },
   ];
 }
 
