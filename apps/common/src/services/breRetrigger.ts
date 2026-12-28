@@ -1,9 +1,9 @@
-import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import type { BaseQueryApi, FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import type { BusinessRequest, SessionBusinessType } from "@insurance-poc/utils";
 import {
   absoluteApiBaseUrl,
-  applyBusinessApiAuthHeaders,
   breUrls,
+  createBusinessBaseQuery,
   getSessionBusinessType,
   isApiFailureBody,
   readApiErrorMessage,
@@ -289,44 +289,44 @@ function resolveBreRetriggerUrl(configured?: string): string {
   return `${absoluteApiBaseUrl}${endpoint}`;
 }
 
-function parseJsonSafely(text: string): unknown {
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+const defaultBreBaseQuery = createBusinessBaseQuery(absoluteApiBaseUrl);
+
+function createBreBaseQueryApi(): BaseQueryApi {
+  return {
+    signal: new AbortController().signal,
+    abort: () => {},
+    dispatch: () => ({ type: "" }),
+    getState: () => ({}),
+    extra: undefined,
+    endpoint: "breRetrigger",
+    type: "mutation",
+  };
 }
 
 async function executeHttpBreRetrigger(
   targetUrl: string,
   request: BreRetriggerRequestBody,
 ): Promise<{ data: BreRetriggerMappedFinal } | { error: string }> {
-  const headers = new Headers();
-  headers.set("Accept", "application/json");
-  headers.set("Content-Type", "application/json");
-  applyBusinessApiAuthHeaders(headers);
+  const result = await defaultBreBaseQuery(
+    {
+      url: targetUrl,
+      method: "POST",
+      body: request,
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      decryptResponse: false,
+    },
+    createBreBaseQueryApi(),
+    {},
+  );
 
-  const response = await fetch(targetUrl, {
-    method: "POST",
-    body: JSON.stringify(request),
-    headers,
-  });
-
-  const text = await response.text();
-  const payload = parseJsonSafely(text);
-
-  if (!response.ok) {
-    const message =
-      typeof payload === "object" &&
-      payload !== null &&
-      "message" in payload &&
-      typeof payload.message === "string"
-        ? payload.message
-        : `BRE retrigger request failed (${response.status}).`;
-    return { error: message };
+  if (result.error) {
+    const status = typeof result.error.status === "number" ? ` (${result.error.status})` : "";
+    return {
+      error: readApiErrorMessage(result.error, `BRE retrigger request failed${status}.`),
+    };
   }
 
+  const payload = result.data;
   if (isApiFailureBody(payload)) {
     return { error: readApiErrorMessage(payload, "Unable to retrigger BRE.") };
   }

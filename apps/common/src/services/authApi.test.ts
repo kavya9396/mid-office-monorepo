@@ -2,8 +2,6 @@ import { configureStore } from "@reduxjs/toolkit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import logoutMock from "../modules/login/mock/logout.json";
 
-const REFRESH_TOKEN = "UNySFLgYgMokV7ty3i7bK_K-0amHmAjhDqx8DXXwwis";
-
 const authMode = vi.hoisted(() => ({
   useMock: true,
   urls: {
@@ -121,9 +119,10 @@ describe("logout mutation", () => {
   it("uses the mock response when mock mode is on", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);
-    const { authApi, store, setRefreshToken, setToken } = await loadAuth();
+    const { authApi, store, setSessionId, setSessionUser, setToken } = await loadAuth();
     setToken("user-jwt");
-    setRefreshToken(REFRESH_TOKEN);
+    setSessionUser({ username: "UW001", displayName: "Retail Underwriter" });
+    setSessionId("opaque-session-id");
 
     const result = await runMock(() => store.dispatch(authApi.endpoints.logout.initiate()));
 
@@ -135,7 +134,7 @@ describe("logout mutation", () => {
       data: null,
     });
     expect(sessionStorage.getItem("token")).toBe("user-jwt");
-    expect(sessionStorage.getItem("refreshToken")).toBe(REFRESH_TOKEN);
+    expect(sessionStorage.getItem("sessionId")).toBe("opaque-session-id");
   });
 
   it("returns the mock failure message and keeps the session", async () => {
@@ -150,14 +149,15 @@ describe("logout mutation", () => {
     expect(sessionStorage.getItem("displayName")).toBe("Retail Underwriter");
   });
 
-  it("posts the refresh token to the real logout API when mock mode is off", async () => {
+  it("posts userId and sessionId to the real logout API when mock mode is off", async () => {
     authMode.useMock = false;
     vi.useRealTimers();
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(logoutMock.success));
     vi.stubGlobal("fetch", fetchMock);
-    const { authApi, store, setRefreshToken, setToken } = await loadAuth();
+    const { authApi, store, setSessionId, setSessionUser, setToken } = await loadAuth();
     setToken("user-jwt");
-    setRefreshToken(REFRESH_TOKEN);
+    setSessionUser({ username: "UW001", displayName: "Retail Underwriter" });
+    setSessionId("opaque-session-id");
 
     const result = await store.dispatch(authApi.endpoints.logout.initiate());
 
@@ -167,7 +167,8 @@ describe("logout mutation", () => {
     const posted = postedRequest(fetchMock);
     expect(posted.url).toBe(authMode.urls.logout);
     expect(posted.headers.get("Authorization")).toBe("Bearer user-jwt");
-    expect(readString(posted.body, "refreshToken")).toBe(REFRESH_TOKEN);
+    expect(readString(posted.body, "userId")).toBe("UW001");
+    expect(readString(posted.body, "sessionId")).toBe("opaque-session-id");
   });
 
   it("surfaces the real API failure message", async () => {
@@ -176,25 +177,26 @@ describe("logout mutation", () => {
     const failure = {
       response_code: 401,
       error: true,
-      message: "Invalid refresh token",
+      message: "Invalid session",
       data: null,
     };
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(failure, 401)));
-    const { authApi, store, setRefreshToken, setToken } = await loadAuth();
+    const { authApi, store, setSessionId, setSessionUser, setToken } = await loadAuth();
     setToken("user-jwt");
-    setRefreshToken(REFRESH_TOKEN);
+    setSessionUser({ username: "UW001", displayName: "Retail Underwriter" });
+    setSessionId("opaque-session-id");
 
     const result = await store.dispatch(authApi.endpoints.logout.initiate());
 
     expect(result.error).toBe(failure.message);
     expect(sessionStorage.getItem("token")).toBe("user-jwt");
-    expect(sessionStorage.getItem("refreshToken")).toBe(REFRESH_TOKEN);
+    expect(sessionStorage.getItem("sessionId")).toBe("opaque-session-id");
   });
 
   it("clears every session value after logout", async () => {
-    const { setRefreshToken, setSessionUser, setToken, clearSession } = await loadAuth();
+    const { setSessionId, setSessionUser, setToken, clearSession } = await loadAuth();
     setToken("user-jwt");
-    setRefreshToken(REFRESH_TOKEN);
+    setSessionId("opaque-session-id");
     setSessionUser({ username: "UW001", displayName: "Retail Underwriter" });
     sessionStorage.setItem("masterData", "{}");
 
@@ -202,7 +204,7 @@ describe("logout mutation", () => {
 
     expect(sessionStorage).toHaveLength(0);
     expect(sessionStorage.getItem("token")).toBeNull();
-    expect(sessionStorage.getItem("refreshToken")).toBeNull();
+    expect(sessionStorage.getItem("sessionId")).toBeNull();
     expect(sessionStorage.getItem("username")).toBeNull();
     expect(sessionStorage.getItem("displayName")).toBeNull();
     expect(sessionStorage.getItem("masterData")).toBeNull();

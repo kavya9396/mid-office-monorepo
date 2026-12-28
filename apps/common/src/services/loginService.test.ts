@@ -10,6 +10,7 @@ const authMode = vi.hoisted(() => ({
   useMock: true,
   urls: {
     login: "https://auth.test/login",
+    apigeeJwt: "https://apigee.test/jwt",
     forgotPassword: "https://auth.test/forgot-password",
     resetPassword: "https://auth.test/reset-password",
     changePassword: "https://auth.test/change-password",
@@ -29,6 +30,9 @@ vi.mock("@insurance-poc/utils", async () => {
     authUrls: {
       get login() {
         return authMode.urls.login;
+      },
+      get apigeeJwt() {
+        return authMode.urls.apigeeJwt;
       },
       get forgotPassword() {
         return authMode.urls.forgotPassword;
@@ -81,12 +85,12 @@ function readString(record: Record<string, unknown>, key: string): string {
   return value;
 }
 
-function postedRequest(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>): {
+function postedRequestAt(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, index: number): {
   url: string;
   body: Record<string, unknown>;
   headers: Headers;
 } {
-  const call = fetchMock.mock.calls[0];
+  const call = fetchMock.mock.calls[index];
   if (!call) throw new Error("fetch was not called.");
   const input = call[0];
   const init = call[1];
@@ -95,6 +99,14 @@ function postedRequest(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>): {
   const rawBody = init?.body;
   if (typeof rawBody !== "string") throw new Error("Expected a JSON request body.");
   return { url, body: asRecord(parseJson(rawBody)), headers: new Headers(init?.headers) };
+}
+
+function postedRequest(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>): {
+  url: string;
+  body: Record<string, unknown>;
+  headers: Headers;
+} {
+  return postedRequestAt(fetchMock, 0);
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -620,6 +632,7 @@ describe("login module", () => {
   describe("forgot password", () => {
     beforeEach(() => {
       authMode.useMock = true;
+      authMode.urls.forgotPassword = "https://auth.test/forgot-password";
       vi.useFakeTimers();
     });
 
@@ -667,6 +680,73 @@ describe("login module", () => {
         `Basic ${btoa(`${BASIC_USER}:${BASIC_PASSWORD}`)}`,
       );
       expect(readString(posted.body, "userId")).toBe("UW001");
+    });
+
+    it("calls the gateway JWT before an encrypted forgot-password request in apigee mode", async () => {
+      authMode.useMock = false;
+      vi.useRealTimers();
+      vi.stubEnv("VITE_USE_APIGEE", "true");
+      vi.stubEnv("VITE_APIGEE_BASIC_USERNAME", "apigee-user");
+      vi.stubEnv("VITE_APIGEE_BASIC_PASSWORD", "apigee-secret");
+      vi.stubEnv("VITE_CLIENT_ID", "12345678901234567890123456789012");
+      authMode.urls.forgotPassword = "https://apigee.test/forgotpassword";
+      const { decryptPayload, encryptPayload } = await import("@insurance-poc/utils");
+      const fetchMock = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse({ token: "gateway-token" }))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            statusCode: "200",
+            encryptedResponse: await encryptPayload(forgotPasswordMock.success),
+          }),
+        );
+      vi.stubGlobal("fetch", fetchMock);
+      const { fetchForgotPassword } = await loadLogin();
+
+      const result = await fetchForgotPassword({ userId: "  UW001  " });
+
+      expect(result.error).toBe(false);
+      expect(result.message).toBe(forgotPasswordMock.success.message);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const jwtCall = fetchMock.mock.calls[0];
+      const jwtInit = jwtCall?.[1];
+      expect(String(jwtCall?.[0])).toBe(authMode.urls.apigeeJwt);
+      expect(new Headers(jwtInit?.headers).get("Authorization")).toBe(
+        `Basic ${btoa("apigee-user:apigee-secret")}`,
+      );
+      expect(jwtInit?.body).toBeUndefined();
+      const posted = postedRequestAt(fetchMock, 1);
+      expect(posted.url).toBe("https://apigee.test/forgotpassword");
+      expect(posted.headers.get("Authorization")).toBe("Bearer gateway-token");
+      expect(posted.headers.get("X-Apigee-Authorization")).toBeNull();
+      const decrypted = await decryptPayload<Record<string, unknown>>(
+        readString(posted.body, "encryptedRequest"),
+      );
+      expect(readString(decrypted, "userId")).toBe("UW001");
+    });
+
+    it("shows the JWT failure and does not call forgot-password", async () => {
+      authMode.useMock = false;
+      vi.useRealTimers();
+      vi.stubEnv("VITE_USE_APIGEE", "true");
+      vi.stubEnv("VITE_APIGEE_BASIC_USERNAME", "apigee-user");
+      vi.stubEnv("VITE_APIGEE_BASIC_PASSWORD", "apigee-secret");
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+        jsonResponse(
+          {
+            errorCode: "AUTHENTICATION_DENIED",
+            errorMessage: "Access denied: Invalid or missing credentials.",
+          },
+          401,
+        ),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const { fetchForgotPassword } = await loadLogin();
+
+      const result = await fetchForgotPassword({ userId: "UW001" });
+
+      expect(result.error).toBe(true);
+      expect(result.message).toBe("Access denied: Invalid or missing credentials.");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -730,6 +810,45 @@ describe("login module", () => {
       );
       expect(readString(posted.body, "token")).toBe("reset-token");
       expect(readString(posted.body, "newPassword")).toBe(POLICY_NEW_PASSWORD);
+    });
+
+    it("calls the gateway JWT before an encrypted reset-password request in apigee mode", async () => {
+      authMode.useMock = false;
+      vi.useRealTimers();
+      vi.stubEnv("VITE_USE_APIGEE", "true");
+      vi.stubEnv("VITE_APIGEE_BASIC_USERNAME", "apigee-user");
+      vi.stubEnv("VITE_APIGEE_BASIC_PASSWORD", "apigee-secret");
+      vi.stubEnv("VITE_CLIENT_ID", "12345678901234567890123456789012");
+      authMode.urls.resetPassword = "https://apigee.test/resetpassword";
+      const { decryptPayload, encryptPayload } = await import("@insurance-poc/utils");
+      const fetchMock = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse({ token: "gateway-token" }))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            statusCode: "200",
+            encryptedResponse: await encryptPayload(resetPasswordMock.success),
+          }),
+        );
+      vi.stubGlobal("fetch", fetchMock);
+      const { fetchResetPassword } = await loadLogin();
+
+      const result = await fetchResetPassword({
+        token: " reset-token ",
+        newPassword: POLICY_NEW_PASSWORD,
+      });
+
+      expect(result.error).toBe(false);
+      expect(result.message).toBe(resetPasswordMock.success.message);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const posted = postedRequestAt(fetchMock, 1);
+      expect(posted.url).toBe("https://apigee.test/resetpassword");
+      expect(posted.headers.get("Authorization")).toBe("Bearer gateway-token");
+      expect(posted.headers.get("X-Apigee-Authorization")).toBeNull();
+      const decrypted = await decryptPayload<Record<string, unknown>>(
+        readString(posted.body, "encryptedRequest"),
+      );
+      expect(readString(decrypted, "token")).toBe("reset-token");
+      expect(readString(decrypted, "newPassword")).toBe(POLICY_NEW_PASSWORD);
     });
   });
 
@@ -813,13 +932,55 @@ describe("login module", () => {
       expect(result.message).toBe(changePasswordMock.success.message);
       const posted = postedRequest(fetchMock);
       expect(posted.url).toBe(authMode.urls.changePassword);
-      expect(posted.headers.get("Authorization")).toBeNull();
+      expect(posted.headers.get("Authorization")).toBe("Bearer user-jwt");
       expect(posted.headers.get("X-Apigee-Authorization")).toBe(
         `Basic ${btoa(`${BASIC_USER}:${BASIC_PASSWORD}`)}`,
       );
       expect(readString(posted.body, "username")).toBe("UW001");
       expect(readString(posted.body, "oldPassword")).toBe(POLICY_OLD_PASSWORD);
       expect(readString(posted.body, "newPassword")).toBe(POLICY_NEW_PASSWORD);
+    });
+
+    it("sends the session bearer token directly on an encrypted change-password request in apigee mode", async () => {
+      authMode.useMock = false;
+      vi.useRealTimers();
+      vi.stubEnv("VITE_USE_APIGEE", "true");
+      vi.stubEnv("VITE_APIGEE_BASIC_USERNAME", "apigee-user");
+      vi.stubEnv("VITE_APIGEE_BASIC_PASSWORD", "apigee-secret");
+      vi.stubEnv("VITE_CLIENT_ID", "12345678901234567890123456789012");
+      authMode.urls.changePassword = "https://apigee.test/changepassword";
+      const { decryptPayload, encryptPayload } = await import("@insurance-poc/utils");
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        jsonResponse({
+          statusCode: "200",
+          encryptedResponse: await encryptPayload(changePasswordMock.success),
+        }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const { fetchChangePassword } = await loadLogin();
+      const { setSessionUser, setToken } = await import("@insurance-poc/utils");
+      setToken("user-jwt");
+      setSessionUser({ username: "UW001", displayName: "Retail Underwriter" });
+
+      const result = await fetchChangePassword({
+        username: "UW001",
+        oldPassword: POLICY_OLD_PASSWORD,
+        newPassword: POLICY_NEW_PASSWORD,
+      });
+
+      expect(result.error).toBe(false);
+      expect(result.message).toBe(changePasswordMock.success.message);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const posted = postedRequestAt(fetchMock, 0);
+      expect(posted.url).toBe("https://apigee.test/changepassword");
+      expect(posted.headers.get("Authorization")).toBe("Bearer user-jwt");
+      expect(posted.headers.get("X-Apigee-Authorization")).toBeNull();
+      const decrypted = await decryptPayload<Record<string, unknown>>(
+        readString(posted.body, "encryptedRequest"),
+      );
+      expect(readString(decrypted, "username")).toBe("UW001");
+      expect(readString(decrypted, "oldPassword")).toBe(POLICY_OLD_PASSWORD);
+      expect(readString(decrypted, "newPassword")).toBe(POLICY_NEW_PASSWORD);
     });
   });
 
@@ -829,10 +990,11 @@ describe("login module", () => {
       vi.useFakeTimers();
     });
 
-    it("returns the logged-out response when a refresh token is present", async () => {
+    it("returns the logged-out response when userId and sessionId are present", async () => {
       const { fetchLogout } = await loadLogin();
-      const { setRefreshToken } = await import("@insurance-poc/utils");
-      setRefreshToken("UNySFLgYgMokV7ty3i7bK_K-0amHmAjhDqx8DXXwwis");
+      const { setSessionId, setSessionUser } = await import("@insurance-poc/utils");
+      setSessionUser({ username: "E12345", displayName: "Retail Underwriter" });
+      setSessionId("opaque-session-id");
 
       const result = await runMock(() => fetchLogout());
 
@@ -844,7 +1006,7 @@ describe("login module", () => {
       });
     });
 
-    it("rejects logout when the refresh token is missing", async () => {
+    it("rejects logout when userId or sessionId is missing", async () => {
       const { fetchLogout } = await loadLogin();
       const result = await runMock(() => fetchLogout());
 
@@ -867,7 +1029,7 @@ describe("login module", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it("posts the refresh token with the user bearer token", async () => {
+    it("posts userId and sessionId with the user bearer token", async () => {
       authMode.useMock = false;
       vi.useRealTimers();
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -875,9 +1037,10 @@ describe("login module", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
       const { fetchLogout } = await loadLogin();
-      const { setRefreshToken, setToken } = await import("@insurance-poc/utils");
+      const { setSessionId, setSessionUser, setToken } = await import("@insurance-poc/utils");
       setToken("user-jwt");
-      setRefreshToken("UNySFLgYgMokV7ty3i7bK_K-0amHmAjhDqx8DXXwwis");
+      setSessionUser({ username: "E12345", displayName: "Retail Underwriter" });
+      setSessionId("opaque-session-id");
 
       const result = await fetchLogout();
 
@@ -891,9 +1054,8 @@ describe("login module", () => {
       );
       expect(posted.headers.get("accept")).toBe("*/*");
       expect(posted.headers.get("Content-Type")).toBe("application/json");
-      expect(readString(posted.body, "refreshToken")).toBe(
-        "UNySFLgYgMokV7ty3i7bK_K-0amHmAjhDqx8DXXwwis",
-      );
+      expect(readString(posted.body, "userId")).toBe("E12345");
+      expect(readString(posted.body, "sessionId")).toBe("opaque-session-id");
     });
   });
 

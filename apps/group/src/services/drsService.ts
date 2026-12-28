@@ -9,6 +9,8 @@ import {
   getSessionUser,
   getToken,
   masterUrls,
+  prepareApigeeMasterRequest,
+  unwrapApigeeMasterResponse,
   useMock,
 } from "@insurance-poc/utils";
 import {
@@ -2903,7 +2905,8 @@ export async function fetchGuwDecisionCodeOptions(
   headers.set("Content-Type", "application/json");
   applyBusinessApiAuthHeaders(headers);
 
-  const response = await fetch(url, { method: "POST", body: JSON.stringify(request), headers });
+  const requestBody = await prepareApigeeMasterRequest(request);
+  const response = await fetch(url, { method: "POST", body: JSON.stringify(requestBody), headers });
   const text = await response.text();
   if (!response.ok) {
     throw new Error(text.trim().length > 0 ? text.trim() : `Masters request failed (${response.status}).`);
@@ -2915,8 +2918,9 @@ export async function fetchGuwDecisionCodeOptions(
   } catch {
     throw new Error("Masters response is not valid JSON.");
   }
-  console.log("[guwDecisionMapping] response:", payload);
-  return mapGuwDecisionCodeOptions(payload);
+  const resolvedPayload = await unwrapApigeeMasterResponse(payload);
+  console.log("[guwDecisionMapping] response:", resolvedPayload);
+  return mapGuwDecisionCodeOptions(resolvedPayload);
 }
 
 /* ------------------------------------------------------------------ */
