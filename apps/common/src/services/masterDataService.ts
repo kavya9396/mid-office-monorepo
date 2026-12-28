@@ -2,7 +2,9 @@ import {
   applyBusinessApiAuthHeaders,
   getToken,
   masterUrls,
+  prepareApigeeMasterRequest,
   setMasterData,
+  unwrapApigeeMasterResponse,
   useMock,
 } from "@insurance-poc/utils";
 import { buildMasterTypesPayload } from "./masterData/buildMasterQuery";
@@ -91,7 +93,7 @@ async function realFetchMasterData(): Promise<MasterDataPayload> {
     throw new Error("Sign in before loading master data.");
   }
 
-  const requestBody = buildMasterTypesPayload(MASTER_DATA_TYPES);
+  const requestBody = await prepareApigeeMasterRequest(buildMasterTypesPayload(MASTER_DATA_TYPES));
   const headers = new Headers();
   headers.set("Accept", "application/json");
   headers.set("Content-Type", "application/json");
@@ -122,7 +124,8 @@ async function realFetchMasterData(): Promise<MasterDataPayload> {
     throw new Error("Master data response is not valid JSON.");
   }
 
-  return parseMasterDataResponse(payload);
+  const resolvedPayload = await unwrapApigeeMasterResponse(payload);
+  return parseMasterDataResponse(resolvedPayload);
 }
 
 /** Loads master data (mock or real) and does not persist — use `fetchAndStoreMasterData` after login. */
