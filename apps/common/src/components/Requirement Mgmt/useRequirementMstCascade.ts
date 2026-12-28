@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { RequirementColumnKey, RequirementItem, RequirementStatusOption } from "./types";
 import { buildRequirementMstRequest, fetchRequirementMstLevel } from "./requirementMstApi";
+import { formatFupLabel } from "./requirementMstTypes";
 import {
   getRequirementMstRowEntries,
   getRequirementMstRowSession,
@@ -134,6 +135,14 @@ function toOptions(values: string[]): RequirementStatusOption[] {
   return values.map((value) => ({ label: value, value }));
 }
 
+/** FUP options show "code - description"; the option value (and so the request payload) stays the code only. */
+function toFupOptions(codes: string[], entries: RequirementMstEntry[] | undefined): RequirementStatusOption[] {
+  return codes.map((code) => {
+    const description = entries?.find((entry) => entry.code === code && entry.description)?.description;
+    return { label: formatFupLabel(code, description), value: code };
+  });
+}
+
 function disableFrom(field: RequirementMstCascadeKey): RequirementMstCascadeKey[] {
   const index = CASCADE_KEYS.indexOf(field);
   return CASCADE_KEYS.filter((_, i) => i > index);
@@ -193,6 +202,7 @@ export function useRequirementMstCascade(patchRow: PatchRow) {
       const session = getRequirementMstRowSession(rowId(row));
       const list = session.options[key as RequirementMstCascadeKey];
       if (!list) return [];
+      if (key === "fupCode") return toFupOptions(list, getRequirementMstRowEntries(rowId(row)));
       return toOptions(list);
     },
     [],

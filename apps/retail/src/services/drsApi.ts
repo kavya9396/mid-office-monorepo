@@ -107,6 +107,14 @@ const stripTrailingSlashes = (url: string): string => {
   return url.slice(0, end);
 };
 
+/** Request of the member-level `uw-decision/fetch` POST (`level` is always "member"). */
+export type CuwMemberUwDecisionRequest = {
+  applicationNumber: string;
+  partyId: string;
+  screenType: string;
+  lob: string;
+};
+
 /** `lob` sent to the UW decision fetch API for Retail. */
 const RETAIL_LOB = CUW_LOB;
 
@@ -739,6 +747,31 @@ export const retailDrsApi = createApi({
         });
         if (result.error) return { error: result.error };
         return { data: mapDecisionHistory(result.data) };
+      },
+    }),
+    /** Member-level UW decision (`uw-decision/fetch`, `level: "member"`), called when a member's DRS loads. */
+    getCuwMemberUwDecision: build.query<unknown, CuwMemberUwDecisionRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const fetchUrl = retailBusinessUrls.uwDecisionFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("UW decision fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: {
+            applicationNumber: arg.applicationNumber,
+            level: "member",
+            screenType: arg.screenType,
+            lob: arg.lob,
+            partyId: arg.partyId,
+          },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
       },
     }),
     /** PIVV Details of the primary applicant (CVT page load via uw-decision/fetch). */
@@ -1379,6 +1412,7 @@ export const {
   useSavePreLoginRequirementsMutation,
   useSavePreLoginDecisionMutation,
   useGetCuwUwDecisionHistoryQuery,
+  useGetCuwMemberUwDecisionQuery,
   useGetUsersByRoleQuery,
   useLazyGetCuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,

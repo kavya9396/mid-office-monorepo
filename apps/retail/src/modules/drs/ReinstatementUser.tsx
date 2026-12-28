@@ -192,6 +192,10 @@ const ReinstatementUser = () => {
       setBreRetriggerCount(mapped.reTriggerCount);
       setBreRetriggerBarDecision(mapped.barDecision);
       setBreRetriggerFinals(mapped.rows);
+      // Reload the DRS so the BRE card's requirement chips reflect the retriggered BRE.
+      void fetchCuwDrs(applicationNo, memberId, roleType).then((record) => {
+        if (record) setPage({ kind: "ready", record });
+      });
     } catch (reason: unknown) {
       setBreRetriggerFinals((previous) => ({ ...previous, status: "" }));
       const message = readApiErrorMessage(reason);

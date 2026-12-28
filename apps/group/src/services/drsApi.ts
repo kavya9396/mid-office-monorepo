@@ -81,6 +81,14 @@ export type GuwUwDecisionHistoryRequest = {
   lob?: string;
 };
 
+/** Request of the member-level `uw-decision/fetch` POST (`level` is always "member"). */
+export type GuwMemberUwDecisionRequest = {
+  applicationNumber: string;
+  partyId: string;
+  screenType: string;
+  lob: string;
+};
+
 export type GuwClaimAuditListRequest = {
   applicationNumber: string;
   partyId: string;
@@ -801,6 +809,31 @@ export const groupDrsApi = createApi({
         return { data: mapReferralDecisionHistory(result.data) };
       },
     }),
+    /** Member-level UW decision (`uw-decision/fetch`, `level: "member"`), called when a member's DRS loads. */
+    getGuwMemberUwDecision: build.query<unknown, GuwMemberUwDecisionRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const fetchUrl = groupBusinessUrls.uwDecisionFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("UW decision fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: {
+            applicationNumber: arg.applicationNumber,
+            level: "member",
+            screenType: arg.screenType,
+            lob: arg.lob,
+            partyId: arg.partyId,
+          },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
     /** Claim Audit list of one member (GUW "Claim Audit" button). */
     getGuwClaimAuditList: build.query<unknown, GuwClaimAuditListRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -1301,6 +1334,7 @@ export const {
   useGetCmoDrsQuery,
   useGetGuwDrsPayloadQuery,
   useGetGuwUwDecisionHistoryQuery,
+  useGetGuwMemberUwDecisionQuery,
   useLazyGetGuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,

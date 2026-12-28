@@ -59,11 +59,6 @@ const MEDICAL_REMARKS: readonly FieldDef[] = [
   ["brePhysicalMedicalRemark", "Physical Medical Remark"],
 ];
 
-const OTHER_CARD: readonly FieldDef[] = [
-  ["drcResponse", "DRC Response"],
-  ["criminalQuestionResponseLA", "Criminal Question Response LA"],
-  ["pepQuestionResponseLA", "PEP Question Response LA"],
-];
 const OTHER_DETAILS: readonly FieldDef[] = [
   ["ptlrResponse", "PTLR Response"],
   ["drcResponse", "DRC Response"],
@@ -91,6 +86,12 @@ const OTHER_DETAILS: readonly FieldDef[] = [
   ["nagativePincode", "Negative Pincode"],
   ["nomineeOtherThanBloodRelative", "Nominee Other than Blood relative"],
 ];
+
+/** Only "Y" / "Yes" answers (case-insensitive) are shown upfront on the Risk Parameters card. */
+function isYes(field: RiskCardField): boolean {
+  const answer = field.value.trim().toLowerCase();
+  return answer === "y" || answer === "yes";
+}
 
 /** Returns the first riskAnalytics entry found in the DRS `summary` section. */
 function findRiskAnalytics(summary: unknown): Source | null {
@@ -146,14 +147,17 @@ export function mapRiskCards(summary: unknown): RiskCardData[] {
   }
 
   if (isRecord(otherRisk) && otherRisk.isOthers !== false) {
+    const allFields = pick(otherRisk, OTHER_DETAILS);
+    const yesFields = allFields.filter(isYes);
     cards.push({
       id: "other",
       title: "Risk Parameters",
-      tone: "danger",
-      fields: pick(otherRisk, OTHER_CARD),
+      tone: yesFields.length > 0 ? "danger" : "success",
+      fields: yesFields,
+      emptyMessage: "No adverse parameters are there",
       details: {
         title: "Other Risk Details",
-        fields: pick(otherRisk, OTHER_DETAILS),
+        fields: allFields,
       },
     });
   }

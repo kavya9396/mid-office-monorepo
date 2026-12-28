@@ -11,6 +11,7 @@ import {
   mapReferralDecisionHistory,
   mapUsersByRole,
   markRowValidated,
+  readCounterSignFlag,
   readReferralDecisionOptions,
   referralConfigForRoleType,
   referralDecisionTone,
@@ -49,6 +50,33 @@ describe("HOD / Sr UW - referral roles", () => {
     const sr = readReferralDecisionOptions(SR_UW_CONFIG).map((o) => o.label);
     expect(hod).not.toContain("Refer to HOD");
     expect(sr).toContain("Refer to HOD");
+  });
+
+
+  it("limits the options to Agree / Disagree / Refer to IT when counterSign is Y", () => {
+    sessionStorage.clear();
+    const labels = (config: typeof HOD_CONFIG) => readReferralDecisionOptions(config, true).map((o) => o.label);
+    expect(labels(HOD_CONFIG)).toEqual(["Agree", "Disagree", "Refer to IT"]);
+    expect(labels(SR_UW_CONFIG)).toEqual(["Agree", "Disagree", "Refer to IT"]);
+  });
+
+  it("limits the options to Refer to IT / HO CMO / back to last UW when counterSign is not Y", () => {
+    sessionStorage.clear();
+    const labels = (config: typeof HOD_CONFIG) => readReferralDecisionOptions(config, false).map((o) => o.label);
+    expect(labels(HOD_CONFIG)).toEqual(["Refer to HO CMO", "Refer back to last UW", "Refer to IT"]);
+    expect(labels(SR_UW_CONFIG)).toEqual(["Refer to HO CMO", "Refer back to last UW", "Refer to IT"]);
+  });
+
+  it.each([
+    [{ counterSign: "Y" }, true],
+    [{ data: { counterSign: "y" } }, true],
+    [{ data: { responseData: { counterSign: "Y" } } }, true],
+    [{ data: [{ counterSign: "Y" }] }, true],
+    [{ counterSign: "N" }, false],
+    [{ data: {} }, false],
+    [undefined, false],
+  ])("reads the counterSign flag of %j as %s", (payload, expected) => {
+    expect(readCounterSignFlag(payload)).toBe(expected);
   });
 });
 

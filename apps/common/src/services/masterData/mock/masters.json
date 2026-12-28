@@ -4761,6 +4761,33 @@
             "isActive": "Y",
             "type": "CUW_REF_TO"
         },
+         {
+            "code": "CS_HOD",
+            "description": " HOD",
+            "value": "HOD",
+            "isActive": "Y",
+            "type": "GUW_CS_REF_TO"
+        },
+        {
+           "code": "CS_SRUW",
+            "description": " SRUW",
+            "value": "SRUW",
+            "isActive": "Y",
+            "type": "GUW_CS_REF_TO"
+        }, {
+            "code": "CS_HOD",
+            "description": " HOD",
+            "value": "HOD",
+            "isActive": "Y",
+            "type": "CUW_CS_REF_TO"
+        },
+        {
+           "code": "CS_SRUW",
+            "description": " SRUW",
+            "value": "SRUW",
+            "isActive": "Y",
+            "type": "CUW_CS_REF_TO"
+        },
         {
             "code": "1",
             "description": "Accept",
