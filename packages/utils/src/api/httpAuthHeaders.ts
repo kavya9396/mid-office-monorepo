@@ -58,10 +58,17 @@ export function buildAuthServiceGetHeaders(bearerToken?: string): Record<string,
   return headers;
 }
 
-/** Session Bearer only. Business APIs do not send the Apigee Basic credential. */
+/**
+ * Business API auth headers:
+ * - Always attaches session `Authorization: Bearer` when signed in (outside first-login password change).
+ * - In normal mode (`VITE_USE_APIGEE=false`), also attaches mid-office `X-Apigee-Authorization: Basic`.
+ */
 export function applyBusinessApiAuthHeaders(headers: Headers): void {
   const token = getToken()?.trim() ?? "";
   if (token.length > 0 && !isFirstLoginChangePending()) {
     headers.set("Authorization", `Bearer ${token}`);
+  }
+  if (!isApigeeMode() && !headers.has("X-Apigee-Authorization")) {
+    headers.set("X-Apigee-Authorization", apigeeBasicAuthorization());
   }
 }

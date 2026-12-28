@@ -1,6 +1,6 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
-import { createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
+import {applyBusinessApiAuthHeaders, createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
 
 export const BULK_CLAIM_REVIEW_PATH = "/saveClaimAudit";
 
@@ -90,9 +90,13 @@ export const bulkClaimReviewApi = createApi({
         }
 
         try {
+                    const headers = new Headers();
+                  headers.set("Accept", "application/json");
+                  headers.set("Content-Type", "application/json");
+                  applyBusinessApiAuthHeaders(headers);
           const result = await fetch(`${utilityApiUrl()}${BULK_CLAIM_REVIEW_PATH}`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify(request),
           });
           const payload = parseResponse(await result.json());
