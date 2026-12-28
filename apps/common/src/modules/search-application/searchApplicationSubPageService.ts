@@ -1,6 +1,7 @@
+import type { BaseQueryApi } from "@reduxjs/toolkit/query";
 import {
   absoluteApiBaseUrl,
-  applyBusinessApiAuthHeaders,
+  createBusinessBaseQuery,
   isApiFailureBody,
   readApiErrorMessage,
   retailBusinessUrls,
@@ -20,13 +21,18 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function parseJsonSafely(text: string): unknown {
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+const subPageBaseQuery = createBusinessBaseQuery(absoluteApiBaseUrl);
+
+function createBaseQueryApi(endpoint: string): BaseQueryApi {
+  return {
+    signal: new AbortController().signal,
+    abort: () => {},
+    dispatch: () => ({ type: "" }),
+    getState: () => ({}),
+    extra: undefined,
+    endpoint,
+    type: "query",
+  };
 }
 
 function resolveUrl(endpoint: string): string {
@@ -36,7 +42,7 @@ function resolveUrl(endpoint: string): string {
     : `${absoluteApiBaseUrl}${endpoint}`;
 }
 
-/** POSTs `{ applicationNumber, partyId }`; throws with a user-readable message on failure. */
+/** POSTs `{ applicationNumber, partyId }` via `createBusinessBaseQuery`; throws with a user-readable message on failure. */
 async function postFetch(
   endpoint: string,
   request: SearchApplicationSubPageRequest,
@@ -46,22 +52,27 @@ async function postFetch(
   const url = resolveUrl(endpoint);
   if (!url) throw new Error(notConfiguredMessage);
 
-  const headers = new Headers();
-  headers.set("Accept", "*/*");
-  headers.set("Content-Type", "application/json");
-  applyBusinessApiAuthHeaders(headers);
-
-  const response = await fetch(url, {
-    method: "POST",
-    body: JSON.stringify({
-      applicationNumber: request.applicationNumber,
-      partyId: request.partyId,
-    }),
-    headers,
-  });
-  const payload = parseJsonSafely(await response.text());
-  if (!response.ok || isApiFailureBody(payload)) {
-    throw new Error(readApiErrorMessage(payload, `${failedMessage} (${response.status}).`));
+  const result = await subPageBaseQuery(
+    {
+      url,
+      method: "POST",
+      body: {
+        applicationNumber: request.applicationNumber,
+        partyId: request.partyId,
+      },
+      headers: { Accept: "*/*", "Content-Type": "application/json" },
+      decryptResponse: false,
+    },
+    createBaseQueryApi("searchApplicationSubPage"),
+    {},
+  );
+  if (result.error) {
+    const status = typeof result.error.status === "number" ? ` (${result.error.status})` : "";
+    throw new Error(readApiErrorMessage(result.error, `${failedMessage}${status}.`));
+  }
+  const payload = result.data;
+  if (isApiFailureBody(payload)) {
+    throw new Error(readApiErrorMessage(payload, `${failedMessage}.`));
   }
   return payload;
 }
