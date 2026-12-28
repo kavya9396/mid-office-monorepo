@@ -1,4 +1,4 @@
-import { buildAuthServiceGetHeaders, useMock, userUrls } from "@insurance-poc/utils";
+import { applyBusinessApiAuthHeaders, useMock, userUrls } from "@insurance-poc/utils";
 import { mockUserLookup } from "./mock/userLookup.mock";
 
 /** One role from `availableAssignmentGroup` / `selectedAssignmentGroup`. */
@@ -183,9 +183,13 @@ export async function fetchUserByNtid(ntid: string): Promise<UserLookupOutcome> 
   if (baseUrl.length === 0) return { ok: false, message: "VITE_USER_DETAILS_API is not configured." };
 
   try {
+    const headers = new Headers();
+        headers.set("Accept", "application/json");
+        headers.set("Content-Type", "application/json");
+        applyBusinessApiAuthHeaders(headers);
     const response = await fetch(`${stripTrailingSlashes(baseUrl)}/${encodeURIComponent(ntid)}`, {
       method: "GET",
-      headers: buildAuthServiceGetHeaders(),
+      headers,
     });
     const payload: unknown = await response.json().catch(() => null);
     if (!isRecord(payload)) {

@@ -1,6 +1,6 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
-import { createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
+import {applyBusinessApiAuthHeaders, createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
 import mockPayments from "../modules/caseMovementUtility/dummyPayments.json";
 
 export const CASE_MOVEMENT_PATH = "/updatePaymentDone";
@@ -135,9 +135,13 @@ export const caseMovementApi = createApi({
         }
 
         try {
+                    const headers = new Headers();
+                            headers.set("Accept", "application/json");
+                            headers.set("Content-Type", "application/json");
+                            applyBusinessApiAuthHeaders(headers);
           const result = await fetch(`${utilityApiUrl()}${PAYMENT_PENDING_PATH}`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify(request),
           });
           const { responseCode, payload } = parsePaymentPending(await result.json());

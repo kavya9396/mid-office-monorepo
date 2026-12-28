@@ -1,4 +1,4 @@
-import { buildJsonAuthPostHeaders, useMock, userUrls } from "@insurance-poc/utils";
+import { applyBusinessApiAuthHeaders, useMock, userUrls } from "@insurance-poc/utils";
 import { mockUserProvision } from "./mock/userProvision.mock";
 
 export interface UserProvisionKeyValue {
@@ -121,9 +121,13 @@ export async function provisionUser(request: UserProvisionRequest): Promise<User
   if (url.length === 0) return { ok: false, message: "VITE_USER_PROVISION_API is not configured." };
 
   try {
+    const headers = new Headers();
+            headers.set("Accept", "application/json");
+            headers.set("Content-Type", "application/json");
+            applyBusinessApiAuthHeaders(headers);
     const response = await fetch(url, {
       method: "POST",
-      headers: buildJsonAuthPostHeaders(),
+      headers,
       body: JSON.stringify(request),
     });
     const payload: unknown = await response.json().catch(() => null);

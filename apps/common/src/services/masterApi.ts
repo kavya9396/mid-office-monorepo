@@ -1,6 +1,6 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
-import { createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
+import {applyBusinessApiAuthHeaders, createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
 import dummyCommentsType from "../modules/bulkCommentsUtility/dummyCommentsType.json";
 import dummyRoles from "../modules/caseReallocationUtility/dummyRoles.json";
 
@@ -74,11 +74,14 @@ export const masterApi = createApi({
         if (useMock) {
           return { data: MOCK_MASTER_DATA[request.type] ?? dummyCommentsType };
         }
-      
+                  const headers = new Headers();
+                          headers.set("Accept", "application/json");
+                          headers.set("Content-Type", "application/json");
+                          applyBusinessApiAuthHeaders(headers);
         const result = await fetch(
           `${masterApiUrl()}${MASTER_DATA_PATH}`,{
           method: "POST",
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ type: request.type, lob: request.lob }),
         });
 
