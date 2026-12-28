@@ -2281,9 +2281,6 @@ export function CuwUwPanel({
     notify("Decision submitted successfully", "success");
 
     // Inbox, or the member summary page for multi-life
-    // TEMPORARY: redirect held so the decision payload stays visible in the console. Set to false to restore.
-    const HOLD_REDIRECT_FOR_CONSOLE = true;
-    if (HOLD_REDIRECT_FOR_CONSOLE) return;
     setTimeout(() => {
       replaceUrl(redirectUrl);
     }, 700);
