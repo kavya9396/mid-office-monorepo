@@ -3,16 +3,17 @@
   "data": {
     "applicationNo": "OS90377744",
     "preloginId": "d61e6a3e-fabd-460e-a729-ee87f367cca9",
+    "dgPreloginId": "OS90377744",
     "caseType": "individual",
     "screenType": "PRELOGIN",
     "businessType": "RETAIL",
     "commonSection": [],
     "membersDetails": [
       {
-        "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
-        "memberType": "lifeassured1",
-        "memberKey": "lifeAssured1",
-        "name": "Rajesh Kumar Sharma",
+        "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
+        "memberType": "proposer",
+        "memberKey": "proposer",
+        "name": "Priya Sharma",
         "rowDetails": [
           {
             "id": 0,
@@ -23,7 +24,7 @@
               },
               {
                 "name": "Pre Login ID",
-                "value": "d61e6a3e-fabd-460e-a729-ee87f367cca9"
+                "value": "OS90377744"
               }
             ]
           },
@@ -109,7 +110,7 @@
             "name": "preloginDecision",
             "label": "Decision details",
             "value": {
-              "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
+              "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
               "approvalRequired": "Finance and Medical",
               "financialDecision": "",
               "medicalDecision": "",
@@ -185,34 +186,38 @@
               "partyId": "41532927-ce74-48f3-8cc3-22a7e8ee0d91",
               "personal": {
                 "profileType": "Partner1",
-                "customerType": "LA",
-                "name": "Rajesh Kumar Sharma",
-                "dob": "1985-06-15",
-                "gender": "Male",
-                "occupation": "Software Engineer",
-                "companyName": "Tech Solutions Pvt Ltd",
-                "website": "https://www.example.com",
-                "linkedinProfile": "https://linkedin.com/in/rajesh-sharma",
-                "designation": "Senior Developer",
-                "earnedIncome": "1500000",
+                "customerType": "PR",
+                "name": "Priya Sharma",
+                "dob": "1988-03-22",
+                "gender": "Female",
+                "occupation": "Teacher",
+                "companyName": "Delhi Public School",
+                "website": "",
+                "linkedinProfile": "",
+                "designation": "Primary Teacher",
+                "earnedIncome": "600000",
                 "pep": "No",
                 "proposerName": "Rajesh Kumar Sharma",
-                "pan": "ABCDE1234F",
-                "mobileNo": "9876543210",
-                "emailId": "rajesh.sharma@example.com"
+                "pan": "FGHIJ5678K",
+                "mobileNo": "9876543211",
+                "emailId": "priya.sharma@example.com",
+                "maritalStatus": "Married",
+                "education": "Graduate",
+                "criminalHistory": "No"
               },
               "medical": {
-                "pastMedicalHistory": "No major illness in past 5 years",
+                "pastMedicalHistory": "Appendectomy in 2010",
                 "currentMedicalHistory": "None",
-                "medicalRemarks": "Non-smoker, regular exercise"
+                "medicalRemarks": "Fit and healthy"
               },
               "decision": {
-                "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
+                "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
                 "approvalRequired": "Finance and Medical",
                 "financialDecision": "",
                 "medicalDecision": "",
                 "uwRemarks": ""
-              }
+              },
+              "riders": []
             }
           },
           {
@@ -260,10 +265,10 @@
         "photo": null
       },
       {
-        "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
-        "memberType": "lifeassured2",
-        "memberKey": "lifeAssured2",
-        "name": "Priya Sharma",
+        "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
+        "memberType": "lifeassured1",
+        "memberKey": "lifeAssured1",
+        "name": "Rajesh Kumar Sharma",
         "rowDetails": [],
         "cardDetails": [],
         "sections": [
@@ -271,7 +276,7 @@
             "name": "preloginDecision",
             "label": "Decision details",
             "value": {
-              "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
+              "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
               "approvalRequired": "Finance and Medical",
               "financialDecision": "",
               "medicalDecision": "",
@@ -321,19 +326,19 @@
             ],
             "rows": [
               {
-                "status": "Pending",
-                "ocrStatus": "Completed",
-                "team": "Document Verification Team",
-                "profile": "Individual",
-                "category": "Identity Proof",
-                "subCategory": "Address Proof",
-                "document": "Aadhaar Card",
-                "reason": "Document verification pending",
-                "fupCode": "FUP001",
-                "extraRemarks": "Document uploaded successfully and awaiting verification",
-                "description": "Customer has submitted the required identity and address proof documents for verification.",
-                "requirementPoolType": "Mandatory",
-                "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7"
+                "status": "",
+                "ocrStatus": "",
+                "team": "",
+                "profile": "",
+                "category": "",
+                "subCategory": "",
+                "document": "",
+                "reason": "",
+                "fupCode": "",
+                "extraRemarks": "",
+                "description": "",
+                "requirementPoolType": "",
+                "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201"
               }
             ]
           }
@@ -347,34 +352,38 @@
               "partyId": "8b0e5a52-3f4d-4c1b-9a7e-5d2f6c1a9e30",
               "personal": {
                 "profileType": "Partner1",
-                "customerType": "PR",
-                "name": "Priya Sharma",
-                "dob": "1988-03-22",
-                "gender": "Female",
-                "occupation": "Teacher",
-                "companyName": "Delhi Public School",
-                "website": "",
-                "linkedinProfile": "",
-                "designation": "Primary Teacher",
-                "earnedIncome": "600000",
+                "customerType": "LA",
+                "name": "Rajesh Kumar Sharma",
+                "dob": "1985-06-15",
+                "gender": "Male",
+                "occupation": "Software Engineer",
+                "companyName": "Tech Solutions Pvt Ltd",
+                "website": "https://www.example.com",
+                "linkedinProfile": "https://linkedin.com/in/rajesh-sharma",
+                "designation": "Senior Developer",
+                "earnedIncome": "1500000",
                 "pep": "No",
                 "proposerName": "Rajesh Kumar Sharma",
-                "pan": "FGHIJ5678K",
-                "mobileNo": "9876543211",
-                "emailId": "priya.sharma@example.com"
+                "pan": "ABCDE1234F",
+                "mobileNo": "9876543210",
+                "emailId": "rajesh.sharma@example.com",
+                "maritalStatus": "",
+                "education": "",
+                "criminalHistory": ""
               },
               "medical": {
-                "pastMedicalHistory": "Appendectomy in 2010",
+                "pastMedicalHistory": "No major illness in past 5 years",
                 "currentMedicalHistory": "None",
-                "medicalRemarks": "Fit and healthy"
+                "medicalRemarks": "Non-smoker, regular exercise"
               },
               "decision": {
-                "customerDetailId": "ca2c02f8-1f7a-42ca-80c2-01e6ce85e2d7",
+                "customerDetailId": "3636c5c5-8523-4331-a57a-7f62528a6201",
                 "approvalRequired": "Finance and Medical",
                 "financialDecision": "",
                 "medicalDecision": "",
                 "uwRemarks": ""
-              }
+              },
+              "riders": []
             }
           },
           {

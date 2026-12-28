@@ -762,6 +762,53 @@
       gap: 8px;
     }
 
+    .uw-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .uw-assessment {
+      display: block;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .uw-action-btn {
+      min-height: 28px;
+      padding: 4px 14px;
+      border: 1px solid #e45f14;
+      border-radius: 6px;
+      background: #fff;
+      color: #e45f14;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .uw-action-btn:hover:not(:disabled) {
+      border-color: #c94f0d;
+      background: rgba(228, 95, 20, .06);
+    }
+
+    .uw-action-btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .uw-main-submit {
+      padding: 4px 32px;
+    }
+
+    .uw-assessment textarea {
+      min-height: 34px;
+      max-height: 144px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
     .uw-readonly {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1122,26 +1169,6 @@
 
     .quick-panel button:hover {
       background: #fff;
-    }
-
-    .chat-fab {
-      position: fixed;
-      right: 3%;
-      bottom: max(12px, calc(10% - 62px));
-      z-index: 80;
-      display: grid;
-      place-items: center;
-      width: 50px;
-      height: 50px;
-      border: 0;
-      border-radius: 50%;
-      background: #9a2529;
-      color: #fff;
-      box-shadow: 0 3px 7px rgba(0, 0, 0, .15);
-    }
-
-    .chat-fab:hover {
-      background: #822026;
     }
 
     .chat-layout {
@@ -2693,11 +2720,15 @@
             <option value="DC">Decline</option>
             <option value="POSTP">Postpone</option>
             <option value="CO">Counter Offer</option>
-            <option value="HOLD">Hold</option>
-            <option value="REFERRAL">Refer To</option>
             <option value="AMR">Raise Requirement</option>
-            <option value="APPROVER">Refer to Approver</option>
           </select></label>
+      </div>
+      <div class="uw-actions">
+        <label class="uw-assessment"><textarea id="assessment-comment" class="text-input" rows="1" maxlength="10000" placeholder="Assessment Comment" aria-label="Assessment Comment"></textarea></label>
+        <button class="uw-action-btn" type="button" data-uw-action="REFERRAL">Raise Referral</button>
+        <button class="uw-action-btn" type="button" data-uw-action="HOLD">Hold</button>
+        <button class="uw-action-btn" id="uw-action-approver" type="button" data-uw-action="APPROVER" disabled>Counter Sign</button>
+        <button class="contained uw-main-submit" id="uw-main-submit" type="button">Submit</button>
       </div>
     </section>
   </main>
@@ -2713,12 +2744,6 @@
         fill="white" />
       <path
         d="M25.4268 18.8777C25.1734 18.8777 24.9201 18.7844 24.7201 18.5844C24.3334 18.1977 24.3334 17.5577 24.7201 17.171C27.4534 14.4377 27.4534 9.99771 24.7201 7.27771C21.9868 4.54438 17.5468 4.54438 14.8268 7.27771C13.5068 8.59771 12.7734 10.3577 12.7734 12.2244C12.7734 14.091 13.5068 15.851 14.8268 17.171C15.2134 17.5577 15.2134 18.1977 14.8268 18.5844C14.4401 18.971 13.8001 18.971 13.4134 18.5844C11.7201 16.891 10.7734 14.6244 10.7734 12.2244C10.7734 9.82438 11.7068 7.55771 13.4134 5.86438C16.9201 2.35771 22.6268 2.35771 26.1468 5.86438C29.6534 9.37104 29.6534 15.091 26.1468 18.5977C25.9468 18.7844 25.6801 18.8777 25.4268 18.8777Z"
-        fill="white" />
-    </svg></button>
-  <button id="chat-fab" class="chat-fab" type="button" aria-label="Assessment Comments" title="Assessment Comments"><svg
-      width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M4 3.5h16A1.5 1.5 0 0 1 21.5 5v11a1.5 1.5 0 0 1-1.5 1.5H9.2l-4.4 3.6a.5.5 0 0 1-.8-.4v-3.2H4A1.5 1.5 0 0 1 2.5 16V5A1.5 1.5 0 0 1 4 3.5Zm1 3v1.5h14V6.5H5Zm0 3.5v1.5h14V10H5Zm0 3.5V15h9v-1.5H5Z"
         fill="white" />
     </svg></button>
 
@@ -3170,21 +3195,36 @@
       enhanceSelects($("#uw-dialog-details"));
     }
     let syncingUwDecision = false;
-    $("#uw-select").addEventListener("change", (event) => {
-      if (syncingUwDecision) return;
-      if (event.target.value === "CLEAR") { event.target.value = ""; updateClearUwOption(); return; }
-      const decision = event.target.value;
-      if (!decision) return;
+    // Decisions raised from the action buttons beside the Assessment Comment (not part of the main dropdown)
+    const actionDecisions = { REFERRAL: "Raise Referral", HOLD: "Hold", APPROVER: "Counter Sign" };
+    let heldDecision = null;
+    let counterSignRequested = false;
+    // Counter Sign is available only when the Counter Sign checkbox of the terminal decision is checked
+    function syncActionButtons() { $("#uw-action-approver").disabled = !counterSignRequested; }
+    function openUwDecisionDialog(decision) {
+      const isAction = Object.hasOwn(actionDecisions, decision);
       approverDecisionState.purpose = "counterSign";
       approverDecisionState.approver = "";
       approverDecisionState.reason = "";
       approverDecisionState.firstDecision = "";
       referralDecisionState.firstDecision = "";
       updateClearUwOption();
-      openDialog("", `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label><span class="field-label">UW Remarks</span><textarea id="uw-remarks" class="text-input" rows="3" maxlength="10000" placeholder="Enter remarks..."></textarea><small id="remarks-count">0/10000</small></label><label><span class="field-label">Case UW Decision</span><select class="select" id="dialog-uw-select">${event.target.innerHTML}</select></label></div><div id="uw-dialog-details" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px"></div><div style="text-align:center;margin-top:16px"><button id="uw-submit" class="contained" type="button">Submit</button></div>`);
+      // Assessment Comment prefills the common remarks box; a decision already held keeps its own remarks
+      const remarks = heldDecision?.code === decision ? heldDecision.remarks : $("#assessment-comment").value;
+      const options = isAction ? `<option value="${decision}">${actionDecisions[decision]}</option>` : $("#uw-select").innerHTML;
+      const counterSign = isAction ? "" : `<label style="margin-right:auto;font-size:11px"><input type="checkbox" id="uw-counter-sign" style="accent-color:#e45f14" ${counterSignRequested ? "checked" : ""}> Counter Sign</label>`;
+      openDialog(isAction ? actionDecisions[decision] : "", `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><label><span class="field-label">Case UW Decision</span><select class="select" id="dialog-uw-select" ${isAction ? "disabled" : ""}>${options}</select></label></div><div id="uw-dialog-details" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px"></div><label style="display:block;margin-top:16px"><span class="field-label">UW Remarks</span><textarea id="uw-remarks" class="text-input" rows="3" maxlength="10000" placeholder="Enter remarks...">${escapeHtml(remarks)}</textarea><small id="remarks-count">${remarks.length}/10000</small></label><div style="display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-top:16px">${counterSign}<button id="uw-submit" class="contained" type="button">Save</button></div>`);
       $("#dialog-uw-select").value = decision;
       $("#dialog-uw-select").dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    $("#uw-select").addEventListener("change", (event) => {
+      if (syncingUwDecision) return;
+      if (event.target.value === "CLEAR") { event.target.value = ""; heldDecision = null; counterSignRequested = false; syncActionButtons(); updateClearUwOption(); return; }
+      if (!event.target.value) return;
+      openUwDecisionDialog(event.target.value);
     });
+    document.querySelectorAll("[data-uw-action]").forEach((button) => button.addEventListener("click", () => openUwDecisionDialog(button.dataset.uwAction)));
+    $("#assessment-comment").addEventListener("input", (event) => { if (heldDecision) heldDecision.remarks = event.target.value; });
     $("#dialog-content").addEventListener("change", (event) => {
       if (event.target.name === "referralPurpose") {
         approverDecisionState.purpose = event.target.value;
@@ -3216,9 +3256,12 @@
       if (event.target.id === "uwReferralTarget") { renderUwDialogFields(); return; }
       if (event.target.id !== "dialog-uw-select") return;
       const clear = event.target.value === "CLEAR";
-      $("#uw-select").value = clear ? "" : event.target.value;
-      updateClearUwOption();
-      if (clear) { closeDialog(); return; }
+      // Raise Referral / Hold / Counter Sign come from the action buttons and never touch the main dropdown
+      if (!Object.hasOwn(actionDecisions, event.target.value)) {
+        $("#uw-select").value = clear ? "" : event.target.value;
+        updateClearUwOption();
+      }
+      if (clear) { heldDecision = null; counterSignRequested = false; syncActionButtons(); closeDialog(); return; }
       approverDecisionState.approver = "";
       approverDecisionState.reason = "";
       approverDecisionState.firstDecision = "";
@@ -3284,14 +3327,36 @@
       const reasons = ["", "Requirement waived", "Document pending", "Financial assessment", "Medical assessment", "Counter signing", "Other"];
       return `<p class="uw-guideline-intro">Select a justification reason to enable its remarks field. Remarks are mandatory for every selected reason.</p><div class="uw-guideline-table-wrap"><table class="uw-guideline-table"><thead><tr><th>Reason</th><th>Remark</th><th>System Action</th><th>Justification Reason</th><th>Justification Remarks</th></tr></thead><tbody>${rows.map((row, index) => `<tr><td>${escapeHtml(row[0])}</td><td>${escapeHtml(row[1])}</td><td>${escapeHtml(row[2] || "—")}</td><td><select class="select" data-guideline-reason="${index}">${reasons.map(reason => `<option value="${escapeHtml(reason)}">${reason ? escapeHtml(reason) : "Select reason"}</option>`).join("")}</select></td><td><input class="text-input" data-guideline-remark="${index}" placeholder="Select a reason first" disabled></td></tr>`).join("")}</tbody></table></div><div class="uw-guideline-actions"><button id="uw-guideline-back" class="outline-pill" type="button">Back</button><button id="uw-guideline-confirm" class="contained" type="button">Confirm & Submit</button></div>`;
     }
+    // Popup Save only holds the decision; the main Submit opens UW Guidelines and completes it.
     $("#dialog-content").addEventListener("click", (event) => {
       if (event.target.id !== "uw-submit") return;
+      const decision = $("#dialog-uw-select").value;
       if (!$("#uw-remarks").value.trim()) { notify("Please enter UW Remarks"); return; }
-      if ($("#uw-select").value === "APPROVER" && !$("#uwApprover")?.value) { notify("Please select Refer To"); return; }
-      if ($("#uw-select").value === "APPROVER" && !approverDecisionState.reason) { notify(`Please select ${approverDecisionState.approver === "Sr UW" ? "Sr UW" : "HOD"} Reasons`); return; }
-      if ($("#uw-select").value === "APPROVER" && !approverDecisionState.firstDecision) { notify("Please select 1st UW Decision"); return; }
-      if ($("#uw-select").value === "REFERRAL" && !$("#uwReferralTarget")?.value) { notify("Please select a referral type"); return; }
+      if (decision === "APPROVER" && !$("#uwApprover")?.value) { notify("Please select Refer To"); return; }
+      if (decision === "APPROVER" && !approverDecisionState.reason) { notify(`Please select ${approverDecisionState.approver === "Sr UW" ? "Sr UW" : "HOD"} Reasons`); return; }
+      if (decision === "APPROVER" && !approverDecisionState.firstDecision) { notify("Please select 1st UW Decision"); return; }
+      if (decision === "REFERRAL" && !$("#uwReferralTarget")?.value) { notify("Please select a referral type"); return; }
+      heldDecision = { code: decision, remarks: $("#uw-remarks").value };
+      const isAction = Object.hasOwn(actionDecisions, decision);
+      if (!isAction) counterSignRequested = Boolean($("#uw-counter-sign")?.checked);
+      syncActionButtons();
+      // Terminal decision saved with Counter Sign ticked: the Counter Sign form opens next
+      if (counterSignRequested && !isAction) { openUwDecisionDialog("APPROVER"); return; }
+      closeDialog();
+      notify("Decision saved. Click Submit to complete.");
+    });
+    $("#uw-main-submit").addEventListener("click", () => {
+      if (!heldDecision) { notify("Please select a decision and complete the decision details before submitting"); return; }
+      // Counter Sign is ticked but its form was not saved: ask before submitting
+      if (counterSignRequested && heldDecision.code !== "APPROVER") {
+        openDialog("Counter Sign", '<p class="grievance-confirm-text">You have selected Counter Sign. Do you want to continue?</p><div class="grievance-confirm-actions"><button class="grievance-cancel" id="counter-sign-no" type="button">No</button><button class="contained" id="counter-sign-yes" type="button">Yes</button></div>', true);
+        return;
+      }
       openDialog("UW Guidelines", uwGuidelinesHtml());
+    });
+    $("#dialog-content").addEventListener("click", (event) => {
+      if (event.target.id === "counter-sign-yes") openUwDecisionDialog("APPROVER");
+      if (event.target.id === "counter-sign-no") { counterSignRequested = false; syncActionButtons(); openDialog("UW Guidelines", uwGuidelinesHtml()); }
     });
     $("#dialog-content").addEventListener("click", (event) => {
       if (event.target.id === "uw-guideline-back") { closeDialog(); return; }
@@ -3522,42 +3587,6 @@
       }
       // Remaining destinations intentionally stay as prototype-only items until their screens exist.
     });
-    // Assessment comments chat: floating button next to Quick Links opens a dialog with comment history and an add-comment textarea.
-    const assessmentComments = [
-      { author: "ipru12345", role: "CUW Underwriter", time: "12 Mar 2025, 10:42 AM", text: "Initial assessment completed. Medical reports are awaited from the applicant." },
-      { author: "ipru88123", role: "Approver", time: "13 Mar 2025, 02:15 PM", text: "Please verify the income documents before proceeding with the final decision." },
-      { author: "ipru75474", role: "CUW Underwriter", time: "14 Mar 2025, 11:05 AM", text: "Income documents verified. Risk within acceptable limits; recommending standard acceptance." }
-    ];
-    const assessmentCommentHtml = (comment) => `<div class="chat-comment"><div class="chat-comment-head"><b>${escapeHtml(comment.author)}</b><span>${escapeHtml(comment.role)}</span><time>${escapeHtml(comment.time)}</time></div><p>${escapeHtml(comment.text)}</p></div>`;
-    $("#chat-fab").addEventListener("click", () => {
-      $("#quick-panel").hidden = true;
-      $("#quick-fab").classList.remove("open");
-      $("#quick-fab").innerHTML = quickLinkIcon;
-      $("#quick-fab").setAttribute("aria-expanded", "false");
-      openDialog("Assessment Comments", `<div class="chat-layout"><div id="chat-history" class="chat-history" aria-live="polite">${assessmentComments.map(assessmentCommentHtml).join("")}</div><label class="chat-input"><span class="field-label">Add Comment</span><textarea id="chat-textarea" rows="3" maxlength="10000" placeholder="Enter comment..."></textarea></label><div class="chat-actions"><button id="chat-add" class="contained" type="button" disabled>Add Comment</button></div></div>`, true);
-      const history = $("#chat-history");
-      history.scrollTop = history.scrollHeight;
-    });
-    $("#dialog-content").addEventListener("input", (event) => {
-      if (event.target.id !== "chat-textarea") return;
-      $("#chat-add").disabled = !event.target.value.trim();
-    });
-    $("#dialog-content").addEventListener("click", (event) => {
-      if (!event.target.closest("#chat-add")) return;
-      const textarea = $("#chat-textarea");
-      const text = textarea.value.trim();
-      if (!text) return;
-      const now = new Date();
-      const time = `${now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}, ${now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`;
-      const comment = { author: $("#header-user-name").textContent, role: "CUW Underwriter", time, text };
-      assessmentComments.push(comment);
-      $("#chat-history").insertAdjacentHTML("beforeend", assessmentCommentHtml(comment));
-      $("#chat-history").scrollTop = $("#chat-history").scrollHeight;
-      textarea.value = "";
-      $("#chat-add").disabled = true;
-      notify("Comment added");
-    });
-
 
 
     $("#user-button").addEventListener("click", () => { const menu = $("#user-popover"); menu.hidden = !menu.hidden; $("#user-button").setAttribute("aria-expanded", String(!menu.hidden)); });

@@ -33,12 +33,13 @@ export const RETAIL_FINANCIAL_ACTIONS_CONFIG: Record<
     sectionModes: {},
   },
   // Every section shown, with Disagree and Agree together in the section header,
-  // except Credit Bureau Details, which is read-only.
+  // except Credit Bureau Details (read-only) and Decision (edit-only).
   cuw: {
     hiddenSectionKeys: [],
     defaultMode: "disagreeAndAgree",
     sectionModes: {
       credit_bureau_details: "readOnly", // Credit Bureau Details
+      decision: "edit", // Decision
     },
   },
 };

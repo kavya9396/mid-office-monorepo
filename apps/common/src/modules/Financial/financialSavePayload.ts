@@ -1233,7 +1233,9 @@ function buildDecision(ctx: BuildContext): DecisionSavePayload {
       "salary_slips",
     verifiedIncome: ctx.num("Verified Income"),
     justification:
-      readString(ctx.raw.justification) ?? "Income verified from submitted documents",
+      ctx.val("Justification") ||
+      readString(ctx.raw.justification) ||
+      "Income verified from submitted documents",
     decisionCode:
       ctx.val("Financial Decision") ||
       readString(ctx.raw.decisionCode) ||

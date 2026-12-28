@@ -1,87 +1,93 @@
 {
-  "success": true,
-  "data": {
-    "applicationNumber": "OS90396543",
-    "product": "ICICI PRU SUPER PROTECT CREDIT",
-    "currentApplicationSa": "2210000",
-    "currentPremium": "0",
-    "totalSumAssured": "2210000",
-    "natureOfDuty": "",
-    "applicationType": "",
-    "uwName": "ABC UW",
-    "lifeAssured": {
-      "name": "Isha Kumari",
-      "dob": "1980-11-08 00:00:00.0",
-      "age": "46",
-      "gender": "FEMALE",
-      "occupation": "SPVT",
-      "organisation": "",
-      "profileLine": "Isha Kumari, SPVT"
-    },
-    "proposer": {
-      "name": "Nisha Kumari",
-      "dob": "1980-11-08 00:00:00.0",
-      "age": "46",
-      "gender": "FEMALE",
-      "occupation": "SPVT",
-      "organisation": "",
-      "profileLine": "Isha Kumari, SPVT"
-    },
-    "previousPolicies": [],
-    "socialCheck": "",
-    "financialsOriginal": "",
-    "financialsReferral": "",
-    "medicalOriginal": "",
-    "medicalReferral": "",
-    "caseFacts": "",
-    "ourRecommendation": "",
-    "reinsuranceRefNo": "",
-    "reasonForReferral": "",
-    "scope": "APPLICATION",
-    "partyId": null,
-    "referralSheet": {
-      "socialCheck": "",
-      "financials": "",
-      "medical": "",
-      "caseFacts": "",
-      "ourRecommendation": "",
-      "reinsuranceRefNo": "",
-      "reasonForReferral": ""
-    },
-    "products": [
-      {
-        "partyId": "",
-        "code": "GP1",
-        "productCode": "GP1",
-        "lineType": "BASE",
-        "productType": "base",
-        "tsar": "2210000",
-        "loadingType": "",
-        "loadingValue": "",
-        "term": "49",
-        "reinsurerIdSystem": "",
-        "reinsurerNameSystem": "",
-        "reinsurerNameUw": "",
-        "reinsurerRemarks": "",
-        "reinsurerDecision": "",
-        "reinsurerDecisionId": "",
-        "reinsurerUwDecisionMatch": ""
-      }
-    ],
-    "reinsurerDetails": [
-      {
-        "code": "GP1",
-        "reinsurerNameSystem": "ABC",
-        "reinsurerNameUw": ""
-      }
-    ],
-    "documents": [
-      {
-        "udsUrnNumber": "RTNB016503524638",
-        "fileName": "OS90396543_FMR_041226114851524638.pdf",
-        "url": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=Y1dIT3pIcGRzVHdJaDJLYk4vZmF2QT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6ImpnMWd5QUpxemp5ajVMN3E0N2NTS01vNVRJakoiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTYzNjY3NjYsImlhdCI6MTc5NjM2NDk2NiwianRpIjoiYTRmZWJmODctMjY3My00YzI2LTgwZDgtOGRiNTBmZjY1OGNmIn0.djJvwpL4f2h2Fg4xwS61cssPB5DSax7Ss2nGeQxLO710xucZIPPbJ9zfEIMhJxFZujBd5k_gSNrEebwf__VqD64_49qOfnw70WaoJGSQnjCyqgdpBy-MoldWUOYk7ty_kEnh7Py-oApGMx8EhQEdqR-BeJz3xXmfIkgDlvf2_GhVaio56dzHoBjEwKx375PMW4fNxYijfpAyOcD2B7x5SznMQ37sbPc8mfpd2dBZBVaZD8dyEy-3IQoroYnfoRXVSLrx7mJ9TGmOChmyGyGzBkF6xTi57grUbQTlBDse12Kcj0neUCbY3zi3pqdktS5T10vlEh_736-e8Cj5s5vMReAdcGzYBy2ju35w8TY6a4BwZv25lh8bZXgckuqagE7mzcZZJ0xKFbbP-TrZUFyw1XUCd20ZJ0TXHX7cLGwXUj248T3HVmdHhaLYGcOMxW6jm_QPzSeuxjP4EuRO9hE14_N5PSokuaUynZ3lzJ5l4lnoPSkbOyKzNDoxPkVP0_wRjWuNlcsdKOcMkY3f5rcgWtZCPU1X_nwKrS9Eil2utaJ4LCQdDx59oOoNd5zgWsTF4NngitvRuq2C9Xyw07PmABJ7gTGRlB_O_gQqd1ufJOo1qO8xOvFRLivA4xw88puutDUlxOggHQJT-w6ZHl38x1YBrm2JoBgo_WhDAxWjxkc%22",
-        "selected": false
-      }
-    ]
-  }
+    "success": true,
+    "data": {
+        "applicationNumber": "OS89577765",
+        "product": "ICICI Pru Gold",
+        "currentApplicationSa": "2210000",
+        "currentPremium": "107800",
+        "totalSumAssured": "2210000",
+        "natureOfDuty": "Manager",
+        "applicationType": "",
+        "uwName": "",
+        "lifeAssured": {
+            "name": "NARRA VENU",
+            "dob": "1980-11-08 00:00:00.0",
+            "age": "46",
+            "gender": "MALE",
+            "occupation": "SPVT",
+            "education": "GRAD",
+            "annualIncome": "850000",
+            "natureOfDuty": "Manager",
+            "companyName": "Tata Integration Systems",
+            "organisation": "Tata Integration Systems",
+            "profileLine": "NARRA VENU, SPVT, Tata Integration Systems"
+        },
+        "proposer": {},
+        "previousPolicies": [],
+        "socialCheck": "",
+        "financialsOriginal": "",
+        "financialsReferral": "",
+        "medicalOriginal": "Test: 2DECHO 2decho; findings: MILD_CHG; ejectionFraction: 455; rejectionAbnormality: ABNORMAL",
+        "medicalReferral": "",
+        "caseFacts": "",
+        "ourRecommendation": "test",
+        "reinsuranceRefNo": "",
+        "reasonForReferral": "",
+        "scope": "PARTY",
+        "partyId": "254acc25-47eb-45a6-a8e0-339d1f74d16b",
+        "referralSheet": {
+            "socialCheck": "",
+            "financials": "",
+            "medical": "",
+            "caseFacts": "",
+            "ourRecommendation": "test",
+            "reinsuranceRefNo": "",
+            "reasonForReferral": ""
+        },
+        "products": [
+            {
+                "partyId": "254acc25-47eb-45a6-a8e0-339d1f74d16b",
+                "code": "E43",
+                "productCode": "E43",
+                "lineType": "BASE",
+                "productType": "base",
+                "tsar": "2210000",
+                "loadingType": "",
+                "loadingValue": "",
+                "term": "49",
+                "reinsurerIdSystem": "",
+                "reinsurerNameSystem": "",
+                "reinsurerNameUw": "",
+                "reinsurerRemarks": "",
+                "reinsurerDecision": "",
+                "reinsurerDecisionId": "",
+                "reinsurerUwDecisionMatch": ""
+            }
+        ],
+        "reinsurerDetails": [
+            {
+                "code": "E43",
+                "reinsurerNameSystem": "test",
+                "reinsurerNameUw": "RI"
+            }
+        ],
+        "documents": [
+            {
+                "udsUrnNumber": "RTNB016503525423",
+                "fileName": "OS89577765_FMR_241226154819525423.pdf",
+                "url": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=S3M2TVd1VE5xNXNnSXFGcGswSVNBQT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IlZYbERwdUNuVUROZXUxZnJPOWhNUFpUTXJLZVQiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTgxMDg4NzYsImlhdCI6MTc5ODEwNzA3NiwianRpIjoiNjMxZmJlYTMtZmZhNy00NWI5LWI3MzctMWQ1Y2U4YmM5ZGQ3In0.cAx78fu7lorWdyiCUhTB-rgQFS1esx3096jwM-OLijgqd1-TsoCz4ELUq9OAANffpDOj-e6o3BlwR6dBIepj8nMQIIUtKWDpGkQ0c7IRghRMpAiRnfFuwAG6Et-1xcXu253zq8lAYg8i5gnijHaq3JB0rQn4O9U-EHZtKnI2YIWQ_T2xdEY63oDK-rgamgL63rIYp_rEcvX5Q4EMElvlyiWeS-RBujM6ck8eDknQbUcVC7ocgJNhRQFc-w0K63UPrW6m45jsMDESsZhxm0eWEwhp2JByqFCFnAM1JSss1uEKWXgIX8QpIhrx5-6nXh5CHfG18nnEWgWyXIhCD8HQw8_QQCjyPSw6ZlVcUolMaPdk_2uwqqk1_V2sJQ9E5W5bfUwQURyJwOQ8npe2K9jcHzS14gYb4ZHCA1lyfLJ2xApHlR7aHbTHAvtYnAcT7Ki6mGOE6UI9kSXOwIwDkm-nOSG32kSKyGDQZSNoblK6T2jIs3bHQUN4h6HbkO6-XtEkOZOsf_B5FLknbbNh_rPgfXeSUvdqNXAjWznfXa6swcHoUsSEq9HuG9YtKWV-jhzXJHhsapIH0XMSYpLqt-EpiGQWDvDVO11nEm3BQZjVDXMfSJ08CxSparrVL997KC9f_nD4kam7OklJYdnmYI7GtB-of7XWqJUx7O4sMSGDWsw",
+                "selected": true
+            },
+            {
+                "udsUrnNumber": "RTNB016503525427",
+                "fileName": "OS89577765_FMR_241226165407525427.pdf",
+                "url": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=S3M2TVd1VE5xNXNnSXFGcGswSVNBQT09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6IlZYbERwdUNuVUROZXUxZnJPOWhNUFpUTXJLZVQiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTgxMDg4NzYsImlhdCI6MTc5ODEwNzA3NiwianRpIjoiNjMxZmJlYTMtZmZhNy00NWI5LWI3MzctMWQ1Y2U4YmM5ZGQ3In0.cAx78fu7lorWdyiCUhTB-rgQFS1esx3096jwM-OLijgqd1-TsoCz4ELUq9OAANffpDOj-e6o3BlwR6dBIepj8nMQIIUtKWDpGkQ0c7IRghRMpAiRnfFuwAG6Et-1xcXu253zq8lAYg8i5gnijHaq3JB0rQn4O9U-EHZtKnI2YIWQ_T2xdEY63oDK-rgamgL63rIYp_rEcvX5Q4EMElvlyiWeS-RBujM6ck8eDknQbUcVC7ocgJNhRQFc-w0K63UPrW6m45jsMDESsZhxm0eWEwhp2JByqFCFnAM1JSss1uEKWXgIX8QpIhrx5-6nXh5CHfG18nnEWgWyXIhCD8HQw8_QQCjyPSw6ZlVcUolMaPdk_2uwqqk1_V2sJQ9E5W5bfUwQURyJwOQ8npe2K9jcHzS14gYb4ZHCA1lyfLJ2xApHlR7aHbTHAvtYnAcT7Ki6mGOE6UI9kSXOwIwDkm-nOSG32kSKyGDQZSNoblK6T2jIs3bHQUN4h6HbkO6-XtEkOZOsf_B5FLknbbNh_rPgfXeSUvdqNXAjWznfXa6swcHoUsSEq9HuG9YtKWV-jhzXJHhsapIH0XMSYpLqt-EpiGQWDvDVO11nEm3BQZjVDXMfSJ08CxSparrVL997KC9f_nD4kam7OklJYdnmYI7GtB-of7XWqJUx7O4sMSGDWsw",
+                "selected": true
+            }
+        ],
+        "edited": [
+            "header",
+            "lifeAssured"
+        ]
+    }
 }

@@ -80,14 +80,16 @@ function mapRows(root: Record<string, unknown>): ReinsurerDetailRow[] {
 
 /** `documents[]`: a selected document is shown assigned to every reinsurer of the case (rows without a file name are dropped). */
 function mapDocuments(root: Record<string, unknown>, reinsurerNames: string[]): ReinsurerDocumentRow[] {
+  const defaultReinsurers = reinsurerNames.length > 0 ? reinsurerNames : ["Assigned"];
   return records(root.documents).flatMap((doc, index): ReinsurerDocumentRow[] => {
     const documentName = text(doc.fileName);
     if (!documentName) return [];
+    const isSelected = doc.selected === true || String(doc.selected).toLowerCase() === "true";
     return [
       {
         id: `${text(doc.udsUrnNumber) || documentName}-${index}`,
         documentName,
-        assignedReinsurers: doc.selected === true ? reinsurerNames : [],
+        assignedReinsurers: isSelected ? defaultReinsurers : [],
       },
     ];
   });
@@ -102,7 +104,13 @@ export function mapReinsurerFetchResponse(
   if (!isRecord(root)) return null;
 
   const reinsurerRows = mapRows(root);
-  const reinsurerNames = Array.from(new Set(reinsurerRows.map((row) => row.reinsurerNameSystem)));
+  const reinsurerNames = Array.from(
+    new Set(
+      reinsurerRows
+        .map((row) => row.reinsurerNameSystem)
+        .filter((name) => name.trim().length > 0),
+    ),
+  );
 
   return {
     applicationNo: banner.applicationNo,

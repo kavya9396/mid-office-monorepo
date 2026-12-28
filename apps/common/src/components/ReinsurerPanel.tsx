@@ -38,7 +38,7 @@ export type ReinsurerDetailRow = {
 export type ReinsurerDocumentRow = {
   id: string;
   documentName: string;
-  assignedReinsurers: string[];
+  assignedReinsurers?: string[];
 };
 
 /** What the reinsurer enters for one product row. */
@@ -244,8 +244,8 @@ export function ReinsurerPanel({
     },
   ];
 
-  // Assigned Documents: only documents assigned to at least one reinsurer are listed.
-  const assignedDocuments = documents.filter((doc) => doc.assignedReinsurers.length > 0);
+  // Assigned Documents: documents assigned to this referral.
+  const assignedDocuments = documents.filter((doc) => !doc.assignedReinsurers || doc.assignedReinsurers.length > 0);
 
   const openBackDialog = () => {
     setBackReason("");
@@ -343,14 +343,6 @@ export function ReinsurerPanel({
                 >
                   {doc.documentName}
                 </CustomTypography>
-                <CustomBox
-                  sx={{ flex: "0 1 auto", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px", justifyContent: "flex-end" }}
-                >
-                  <CustomTypography sx={{ color: "#7b716c", fontSize: "11px" }}>Assigned to</CustomTypography>
-                  {doc.assignedReinsurers.map((name) => (
-                    <Badge key={name} label={name} variant="Neutral" />
-                  ))}
-                </CustomBox>
               </CustomBox>
             ))}
           </CustomBox>

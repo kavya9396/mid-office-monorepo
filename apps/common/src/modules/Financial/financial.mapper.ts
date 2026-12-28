@@ -740,7 +740,7 @@ function resolveSectionsToMap(
     templateMap.set(s.key, s);
   }
 
-  return tableOfDocs.map((docItem) => {
+  const mapped = tableOfDocs.map((docItem) => {
     const key = docItem.value;
     const template = templateMap.get(key);
     const title = docItem.description?.trim() || template?.title || key;
@@ -751,6 +751,14 @@ function resolveSectionsToMap(
 
     return { key, title, cols: 3, fields: [] };
   });
+
+  const hasDecision = mapped.some((s) => s.key === "decision");
+  const decisionTemplate = templateMap.get("decision");
+  if (!hasDecision && decisionTemplate) {
+    mapped.push(decisionTemplate);
+  }
+
+  return mapped;
 }
 
 function applySectionValues(

@@ -35,6 +35,8 @@ import {
   FINANCIAL_DATE_FORMAT,
   FINANCIAL_DEFAULT_APPLICANTS,
   FINANCIAL_LOCKED_FIELDS,
+  FINANCIAL_VERIFIED_INCOME_SOURCES,
+  VERIFIED_INCOME_DOC_OTHERS,
   FINANCIAL_MESSAGES,
   FINANCIAL_MONTHLY_INCOME_LAYOUTS,
   FINANCIAL_SECTIONS,
@@ -237,6 +239,23 @@ const EditingContext = createContext(false);
 const ScreenEditableContext = createContext(true);
 /** Options for the "Verified Income Doc" dropdown (documents of `table_of_finance_documents`). */
 const VerifiedIncomeDocOptionsContext = createContext<FinancialOption[]>([]);
+/** True while the Decision's "Verified Income Doc" is "Others". */
+const VerifiedIncomeOthersContext = createContext(false);
+
+/** Decision fields that are mandatory (and, for Verified Income, editable) only when the doc is "Others". */
+const isRequiredWhenOthers = (sectionKey: string, label: string) =>
+  sectionKey === "decision" && (label === "Verified Income" || label === "Justification");
+
+/** "<label> is required." for an empty value of a field that is mandatory because the doc is "Others". */
+const validateRequiredWhenOthers = (
+  sectionKey: string,
+  label: string,
+  value: string,
+  othersSelected: boolean,
+) =>
+  othersSelected && isRequiredWhenOthers(sectionKey, label) && !value.trim()
+    ? `${label} is required.`
+    : undefined;
 
 function useFinancialStore(): FinancialStore {
   const store = useContext(StoreContext);
@@ -818,21 +837,27 @@ const FieldBlock = memo(function FieldBlock({
   forceReadOnly = false,
 }: Readonly<FieldBlockProps>) {
   const editing = useContext(EditingContext);
-  const screenEditable = useContext(ScreenEditableContext);
+  const othersSelected = useContext(VerifiedIncomeOthersContext);
   const [label, , configRequired] = section.fields[index];
+  const requiredWhenOthers =
+    othersSelected && isRequiredWhenOthers(section.key, label);
   // The validation schema is the source of truth for mandatory fields.
   const required =
-    isFinancialFieldRequired(section.key, label) ?? configRequired;
+    requiredWhenOthers ||
+    (isFinancialFieldRequired(section.key, label) ?? configRequired);
   const validate = useCallback(
-    (value: string) => validateFinancialField(section.key, label, value),
-    [section.key, label],
+    (value: string) =>
+      validateFinancialField(section.key, label, value) ??
+      validateRequiredWhenOthers(section.key, label, value, othersSelected),
+    [section.key, label, othersSelected],
   );
   const kind = resolveFinancialControlKind(section.key, label);
+  // Verified Income is auto-filled from the chosen document, except for "Others" where it is entered by hand.
   const locked =
-    forceReadOnly || FINANCIAL_LOCKED_FIELDS.has(`${section.key}:${label}`);
-  // The Financial Decision dropdown is always editable, except on a read-only screen.
-  const readOnly =
-    kind === "decision" ? !screenEditable : !editing || locked;
+    forceReadOnly ||
+    (FINANCIAL_LOCKED_FIELDS.has(`${section.key}:${label}`) &&
+      !(requiredWhenOthers && label === "Verified Income"));
+  const readOnly = !editing || locked;
 
   return (
     <Box sx={FIELD_CELL_SX}>
@@ -1478,6 +1503,41 @@ export function Financial({
     setReviews({});
   }, [sections, store]);
 
+  // Verified Income mirrors the source field of the selected Verified Income Doc (live sync).
+  // Subscribes after the reload above, so loading saved values does not overwrite them.
+  useEffect(() => {
+    const findId = (sectionKey: string, label: string) => {
+      const section = sections.find((item) => item.key === sectionKey);
+      const index = section ? findFieldIndex(section, label) : -1;
+      return section && index >= 0 ? fieldId(section.key, index) : undefined;
+    };
+    const docId = findId("decision", "Verified Income Doc");
+    const incomeId = findId("decision", "Verified Income");
+    if (!docId || !incomeId) return;
+    const sourceIds = new Map<string, string | undefined>(
+      Object.entries(FINANCIAL_VERIFIED_INCOME_SOURCES).map(([doc, source]) => [
+        doc,
+        findId(source.sectionKey, source.label),
+      ]),
+    );
+    const sync = () => {
+      const doc = store.get(docId);
+      if (!doc) {
+        store.set(incomeId, "");
+        return;
+      }
+      if (!sourceIds.has(doc)) return;
+      const sourceId = sourceIds.get(doc);
+      store.set(incomeId, sourceId ? store.get(sourceId) : "");
+    };
+    const watched = new Set<string>([docId]);
+    sourceIds.forEach((id) => {
+      if (id) watched.add(id);
+    });
+    const unsubscribers = [...watched].map((id) => store.subscribe(id, sync));
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }, [sections, store]);
+
   useEffect(() => {
     if (sections.length > 0 && !sections.some((s) => s.key === activeSectionKey)) {
       setActiveSectionKey(sections[0].key);
@@ -1634,12 +1694,18 @@ export function Financial({
         FINANCIAL_SECTIONS.find((item) => item.key === sectionKey);
       if (!section) return true;
       let valid = true;
+      const docIndex =
+        section.key === "decision"
+          ? findFieldIndex(section, "Verified Income Doc")
+          : -1;
+      const othersSelected =
+        docIndex >= 0 &&
+        store.get(fieldId(section.key, docIndex)) === VERIFIED_INCOME_DOC_OTHERS;
       const check = (id: string, label: string) => {
-        const message = validateFinancialField(
-          section.key,
-          label,
-          store.get(id),
-        );
+        const value = store.get(id);
+        const message =
+          validateFinancialField(section.key, label, value) ??
+          validateRequiredWhenOthers(section.key, label, value, othersSelected);
         store.setError(id, message);
         if (message) valid = false;
       };
@@ -1648,7 +1714,11 @@ export function Financial({
         // In monthly-income sections "Month N" is rendered as an entry row, not as a field.
         if (monthlyLayout && /^Month \d+$/.test(label)) return;
         // Locked (auto-calculated) fields are read-only: the user cannot fix them and no error is shown for them.
-        if (FINANCIAL_LOCKED_FIELDS.has(`${section.key}:${label}`)) return;
+        if (
+          FINANCIAL_LOCKED_FIELDS.has(`${section.key}:${label}`) &&
+          !(othersSelected && isRequiredWhenOthers(section.key, label))
+        )
+          return;
         check(fieldId(section.key, index), label);
       });
       // Statement sections (e.g. Salary Slips) have a month dropdown beside each monthly value.
@@ -1827,10 +1897,24 @@ export function Financial({
     () => buildFinancialVerifiedIncomeDocOptions(sections),
     [sections],
   );
+  /** True while the Decision's "Verified Income Doc" is "Others" (Verified Income and Justification become mandatory). */
+  const verifiedIncomeDocId = useMemo(() => {
+    const decision = sections.find((section) => section.key === "decision");
+    const index = decision ? findFieldIndex(decision, "Verified Income Doc") : -1;
+    return decision && index >= 0 ? fieldId(decision.key, index) : "";
+  }, [sections]);
+  const othersSelected = useSyncExternalStore(
+    useCallback(
+      (listener: Listener) => store.subscribe(verifiedIncomeDocId, listener),
+      [store, verifiedIncomeDocId],
+    ),
+    () => verifiedIncomeDocId !== "" && store.get(verifiedIncomeDocId) === VERIFIED_INCOME_DOC_OTHERS,
+  );
   return (
     <StoreContext.Provider value={store}>
       <ScreenEditableContext.Provider value={actions?.defaultMode !== "readOnly"}>
       <VerifiedIncomeDocOptionsContext.Provider value={verifiedIncomeDocOptions}>
+      <VerifiedIncomeOthersContext.Provider value={othersSelected}>
       <Box
         component="section"
         aria-label="View Financial"
@@ -2053,6 +2137,7 @@ export function Financial({
           onClose={() => setSnackbar(null)}
         />
       </Box>
+      </VerifiedIncomeOthersContext.Provider>
       </VerifiedIncomeDocOptionsContext.Provider>
       </ScreenEditableContext.Provider>
     </StoreContext.Provider>

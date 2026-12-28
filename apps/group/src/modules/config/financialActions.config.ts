@@ -31,10 +31,13 @@ export const GROUP_FINANCIAL_ACTIONS_CONFIG: Record<
     defaultMode: "edit",
     sectionModes: {},
   },
-  // Same sections as DVT, with the Agree button added next to Edit / Reset / Save.
+  // Same sections as DVT, with the Agree button added next to Edit / Reset / Save,
+  // except Decision which is edit-only.
   guw: {
     hiddenSectionKeys: [],
     defaultMode: "editAndReview",
-    sectionModes: {},
+    sectionModes: {
+      decision: "edit", // Decision
+    },
   },
 };
