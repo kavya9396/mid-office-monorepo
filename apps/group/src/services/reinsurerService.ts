@@ -19,7 +19,8 @@ import {
 
 /**
  * Group Reinsurer service. Opening the screen calls the DRS data API (applicant banner) and then the
- * Reinsurer fetch API (`VITE_REINSURER_FETCH_API`, request `{ applicationNumber, lob, partyId }`).
+ * Reinsurer fetch API (`VITE_REINSURER_FETCH_API`, request `{ applicationNumber, lob, partyId }`) and the
+ * referral fetch API (`VITE_REINSURER_REFERRAL_FETCH_API`, same request) that feeds the Referral Sheet.
  * Back TO GUW / Save & close call the GUW `uw-decision` API (`VITE_GROUP_UW_DECISION_API`); the
  * decision codes and the reinsurer-specific payload are open questions
  * (see docs/spec/screens/retail-reinsurer.md).
@@ -101,11 +102,27 @@ export async function fetchGroupReinsurerDrs(applicationNo: string): Promise<Rei
     throw new Error(readApiErrorMessage(fetchResult.error, "Unable to load reinsurer details."));
   }
 
-  return mapReinsurerFetchResponse(fetchResult.data, {
-    applicationNo: drs.applicationNo,
-    applicantName: drs.applicantName,
-    rowDetails: drs.rowDetails,
-  });
+  const referralRequest = store.dispatch(
+    groupDrsApi.endpoints.getReinsurerReferralFetch.initiate(
+      { applicationNumber: applicationNo, lob: GUW_LOB, partyId },
+      { forceRefetch: true },
+    ),
+  );
+  const referralResult = await referralRequest;
+  referralRequest.unsubscribe();
+  if (referralResult.error) {
+    throw new Error(readApiErrorMessage(referralResult.error, "Unable to load the referral sheet."));
+  }
+
+  return mapReinsurerFetchResponse(
+    fetchResult.data,
+    {
+      applicationNo: drs.applicationNo,
+      applicantName: drs.applicantName,
+      rowDetails: drs.rowDetails,
+    },
+    referralResult.data,
+  );
 }
 
 /** Back TO GUW: `uw-decision` with `decision` BACK_TO_GUW, the chosen reason and the remark. */

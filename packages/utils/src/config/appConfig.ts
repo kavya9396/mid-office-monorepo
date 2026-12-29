@@ -283,6 +283,10 @@ export const groupBusinessUrls = {
   get reinsurerFetch(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
   },
+  /** Reinsurer task screen, second call: the Referral Sheet is mapped from this response. Request body is `{ applicationNumber, lob, partyId }`. */
+  get reinsurerReferralFetch(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+  },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
   },
@@ -373,6 +377,9 @@ export const retailBusinessUrls = {
   /** Reinsurer task screen fetch (after drs-data). Request body is `{ applicationNumber, lob, partyId }`. */
   get reinsurerFetch(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
+  },
+  get reinsurerReferralFetch(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
