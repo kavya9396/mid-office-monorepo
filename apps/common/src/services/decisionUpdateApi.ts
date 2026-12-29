@@ -2,7 +2,7 @@ import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { applyBusinessApiAuthHeaders, createBusinessBaseQuery, useMock } from "@insurance-poc/utils";
 
-export const DECISION_UPDATE_PATH = "/updateDecision";
+export const DECISION_UPDATE_PATH = "/updateUwDecision";
 
 export interface DecisionUpdateItem {
   applicationNumber: string;
