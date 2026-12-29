@@ -32,6 +32,7 @@ import UserManagement from "../userManagementUtility/UserManagement";
 import ReinsurerDecision from "../reinsurerDecisionUtility/ReinsurerDecision";
 import CaseReallocation from "../caseReallocationUtility/CaseReallocation";
 import BulkClaimReview from "../bulkClaimReviewUtility/BulkClaimReview";
+import DecisionUpdate from "../decisionUpdateUtility/DecisionUpdate";
 import { InboxTable } from "./InboxTable";
 
 export type InboxBusiness = "RETAIL" | "GROUP";
@@ -45,6 +46,7 @@ const ADMIN_UTILITIES: InboxUtilityItem[] = [
   { key: "reinsurer-decision", label: "Reinsurer Decision" },
   { key: "case-reallocation", label: "Case Reallocation" },
   { key: "bulk-claim-review", label: "Bulk Claim Review" },
+  { key: "decision-update", label: "Decision Update" },
 ];
 
 function UtilityPanel({ utilityKey }: Readonly<{ utilityKey: string }>) {
@@ -65,6 +67,8 @@ function UtilityPanel({ utilityKey }: Readonly<{ utilityKey: string }>) {
       return <BulkClaimReview/>;
     case "case-reallocation":
       return <CaseReallocation/>;
+    case "decision-update":
+      return <DecisionUpdate/>;
     default:
       return null;
   }
