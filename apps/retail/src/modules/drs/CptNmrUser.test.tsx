@@ -177,6 +177,15 @@ describe("CPT Data Entry NMR screen", () => {
     expect(mocks.clearDrsTaskIds).toHaveBeenCalled();
   });
 
+  it("passes the typed remarks to the complete-task API", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await user.type(screen.getByPlaceholderText("Enter comments..."), "Looks fine");
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(mocks.completeTask).toHaveBeenCalled());
+    expect(mocks.completeTask).toHaveBeenCalledWith({ appNo: "APP-1", decision: "CLS_TASK", remarks: "Looks fine" });
+  });
+
   it("shows the error and stays on the screen when submit fails", async () => {
     mocks.completeTask.mockReturnValue({ unwrap: () => Promise.reject({ data: { message: "Cannot complete" } }) });
     const user = userEvent.setup();
