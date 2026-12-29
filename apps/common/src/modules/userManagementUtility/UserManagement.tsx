@@ -125,10 +125,10 @@ const buildParentRoles = (roles: UserRole[], app: AppType): ParentRole[] => {
 const toOptions = (list: UserKeyValue[]): { label: string; value: string }[] =>
   list.map((i) => ({ label: i.value, value: i.key }));
 
-/* The API repeats a group id across rows, so a row id also carries the row index. */
-type AllocationGroupRow = UserAllocationGroup;
+/* The API repeats a group id across rows, so a row id also carries the row index; `groupId` keeps the real id. */
+type AllocationGroupRow = UserAllocationGroup & { groupId: string };
 const allocationRows = (groups: UserAllocationGroup[]): AllocationGroupRow[] =>
-  groups.map((g, i) => ({ ...g, id: `${g.id}-${i}` }));
+  groups.map((g, i) => ({ ...g, groupId: g.id, id: `${g.id}-${i}` }));
 const formatAmount = (n: number | null): string => (n === null ? '' : n.toLocaleString('en-IN'));
 
 /* Fields that must be filled when a Non-LDAP user is created manually.
@@ -489,13 +489,14 @@ const UserManagement: React.FC = () => {
       key: selNonMedical,
       value: '',
     };
-    const selectedAlloc = Array.from(selAllocation).map((id) => {
-      const g = lookup?.allocationGroups.find((item) => String(item.id) === id);
-      return {
-        key: id,
-        value: g?.groupCode || g?.groupName || id,
-      };
-    });
+    /* key = groupId, value = groupCode; a group spans several rows, so send it once */
+    const selectedAlloc = Array.from(
+      new Map(
+        allocationGroups
+          .filter((row) => selAllocation.has(row.id))
+          .map((row) => [row.groupId, { key: row.groupId, value: row.groupCode }]),
+      ).values(),
+    );
 
     const payload: UserProvisionRequest = {
       ntid: form.ntid.trim(),
@@ -549,6 +550,12 @@ const UserManagement: React.FC = () => {
     return 'Save';
   };
 
+  /* Read-only (disabled) fields are greyed out */
+  const readOnlyFieldSx = {
+    '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: colors.textBody },
+    '& .MuiOutlinedInput-root.Mui-disabled': { backgroundColor: colors.borderLight },
+  };
+
   const isMandatory = (name: TextFieldName): boolean =>
     manualEntry && MANUAL_MANDATORY_FIELDS.includes(name);
   const hasError = (name: TextFieldName): boolean =>
@@ -569,7 +576,7 @@ const UserManagement: React.FC = () => {
       error={hasError(name)}
       helperText={hasError(name) ? `${label} is required` : undefined}
       disabled={name === 'lastLogin' || (readOnly && !manualEntry) || detailsSaved}
-      sx={{ '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: colors.textBody } }}
+      sx={readOnlyFieldSx}
     />
   );
 
@@ -638,7 +645,7 @@ const UserManagement: React.FC = () => {
                   value={form.ntid}
                   onChange={handleChange}
                   disabled={userType === 'NON_LDAP_CREATE'}
-                  sx={{ '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: colors.textBody } }}
+                  sx={readOnlyFieldSx}
                   slotProps={{
                     input: {
                       endAdornment: userType === 'NON_LDAP_CREATE' ? undefined : (

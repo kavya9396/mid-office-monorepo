@@ -1,5 +1,5 @@
 import { applyBusinessApiAuthHeaders, useMock, userUrls } from "@insurance-poc/utils";
-import { mockUserLookup } from "./mock/userLookup.mock";
+import { mockUserLookupData } from "./mock/userLookup.mock";
 
 /** One role from `availableAssignmentGroup` / `selectedAssignmentGroup`. */
 export interface UserRole {
@@ -177,7 +177,7 @@ function toUserLookup(data: Record<string, unknown>): UserLookup {
  * (for example "user not found" on 404).
  */
 export async function fetchUserByNtid(ntid: string): Promise<UserLookupOutcome> {
-  if (useMock) return { ok: true, data: mockUserLookup(ntid) };
+  if (useMock) return { ok: true, data: toUserLookup(mockUserLookupData(ntid)) };
 
   const baseUrl = userUrls.userDetails;
   if (baseUrl.length === 0) return { ok: false, message: "VITE_USER_DETAILS_API is not configured." };
