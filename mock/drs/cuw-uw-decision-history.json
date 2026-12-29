@@ -1,18 +1,28 @@
-[
-  {
-    "uwDecisionId": 101,
-    "level": "application",
-    "screenType": "CUW",
-    "applicationNumber": "OB90222471",
-    "roleType": "CUW_TASK",
-    "decision": "Refer To",
-    "decisionCode": "REFERRAL",
-    "uwRemarks": "Case referred for HOD review due to the overall risk assessment.",
-    "reasons": "Overall risk assessment",
-    "smokerStatus": "Non-Smoker",
-    "createdAt": "2026-09-08T11:15:48",
-    "createdBy": "UW001",
-    "updatedAt": "2026-09-08T11:15:48",
-    "updatedBy": "UW001"
-  }
-]
+{
+  "data": [
+    {
+      "userName": "ipru76677",
+      "userRole": "CUW",
+      "decision": "Referral",
+      "remarks": "",
+      "date": "2026-12-27T22:39:10.679115",
+      "financialDecision": "NON-FSTP",
+      "medicalDecision": "",
+      "smokerStatus": "",
+      "referralReason": "Medical Opinion",
+      "referralRemarks": "test"
+    },
+    {
+      "userName": "ipru76677",
+      "userRole": "CUW",
+      "decision": "Referral",
+      "remarks": "",
+      "date": "2026-12-27T22:37:46.199121",
+      "financialDecision": "NON-FSTP",
+      "medicalDecision": "",
+      "smokerStatus": "",
+      "referralReason": "system issue",
+      "referralRemarks": "test"
+    }
+  ]
+}

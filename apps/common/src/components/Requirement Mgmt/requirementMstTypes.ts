@@ -40,6 +40,13 @@ export type RequirementMstLevelResult =
       ocrStatus: string;
     };
 
+/** Display label for a FUP code: its description (which may already start with the code), else the bare code. */
+export function formatFupLabel(code: string, description?: string): string {
+  const text = description?.trim() ?? "";
+  if (!text) return code;
+  return text.toLowerCase().startsWith(code.toLowerCase()) ? text : `${code} - ${text}`;
+}
+
 export const REQUIREMENT_MST_CASCADE_KEYS = [
   "category",
   "subCategory",

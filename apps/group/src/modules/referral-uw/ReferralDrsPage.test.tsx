@@ -34,6 +34,7 @@ vi.mock("../../services/drsService", async () => {
 });
 vi.mock("../../services/drsApi", () => ({
   useGetGuwUwDecisionHistoryQuery: mocks.history,
+  useGetGuwMemberUwDecisionQuery: () => ({ data: undefined }),
   useLazyGetGuwClaimAuditListQuery: () => [mocks.claimAudit],
   useSaveGroupDrsRequirementsMutation: () => [mocks.saveRequirements],
 }));
@@ -203,7 +204,9 @@ describe.each(roles)("$name DRS screen (group)", ({ config, roleType, name }) =>
         {
           userName: "Ravi",
           userRole: "UW",
+          decision: "Refer",
           firstUwDecision: "Refer",
+          remarks: "Needs review",
           firstUwRemarks: "Needs review",
           date: "01/01/2025",
           financialDecision: "",

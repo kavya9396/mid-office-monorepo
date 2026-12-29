@@ -16,6 +16,7 @@ import type {
   RequirementLabels,
   RequirementStatusOption,
 } from "./types";
+import { formatFupLabel } from "./requirementMstTypes";
 import { isNewRequirement } from "./useRequirementRows";
 
 const CELL_MIN_HEIGHT = 27; // 27 + 2 x 4px cell padding + 1px border = 36px row, as in the prototype
@@ -289,5 +290,7 @@ export function renderRequirementCell(ctx: CellContext): ReactNode {
   }
 
   const editor = isCellEditable ? EDITORS[effectiveType] : undefined;
-  return editor ? editor(ctx) : <TextCell value={row[config.key]?.trim() || ""} />;
+  if (editor) return editor(ctx);
+  const text = row[config.key]?.trim() || "";
+  return <TextCell value={config.key === "fupCode" && text ? formatFupLabel(text, row.description) : text} />;
 }

@@ -14,7 +14,7 @@ import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { retailPaths } from "@insurance-poc/routes";
 import type { RiskCardData } from "@insurance-poc/common/risk-cards";
 import { CuwSectionDialogs, type CuwSectionDialogKey } from "../cuw/CuwSectionDialogs";
-import { cuwMemberDecisionKey } from "../../services/drsService";
+import { cuwMemberDecisionKey, fetchCuwDrs } from "../../services/drsService";
 import { CuwSubPage, readCuwSubPageKind, type ActiveMemberInfo } from "./CuwSubPages";
 import {
   CuwBreDetailDialog,
@@ -29,6 +29,7 @@ import {
   useCuwClaimAudit,
   useCuwDecisionHistory,
   useCuwDrsPage,
+  useCuwMemberUwDecision,
   useCuwSaveRequirements,
 } from "./useCuwDrs";
 
@@ -63,7 +64,18 @@ const CuwUser = () => {
   };
 
   const [page, setPage] = useCuwDrsPage(applicationNo, memberId, roleType);
-  const bre = useCuwBreRetrigger(applicationNo, notify);
+  useCuwMemberUwDecision(
+    applicationNo,
+    memberId,
+    roleType,
+    page.kind === "ready" ? page.record.partyId : "",
+  );
+  // Reload the DRS so the BRE card's requirement chips reflect the retriggered BRE.
+  const bre = useCuwBreRetrigger(applicationNo, notify, () => {
+    void fetchCuwDrs(applicationNo, memberId, roleType).then((record) => {
+      if (record) setPage({ kind: "ready", record });
+    });
+  });
   const claimAudit = useCuwClaimAudit(applicationNo, memberId, notify, () =>
     setSectionDialog("claimAudit"),
   );
