@@ -13,15 +13,15 @@
           "requirementType": "GCD",
           "requirementValue": "GCD",
           "ruleId": "",
-          "ruleName": "Credit_Assure_198",
+          "ruleName": "SPC_NML_Rules_DTI",
           "isSTP": false,
           "metaphorName": ""
         }
       ],
-      "systemDecisionDateTime": "2026-11-07T10:22:45Z",
-      "reTriggerCount": 4,
+      "systemDecisionDateTime": "29-DEC-26 04.42.46.000000000 PM",
+      "reTriggerCount": 5,
       "errorResp": "",
-      "breRemarks": "Financially Not Eligible.#TSA gt 20lakhs height weight value blank received#Single Pay Policy"
+      "breRemarks": "HC#credit life cover with ICICI Pru only = 2210000#credit life with ICICI Pru only in last two years = 2210000#VMR eligible case#TopCOs"
     }
   }
 }

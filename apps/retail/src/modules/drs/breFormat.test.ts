@@ -10,6 +10,12 @@ describe("BRE - timestamp format", () => {
     expect(formatBreTimestamp("2026-08-14T16:05:09+05:30")).toBe("14 Aug 2026, 04:05:00 pm");
   });
 
+  it("formats a retrigger (Oracle) timestamp", () => {
+    expect(formatBreTimestamp("29-DEC-26 04.42.46.000000000 PM")).toBe("29 Dec 2026, 04:42:00 pm");
+    expect(formatBreTimestamp("29-DEC-26 12.05.00.000000000 AM")).toBe("29 Dec 2026, 12:05:00 am");
+    expect(formatBreTimestamp("29-DEC-26 12.05.00.000000000 PM")).toBe("29 Dec 2026, 12:05:00 pm");
+  });
+
   it("shows midnight and noon on a 12 hour clock", () => {
     expect(formatBreTimestamp("2026-08-14T00:30:00")).toBe("14 Aug 2026, 12:30:00 am");
     expect(formatBreTimestamp("2026-08-14T12:00:00")).toBe("14 Aug 2026, 12:00:00 pm");
