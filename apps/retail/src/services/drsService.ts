@@ -817,6 +817,10 @@ export interface CuwDecisionFormInput {
   reconsiderReqDetails: string;
   /** Counter Sign fields, set when the Counter Sign form is part of this submit. */
   approver?: { reason: string; referTo: string; assignedTo: string };
+  /** Terminal decisions: whether Counter Sign is selected; sent as `counterSign` "Y" / "N". */
+  counterSign?: boolean;
+  /** Terminal decisions: the Counter Sign `parallelDecision` items (same shape as the referral flow's). */
+  parallelDecision?: CuwParallelDecisionItem[];
   rows: CuwDecisionRowInput[];
 }
 
@@ -871,6 +875,8 @@ export interface CuwUwDecisionRequest {
   referTo?: string;
   assignedTo?: string;
   products?: CuwUwDecisionProduct[];
+  counterSign?: "Y" | "N";
+  parallelDecision?: CuwParallelDecisionItem[];
   createdBy: string;
 }
 
@@ -1098,6 +1104,13 @@ export function buildCuwUwDecisionRequest(input: CuwDecisionFormInput): CuwUwDec
 
   if (PRODUCT_DECISIONS.has(decision)) {
     request.products = buildCuwUwDecisionProducts(input.applicationNo, input.partyId, input.createdBy, input.rows);
+  }
+
+  if (input.counterSign !== undefined) {
+    request.counterSign = input.counterSign ? "Y" : "N";
+    if (input.counterSign && input.parallelDecision && input.parallelDecision.length > 0) {
+      request.parallelDecision = input.parallelDecision;
+    }
   }
 
   if (RECONSIDER_DECISIONS.has(decision)) {
@@ -1443,12 +1456,20 @@ export function buildCuwReferralParallelDecisionRequests(
 /** Counter Sign: Reason / Refer To / Assigned To / UW Remarks -> one `parallel-decision` request. */
 export function buildCuwCounterSignParallelDecisionRequest(
   base: CuwParallelDecisionBaseInput,
-  input: { reason: string; referTo: string; assignedTo: string; assignedToNtid?: string; remarks: string },
+  input: {
+    reason: string;
+    referTo: string;
+    /** Master code of `referTo` (CUW_CS_REF_TO); sent as `referValue` when given. */
+    referToCode?: string;
+    assignedTo: string;
+    assignedToNtid?: string;
+    remarks: string;
+  },
 ): CuwParallelDecisionRequest {
   return toParallelDecisionRequest(base, "COUNTER_SIGN", [
     {
       referTo: {
-        referValue: input.referTo,
+        referValue: input.referToCode || input.referTo,
         description: input.referTo,
         referName: input.referTo,
         remarks: input.remarks.trim(),
@@ -2072,6 +2093,14 @@ const CARD_SUMMARY_FIELDS: Record<string, string[]> = {
   ],
 };
 const CARD_SUMMARY_FALLBACK_COUNT = 3;
+const RISK_PARAMETERS_TYPE = "RISK_PARAMETERS";
+const NO_ADVERSE_PARAMETERS_MESSAGE = "No adverse parameters are there";
+
+/** "Y" / "Yes" (case-insensitive) answers are the only ones shown on the Risk Parameters card face. */
+function isYesAnswer(field: RiskCardField): boolean {
+  const answer = field.value.trim().toLowerCase();
+  return answer === "y" || answer === "yes";
+}
 
 function mapCardFields(arr: unknown): RiskCardField[] {
   return recordList(arr).map((a) => ({ name: str(a.name), value: str(a.value) }));
@@ -2085,8 +2114,11 @@ function mapCard(raw: unknown): RiskCardData | null {
   const expanded = mapCardFields(raw.expandedAttributes);
   const explicit = mapCardFields(raw.attributes);
   const summaryNames = CARD_SUMMARY_FIELDS[type];
+  const isRiskParameters = type === RISK_PARAMETERS_TYPE;
   let fields: RiskCardField[];
-  if (explicit.length > 0) {
+  if (isRiskParameters) {
+    fields = (expanded.length > 0 ? expanded : explicit).filter(isYesAnswer);
+  } else if (explicit.length > 0) {
     fields = explicit;
   } else if (summaryNames) {
     fields = summaryNames
@@ -2103,9 +2135,10 @@ function mapCard(raw: unknown): RiskCardData | null {
   return {
     id: type,
     title,
-    tone: CARD_TONES[type] ?? "success",
+    tone: isRiskParameters ? (fields.length > 0 ? "danger" : "success") : (CARD_TONES[type] ?? "success"),
     viewLabel: CARD_VIEW_LABELS[type],
     fields,
+    ...(isRiskParameters ? { emptyMessage: NO_ADVERSE_PARAMETERS_MESSAGE } : {}),
     details:
       expanded.length > 0
         ? {
@@ -3463,16 +3496,59 @@ export interface ReferralRoleConfig {
   decisionOptions: string[];
 }
 
-/** Decision dropdown options of a role from the post-login master data (`misc` list); falls back to the static list. */
+/** Decisions offered when the UW decision API returns `counterSign` "Y" (master `code` / static label). */
+const COUNTER_SIGN_DECISIONS = [
+  { code: "AGREE", label: "Agree" },
+  { code: "DISAG", label: "Disagree" },
+  { code: "REF_IT", label: "Refer to IT" },
+];
+
+/** Decisions offered when `counterSign` is not "Y". */
+const NON_COUNTER_SIGN_DECISIONS = [
+  { code: "REF_IT", label: "Refer to IT" },
+  { code: "REF_CMO", label: "Refer to HO CMO" },
+  { code: "SND_BK_UW", label: "Refer back to last UW" },
+];
+
+/**
+ * Decision dropdown options of a role from the post-login master data (`misc` list); falls back to the static list.
+ * `counterSign` (the UW decision API flag) limits the list: `true` = Agree / Disagree / Refer to IT, `false` = Refer to IT /
+ * Refer to HO CMO / Refer back to last UW. Left undefined, every option of the role is returned.
+ */
 export function readReferralDecisionOptions(
   config: ReferralRoleConfig,
+  counterSign?: boolean,
 ): { label: string; value: string }[] {
   const fromMaster = getMasterList("misc", config.decisionMasterType)
     .filter((entry) => entry.isActive === "Y")
     .map((entry) => ({ label: entry.value ?? entry.description, value: entry.code }));
-  return fromMaster.length > 0
-    ? fromMaster
-    : config.decisionOptions.map((option) => ({ label: option, value: option }));
+  const options =
+    fromMaster.length > 0
+      ? fromMaster
+      : config.decisionOptions.map((option) => ({ label: option, value: option }));
+  if (counterSign === undefined) return options;
+  const allowed = counterSign ? COUNTER_SIGN_DECISIONS : NON_COUNTER_SIGN_DECISIONS;
+  return options.filter((option) =>
+    allowed.some((entry) => entry.code === option.value || entry.label === option.value),
+  );
+}
+
+/**
+ * `counterSign` flag of the member-level `uw-decision/fetch` response: true when it is "Y". Looks at the response, its
+ * `data`, `responseData` and the first row of a list.
+ */
+export function readCounterSignFlag(payload: unknown): boolean {
+  const candidates: unknown[] = [payload];
+  if (isRecord(payload) && "data" in payload) candidates.push(payload.data);
+  for (const candidate of [...candidates]) {
+    if (isRecord(candidate) && candidate.responseData) candidates.push(candidate.responseData);
+  }
+  for (const candidate of [...candidates]) {
+    if (Array.isArray(candidate)) candidates.push(candidate[0]);
+  }
+  return candidates.some(
+    (candidate) => isRecord(candidate) && readText(candidate.counterSign).trim().toUpperCase() === "Y",
+  );
 }
 
 export const HOD_CONFIG: ReferralRoleConfig = {
@@ -3512,7 +3588,9 @@ export function isReferralRoleType(roleType: string): boolean {
 export interface ReferralDecisionHistoryRow {
   userName: string;
   userRole: string;
+  decision: string;
   firstUwDecision: string;
+  remarks: string;
   firstUwRemarks: string;
   date: string;
   financialDecision: string;
@@ -3552,12 +3630,16 @@ export function mapReferralDecisionHistory(payload: unknown): ReferralDecisionHi
       const assignedToName = isRecord(row.assignedTo) ? readText(row.assignedTo.name) : "";
       const referToReason = isRecord(row.referTo) ? readText(row.referTo.referValue) : "";
       const referToRemarks = isRecord(row.referTo) ? readText(row.referTo.remarks) : "";
+      const decision = firstText(row, ["decision", "firstUwDecision", "caseUwDecision", "uwDecision", "action", "decisionCode"]);
+      const remarks = firstText(row, ["remarks", "firstUwRemarks", "uwRemarks", "comment", "comments", "userRemarks"]) || referToRemarks;
       return {
         userName: firstText(row, ["userName", "createdBy", "updatedBy", "user", "userId", "assignedToName"]) || assignedToName,
         userRole: firstText(row, ["userRole", "roleType", "role", "designation"]),
-        firstUwDecision: firstText(row, ["decision", "caseUwDecision", "uwDecision", "action", "decisionCode"]),
-        firstUwRemarks: firstText(row, ["uwRemarks", "remarks", "comment", "comments", "userRemarks"]) || referToRemarks,
-        date: formatDateTime(firstText(row, ["createdAt", "updatedAt", "date", "createdDate", "decisionDate"])),
+        decision,
+        firstUwDecision: decision,
+        remarks,
+        firstUwRemarks: remarks,
+        date: formatDateTime(firstText(row, ["date", "createdAt", "updatedAt", "createdDate", "decisionDate"])),
         financialDecision: firstText(row, ["financialDecision", "finDecision"]),
         medicalDecision: firstText(row, ["medicalDecision", "medDecision"]),
         smokerStatus: firstText(row, ["smokerStatus"]),

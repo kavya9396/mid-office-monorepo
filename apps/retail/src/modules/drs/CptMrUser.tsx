@@ -5,6 +5,7 @@ import {
   CustomButton,
   CustomLoader,
   CustomSnackbar,
+  CustomTextField,
   CustomTypography,
   DeleteIcon,
 } from "@insurance-poc/ui";
@@ -50,6 +51,9 @@ const CPT_MR_SUBMIT_DECISION = "CLS_TASK";
 
 /** Life assured profile tabs on the main CPT MR DRS (same as CVT). */
 const CPT_MR_LIFE_ASSURED_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
+
+/** Maximum length of the remarks sent to the complete-task API. */
+const REMARKS_MAX_LENGTH = 10000;
 
 /** Requirement save `lob` for Retail. */
 const RETAIL_LOB = "R";
@@ -130,6 +134,7 @@ const CptMrUser = () => {
   const [validateNsdlPan] = useValidateNsdlPanMutation();
   const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const [remarks, setRemarks] = useState("");
   const isDobGenderDisabled = useMemo(
     () => isDobGenderEditDisabled(drs.data?.rowDetails),
     [drs.data?.rowDetails],
@@ -141,7 +146,7 @@ const CptMrUser = () => {
       setSnackbarMessage("Application number is missing.");
       return;
     }
-    const payload = { appNo: applicationNo, decision: CPT_MR_SUBMIT_DECISION, remarks: "" };
+    const payload = { appNo: applicationNo, decision: CPT_MR_SUBMIT_DECISION, remarks };
     try {
       await completeRetailTask(payload).unwrap();
       clearDrsTaskIds();
@@ -348,7 +353,25 @@ const CptMrUser = () => {
         }}
       />
 
-      <CustomBox sx={{ display: "flex", justifyContent: "center", py: 1 }}>
+      <CustomBox sx={{ display: "flex", alignItems: "flex-start", gap: 2, py: 1 }}>
+        <CustomBox sx={{ flex: 1 }}>
+          <CustomTextField
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value.slice(0, REMARKS_MAX_LENGTH))}
+            placeholder="Enter comments..."
+            multiline
+            rows={2}
+            fullWidth
+            htmlInputProps={{ maxLength: REMARKS_MAX_LENGTH }}
+            sx={{
+              "& .MuiOutlinedInput-root.MuiInputBase-multiline": {
+                height: "auto",
+                minHeight: "56px",
+                padding: "8px 14px",
+              },
+            }}
+          />
+        </CustomBox>
         <CustomButton onClick={() => void handleSubmit()} disabled={completeRetailTaskState.isLoading}>
           Submit
         </CustomButton>

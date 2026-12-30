@@ -12,8 +12,10 @@ export const UNDERWRITING_DECISION_HISTORY_TITLE = "Underwriting Decision Histor
 export type UnderwritingDecisionHistoryRow = {
   userName: string;
   userRole: string;
-  firstUwDecision: string;
-  firstUwRemarks: string;
+  decision?: string;
+  firstUwDecision?: string;
+  remarks?: string;
+  firstUwRemarks?: string;
   date: string;
   financialDecision: string;
   medicalDecision: string;
@@ -25,8 +27,18 @@ export type UnderwritingDecisionHistoryRow = {
 const DECISION_HISTORY_COLUMNS: Column<UnderwritingDecisionHistoryRow>[] = [
   { key: "userName", header: "User Name", width: "12%" },
   { key: "userRole", header: "User Role", width: "10%" },
-  { key: "firstUwDecision", header: "UW Decision", width: "12%" },
-  { key: "firstUwRemarks", header: "UW Remarks", width: "19%" },
+  {
+    key: "decision",
+    header: "UW Decision",
+    width: "12%",
+    render: (_value, row) => row.decision || row.firstUwDecision || "",
+  },
+  {
+    key: "remarks",
+    header: "UW Remarks",
+    width: "19%",
+    render: (_value, row) => row.remarks || row.firstUwRemarks || "",
+  },
   { key: "date", header: "Date", width: "11%" },
   { key: "financialDecision", header: "Financial Decision", width: "12%" },
   { key: "medicalDecision", header: "Medical Decision", width: "12%" },

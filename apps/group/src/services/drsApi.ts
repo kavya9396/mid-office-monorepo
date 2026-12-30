@@ -41,6 +41,7 @@ import guwUwDecisionHistoryMock from "../../../../mock/drs/guw-uw-decision-histo
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
 import type { ReferralSheetRequest, ReinsurerReferralSaveRequest } from "@insurance-poc/common/referral-sheet";
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
+import reinsurerFetchMock from "../../../../mock/drs/reinsurer-fetch.json";
 import groupDrsApplicantSaveMock from "../modules/drs/mock/groupDrsApplicantSave.json";
 import {
   mapGroupDrsPayload,
@@ -79,6 +80,14 @@ export type GuwUwDecisionHistoryRequest = {
   partyId?: string;
   screenType?: string;
   lob?: string;
+};
+
+/** Request of the member-level `uw-decision/fetch` POST (`level` is always "member"). */
+export type GuwMemberUwDecisionRequest = {
+  applicationNumber: string;
+  partyId: string;
+  screenType: string;
+  lob: string;
 };
 
 export type GuwClaimAuditListRequest = {
@@ -801,6 +810,31 @@ export const groupDrsApi = createApi({
         return { data: mapReferralDecisionHistory(result.data) };
       },
     }),
+    /** Member-level UW decision (`uw-decision/fetch`, `level: "member"`), called when a member's DRS loads. */
+    getGuwMemberUwDecision: build.query<unknown, GuwMemberUwDecisionRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const fetchUrl = groupBusinessUrls.uwDecisionFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("UW decision fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: {
+            applicationNumber: arg.applicationNumber,
+            level: "member",
+            screenType: arg.screenType,
+            lob: arg.lob,
+            partyId: arg.partyId,
+          },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
     /** Claim Audit list of one member (GUW "Claim Audit" button). */
     getGuwClaimAuditList: build.query<unknown, GuwClaimAuditListRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -842,10 +876,29 @@ export const groupDrsApi = createApi({
     /** Reinsurer task screen (called after drs-data): request is `{ applicationNumber, lob, partyId }`; the raw response is mapped by the common reinsurer mapper. */
     getReinsurerFetch: build.query<unknown, ReinsurerReferralRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
-        if (useMock) return { data: reinsurerReferralMock as unknown };
+        if (useMock) return { data: reinsurerFetchMock as unknown };
         const fetchUrl = groupBusinessUrls.reinsurerFetch;
         if (fetchUrl.length === 0) {
           return { error: customError("Reinsurer fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: { applicationNumber: arg.applicationNumber, lob: arg.lob, partyId: arg.partyId },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Reinsurer task screen, second call (`/api/v1/drs/reinsurer/referral/fetch`): request is `{ applicationNumber, lob, partyId }`; the Referral Sheet is mapped from the raw response. */
+    getReinsurerReferralFetch: build.query<unknown, ReinsurerReferralRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: reinsurerReferralMock as unknown };
+        const fetchUrl = groupBusinessUrls.reinsurerReferralFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("Reinsurer referral fetch API is not configured.") };
         }
 
         const result = await baseQuery({
@@ -1301,6 +1354,7 @@ export const {
   useGetCmoDrsQuery,
   useGetGuwDrsPayloadQuery,
   useGetGuwUwDecisionHistoryQuery,
+  useGetGuwMemberUwDecisionQuery,
   useLazyGetGuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,
   useSaveReferralSheetMutation,

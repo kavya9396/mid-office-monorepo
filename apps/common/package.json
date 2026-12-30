@@ -289,6 +289,11 @@
       "import": "./src/modules/fupCodeClosureUtility/FupCodeClosure.tsx",
       "default": "./src/modules/fupCodeClosureUtility/FupCodeClosure.tsx"
     },
+    "./decision-update": {
+      "types": "./src/modules/decisionUpdateUtility/DecisionUpdate.tsx",
+      "import": "./src/modules/decisionUpdateUtility/DecisionUpdate.tsx",
+      "default": "./src/modules/decisionUpdateUtility/DecisionUpdate.tsx"
+    },
     "./bulk-comments": {
       "types": "./src/modules/bulkCommentsUtility/BulkComments.tsx",
       "import": "./src/modules/bulkCommentsUtility/BulkComments.tsx",

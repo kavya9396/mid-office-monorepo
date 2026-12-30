@@ -1,0 +1,107 @@
+{
+  "response_code": 200,
+  "error": false,
+  "message": "OK",
+  "data": {
+    "ntid": "IPRU74573",
+    "fullName": "Yuvraj Ranawat",
+    "emailId": "yuvraj.ranawat@ext.icicilife.com",
+    "empCode": "IPRU74573",
+    "department": "IT SC",
+    "title": "CONSULTANT",
+    "location": "Mumbai",
+    "officeAddress": "Mumbai - Malad Prism Tower",
+    "accountExpiry": "2027-03-11",
+    "mobileNumber": "9515919368",
+    "status": "ACTIVE",
+    "ldapUser": "Y",
+    "bpmUserId": null,
+    "ticketId": "",
+    "active": true,
+    "disabled": false,
+    "lastLogin": "2026-12-29T11:01:12.729322",
+    "groupIds": [18, 19, 21],
+    "groupNames": ["CUW assignment group 3", "UW authority group 0", "UW authority group 2"],
+    "medicalAuthorityGroupId": 19,
+    "medicalAuthorityGroupName": "UW authority group 0",
+    "nonMedicalAuthorityGroupId": 21,
+    "nonMedicalAuthorityGroupName": "UW authority group 2",
+    "allocationGroupIds": [18],
+    "allocationGroupNames": ["CUW assignment group 3"],
+    "groups": [
+      { "key": "18", "value": "CUW assignment group 3" },
+      { "key": "19", "value": "UW authority group 0" },
+      { "key": "21", "value": "UW authority group 2" }
+    ],
+    "allocationGroups": [{ "key": "18", "value": "CUW assignment group 3" }],
+    "bpmWleChildRoles": ["RETAIL_HOCMO_USER"],
+    "roleIds": ["R01", "R02"],
+    "roleNames": ["UNDERWRITER", "REF_SRUW"],
+    "availableAssignmentGroup": [
+      { "processApp": "GROUP", "parentKey": "DVT", "parentValue": "DVT", "childKey": "GROUP_DVT_ADMIN", "childValue": "GROUP DVT ADMIN" },
+      { "processApp": "GROUP", "parentKey": "DVT", "parentValue": "DVT", "childKey": "GROUP_DVT_USER", "childValue": "GROUP DVT USER" },
+      { "processApp": "GROUP", "parentKey": "GUW", "parentValue": "GUW", "childKey": "GROUP_GUW_USER", "childValue": "GROUP GUW USER" },
+      { "processApp": "GROUP", "parentKey": "MMT", "parentValue": "MMT", "childKey": "GROUP_MMT_USER", "childValue": "GROUP MMT USER" },
+      { "processApp": "RETAIL", "parentKey": "CMO", "parentValue": "CMO", "childKey": "RETAIL_VENDORCMOECG_USER", "childValue": "RETAIL VENDORCMOECG USER" },
+      { "processApp": "RETAIL", "parentKey": "CMO", "parentValue": "CMO", "childKey": "RETAIL_VENDORCMOTMT_USER", "childValue": "RETAIL VENDORCMOTMT USER" },
+      { "processApp": "RETAIL", "parentKey": "COPS", "parentValue": "COPS", "childKey": "RETAIL_COPS_ADMIN", "childValue": "RETAIL COPS ADMIN" },
+      { "processApp": "RETAIL", "parentKey": "COPS", "parentValue": "COPS", "childKey": "RETAIL_COPS_USER", "childValue": "RETAIL COPS USER" },
+      { "processApp": "RETAIL", "parentKey": "COPS", "parentValue": "COPS", "childKey": "RETAIL_CPT_USER", "childValue": "RETAIL CPT USER" },
+      { "processApp": "RETAIL", "parentKey": "COPS", "parentValue": "COPS", "childKey": "RETAIL_CVT_USER", "childValue": "RETAIL CVT USER" },
+      { "processApp": "RETAIL", "parentKey": "COPS", "parentValue": "COPS", "childKey": "RETAIL_MAS_USER", "childValue": "RETAIL MAS USER" },
+      { "processApp": "RETAIL", "parentKey": "COPS", "parentValue": "COPS", "childKey": "RETAIL_MER_USER", "childValue": "RETAIL MER USER" },
+      { "processApp": "RETAIL", "parentKey": "COPS", "parentValue": "COPS", "childKey": "RETAIL_PIVV_USER", "childValue": "RETAIL PIVV USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_CLAIM_USER", "childValue": "RETAIL CLAIM USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_CUWHOLD_USER", "childValue": "RETAIL CUWHOLD USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_CUW_USER", "childValue": "RETAIL CUW USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_HOD_USER", "childValue": "RETAIL HOD USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_REINSURER_USER", "childValue": "RETAIL REINSURER USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_SRUW_USER", "childValue": "RETAIL SRUW USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_SUWCP_USER", "childValue": "RETAIL SUWCP USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_SUW_USER", "childValue": "RETAIL SUW USER" },
+      { "processApp": "RETAIL", "parentKey": "CUW", "parentValue": "CUW", "childKey": "RETAIL_UW_ADMIN", "childValue": "RETAIL UW ADMIN" },
+      { "processApp": "RETAIL", "parentKey": "EXCEPTION", "parentValue": "EXCEPTION", "childKey": "RETAIL_IT_EXCEPTIONAL_USER", "childValue": "RETAIL IT EXCEPTIONAL USER" },
+      { "processApp": "RETAIL", "parentKey": "EXCEPTION", "parentValue": "EXCEPTION", "childKey": "RETAIL_IT_USER", "childValue": "RETAIL IT USER" },
+      { "processApp": "RETAIL", "parentKey": "MMT", "parentValue": "MMT", "childKey": "RETAIL_GRIEVANCE_USER", "childValue": "RETAIL GRIEVANCE USER" },
+      { "processApp": "RETAIL", "parentKey": "MMT", "parentValue": "MMT", "childKey": "RETAIL_MMT_ADMIN", "childValue": "RETAIL MMT ADMIN" },
+      { "processApp": "RETAIL", "parentKey": "MMT", "parentValue": "MMT", "childKey": "RETAIL_MMT_USER", "childValue": "RETAIL MMT USER" }
+    ],
+    "selectedAssignmentGroup": [
+      { "processApp": "RETAIL", "parentKey": "CMO", "parentValue": "CMO", "childKey": "RETAIL_HOCMO_USER", "childValue": "RETAIL HOCMO USER" }
+    ],
+    "medicalAuthorityGroups": [
+      { "key": "AUTH1", "value": "Authority one" },
+      { "key": "UW_AuthoNT_GR0", "value": "UW authority group 0" }
+    ],
+    "nonMedicalAuthorityGroups": [{ "key": "UW_AuthoNT_GR2", "value": "UW authority group 2" }],
+    "selectMedicalAuth": "UW_AuthoNT_GR0",
+    "selectNonMedicalAuth": "UW_AuthoNT_GR2",
+    "allocationGroupTable": {
+      "idField": "groupName",
+      "columns": [
+        { "key": "groupName", "header": "Group Name" },
+        { "key": "groupCode", "header": "Group Code" },
+        { "key": "minTsa", "header": "Min TSA" },
+        { "key": "maxTsa", "header": "Max TSA" },
+        { "key": "nonMedical", "header": "Non-Medical" },
+        { "key": "medical", "header": "Medical" },
+        { "key": "risk", "header": "Risk" },
+        { "key": "taskPriority", "header": "Task Priority" },
+        { "key": "medicalDecision", "header": "Medical Decision" },
+        { "key": "financialDecision", "header": "Financial Decision" },
+        { "key": "breOverallDecision", "header": "BRE Overall Decision" },
+        { "key": "isAccess", "header": "Access" }
+      ],
+      "allocationGroup": [
+        { "groupId": 16, "groupCode": "CUW_Assign_GR16", "groupName": "CUW assignment group 1", "minTsa": 0, "maxTsa": 5000000, "nonMedical": "Yes", "medical": "No", "risk": "No", "taskPriority": "8,10,11", "medicalDecision": "STD", "financialDecision": "STD", "breOverallDecision": "STD", "isAccess": false },
+        { "groupId": 17, "groupCode": "CUW_Assign_GR17", "groupName": "CUW assignment group 1", "minTsa": 0, "maxTsa": 5000000, "nonMedical": "Yes", "medical": "Yes", "risk": "No", "taskPriority": "10,11", "medicalDecision": "NON_STD", "financialDecision": "NON_STD", "breOverallDecision": "NON_STD", "isAccess": false },
+        { "groupId": 18, "groupCode": "CUW_Assign_GR18", "groupName": "CUW assignment group 1", "minTsa": 0, "maxTsa": 5000000, "nonMedical": "Yes", "medical": "No", "risk": "No", "taskPriority": "10,11", "medicalDecision": "STD", "financialDecision": "NON_STD", "breOverallDecision": "NON_STD", "isAccess": true },
+        { "groupId": 19, "groupCode": "CUW_Assign_GR19", "groupName": "CUW assignment group 1", "minTsa": 0, "maxTsa": 5000000, "nonMedical": "Yes", "medical": "No", "risk": "No", "taskPriority": "10", "medicalDecision": "STD", "financialDecision": "STD", "breOverallDecision": "STD", "isAccess": false },
+        { "groupId": 20, "groupCode": "CUW_Assign_GR20", "groupName": "CUW assignment group 1", "minTsa": 0, "maxTsa": 5000000, "nonMedical": "Yes", "medical": "No", "risk": "No", "taskPriority": "10", "medicalDecision": "STD", "financialDecision": "STD", "breOverallDecision": "STD", "isAccess": false },
+        { "groupId": 21, "groupCode": "CUW_Assign_GR21", "groupName": "CUW assignment group 1", "minTsa": 0, "maxTsa": 5000000, "nonMedical": "Yes", "medical": "No", "risk": "No", "taskPriority": "11", "medicalDecision": "STD", "financialDecision": "STD", "breOverallDecision": "STD", "isAccess": false },
+        { "groupId": 22, "groupCode": "CUW_Assign_GR22", "groupName": "CUW assignment group 2", "minTsa": 0, "maxTsa": 10000000, "nonMedical": "Yes", "medical": "No", "risk": "No", "taskPriority": "1", "medicalDecision": "STD", "financialDecision": "STD", "breOverallDecision": "STD", "isAccess": false }
+      
+      ]
+    }
+  }
+}

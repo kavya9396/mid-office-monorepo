@@ -39,6 +39,7 @@ import cuwUwDecisionHistoryMock from "../../../../mock/drs/cuw-uw-decision-histo
 import usersByRoleMock from "../../../../mock/drs/users-by-role.json";
 import type { ReferralSheetRequest, ReinsurerReferralSaveRequest } from "@insurance-poc/common/referral-sheet";
 import reinsurerReferralMock from "../../../../mock/drs/reinsurer-referral.json";
+import reinsurerFetchMock from "../../../../mock/drs/reinsurer-fetch.json";
 import hoCmoDrsMock from "../modules/drs/mock/ho-cmo-drs.json";
 import vendorCmoDrsMock from "../modules/drs/mock/vendor-cmo-drs.json";
 import refCmoDrsMock from "../modules/drs/mock/ref-cmo-drs.json";
@@ -105,6 +106,14 @@ const stripTrailingSlashes = (url: string): string => {
     end -= 1;
   }
   return url.slice(0, end);
+};
+
+/** Request of the member-level `uw-decision/fetch` POST (`level` is always "member"). */
+export type CuwMemberUwDecisionRequest = {
+  applicationNumber: string;
+  partyId: string;
+  screenType: string;
+  lob: string;
 };
 
 /** `lob` sent to the UW decision fetch API for Retail. */
@@ -741,6 +750,31 @@ export const retailDrsApi = createApi({
         return { data: mapDecisionHistory(result.data) };
       },
     }),
+    /** Member-level UW decision (`uw-decision/fetch`, `level: "member"`), called when a member's DRS loads. */
+    getCuwMemberUwDecision: build.query<unknown, CuwMemberUwDecisionRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: null };
+        const fetchUrl = retailBusinessUrls.uwDecisionFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("UW decision fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: {
+            applicationNumber: arg.applicationNumber,
+            level: "member",
+            screenType: arg.screenType,
+            lob: arg.lob,
+            partyId: arg.partyId,
+          },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
     /** PIVV Details of the primary applicant (CVT page load via uw-decision/fetch). */
     getRetailPivvDetails: build.query<PivvDetailRow[], { applicationNumber: string; partyId: string }>({
       async queryFn(arg, _api, _extra, baseQuery) {
@@ -873,10 +907,29 @@ export const retailDrsApi = createApi({
     /** Reinsurer task screen (called after drs-data): request is `{ applicationNumber, lob, partyId }`; the raw response is mapped by the common reinsurer mapper. */
     getReinsurerFetch: build.query<unknown, ReinsurerReferralRequest>({
       async queryFn(arg, _api, _extra, baseQuery) {
-        if (useMock) return { data: reinsurerReferralMock as unknown };
+        if (useMock) return { data: reinsurerFetchMock as unknown };
         const fetchUrl = retailBusinessUrls.reinsurerFetch;
         if (fetchUrl.length === 0) {
           return { error: customError("Reinsurer fetch API is not configured.") };
+        }
+
+        const result = await baseQuery({
+          url: fetchUrl,
+          method: "POST",
+          body: { applicationNumber: arg.applicationNumber, lob: arg.lob, partyId: arg.partyId },
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+        });
+        if (result.error) return { error: result.error };
+        return { data: result.data };
+      },
+    }),
+    /** Reinsurer task screen, second call (`/api/v1/drs/reinsurer/referral/fetch`): request is `{ applicationNumber, lob, partyId }`; the Referral Sheet is mapped from the raw response. */
+    getReinsurerReferralFetch: build.query<unknown, ReinsurerReferralRequest>({
+      async queryFn(arg, _api, _extra, baseQuery) {
+        if (useMock) return { data: reinsurerReferralMock as unknown };
+        const fetchUrl = retailBusinessUrls.reinsurerReferralFetch;
+        if (fetchUrl.length === 0) {
+          return { error: customError("Reinsurer referral fetch API is not configured.") };
         }
 
         const result = await baseQuery({
@@ -1379,6 +1432,7 @@ export const {
   useSavePreLoginRequirementsMutation,
   useSavePreLoginDecisionMutation,
   useGetCuwUwDecisionHistoryQuery,
+  useGetCuwMemberUwDecisionQuery,
   useGetUsersByRoleQuery,
   useLazyGetCuwClaimAuditListQuery,
   useGetReinsurerReferralQuery,

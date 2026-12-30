@@ -25,6 +25,8 @@ export type RiskCardData = {
   /** success = green accent, danger = red accent. */
   tone: RiskTone;
   fields: RiskCardField[];
+  /** Message shown in place of the fields when `fields` is empty. */
+  emptyMessage?: string;
   /** Label of the pill next to the arrow. When omitted the pill is not rendered. */
   viewLabel?: string;
   /** When present, the arrow button opens a dialog with these details. */
@@ -61,6 +63,7 @@ export function RiskCard({
   title,
   tone,
   fields,
+  emptyMessage,
   viewLabel,
   onCardClick,
   onOpenDetails,
@@ -128,6 +131,11 @@ export function RiskCard({
       </Box>
 
       <Box sx={{ mt: "8px", lineHeight: 1.35, fontSize: 10.5, flex: 1 }}>
+        {fields.length === 0 && emptyMessage && (
+          <Box sx={{ mt: "3px", fontSize: "inherit", fontWeight: 700, color: accent }}>
+            {emptyMessage}
+          </Box>
+        )}
         {fields.map((field) => (
           <Box key={field.name} sx={{ mt: "3px", fontSize: "inherit", color: "#302a27" }}>
             {field.name}:{" "}
@@ -287,6 +295,7 @@ export function RiskCards({ cards, onView, viewCardIds }: Readonly<RiskCardsProp
               title={card.title}
               tone={card.tone}
               fields={card.fields}
+              emptyMessage={card.emptyMessage}
               viewLabel={card.viewLabel}
               onCardClick={usesOnView ? () => onView(card) : openCardDetails}
               onOpenDetails={openCardDetails}

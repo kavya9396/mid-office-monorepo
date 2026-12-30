@@ -32,6 +32,8 @@ vi.mock("../../services/drsService", async () => {
   };
 });
 vi.mock("../../services/drsApi", () => ({
+  useGetGuwUwDecisionHistoryQuery: () => ({ data: undefined }),
+  useGetGuwMemberUwDecisionQuery: () => ({ data: undefined }),
   useLazyGetGuwClaimAuditListQuery: () => [mocks.claimAudit],
   useSaveGroupDrsRequirementsMutation: () => [mocks.saveRequirements],
 }));

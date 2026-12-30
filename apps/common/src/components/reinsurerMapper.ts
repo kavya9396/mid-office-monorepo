@@ -78,27 +78,30 @@ function mapRows(root: Record<string, unknown>): ReinsurerDetailRow[] {
   });
 }
 
-/** `documents[]`: a selected document is shown assigned to every reinsurer of the case (rows without a file name are dropped). */
+/** `documents[]`: every document is shown assigned to every reinsurer of the case (rows without a file name are dropped). */
 function mapDocuments(root: Record<string, unknown>, reinsurerNames: string[]): ReinsurerDocumentRow[] {
   const defaultReinsurers = reinsurerNames.length > 0 ? reinsurerNames : ["Assigned"];
   return records(root.documents).flatMap((doc, index): ReinsurerDocumentRow[] => {
     const documentName = text(doc.fileName);
     if (!documentName) return [];
-    const isSelected = doc.selected === true || String(doc.selected).toLowerCase() === "true";
     return [
       {
         id: `${text(doc.udsUrnNumber) || documentName}-${index}`,
         documentName,
-        assignedReinsurers: isSelected ? defaultReinsurers : [],
+        assignedReinsurers: defaultReinsurers,
       },
     ];
   });
 }
 
-/** `null` = the API returned no record for the application (never defaults to another one). */
+/**
+ * `null` = the API returned no record for the application (never defaults to another one).
+ * `referralPayload` is the response of the referral fetch API; the Referral Sheet is mapped from it.
+ */
 export function mapReinsurerFetchResponse(
   payload: unknown,
   banner: ReinsurerBannerContext,
+  referralPayload?: unknown,
 ): ReinsurerDrsRecord | null {
   const root = isRecord(payload) && isRecord(payload.data) ? payload.data : payload;
   if (!isRecord(root)) return null;
@@ -118,7 +121,7 @@ export function mapReinsurerFetchResponse(
     rowDetails: banner.rowDetails,
     reinsurerRows,
     documents: mapDocuments(root, reinsurerNames),
-    remarks: text(root.ourRecommendation),
-    referralSheet: mapReferralSheetForm(payload),
+    remarks: text(root.remarks) || text(root.ourRecommendation),
+    referralSheet: mapReferralSheetForm(referralPayload ?? payload),
   };
 }

@@ -46,6 +46,7 @@ import {
   fetchGuwDrs,
   GUW_LOB,
   mapClaimAuditListPayload,
+  readCounterSignFlag,
   readReferralDecisionOptions,
   type GuwClaimAuditSection,
   type GuwDrsRecord,
@@ -53,6 +54,7 @@ import {
   type ReferralRoleConfig,
 } from "../../services/drsService";
 import {
+  useGetGuwMemberUwDecisionQuery,
   useGetGuwUwDecisionHistoryQuery,
   useLazyGetGuwClaimAuditListQuery,
   useSaveGroupDrsRequirementsMutation,
@@ -131,6 +133,19 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [page, setPage] = useState<PageState>(
     applicationNo ? { kind: "loading" } : { kind: "missing-id" },
   );
+  // Member-level UW decision: `uw-decision/fetch` with `level: "member"` once the member's DRS has loaded;
+  // its `counterSign` flag decides the decision dropdown options.
+  const memberPartyId = page.kind === "ready" ? page.record.partyId : "";
+  const memberUwDecision = useGetGuwMemberUwDecisionQuery(
+    {
+      applicationNumber: applicationNo,
+      partyId: memberPartyId,
+      screenType: drsTaskConfig.screenType ?? "GUW",
+      lob: GUW_LOB,
+    },
+    { skip: !applicationNo || !memberPartyId },
+  );
+  const counterSign = readCounterSignFlag(memberUwDecision.data);
 
   const [sectionDialog, setSectionDialog] = useState<GuwSectionDialogKey | null>(null);
   // Claim Audit rows from the claim-audit list API; null = use the rows that came with the DRS.
@@ -222,6 +237,10 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
       setBreRetriggerCount(mapped.reTriggerCount);
       setBreRetriggerBarDecision(mapped.barDecision);
       setBreRetriggerFinals(mapped.rows);
+      // Reload the DRS so the BRE card's requirement chips reflect the retriggered BRE.
+      void fetchGuwDrs(applicationNo, memberId, roleType).then((record) => {
+        if (record) setPage({ kind: "ready", record });
+      });
     } catch (reason: unknown) {
       setBreRetriggerFinals((previous) => ({ ...previous, status: "" }));
       const message = readApiErrorMessage(reason);
@@ -430,7 +449,7 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
               <Box sx={{ mt: 0.75 }}>
                 <ReferralDecisionSection
                   roleLabel={config.label}
-                  decisionOptions={readReferralDecisionOptions(config)}
+                  decisionOptions={readReferralDecisionOptions(config, counterSign)}
                   disabled={referralCompleteTask.isSubmitting}
                   onSubmit={(payload) => {
                     void referralCompleteTask.submit(payload).then((done) => {

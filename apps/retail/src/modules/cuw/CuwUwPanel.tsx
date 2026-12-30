@@ -315,14 +315,14 @@ const readLoadingReasonOptions = (type: string) => {
 
 const readHoldReasonOptions = () => readFirstAvailableMiscOptions(["CUW_HOLD_RSN"]);
 
-// Counter Sign Refer To options from master data (CUW_CS from misc master, fallback to CUW_REF_TO)
-const readReferToOptions = () => {
-  const csOptions = readFirstAvailableMiscOptions(["CUW_CS"]);
-  if (csOptions.length > 0) return csOptions;
-  return readFirstAvailableMiscOptions(["CUW_REF_TO"]).filter(
-    (option) => assigneeRoleForReferTo(option.value) !== "",
-  );
-};
+// Counter Sign Refer To options from master `misc` type CUW_CS_REF_TO
+const readReferToOptions = () => readFirstAvailableMiscOptions(["CUW_CS_REF_TO"]);
+
+// Master code (e.g. CS_HOD) of the selected Counter Sign Refer To option; sent in the request payload
+const readReferToCode = (referTo: string) =>
+  getMasterList("misc", "CUW_CS_REF_TO").find(
+    (entry) => entry.isActive === "Y" && (entry.value ?? entry.description) === referTo,
+  )?.code ?? referTo;
 
 // Counter Sign reasons depend on the selected Refer To (HOD / Sr UW)
 const APPROVER_REASON_TYPE_BY_TARGET: Record<string, string | undefined> = {
@@ -2124,10 +2124,9 @@ export function CuwUwPanel({
     saveAndClose();
   };
 
-  /** Raise Referral (Opinion / Referral) and Counter Sign go through the `parallel-decision` API. False when a call failed. */
-  const submitParallelDecisions = async (): Promise<boolean> => {
+  const parallelBaseInput = () => {
     const { taskId, instanceId } = getDrsTaskIds();
-    const parallelBase = {
+    return {
       applicationNo: drsApplicationNo || applicationNo,
       partyId,
       screenType: CUW_UW_DECISION_SCREEN_TYPE,
@@ -2135,9 +2134,25 @@ export function CuwUwPanel({
       taskId,
       instanceId,
     };
-    // `assignedTo.name` is the selected user's full name and `assignedTo.value` is that user's NTID
-    const ntidOf = (role: string, fullName: string) =>
-      assigneeOptionsForRole(role).find((option) => option.value === fullName)?.ntid ?? "";
+  };
+
+  // `assignedTo.name` is the selected user's full name and `assignedTo.value` is that user's NTID
+  const ntidOf = (role: string, fullName: string) =>
+    assigneeOptionsForRole(role).find((option) => option.value === fullName)?.ntid ?? "";
+
+  const counterSignParallelRequest = () =>
+    buildCuwCounterSignParallelDecisionRequest(parallelBaseInput(), {
+      reason: approverReason,
+      referTo: approverTarget,
+      referToCode: readReferToCode(approverTarget),
+      assignedTo: approverAssignedTo,
+      assignedToNtid: ntidOf(assigneeRoleForReferTo(approverTarget), approverAssignedTo),
+      remarks: dialogRemarks,
+    });
+
+  /** Raise Referral (Opinion / Referral) and Counter Sign go through the `parallel-decision` API. False when a call failed. */
+  const submitParallelDecisions = async (): Promise<boolean> => {
+    const parallelBase = parallelBaseInput();
     const selectedReferralInputs = referralRows
       .filter((r) => r.selected)
       .map((r) => ({
@@ -2156,18 +2171,10 @@ export function CuwUwPanel({
         assignedToNtid: r.assignedToNtid,
       })),
     );
-    const counterSignRequest = () =>
-      buildCuwCounterSignParallelDecisionRequest(parallelBase, {
-        reason: approverReason,
-        referTo: approverTarget,
-        assignedTo: approverAssignedTo,
-        assignedToNtid: ntidOf(assigneeRoleForReferTo(approverTarget), approverAssignedTo),
-        remarks: dialogRemarks,
-      });
     const parallelRequests =
       effectiveDecision === "REFERRAL" || isReferralCode(effectiveDecision)
         ? buildCuwReferralParallelDecisionRequests(parallelBase, selectedReferralInputs)
-        : [counterSignRequest()];
+        : [counterSignParallelRequest()];
     for (const parallelRequest of parallelRequests) {
       console.log("[CuwUwPanel] parallel-decision payload:", JSON.stringify(parallelRequest, null, 2));
       const response = await saveParallelDecision(parallelRequest);
@@ -2184,7 +2191,9 @@ export function CuwUwPanel({
   const submitUwDecision = async (): Promise<boolean> => {
     const { taskId, instanceId } = getDrsTaskIds();
     const currentUsername = getSessionUser()?.username ?? "";
-    const isApprover = effectiveDecision === "APPROVER";
+    // Terminal decision: Counter Sign (Y / N) and its parallelDecision items travel with the `uw-decision` request
+    const hasCounterSignChoice = caseDecision !== "APPROVER" && caseDecision !== "REFERRAL";
+    const isApprover = effectiveDecision === "APPROVER" && !hasCounterSignChoice;
     const otherRequirementType = reconsiderReqTypeOther.trim();
     const uwDecisionRequest = buildCuwUwDecisionRequest({
       applicationNo: drsApplicationNo || applicationNo,
@@ -2214,8 +2223,15 @@ export function CuwUwPanel({
           : reconsiderReqType,
       reconsiderReqDetails,
       approver: isApprover
-        ? { reason: approverReason, referTo: approverTarget, assignedTo: approverAssignedTo }
+        ? { reason: approverReason, referTo: readReferToCode(approverTarget), assignedTo: approverAssignedTo }
         : undefined,
+      ...(hasCounterSignChoice
+        ? {
+            counterSign: effectiveDecision === "APPROVER",
+            parallelDecision:
+              effectiveDecision === "APPROVER" ? counterSignParallelRequest().parallelDecision : undefined,
+          }
+        : {}),
       rows: decisionRowInputs(),
     });
     console.log("[CuwUwPanel] uw-decision payload:", JSON.stringify(uwDecisionRequest, null, 2));
@@ -2234,9 +2250,13 @@ export function CuwUwPanel({
       console.warn("[CuwUwPanel] uw-decision API not called: partyId is empty", { applicationNo, drsApplicationNo });
       return Promise.resolve(true);
     }
-    return ["REFERRAL", "APPROVER"].includes(effectiveDecision) || isReferralCode(effectiveDecision)
-      ? submitParallelDecisions()
-      : submitUwDecision();
+    // A terminal decision with Counter Sign is saved through `uw-decision` (it carries parallelDecision + counterSign)
+    const isTerminalCounterSign =
+      effectiveDecision === "APPROVER" && caseDecision !== "APPROVER" && caseDecision !== "REFERRAL";
+    const usesParallelDecision =
+      (["REFERRAL", "APPROVER"].includes(effectiveDecision) && !isTerminalCounterSign) ||
+      isReferralCode(effectiveDecision);
+    return usesParallelDecision ? submitParallelDecisions() : submitUwDecision();
   };
 
   const finalizeSubmit = async () => {
@@ -2261,9 +2281,6 @@ export function CuwUwPanel({
     notify("Decision submitted successfully", "success");
 
     // Inbox, or the member summary page for multi-life
-    // TEMPORARY: redirect held so the decision payload stays visible in the console. Set to false to restore.
-    const HOLD_REDIRECT_FOR_CONSOLE = true;
-    if (HOLD_REDIRECT_FOR_CONSOLE) return;
     setTimeout(() => {
       replaceUrl(redirectUrl);
     }, 700);

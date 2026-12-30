@@ -23,13 +23,13 @@ export type ReinsurerDrsScreenProps = {
   applicationNo: string;
   /** Resolves `null` when the application has no reinsurer record. */
   fetchRecord: (applicationNo: string) => Promise<ReinsurerDrsRecord | null>;
-  /** Returns the success message shown in the snackbar. */
+  /** Returns the success message; the screen then calls `onExit`. */
   submitBackToUw: (applicationNo: string, values: BackToCuwValues) => Promise<string>;
   /** Returns the success message; the screen then calls `onExit`. */
   submitSaveClose: (applicationNo: string, values: ReinsurerDecisionValues[]) => Promise<string>;
   /** "Back TO CUW" (Retail) / "Back TO GUW" (Group). */
   backToLabel: string;
-  /** Called after Save & close succeeded and its message was dismissed. */
+  /** Called after Back TO CUW/GUW or Save & close succeeded and its message was dismissed. */
   onExit: () => void;
 };
 
@@ -75,6 +75,7 @@ export function ReinsurerDrsScreen({
   const handleBackToUw = async (values: BackToCuwValues): Promise<boolean> => {
     try {
       const message = await submitBackToUw(applicationNo, values);
+      setExitAfterSnackbar(true);
       setSnackbar({ message, severity: "success" });
       return true;
     } catch (reason: unknown) {

@@ -17,6 +17,7 @@ import {
   bulkCommentsApi,
   caseMovementApi,
   caseReallocationApi,
+  decisionUpdateApi,
   fupCodeClosureApi,
   masterApi,
   reinsurerDecisionApi,
@@ -63,6 +64,7 @@ export const store = configureStore({
     [caseMovementApi.reducerPath]: caseMovementApi.reducer,
     [caseReallocationApi.reducerPath]: caseReallocationApi.reducer,
     [fupCodeClosureApi.reducerPath]: fupCodeClosureApi.reducer,
+    [decisionUpdateApi.reducerPath]: decisionUpdateApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
@@ -78,7 +80,7 @@ export const store = configureStore({
         retailMedicalApi.middleware,
         retailCvtValidationApi.middleware,
         retailNsdlApi.middleware,
-		    retailPreIssuanceCvtApi.middleware,
+      retailPreIssuanceCvtApi.middleware,
         retailCmoDecisionApi.middleware,
         retailItApplicationApi.middleware,
         masterApi.middleware,
@@ -87,6 +89,7 @@ export const store = configureStore({
         caseMovementApi.middleware,
         caseReallocationApi.middleware,
         fupCodeClosureApi.middleware,
+        decisionUpdateApi.middleware,
       ),
 });
 

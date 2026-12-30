@@ -61,6 +61,7 @@ async function loadApis() {
   const caseReallocation = await import("./caseReallocationApi");
   const fupCodeClosure = await import("./fupCodeClosureApi");
   const reinsurerDecision = await import("./reinsurerDecisionApi");
+  const decisionUpdate = await import("./decisionUpdateApi");
   const master = await import("./masterApi");
   const store = configureStore({
     reducer: {
@@ -69,6 +70,7 @@ async function loadApis() {
       [caseReallocation.caseReallocationApi.reducerPath]: caseReallocation.caseReallocationApi.reducer,
       [fupCodeClosure.fupCodeClosureApi.reducerPath]: fupCodeClosure.fupCodeClosureApi.reducer,
       [reinsurerDecision.reinsurerDecisionApi.reducerPath]: reinsurerDecision.reinsurerDecisionApi.reducer,
+      [decisionUpdate.decisionUpdateApi.reducerPath]: decisionUpdate.decisionUpdateApi.reducer,
       [master.masterApi.reducerPath]: master.masterApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>
@@ -78,10 +80,11 @@ async function loadApis() {
         caseReallocation.caseReallocationApi.middleware,
         fupCodeClosure.fupCodeClosureApi.middleware,
         reinsurerDecision.reinsurerDecisionApi.middleware,
+        decisionUpdate.decisionUpdateApi.middleware,
         master.masterApi.middleware,
       ),
   });
-  return { store, caseMovement, bulkComments, caseReallocation, fupCodeClosure, reinsurerDecision, master };
+  return { store, caseMovement, bulkComments, caseReallocation, fupCodeClosure, reinsurerDecision, decisionUpdate, master };
 }
 
 function errorText(result: { error?: unknown }): string | undefined {
@@ -536,6 +539,81 @@ describe("Reinsurer Decision utility API", () => {
       reinsurerDecision.reinsurerDecisionApi.endpoints.saveReinsurerDecision.initiate(request),
     );
     expect(errorText(result)).toBe("Connection reset");
+  });
+});
+
+describe("Decision Update utility API", () => {
+  const request = {
+    lob: "R",
+    userName: "UW001",
+    data: [
+      {
+        applicationNumber: "APP9001",
+        userId: "UW001",
+        comments: "Approved with standard terms",
+        uwDecision: "ACCEPT",
+        decisionType: "STANDARD",
+        reasonRemarks: "Good health history",
+      },
+      {
+        applicationNumber: "OS7",
+        userId: "UW001",
+        comments: "Declined due to medical risk",
+        uwDecision: "DECLINE",
+        decisionType: "MEDICAL",
+        reasonRemarks: "High risk profile",
+      },
+    ],
+  };
+
+  it("marks only application numbers starting with APP (min 6 chars) as SUCCESS in mock mode", async () => {
+    const { store, decisionUpdate } = await loadApis();
+    const result = await store.dispatch(
+      decisionUpdate.decisionUpdateApi.endpoints.saveDecisionUpdate.initiate(request),
+    );
+    expect(result.data?.results).toEqual([
+      { applicationNumber: "APP9001", status: "SUCCESS" },
+      { applicationNumber: "OS7", status: "FAILED" },
+    ]);
+  });
+
+  it("posts the decision update to the real API", async () => {
+    utilityMode.useMock = false;
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse(saveResponse("200", "Updated", [["APP9001", "success"]])));
+    vi.stubGlobal("fetch", fetchMock);
+    const { store, decisionUpdate } = await loadApis();
+    const result = await store.dispatch(
+      decisionUpdate.decisionUpdateApi.endpoints.saveDecisionUpdate.initiate(request),
+    );
+    const posted = postedRequest(fetchMock);
+    expect(posted.url).toBe(`${UTILITY_URL}${decisionUpdate.DECISION_UPDATE_PATH}`);
+    expect(posted.body).toEqual(request);
+    expect(result.data).toEqual({ message: "Updated", results: [{ applicationNumber: "APP9001", status: "SUCCESS" }] });
+  });
+
+  it("returns the API message when the decision update fails", async () => {
+    utilityMode.useMock = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(saveResponse("422", "Invalid decision type", []))),
+    );
+    const { store, decisionUpdate } = await loadApis();
+    const result = await store.dispatch(
+      decisionUpdate.decisionUpdateApi.endpoints.saveDecisionUpdate.initiate(request),
+    );
+    expect(errorText(result)).toBe("Invalid decision type");
+  });
+
+  it("rejects a decision update response that is not in the expected format", async () => {
+    utilityMode.useMock = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([])));
+    const { store, decisionUpdate } = await loadApis();
+    const result = await store.dispatch(
+      decisionUpdate.decisionUpdateApi.endpoints.saveDecisionUpdate.initiate(request),
+    );
+    expect(errorText(result)).toBe("Decision update response is not in the expected format.");
   });
 });
 

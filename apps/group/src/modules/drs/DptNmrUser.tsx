@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
-import { CustomButton, CustomLoader, CustomSnackbar, DeleteIcon } from "@insurance-poc/ui";
+import { CustomButton, CustomLoader, CustomSnackbar, CustomTextField, DeleteIcon } from "@insurance-poc/ui";
 import { drsRoutePath } from "@insurance-poc/routes";
 import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
 import { DetailCard } from "@insurance-poc/common/detail-card";
@@ -41,6 +41,9 @@ const DPT_NMR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "
 
 /** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
 const DPT_NMR_SUBMIT_DECISION = "CLS_TASK";
+
+/** Maximum length of the remarks sent to the complete-task API. */
+const REMARKS_MAX_LENGTH = 10000;
 
 /** Requirement save `lob` for Group. */
 const GROUP_LOB = "G";
@@ -103,6 +106,7 @@ const DptNmrUser = () => {
   const [saveGroupDrsRequirements] = useSaveGroupDrsRequirementsMutation();
   const [completeGroupTask, completeGroupTaskState] = useCompleteGroupTaskMutation();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const [remarks, setRemarks] = useState("");
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
 
   const handleSubmit = async () => {
@@ -111,7 +115,7 @@ const DptNmrUser = () => {
       setSnackbarMessage("Application number is missing.");
       return;
     }
-    const payload = { appNo: applicationNo, decision: DPT_NMR_SUBMIT_DECISION, remarks: "" };
+    const payload = { appNo: applicationNo, decision: DPT_NMR_SUBMIT_DECISION, remarks };
     try {
       await completeGroupTask(payload).unwrap();
       clearDrsTaskIds();
@@ -271,7 +275,7 @@ const DptNmrUser = () => {
         onSave={handleSaveRequirements}
       />
 
-      <Box sx={{ display: "flex", justifyContent: "center", gap: "15px", py: 1 }}>
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: "15px", py: 1 }}>
         <CustomButton
           onClick={() => {
             void navigate(
@@ -282,6 +286,24 @@ const DptNmrUser = () => {
         >
           View Financial
         </CustomButton>
+        <Box sx={{ flex: 1 }}>
+          <CustomTextField
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value.slice(0, REMARKS_MAX_LENGTH))}
+            placeholder="Enter comments..."
+            multiline
+            rows={2}
+            fullWidth
+            htmlInputProps={{ maxLength: REMARKS_MAX_LENGTH }}
+            sx={{
+              "& .MuiOutlinedInput-root.MuiInputBase-multiline": {
+                height: "auto",
+                minHeight: "56px",
+                padding: "8px 14px",
+              },
+            }}
+          />
+        </Box>
         <CustomButton onClick={() => void handleSubmit()} disabled={completeGroupTaskState.isLoading}>
           Submit
         </CustomButton>

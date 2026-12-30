@@ -139,6 +139,18 @@ export const userUrls = {
       ? configuredUrl(import.meta.env.VITE_APIGEE_USERS_BY_ROLE_API)
       : configuredUrl(import.meta.env.VITE_USERS_BY_ROLE_API);
   },
+  /** Non-LDAP user creation (POST). Empty when unset — mock mode skips it. */
+  get userCreation(): string {
+    return configuredUrl(import.meta.env.VITE_USER_CREATION_API);
+  },
+  /** User lookup (GET). The app appends `/{ntid}`. Empty when unset — mock mode skips it. */
+  get userDetails(): string {
+    return configuredUrl(import.meta.env.VITE_USER_DETAILS_API);
+  },
+  /** User access provision / save (POST). Empty when unset — mock mode skips it. */
+  get userProvision(): string {
+    return configuredUrl(import.meta.env.VITE_USER_PROVISION_API);
+  },
 };
 
 /** BRE wrapper orchestrator (shared Retail / Group retrigger). */
@@ -271,6 +283,10 @@ export const groupBusinessUrls = {
   get reinsurerFetch(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
   },
+  /** Reinsurer task screen, second call: the Referral Sheet is mapped from this response. Request body is `{ applicationNumber, lob, partyId }`. */
+  get reinsurerReferralFetch(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
+  },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);
   },
@@ -361,6 +377,9 @@ export const retailBusinessUrls = {
   /** Reinsurer task screen fetch (after drs-data). Request body is `{ applicationNumber, lob, partyId }`. */
   get reinsurerFetch(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_FETCH_API);
+  },
+  get reinsurerReferralFetch(): string {
+    return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_FETCH_API);
   },
   get referralSheetSave(): string {
     return configuredUrl(import.meta.env.VITE_REINSURER_REFERRAL_SHEET_SAVE_API);

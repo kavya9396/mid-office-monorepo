@@ -1,0 +1,31 @@
+{
+    "success": true,
+    "data": {
+        "applicationNumber": "OS76532965",
+        "scope": "PARTY",
+        "partyId": "88b4d6d7-031c-4e77-ada6-7901de5c27c6",
+        "reinsurerDetails": [
+            {
+                "code": "E43",
+                "reinsurerNameSystem": "MR",
+                "reinsurerNameUw": "HI"
+            }
+        ],
+        "uwReinsurerOptions": [],
+        "documents": [
+            {
+                "udsUrnNumber": "RTNB016503525425",
+                "fileName": "OS76532965_FMR_241226155605525425.pdf",
+                "url": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=ZTJYTURURzVpck1tMUZKNmZvZmNkdz09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6ImpvTUZNQmxpc1pCalVjS2NBYnZVVHppU0FDRnkiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTg1MjQwNjksImlhdCI6MTc5ODUyMjI2OSwianRpIjoiNDNhYjI0NjctYzhmNS00MjhiLWFjZDItMWE4MTFkYmYxNDBmIn0.ZBO3g5cF9cbIrD7aio2EgYkBVYOD8C25jv_PGhEm_xpjnczqKXNYcOdzj9N1wyF0QRtDRo9Dlh0pXpRZmaGXq2csBIgPnh1iO2amvN9EeQ2zgVU0ejFh-hgAQAi0aWYQJH0Z4rOkAufi5rVs-82gotyj63YAyRc4QTS3hROO46Qels3AW9MWYdRbPON6c02rX0vvb72xsZId4SLm2UiPPFwyfk4Di6q1WIzakQsM1OJ_r4YWGb_Cdj8IUzures6SAJffk8C14HjOTueKEJ27GtUf0zEsX_44fZUlvetrG-Q1Ii-VkkjfrxTOnxmxT7kcqeO5HlVu7aew3E0KG4N4mCrmK_BiBYQwmKwUsALXyIcuzD7IpOQd5Yzcpi7KbwldzVYyggLCI7Ssro3qrsO2eRoR9GTxtnlLIPA_qu3rOHsxzfm9p4SNb_p1zxwPGBydiiN4jD-_nfI-61FQOZqln-R1CiCcWBIWTm4VhZFmBwAKHY5WU48ml4njtDF3WqSxvS0K9wi1EPT6AN3XLuvdMc0c3g9Rv5AvqBRfM41iLwvlr1H7LxVvi6_F7crThQ7h-mVTGlYJ6tQG9vKc7xiv1d3cyOUXvCXTQb7UQtWM8CDRHGc8LUtLiFsMDjiUPb-wnPcnQo6AXmc_psVqxik9-cnogLcDQ8TehDXDT54a3QA",
+                "selected": false
+            },
+            {
+                "udsUrnNumber": "RTNB016503525473",
+                "fileName": "OS76532965_FMR_291226110144525473.pdf",
+                "url": "https://udsviewer-uat.icicilife.com/App/UdsViewer/document-listing/split?roleid=bk8vQVBlanM1WVhjekE4a0d6emJnZz09&_uidtype=M1ZLSVhSY09scmVPQ1R2Nk9lSFM5UT09&_uidvalue=ZTJYTURURzVpck1tMUZKNmZvZmNkdz09&ntid=UDSMIDOFFICE&token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJVMDRMRHBkTlk3QVpMR2FRTlNvQW4zTTN0bFpOcUlaZXp5TUdvYkJxVzVLbkVOSHQiLCJhdWQiOiJ1cm46Ly9jNjA1MTFjMC0xMmEyLTQ3M2MtODBmZC00MjUyOGViNjVhNmEiLCJudElkIjoiVURTTUlET0ZGSUNFIiwiYXV0aCI6ImpvTUZNQmxpc1pCalVjS2NBYnZVVHppU0FDRnkiLCJpc3MiOiJ1cm46Ly9hcGlnZWUtZWRnZS1KV1QtcG9saWN5LXRlc3QiLCJleHAiOjE3OTg1MjQwNjksImlhdCI6MTc5ODUyMjI2OSwianRpIjoiNDNhYjI0NjctYzhmNS00MjhiLWFjZDItMWE4MTFkYmYxNDBmIn0.ZBO3g5cF9cbIrD7aio2EgYkBVYOD8C25jv_PGhEm_xpjnczqKXNYcOdzj9N1wyF0QRtDRo9Dlh0pXpRZmaGXq2csBIgPnh1iO2amvN9EeQ2zgVU0ejFh-hgAQAi0aWYQJH0Z4rOkAufi5rVs-82gotyj63YAyRc4QTS3hROO46Qels3AW9MWYdRbPON6c02rX0vvb72xsZId4SLm2UiPPFwyfk4Di6q1WIzakQsM1OJ_r4YWGb_Cdj8IUzures6SAJffk8C14HjOTueKEJ27GtUf0zEsX_44fZUlvetrG-Q1Ii-VkkjfrxTOnxmxT7kcqeO5HlVu7aew3E0KG4N4mCrmK_BiBYQwmKwUsALXyIcuzD7IpOQd5Yzcpi7KbwldzVYyggLCI7Ssro3qrsO2eRoR9GTxtnlLIPA_qu3rOHsxzfm9p4SNb_p1zxwPGBydiiN4jD-_nfI-61FQOZqln-R1CiCcWBIWTm4VhZFmBwAKHY5WU48ml4njtDF3WqSxvS0K9wi1EPT6AN3XLuvdMc0c3g9Rv5AvqBRfM41iLwvlr1H7LxVvi6_F7crThQ7h-mVTGlYJ6tQG9vKc7xiv1d3cyOUXvCXTQb7UQtWM8CDRHGc8LUtLiFsMDjiUPb-wnPcnQo6AXmc_psVqxik9-cnogLcDQ8TehDXDT54a3QA",
+                "selected": false
+            }
+        ],
+        "remarks":"test"
+    }
+}

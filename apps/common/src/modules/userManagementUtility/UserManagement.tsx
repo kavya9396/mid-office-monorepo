@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Box, Collapse, Paper, Typography } from '@mui/material';
 import {
   Badge,
@@ -21,8 +21,16 @@ import {
   type BadgeVariant,
   type Column,
 } from '@insurance-poc/ui';
-import rawRoles from './dummyRoles.json';
-import rawAuthorityGroups from './dummyAuthorityGroups.json';
+
+import { createNonLdapUser } from '../../services/userCreationApi';
+import {
+  fetchUserByNtid,
+  type UserAllocationGroup,
+  type UserKeyValue,
+  type UserLookup,
+  type UserRole,
+} from '../../services/userLookupApi';
+import { provisionUser, type UserProvisionRequest } from '../../services/userProvisionApi';
 import DualListBox from './DualListBox';
 
 /* ─────────────────────── Brand (tokens from @insurance-poc/ui theme) ───── */
@@ -45,6 +53,7 @@ interface UserForm {
   location: string;
   ticketId: string;
   lastLogin: string;
+  mobileNumber: string;
   active: boolean;
 }
 
@@ -70,26 +79,33 @@ interface AuditEntry {
   remarks: string;
 }
 
-interface RawRole {
-  processApp: string;
-  parentKey: string;
-  parentValue: string;
-  childKey: string;
-  childValue: string;
-}
-
 const EMPTY_FORM: UserForm = {
   ntid: '', name: '', emailId: '', employeeCode: '',
   officeAddress: '', department: '', title: '',
   accountExpiry: '', location: '', ticketId: '',
-  lastLogin: '', active: false,
+  lastLogin: '', mobileNumber: '', active: false,
 };
 
-/* ─────────────────────── Static / Master data from DB (via JSON) ─────── */
-const buildParentRoles = (app: AppType): ParentRole[] => {
+/** Converts a formatted date (e.g. "31 Dec 2026") or ISO string to "YYYY-MM-DD". */
+function toIsoDateString(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const d = new Date(trimmed);
+  if (!Number.isNaN(d.getTime())) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return trimmed;
+}
+
+/* ─────────────────────── Master data from the user lookup API ────────── */
+const buildParentRoles = (roles: UserRole[], app: AppType): ParentRole[] => {
   const parentMap: Record<string, ParentRole> = {};
 
-  (rawRoles as RawRole[]).filter((item) => item.processApp === app).forEach((item) => {
+  roles.filter((item) => item.processApp === app).forEach((item) => {
     // Filter out NA roles per requirement
     if (item.parentKey === 'NA' || item.parentValue === 'NA') return;
 
@@ -106,46 +122,21 @@ const buildParentRoles = (app: AppType): ParentRole[] => {
   return Object.values(parentMap);
 };
 
-const PARENT_ROLES_BY_APP: Record<AppType, ParentRole[]> = {
-  RETAIL: buildParentRoles('RETAIL'),
-  GROUP: buildParentRoles('GROUP'),
-};
+const toOptions = (list: UserKeyValue[]): { label: string; value: string }[] =>
+  list.map((i) => ({ label: i.value, value: i.key }));
 
-/* Authority groups & allocation groups (via JSON) */
-interface RawKeyValue { key: string; value: string }
-const toItems = (list: RawKeyValue[]): ChildRole[] => list.map((i) => ({ id: i.key, label: i.value }));
-const MEDICAL_AUTHORITY_GROUPS = toItems(rawAuthorityGroups.medicalAuthorityGroups);
-const NON_MEDICAL_AUTHORITY_GROUPS = toItems(rawAuthorityGroups.nonMedicalAuthorityGroups);
-const ALLOCATION_GROUPS = toItems(rawAuthorityGroups.allocationGroups);
+/* The API repeats a group id across rows, so a row id also carries the row index; `groupId` keeps the real id. */
+type AllocationGroupRow = UserAllocationGroup & { groupId: string };
+const allocationRows = (groups: UserAllocationGroup[]): AllocationGroupRow[] =>
+  groups.map((g, i) => ({ ...g, groupId: g.id, id: `${g.id}-${i}` }));
+const formatAmount = (n: number | null): string => (n === null ? '' : n.toLocaleString('en-IN'));
 
-/* Fields that must be filled when a Non-LDAP user is entered manually.
-   Excluded: Active (checkbox), Last Login (never editable) and role selection. */
+/* Fields that must be filled when a Non-LDAP user is created manually.
+   Excluded: Active, Account Expiry, Last Login (not captured on creation) and role selection. */
 const MANUAL_MANDATORY_FIELDS: TextFieldName[] = [
   'name', 'emailId', 'employeeCode', 'officeAddress',
-  'department', 'title', 'accountExpiry', 'location', 'ticketId',
+  'department', 'title', 'location', 'ticketId',
 ];
-
-/* Stub for the user lookup API. LDAP lookups always resolve (existing behaviour);
-   Non-LDAP lookups resolve only for users already present in the system. */
-const KNOWN_NON_LDAP_NTIDS = ['IPRU74573'];
-const findUser = (ntid: string, userType: UserType): Partial<UserForm> | null => {
-  if (userType === 'NON_LDAP_MODIFY' && !KNOWN_NON_LDAP_NTIDS.includes(ntid.trim().toUpperCase())) return null;
-  return {
-    name: 'Rudra Prakash Sangha',
-    emailId: 'rudra.sangha@icicilife.com',
-    employeeCode: 'EMP-098231',
-    officeAddress: 'Mumbai - 400064',
-    department: 'Claims & Underwriting',
-    title: 'Senior Analyst',
-    accountExpiry: '31 Dec 2026',
-    location: 'Maharashtra',
-    lastLogin: '01 Jul 2025, 09:14 am',
-    active: true,
-  };
-};
-
-/* Stub for the NTID generation API (new Non-LDAP users). Replace with the real service call. */
-const generateNtid = (): string => `NL${Date.now().toString().slice(-8)}`;
 
 const AUDIT_TRAIL: AuditEntry[] = [
   { date: '12 Jun 2025, 10:22:34 am', performedBy: 'ipru74572', action: 'Role Added',    parentRole: 'Retail', childRoles: 'RETAIL GRIEVANCE USER, RETAIL BRANCH USER', remarks: 'Initial access grant' },
@@ -153,8 +144,105 @@ const AUDIT_TRAIL: AuditEntry[] = [
   { date: '25 Jun 2025, 11:05:50 am', performedBy: 'ipru74574', action: 'Role Removed',  parentRole: 'Retail', childRoles: 'RETAIL IT USER',                             remarks: 'Access revoked — team transfer' },
 ];
 
-const auditVariant = (action: string): BadgeVariant =>
-  action === 'Role Added' ? 'Accept' : action === 'Role Removed' ? 'Reject' : 'Pending';
+const auditVariant = (action: string): BadgeVariant => {
+  if (action === 'Role Added') return 'Accept';
+  if (action === 'Role Removed') return 'Reject';
+  return 'Pending';
+};
+
+const AUDIT_COLUMNS: Column<AuditEntry>[] = [
+  { key: 'date', header: 'Date & Time', width: '160px' },
+  { key: 'performedBy', header: 'Performed By', width: '110px' },
+  {
+    key: 'action',
+    header: 'Action',
+    width: '120px',
+    render: (_v, row) => <Badge variant={auditVariant(row.action)} label={row.action} />,
+  },
+  { key: 'parentRole', header: 'Parent Role', width: '100px' },
+  { key: 'childRoles', header: 'Child Roles' },
+  { key: 'remarks', header: 'Remarks' },
+];
+
+/* ─────────────────────── Allocation table checkboxes ───────────── */
+interface AllocationHeaderCheckboxProps {
+  checked: boolean;
+  indeterminate: boolean;
+  onChange: () => void;
+}
+
+const AllocationHeaderCheckbox: React.FC<AllocationHeaderCheckboxProps> = ({
+  checked,
+  indeterminate,
+  onChange,
+}) => (
+  <CustomCheckbox
+    checked={checked}
+    indeterminate={indeterminate}
+    onChange={onChange}
+    slotProps={{ input: { 'aria-label': 'Select all allocation groups' } }}
+  />
+);
+
+interface AllocationRowCheckboxProps {
+  checked: boolean;
+  groupName: string;
+  onChange: () => void;
+}
+
+const AllocationRowCheckbox: React.FC<AllocationRowCheckboxProps> = ({
+  checked,
+  groupName,
+  onChange,
+}) => (
+  <CustomCheckbox
+    checked={checked}
+    onChange={onChange}
+    slotProps={{ input: { 'aria-label': `Select ${groupName}` } }}
+  />
+);
+
+/** Builds the table `headerRender` at module level so no component is defined inside the parent component. */
+const selectAllAllocationHeaderRender =
+  (props: AllocationHeaderCheckboxProps) => (): React.ReactNode => <AllocationHeaderCheckbox {...props} />;
+
+/** Builds the allocation table columns at module level so no nested component is defined inside the parent component. */
+function buildAllocationColumns(
+  allAllocChecked: boolean,
+  someAllocChecked: boolean,
+  toggleAllAllocation: () => void,
+  selAllocation: Set<string>,
+  toggleAllocation: (id: string) => void,
+): Column<AllocationGroupRow>[] {
+  return [
+    {
+      key: 'id',
+      width: '48px',
+      headerRender: selectAllAllocationHeaderRender({
+        checked: allAllocChecked,
+        indeterminate: someAllocChecked && !allAllocChecked,
+        onChange: toggleAllAllocation,
+      }),
+      render: (_v, row) => (
+        <AllocationRowCheckbox
+          checked={selAllocation.has(row.id)}
+          groupName={row.groupName}
+          onChange={() => toggleAllocation(row.id)}
+        />
+      ),
+    },
+    { key: 'groupName', header: 'Group Name' },
+    { key: 'minTsa', header: 'Min TSA', render: (v) => formatAmount(typeof v === 'number' ? v : null) },
+    { key: 'maxTsa', header: 'Max TSA', render: (v) => formatAmount(typeof v === 'number' ? v : null) },
+    { key: 'nonMedical', header: 'Non Medical' },
+    { key: 'medical', header: 'Medical' },
+    { key: 'risk', header: 'Risk' },
+    { key: 'taskPriority', header: 'Task Priority' },
+    { key: 'medicalDecision', header: 'Medical Decision' },
+    { key: 'financialDecision', header: 'Financial Decision' },
+    { key: 'breOverallDecision', header: 'BRE Overall Case Decision' },
+  ];
+}
 
 /* ─────────────────────── Card header ───────────────────────────── */
 interface CHProps {
@@ -202,7 +290,19 @@ const UserManagement: React.FC = () => {
   const [form, setForm]               = useState<UserForm>(EMPTY_FORM);
   const [accessOpen, setAccessOpen]   = useState<boolean>(true);
   const [auditOpen, setAuditOpen]     = useState<boolean>(false);
-  const [toast, setToast]             = useState<string>('');
+  const [snackbar, setSnackbar]       = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'error' | 'warning' | 'info';
+  }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
+
+  const showSnackbar = (message: string, severity: 'success' | 'error' | 'warning' | 'info' = 'success'): void => {
+    setSnackbar({ open: true, message, severity });
+  };
 
   /* user type popup (LDAP / Non-LDAP) */
   const [userType, setUserType]       = useState<UserType | null>(null);
@@ -214,14 +314,26 @@ const UserManagement: React.FC = () => {
   const [submitted, setSubmitted]     = useState<boolean>(false);
   /* new Non-LDAP user: details saved -> fields locked, role sections enabled */
   const [detailsSaved, setDetailsSaved] = useState<boolean>(false);
+  /* user creation API call in flight */
+  const [creating, setCreating]       = useState<boolean>(false);
+  /* user provision / save API call in flight */
+  const [saving, setSaving]           = useState<boolean>(false);
+
+  /* user lookup API: call in flight and the data it returned (roles, authority groups, allocation groups) */
+  const [searching, setSearching]     = useState<boolean>(false);
+  const [lookup, setLookup]           = useState<UserLookup | null>(null);
 
   /* Retail / Group selection drives which roles are shown */
   const [app, setApp]                 = useState<AppType>('RETAIL');
-  const parentRoles                   = PARENT_ROLES_BY_APP[app];
+  const parentRoles                   = buildParentRoles(
+    lookup ? [...lookup.availableRoles, ...lookup.selectedRoles] : [],
+    app,
+  );
+  const allocationGroups              = allocationRows(lookup?.allocationGroups ?? []);
 
-  /* parent role multi-select */
-  const [selParents, setSelParents]   = useState<Set<string>>(new Set());
-  /* child roles: one shared selection across all selected parent roles */
+  /* parent role single-select */
+  const [selParent, setSelParent]     = useState<string>('');
+  /* child roles: one shared selection, kept when the parent role changes */
   const [selChildren, setSelChildren] = useState<Set<string>>(new Set());
   /* authority groups (medical / non medical) and allocation groups */
   const [selMedical, setSelMedical]       = useState<string>('');
@@ -233,43 +345,73 @@ const UserManagement: React.FC = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSearch = (): void => {
-    if (!form.ntid.trim() || !userType) return;
-    const found = findUser(form.ntid, userType);
+  const handleSearch = async (): Promise<void> => {
+    const ntid = form.ntid.trim();
+    if (!ntid || !userType || searching) return;
+    setSearching(true);
     setSubmitted(false);
-    if (found) {
-      setForm((prev) => ({ ...prev, ...found }));
-    } else {
+    const outcome = await fetchUserByNtid(ntid);
+    setSearching(false);
+
+    if (!outcome.ok) {
+      setLookup(null);
+      setSelParent('');
+      setSelChildren(new Set());
+      setSelMedical('');
+      setSelNonMedical('');
+      setSelAllocation(new Set());
       setForm((prev) => ({ ...EMPTY_FORM, ntid: prev.ntid }));
-      setToast('User not found.');
+      showSnackbar(outcome.message, 'error');
+      return;
     }
+
+    const user = outcome.data;
+    setForm((prev) => ({
+      ...prev,
+      ntid: user.ntid || prev.ntid,
+      name: user.fullName,
+      emailId: user.emailId,
+      employeeCode: user.empCode,
+      officeAddress: user.officeAddress,
+      department: user.department,
+      title: user.title,
+      accountExpiry: user.accountExpiry,
+      location: user.location,
+      ticketId: user.ticketId,
+      lastLogin: user.lastLogin,
+      mobileNumber: user.mobileNumber || '',
+      active: user.active,
+    }));
+    setLookup(user);
+    setApp(user.selectedRoles[0]?.processApp === 'GROUP' ? 'GROUP' : 'RETAIL');
+    setSelParent('');
+    setSelChildren(new Set(user.selectedRoles.map((r) => r.childKey)));
+    setSelMedical(user.selectedMedicalAuth);
+    setSelNonMedical(user.selectedNonMedicalAuth);
+    setSelAllocation(new Set(allocationRows(user.allocationGroups).filter((g) => g.isAccess).map((g) => g.id)));
   };
 
   const handleUserTypeConfirm = (): void => {
     setUserType(typeDraft);
     setTypeDialogOpen(false);
     if (typeDraft === 'NON_LDAP_CREATE') {
-      // New Non-LDAP user: NTID is system generated (frozen); user keys in the other fields
+      // New Non-LDAP user: NTID is returned by the creation API (frozen); user keys in the other fields
       setManualEntry(true);
-      setForm({ ...EMPTY_FORM, ntid: generateNtid() });
+      setForm(EMPTY_FORM);
     }
   };
 
   const handleAppChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     setApp(e.target.value as AppType);
-    setSelParents(new Set());
+    setSelParent('');
     setSelChildren(new Set());
   };
 
-  const toggleParent = (pid: string): void => {
-    const nextParents = new Set(selParents);
-    if (nextParents.has(pid)) nextParents.delete(pid); else nextParents.add(pid);
-    setSelParents(nextParents);
-    // Drop child selections that no longer belong to any selected parent
-    const stillAvailable = new Set(
-      parentRoles.filter((p) => nextParents.has(p.id)).flatMap((p) => p.childRoles.map((c) => c.id)),
-    );
-    setSelChildren((prev) => new Set([...prev].filter((cid) => stillAvailable.has(cid))));
+  /* Child picker works on the current parent's children only; selections made
+     under other parents are preserved. */
+  const handleChildChange = (next: Set<string>): void => {
+    const visible = new Set(availableChildren.map((c) => c.id));
+    setSelChildren((prev) => new Set([...[...prev].filter((id) => !visible.has(id)), ...next]));
   };
 
   const removeChild = (cid: string): void => {
@@ -282,7 +424,8 @@ const UserManagement: React.FC = () => {
 
   const handleReset = (): void => {
     setForm(EMPTY_FORM);
-    setSelParents(new Set());
+    setLookup(null);
+    setSelParent('');
     setSelChildren(new Set());
     setSelMedical('');
     setSelNonMedical('');
@@ -295,47 +438,123 @@ const UserManagement: React.FC = () => {
     setTypeDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
+  const createUser = async (): Promise<void> => {
+    setCreating(true);
+    const outcome = await createNonLdapUser({
+      autoGeneratePassword: true,
+      fullName: form.name.trim(),
+      emailId: form.emailId.trim(),
+      empCode: form.employeeCode.trim(),
+      department: form.department.trim(),
+      title: form.title.trim(),
+      location: form.location.trim(),
+      officeAddress: form.officeAddress.trim(),
+      accountExpiry: form.accountExpiry.trim(),
+    });
+    setCreating(false);
+
+    if (!outcome.ok) {
+      showSnackbar(outcome.message, 'error');
+      return;
+    }
+    // New Non-LDAP user created: show the NTID returned by the API and lock the details
+    setForm((prev) => ({ ...prev, ntid: outcome.data.ntid, active: outcome.data.active }));
+    setDetailsSaved(true);
+    showSnackbar(`${outcome.message}. NTID: ${outcome.data.ntid}`, 'success');
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (manualEntry && !detailsSaved && MANUAL_MANDATORY_FIELDS.some((f) => !form[f].trim())) {
       setSubmitted(true);
-      setToast('Please fill all mandatory fields.');
+      showSnackbar('Please fill all mandatory fields.', 'warning');
       return;
     }
     if (isNewNonLdap) {
-      // Step 1 for a new Non-LDAP user: save details, lock them and open the role sections
-      console.log('UserManagement save user details', { ...form, userType });
-      setDetailsSaved(true);
-      setToast('User details saved. You can now assign roles.');
+      if (!creating) void createUser();
       return;
     }
-    console.log('UserManagement submit', {
-      ...form,
-      userType,
+
+    if (!form.ntid.trim()) {
+      showSnackbar('Please search or enter an NTID first.', 'warning');
+      return;
+    }
+
+    setSaving(true);
+    const selectedMed = lookup?.medicalAuthorityGroups.find((g) => g.key === selMedical) ?? {
+      key: selMedical,
+      value: '',
+    };
+    const selectedNonMed = lookup?.nonMedicalAuthorityGroups.find((g) => g.key === selNonMedical) ?? {
+      key: selNonMedical,
+      value: '',
+    };
+    /* key = groupId, value = groupCode; a group spans several rows, so send it once */
+    const selectedAlloc = Array.from(
+      new Map(
+        allocationGroups
+          .filter((row) => selAllocation.has(row.id))
+          .map((row) => [row.groupId, { key: row.groupId, value: row.groupCode }]),
+      ).values(),
+    );
+
+    const payload: UserProvisionRequest = {
+      ntid: form.ntid.trim(),
+      emailId: form.emailId.trim(),
+      fullName: form.name.trim(),
+      empCode: form.employeeCode.trim(),
+      department: form.department.trim(),
+      title: form.title.trim(),
+      location: form.location.trim(),
+      officeAddress: form.officeAddress.trim(),
+      accountExpiry: toIsoDateString(form.accountExpiry),
+      mobileNumber: form.mobileNumber?.trim() || '9515919368',
       processApp: app,
-      roles: Object.fromEntries(
-        activeParents.map((p) => [
-          p.id,
-          p.childRoles.filter((c) => selChildren.has(c.id)).map((c) => c.id),
-        ]),
-      ),
-      medicalAuthorityGroup: selMedical,
-      nonMedicalAuthorityGroup: selNonMedical,
-      allocationGroups: [...selAllocation],
-    });
-    setToast('User access saved successfully.');
+      roles: Array.from(selChildren),
+      active: form.active,
+      medicalAuthorityGroup: selectedMed,
+      nonMedicalAuthorityGroup: selectedNonMed,
+      allocationGroups: selectedAlloc,
+    };
+
+    console.log('UserManagement save request payload:', payload);
+
+    const outcome = await provisionUser(payload);
+    setSaving(false);
+
+    if (!outcome.ok) {
+      showSnackbar(outcome.message, 'error');
+      return;
+    }
+
+    showSnackbar(outcome.message || 'User access saved successfully.', 'success');
   };
 
-  const activeParents = parentRoles.filter((p) => selParents.has(p.id));
+  const activeParent = parentRoles.find((p) => p.id === selParent);
 
-  /* Child roles of all selected parents, de-duplicated, shown in a single picker */
-  const availableChildren: ChildRole[] = Array.from(
-    new Map(activeParents.flatMap((p) => p.childRoles).map((c) => [c.id, c])).values(),
+  /* Child roles of the selected parent, shown in the picker */
+  const availableChildren: ChildRole[] = activeParent?.childRoles ?? [];
+
+  /* Every selected child role across all parents of the current application */
+  const allSelectedChildren: ChildRole[] = Array.from(
+    new Map(parentRoles.flatMap((p) => p.childRoles).filter((c) => selChildren.has(c.id)).map((c) => [c.id, c])).values(),
   );
 
   /* New Non-LDAP user (not in existing list) whose details are not saved yet:
      only user details + Save are shown */
   const isNewNonLdap = userType === 'NON_LDAP_CREATE' && !detailsSaved;
+
+  const getSubmitButtonLabel = (): string => {
+    if (saving) return 'Saving...';
+    if (isNewNonLdap) return 'Create';
+    return 'Save';
+  };
+
+  /* Read-only (disabled) fields are greyed out */
+  const readOnlyFieldSx = {
+    '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: colors.textBody },
+    '& .MuiOutlinedInput-root.Mui-disabled': { backgroundColor: colors.borderLight },
+  };
 
   const isMandatory = (name: TextFieldName): boolean =>
     manualEntry && MANUAL_MANDATORY_FIELDS.includes(name);
@@ -357,23 +576,37 @@ const UserManagement: React.FC = () => {
       error={hasError(name)}
       helperText={hasError(name) ? `${label} is required` : undefined}
       disabled={name === 'lastLogin' || (readOnly && !manualEntry) || detailsSaved}
-      sx={{ '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: colors.textBody } }}
+      sx={readOnlyFieldSx}
     />
   );
 
-  const auditColumns: Column<AuditEntry>[] = [
-    { key: 'date', header: 'Date & Time', width: '160px' },
-    { key: 'performedBy', header: 'Performed By', width: '110px' },
-    {
-      key: 'action',
-      header: 'Action',
-      width: '120px',
-      render: (_v, row) => <Badge variant={auditVariant(row.action)} label={row.action} />,
-    },
-    { key: 'parentRole', header: 'Parent Role', width: '100px' },
-    { key: 'childRoles', header: 'Child Roles' },
-    { key: 'remarks', header: 'Remarks' },
-  ];
+  /* Allocation group grid (multi-select) */
+  const allAllocChecked  = allocationGroups.length > 0 && allocationGroups.every((g) => selAllocation.has(g.id));
+  const someAllocChecked = allocationGroups.some((g) => selAllocation.has(g.id));
+
+  const toggleAllocation = (id: string): void => {
+    setSelAllocation((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllAllocation = (): void => {
+    setSelAllocation(allAllocChecked ? new Set() : new Set(allocationGroups.map((g) => g.id)));
+  };
+
+  const allocationColumns = useMemo(
+    () =>
+      buildAllocationColumns(
+        allAllocChecked,
+        someAllocChecked,
+        toggleAllAllocation,
+        selAllocation,
+        toggleAllocation,
+      ),
+    [allAllocChecked, someAllocChecked, toggleAllAllocation, selAllocation, toggleAllocation],
+  );
 
   /* ── render ── */
   return (
@@ -412,7 +645,7 @@ const UserManagement: React.FC = () => {
                   value={form.ntid}
                   onChange={handleChange}
                   disabled={userType === 'NON_LDAP_CREATE'}
-                  sx={{ '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: colors.textBody } }}
+                  sx={readOnlyFieldSx}
                   slotProps={{
                     input: {
                       endAdornment: userType === 'NON_LDAP_CREATE' ? undefined : (
@@ -420,7 +653,8 @@ const UserManagement: React.FC = () => {
                           component="button"
                           type="button"
                           aria-label="Search user"
-                          onClick={handleSearch}
+                          onClick={() => void handleSearch()}
+                          disabled={searching}
                           sx={{ display: 'flex', p: 0, m: '0 -8px 0 0', border: 0, bgcolor: 'transparent', cursor: 'pointer' }}
                         >
                           <SearchIcon width={42} height={30} />
@@ -435,26 +669,28 @@ const UserManagement: React.FC = () => {
                 {renderField('officeAddress', 'Office Address')}
                 {renderField('department', 'Department')}
                 {renderField('title', 'Title')}
-                {renderField('accountExpiry', 'Account Expiry')}
+                {userType !== 'NON_LDAP_CREATE' && renderField('accountExpiry', 'Account Expiry')}
                 {renderField('location', 'Location')}
                 {renderField('ticketId', 'Ticket Id', false)}
-                {renderField('lastLogin', 'Last Login')}
+                {userType !== 'NON_LDAP_CREATE' && renderField('lastLogin', 'Last Login')}
 
-                <Box sx={{ display: 'flex', alignItems: 'flex-end', pb: '10px' }}>
-                  <CustomCheckbox
-                    name="active"
-                    disabled={detailsSaved}
-                    label="Active"
-                    checked={form.active}
-                    onChange={(e) => setForm((prev) => ({ ...prev, active: e.target.checked }))}
-                  />
-                </Box>
+                {userType !== 'NON_LDAP_CREATE' && (
+                  <Box sx={{ display: 'flex', alignItems: 'flex-end', pb: '10px' }}>
+                    <CustomCheckbox
+                      name="active"
+                      disabled={detailsSaved}
+                      label="Active"
+                      checked={form.active}
+                      onChange={(e) => setForm((prev) => ({ ...prev, active: e.target.checked }))}
+                    />
+                  </Box>
+                )}
               </Box>
             </Box>
           </Paper>
 
           {/* ── Access Section ── */}
-          {!isNewNonLdap && (
+          {userType !== 'NON_LDAP_CREATE' && (
           <Paper variant="outlined" sx={paperSx(BRAND.orange)}>
             <CardHeader
               title="Access"
@@ -479,57 +715,56 @@ const UserManagement: React.FC = () => {
                   />
                 </Box>
 
-                {/* Step 1: parent role multi-select */}
+                {/* Step 1: parent role single-select */}
                 <Typography sx={{ mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
-                  Select Parent Role(s)
+                  Select Parent Role
                 </Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                   {parentRoles.map((p) => {
-                    const active = selParents.has(p.id);
+                    const active = selParent === p.id;
                     return (
                       <Badge
                         key={p.id}
                         label={p.label}
                         variant={active ? 'Pending' : 'All'}
                         selected={active}
-                        onClick={() => toggleParent(p.id)}
+                        onClick={() => setSelParent(p.id)}
                       />
                     );
                   })}
                 </Box>
 
-                {/* Step 2: child roles (single picker for all selected parents) */}
+                {/* Step 2: child roles of the selected parent */}
                 <Typography sx={{ mt: '20px', mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
                   Select Child Role(s)
                 </Typography>
-                {activeParents.length === 0 ? (
+                {!activeParent ? (
                   <Box
                     sx={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       py: '30px', border: `1.5px dashed ${colors.borderPhoto}`, borderRadius: '10px', color: colors.textEmpty,
                     }}
                   >
-                    <Typography sx={{ fontSize: 13 }}>Select one or more parent roles above to configure access</Typography>
+                    <Typography sx={{ fontSize: 13 }}>Select a parent role above to configure access</Typography>
                   </Box>
                 ) : (
                   <Box sx={{ ...groupBoxSx, p: '12px 14px' }}>
                     <DualListBox
                       items={availableChildren}
                       selectedIds={selChildren}
-                      onChange={setSelChildren}
+                      onChange={handleChildChange}
                     />
                   </Box>
                 )}
 
                 {/* Selected roles summary */}
-                {availableChildren.some((c) => selChildren.has(c.id)) && (
+                {allSelectedChildren.length > 0 && (
                   <>
                     <Typography sx={{ mt: '20px', mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
                       Selected Roles
                     </Typography>
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                      {availableChildren
-                        .filter((c) => selChildren.has(c.id))
+                      {allSelectedChildren
                         .map((c) => (
                           <Badge
                             key={c.id}
@@ -556,7 +791,7 @@ const UserManagement: React.FC = () => {
                     </Typography>
                     <CustomSelect
                       placeholder="Select medical authority group"
-                      options={MEDICAL_AUTHORITY_GROUPS.map((g) => ({ label: g.label, value: g.id }))}
+                      options={toOptions(lookup?.medicalAuthorityGroups ?? [])}
                       value={selMedical}
                       onChange={setSelMedical}
                     />
@@ -568,7 +803,7 @@ const UserManagement: React.FC = () => {
                     </Typography>
                     <CustomSelect
                       placeholder="Select non medical authority group"
-                      options={NON_MEDICAL_AUTHORITY_GROUPS.map((g) => ({ label: g.label, value: g.id }))}
+                      options={toOptions(lookup?.nonMedicalAuthorityGroups ?? [])}
                       value={selNonMedical}
                       onChange={setSelNonMedical}
                     />
@@ -579,22 +814,18 @@ const UserManagement: React.FC = () => {
                 <Typography sx={{ mt: '20px', mb: '10px', fontWeight: 700, fontSize: 13, color: BRAND.maroon }}>
                   Select Allocation Group(s)
                 </Typography>
-                <Box sx={{ ...groupBoxSx, p: '12px 14px' }}>
-                  <DualListBox
-                    items={ALLOCATION_GROUPS}
-                    selectedIds={selAllocation}
-                    onChange={setSelAllocation}
-                    availableTitle="Available Allocation Groups"
-                    selectedTitle="Selected Allocation Groups"
-                  />
-                </Box>
+                <CustomTable<AllocationGroupRow>
+                  columns={allocationColumns}
+                  data={allocationGroups}
+                  getRowId={(row) => row.id}
+                />
               </Box>
             </Collapse>
           </Paper>
           )}
 
           {/* ── User Roles Audit Trail ── */}
-          {!isNewNonLdap && (
+          {userType !== 'NON_LDAP_CREATE' && (
           <Paper variant="outlined" sx={paperSx(BRAND.maroon)}>
             <CardHeader
               title="User Roles Audit Trail"
@@ -606,7 +837,7 @@ const UserManagement: React.FC = () => {
             <Collapse in={auditOpen}>
               <Box sx={{ px: '18px', py: '14px', overflowX: 'auto' }}>
                 <CustomTable<AuditEntry>
-                  columns={auditColumns}
+                  columns={AUDIT_COLUMNS}
                   data={AUDIT_TRAIL}
                   getRowId={(_row, i) => i}
                 />
@@ -617,9 +848,16 @@ const UserManagement: React.FC = () => {
 
           {/* ── Action buttons ── */}
           <Box sx={{ display: 'flex', justifyContent: 'center', gap: '12px', mt: '4px' }}>
-            <CustomButton type="submit" variant="contained" sx={{ px: 4, py: 1 }}>
-              Save
-            </CustomButton>
+            {!(userType === 'NON_LDAP_CREATE' && detailsSaved) && (
+              <CustomButton
+                type="submit"
+                variant="contained"
+                disabled={creating || saving}
+                sx={{ px: 4, py: 1 }}
+              >
+                {getSubmitButtonLabel()}
+              </CustomButton>
+            )}
             {!isNewNonLdap && (
               <CustomButton
                 variant="outlined"
@@ -660,9 +898,11 @@ const UserManagement: React.FC = () => {
       </CustomDialog>
 
       <CustomSnackbar
-        open={toast !== ''}
-        message={toast}
-        onClose={() => setToast('')}
+        open={snackbar.open}
+        message={snackbar.message}
+        severity={snackbar.severity}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        autoHideDuration={3000}
       />
     </Box>
   );

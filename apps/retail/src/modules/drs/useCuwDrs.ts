@@ -8,6 +8,7 @@ import { drsRoutePath } from "@insurance-poc/routes";
 import type { RequirementItem } from "@insurance-poc/common/requirement-mgmt";
 import { useRetriggerRetailBreMutation } from "../../services/breRetriggerApi";
 import {
+  useGetCuwMemberUwDecisionQuery,
   useGetCuwUwDecisionHistoryQuery,
   useLazyGetCuwClaimAuditListQuery,
   useSaveRetailDrsRequirementsMutation,
@@ -61,6 +62,27 @@ export const useCuwDecisionHistory = (
   return query.data ?? [];
 };
 
+/**
+ * Member-level UW decision (`uw-decision/fetch`, `level: "member"`): called once the DRS of a selected
+ * member has loaded and its `partyId` is known. Does nothing without a selected member.
+ */
+export const useCuwMemberUwDecision = (
+  applicationNo: string,
+  memberId: string,
+  roleType: string,
+  partyId: string,
+): void => {
+  useGetCuwMemberUwDecisionQuery(
+    {
+      applicationNumber: applicationNo,
+      partyId,
+      screenType: getRetailDrsTaskConfig(roleType).screenType ?? "CUW",
+      lob: CUW_LOB,
+    },
+    { skip: !applicationNo || !memberId || !partyId },
+  );
+};
+
 /** Loads the CUW DRS record for the application / member / role. */
 export const useCuwDrsPage = (applicationNo: string, memberId: string, roleType: string) => {
   const [page, setPage] = useState<CuwPageState>(
@@ -87,7 +109,11 @@ export const useCuwDrsPage = (applicationNo: string, memberId: string, roleType:
 };
 
 /** BRE retrigger: result overrides, the retrigger-limit dialog and the retrigger action. */
-export const useCuwBreRetrigger = (applicationNo: string, notify: (message: string) => void) => {
+export const useCuwBreRetrigger = (
+  applicationNo: string,
+  notify: (message: string) => void,
+  onRetriggered?: () => void,
+) => {
   const [retriggerRetailBre, state] = useRetriggerRetailBreMutation();
   const [finals, setFinals] = useState<BreRetriggerFinalOverrides>({});
   const [barDecision, setBarDecision] = useState<string | null>(null);
@@ -114,6 +140,7 @@ export const useCuwBreRetrigger = (applicationNo: string, notify: (message: stri
       setBreRetriggerCount(mapped.reTriggerCount);
       setBarDecision(mapped.barDecision);
       setFinals(mapped.rows);
+      onRetriggered?.();
     } catch (reason: unknown) {
       setFinals((previous) => ({ ...previous, status: "" }));
       notify(apiMessageOr(reason, "Unable to retrigger BRE."));
