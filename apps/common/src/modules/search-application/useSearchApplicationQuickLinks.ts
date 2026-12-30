@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { parseQuickLinkApplicationNo } from "@insurance-poc/routes";
+import { getDrsApplicationNo } from "@insurance-poc/utils";
 import { loadSearchApplicationRecord } from "./searchApplicationService";
 import {
   SEARCH_APPLICATION_MEMBER_PARAM,
@@ -23,7 +24,7 @@ export interface SearchApplicationQuickLinksState {
 export function useSearchApplicationQuickLinks(): SearchApplicationQuickLinksState {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
-  const applicationNo = parseQuickLinkApplicationNo(pathname) ?? params.get("applicationNo")?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo() || parseQuickLinkApplicationNo(pathname) || params.get("applicationNo")?.trim() || "";
   const memberId = params.get(SEARCH_APPLICATION_MEMBER_PARAM);
   const active =
     params.get(SEARCH_APPLICATION_SOURCE_PARAM) === SEARCH_APPLICATION_SOURCE && applicationNo.length > 0;

@@ -173,7 +173,7 @@ export default function CustomSelect(props: CustomSelectProps) {
                   flexShrink: 0,
                   fontSize: "12px",
                   borderRadius: "6px",
-                  backgroundColor: "#f8e9ea",
+                  // backgroundColor: "#f8e9ea",
                   color: "#EA7617",
 
                   "& .MuiChip-label": {

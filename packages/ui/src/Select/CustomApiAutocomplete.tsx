@@ -340,10 +340,10 @@ const labelStyles: SxProps<Theme> = label
                 backgroundColor: "#FFEAD7",
               },
 
-              "& .MuiAutocomplete-option[aria-selected='true']": {
-                backgroundColor: "#f8e9ea",
-                color: "#7b1d21",
-              },
+              // "& .MuiAutocomplete-option[aria-selected='true']": {
+              //   backgroundColor: "#f8e9ea",
+              //   color: "#7b1d21",
+              // },
 
               "& .MuiAutocomplete-option[aria-selected='true'].Mui-focused": {
                 backgroundColor: "#f3d6d8",

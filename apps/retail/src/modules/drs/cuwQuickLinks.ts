@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
 import type { QuickLinkItem } from "@insurance-poc/common/quick-links";
 import { useSearchApplicationQuickLinks } from "@insurance-poc/common/search-application";
 import { getDrsApplicationNo, getDrsMemberId, getDrsRoleType } from "@insurance-poc/utils";
@@ -85,8 +84,7 @@ export function useCuwQuickLinks(): CuwQuickLinksState {
 }
 
 function useDrsQuickLinks(skip: boolean): CuwQuickLinksState {
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
+  const applicationNo = getDrsApplicationNo();
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType().trim().toUpperCase();
   const isCuw = isCuwRole(roleType);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
@@ -73,8 +73,7 @@ type PageState =
 const ReinstatementUser = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo() || "";
+  const applicationNo = getDrsApplicationNo();
   const isFinancialRoute = pathname.toLowerCase().includes("/drs/financial");
   const isMedicalRoute = pathname.toLowerCase().includes("/drs/medical");
   const drsBasePath = applicationNo ? drsRoutePath(applicationNo) : "";

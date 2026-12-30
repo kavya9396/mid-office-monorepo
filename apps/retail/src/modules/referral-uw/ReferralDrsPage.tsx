@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
@@ -93,8 +93,7 @@ export interface ReferralDrsPageProps {
 export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
+  const applicationNo = getDrsApplicationNo();
   const subPageKind = readReferralSubPageKind(pathname);
   const drsBasePath = applicationNo ? drsRoutePath(applicationNo) : "";
   const financialPath = applicationNo ? drsRoutePath(applicationNo, "financial") : "";

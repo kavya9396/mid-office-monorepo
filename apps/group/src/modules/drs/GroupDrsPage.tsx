@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
+  getDrsApplicationNo,
   getDrsMemberId,
   getDrsRoleType,
   setDrsOpenContext,
@@ -35,7 +36,7 @@ interface MemberEntryProps {
 function MemberEntry({ memberSelectionPath, children }: Readonly<MemberEntryProps>) {
   const { applicationNo: applicationNoParam } = useParams();
   const navigate = useNavigate();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo() || applicationNoParam?.trim() || "";
   const memberId = getDrsMemberId();
   const needsCheck = memberId === "" && applicationNo !== "";
   const [checked, setChecked] = useState(!needsCheck);

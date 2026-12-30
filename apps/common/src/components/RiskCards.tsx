@@ -59,6 +59,18 @@ const TONES: Record<RiskTone, { border: string; accent: string }> = {
   danger: { border: "#e8b8bc", accent: "#b3262e" },
 };
 
+const outlinePillSx = {
+  fontFamily: "inherit",
+  border: "1px solid",
+  borderColor: "primary.main",
+  borderRadius: "16px",
+  background: "#fff8f3",
+  color: "primary.main",
+  fontSize: 9,
+  fontWeight: 900,
+  "&:hover": { color: "#fff", backgroundColor: "primary.main" },
+} as const;
+
 export function RiskCard({
   title,
   tone,
@@ -115,17 +127,15 @@ export function RiskCard({
             aria-label={`View ${title} details`}
             onClick={handleArrowClick}
             sx={{
-              width: 26,
-              height: 22,
+              width: 25,
+              height: 25,
+              p: 0,
               flexShrink: 0,
-              border: "1px solid #e1d8d2",
-              borderRadius: "12px",
-              background: "#fff8f3",
-              color: "#a92129",
-              "&:hover": { background: "#f9ede7" },
+              border: (theme) => `1px solid ${theme.palette.primary.main}`,
+              color: "primary.main",
             }}
           >
-            <KeyRightArrowIcon width={14} height={14} />
+            <KeyRightArrowIcon width={16} height={16} />
           </IconButton>
         )}
       </Box>
@@ -150,15 +160,9 @@ export function RiskCard({
         <Box sx={{ mt: "10px" }}>
           <ButtonBase
             sx={{
-              fontFamily: "inherit",
-              px: "10px",
-              py: "5px",
-              border: "1px solid #e1d8d2",
-              borderRadius: "16px",
-              background: "#fff8f3",
-              color: "#5b302a",
-              fontSize: 9.5,
-              fontWeight: 800,
+              ...outlinePillSx,
+              px: "9px",
+              py: "4px",
             }}
           >
             {viewLabel}

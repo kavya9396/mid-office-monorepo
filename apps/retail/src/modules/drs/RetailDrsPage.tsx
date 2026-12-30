@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
+  getDrsApplicationNo,
   getDrsMemberId,
   getDrsRoleType,
   setDrsOpenContext,
@@ -39,9 +40,8 @@ interface MemberEntryProps {
  * more than one member and no member is selected yet, go to the member selection page; otherwise open the DRS.
  */
 function MemberEntry({ memberSelectionPath, children }: Readonly<MemberEntryProps>) {
-  const { applicationNo: applicationNoParam } = useParams();
   const navigate = useNavigate();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo();
   const memberId = getDrsMemberId();
   const needsCheck = memberId === "" && applicationNo !== "";
   const [checked, setChecked] = useState(!needsCheck);

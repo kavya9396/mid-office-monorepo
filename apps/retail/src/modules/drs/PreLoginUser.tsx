@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   CustomBox,
   CustomButton,
@@ -15,6 +15,7 @@ import {
 } from "@insurance-poc/ui";
 import {
   clearDrsTaskIds,
+  getDrsApplicationNo,
   getDrsRoleLabel,
   getDrsTaskIds,
   getMasterList,
@@ -136,8 +137,7 @@ function DecisionField({
 
 /** Retail DRS for `roleType` `PRE_LOGIN_CUW_TASK`. */
 const PreLoginUser = () => {
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo();
   const navigate = useNavigate();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const [requirementOpen, setRequirementOpen] = useState(false);

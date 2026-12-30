@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams, type NavigateFunction } from "react-router-dom";
+import { useLocation, useNavigate, type NavigateFunction } from "react-router-dom";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
 import {
@@ -253,8 +253,7 @@ function VendorCmoReady({
 export function VendorCmoDrs() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
+  const applicationNo = getDrsApplicationNo();
   const isMedicalRoute = pathname.toLowerCase().includes("/drs/medical");
   const memberId = getDrsMemberId();
   const roleType = getDrsRoleType();

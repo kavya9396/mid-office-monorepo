@@ -9,6 +9,8 @@ import {
   CustomRadioGroup,
   CustomSearchSelect,
   CustomSelect,
+  CustomTable,
+  type Column,
   CustomTextField,
   CustomTooltip,
   CustomSnackbar,
@@ -958,7 +960,6 @@ type ReferralRowFlags = {
   isRowDisabled: boolean;
   canAssign: boolean;
   isReasonDisabled: boolean;
-  background: string;
 };
 
 // [kind, blocker]: a row of `kind` is disabled while a row of `blocker` is selected
@@ -990,16 +991,12 @@ function referralRowFlags(
   lockedReferTo: string | undefined,
 ): ReferralRowFlags {
   const isRowDisabled = isReferralRowDisabled(rows, row, codes, lockedReferTo);
-  let background = "#fff";
-  if (row.selected) background = "#fffcf8";
-  else if (isRowDisabled) background = "#f9f9f9";
   return {
     isReinsurer: isKind(codes, row.target, "REINSURER"),
     isMmtGrievance: isKind(codes, row.target, "MMT_GRIEVANCE"),
     isRowDisabled,
     canAssign: hasAssigneeDropdown(codes, row.target),
     isReasonDisabled: !row.selected || isRowDisabled || isReasonDisabledReferral(codes, row.target),
-    background,
   };
 }
 
@@ -1035,89 +1032,132 @@ function toggleReferralRows(
   return updateReferralRow(prev, index, { selected: checked });
 }
 
-const REFERRAL_CELL_STYLE = { padding: "6px 8px", border: "1px solid #ded9d6" } as const;
+type ReferralTableData = SubmittedReferralRow & {
+  index: number;
+  flags: ReferralRowFlags;
+  reasonNotApplicable: boolean;
+};
 
-function ReferralTableRow({
-  row,
-  flags,
+function ReferralTable({
+  rows,
   referralCodes,
-  assigneeOptions,
+  lockedReferTo,
   grievancesRaised,
+  assigneeOptionsForRole,
+  selectAllDisabled,
+  selectAllChecked,
+  onSelectAll,
   onToggle,
   onChange,
 }: Readonly<{
-  row: SubmittedReferralRow;
-  flags: ReferralRowFlags;
+  rows: SubmittedReferralRow[];
   referralCodes: CuwReferralCodes;
-  assigneeOptions: CuwAssigneeOption[];
+  lockedReferTo: string | undefined;
   grievancesRaised: number;
-  onToggle: (checked: boolean) => void;
-  onChange: (patch: ReferralRowPatch) => void;
+  assigneeOptionsForRole: (role: string) => CuwAssigneeOption[];
+  selectAllDisabled: boolean;
+  selectAllChecked: boolean;
+  onSelectAll: (checked: boolean) => void;
+  onToggle: (row: SubmittedReferralRow, index: number, checked: boolean) => void;
+  onChange: (index: number, patch: ReferralRowPatch) => void;
 }>) {
-  const { isMmtGrievance, isRowDisabled, canAssign, isReasonDisabled, background } = flags;
-  const rowLocked = !row.selected || isRowDisabled;
-  const reasonNotApplicable = isReasonDisabledReferral(referralCodes, row.target);
-  return (
-    <tr style={{ background, color: isRowDisabled ? "#888" : "inherit" }}>
-      <td style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "center" }}>
-        <input
-          type="checkbox"
-          checked={row.selected}
-          disabled={isRowDisabled}
-          onChange={(e) => onToggle(e.target.checked)}
-          style={{
-            cursor: isRowDisabled ? "not-allowed" : "pointer",
-            transform: "scale(1.1)",
-          }}
+  const data: ReferralTableData[] = [];
+  rows.forEach((row, index) => {
+    const flags = referralRowFlags(rows, row, referralCodes, lockedReferTo);
+    // MMT Grievance row is offered only once a grievance has been raised
+    if (flags.isMmtGrievance && grievancesRaised === 0) return;
+    const reasonNotApplicable = isReasonDisabledReferral(referralCodes, row.target);
+    data.push({ ...row, index, flags, reasonNotApplicable });
+  });
+
+  const columns: Column<ReferralTableData>[] = [
+    {
+      key: "selected",
+      width: "40px",
+      headerRender: () => (
+        <CustomCheckbox
+          disabled={selectAllDisabled}
+          checked={selectAllChecked}
+          onChange={(e) => onSelectAll(e.target.checked)}
         />
-      </td>
-      <td style={{ padding: "8px 12px", border: "1px solid #ded9d6", fontWeight: 600 }}>
-        {row.label}
-        {isMmtGrievance && row.selected && (
-          <Typography
-            data-testid="mmt-grievances-raised"
-            sx={{ mt: 0.5, fontSize: "10px", fontWeight: 400, color: grievancesRaised === 0 ? "#d32f2f" : "#7b716c" }}
-          >
-            Grievances raised: {grievancesRaised}
-          </Typography>
-        )}
-      </td>
-      <td style={REFERRAL_CELL_STYLE}>
+      ),
+      render: (_value, item) => (
+        <CustomCheckbox
+          checked={item.selected}
+          disabled={item.flags.isRowDisabled}
+          onChange={(e) => onToggle(item, item.index, e.target.checked)}
+        />
+      ),
+    },
+    {
+      key: "label",
+      header: "Refer To",
+      width: "130px",
+      render: (_value, item) => (
+        <>
+          {item.label}
+          {item.flags.isMmtGrievance && item.selected && (
+            <Typography
+              data-testid="mmt-grievances-raised"
+              sx={{ mt: 0.5, fontSize: "10px", fontWeight: 400, color: grievancesRaised === 0 ? "#d32f2f" : "#7b716c" }}
+            >
+              Grievances raised: {grievancesRaised}
+            </Typography>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "reason",
+      header: "Reason",
+      width: "200px",
+      render: (_value, item) => (
         <CustomSearchSelect
-          value={reasonNotApplicable ? "" : row.reason}
-          onChange={(val) => onChange({ reason: val })}
-          options={isReasonDisabled ? [] : readReferralReasonOptions(referralCodes, row.target)}
-          disabled={isReasonDisabled}
-          placeholder={reasonNotApplicable ? "-" : "Select reason"}
+          value={item.reasonNotApplicable ? "" : item.reason}
+          onChange={(val) => onChange(item.index, { reason: val })}
+          options={item.flags.isReasonDisabled ? [] : readReferralReasonOptions(referralCodes, item.target)}
+          disabled={item.flags.isReasonDisabled}
+          placeholder={item.reasonNotApplicable ? "-" : "Select reason"}
           fullWidth
         />
-      </td>
-      <td style={REFERRAL_CELL_STYLE}>
+      ),
+    },
+    {
+      key: "remarks",
+      header: "Remarks",
+      width: "200px",
+      render: (_value, item) => (
         <CustomTextField
-          value={row.remarks}
-          onChange={(e) => onChange({ remarks: e.target.value.slice(0, 10000) })}
+          value={item.remarks}
+          onChange={(e) => onChange(item.index, { remarks: e.target.value.slice(0, 10000) })}
           placeholder="Enter remarks"
-          disabled={rowLocked}
+          disabled={!item.selected || item.flags.isRowDisabled}
           fullWidth
           size="small"
         />
-      </td>
-      <td style={REFERRAL_CELL_STYLE}>
-        {canAssign ? (
+      ),
+    },
+    {
+      key: "assignedTo",
+      header: "Assigned To",
+      width: "140px",
+      render: (_value, item) =>
+        item.flags.canAssign ? (
           <CustomSelect
-            value={row.assignedTo}
-            onChange={(val) => onChange({ assignedTo: val })}
-            options={assigneeOptions}
-            disabled={rowLocked}
+            value={item.assignedTo}
+            onChange={(val) => onChange(item.index, { assignedTo: val })}
+            options={assigneeOptionsForRole(assigneeRoleForReferralRow(item.target))}
+            disabled={!item.selected || item.flags.isRowDisabled}
             placeholder="Select User"
             fullWidth
           />
         ) : (
           "-"
-        )}
-      </td>
-    </tr>
-  );
+        ),
+    },
+  ];
+
+  return <CustomTable columns={columns} data={data} getRowId={(item) => item.target} />;
 }
 
 
@@ -2533,7 +2573,7 @@ export function CuwUwPanel({
                   }}
                   sx={{ width: 30, minWidth: 30, minHeight: 28, p: 0.5, borderRadius: "6px", flexShrink: 0 }}
                 >
-                  <EyeIcon />
+                  <EyeIcon width={18} height={18}/>
                 </CustomButton>
               </CustomTooltip>
             )}
@@ -2873,89 +2913,42 @@ export function CuwUwPanel({
             {dialogDecision === "REFERRAL" && (
               <Box sx={{ gridColumn: { xs: "auto", sm: "span 3" }, mt: 0.5 }}>
                 <Box sx={{ overflowX: "auto" }}>
-                  <table
-                    style={{
-                      width: "100%",
-                      borderCollapse: "collapse",
-                      background: "#fff",
-                      fontSize: "11px",
-                    }}
-                  >
-                    <thead>
-                      <tr style={{ background: "#ffead7", color: "#5b261c" }}>
-                        <th style={{ padding: "8px 10px", border: "1px solid #ded9d6", textAlign: "center", width: "40px" }}>
-                          <input
-                            type="checkbox"
-                            disabled={
-                              lockedReferTo !== undefined ||
-                              referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected)
-                            }
-                            checked={
-                              referralRows.length > 0 &&
-                              !referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected) &&
-                              referralRows
-                                .filter(
-                                  (r) =>
-                                    !isExclusiveReferral(referralCodes, r.target) &&
-                                    !isSelectAllSkippedReferral(referralCodes, r.target),
-                                )
-                                .every((r) => r.selected)
-                            }
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              setReferralRows((prev) =>
-                                prev.map((r) => {
-                                  // Tele MER / Video MER are mutually exclusive, and MMT Grievance opens its own screen,
-                                  // so select-all leaves them unchanged
-                                  let selected = checked;
-                                  if (isExclusiveReferral(referralCodes, r.target)) selected = false;
-                                  else if (isSelectAllSkippedReferral(referralCodes, r.target)) selected = r.selected;
-                                  return { ...r, selected };
-                                })
-                              );
-                            }}
-                            style={{
-                              cursor: referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected)
-                                ? "not-allowed"
-                                : "pointer",
-                              transform: "scale(1.1)",
-                            }}
-                          />
-                        </th>
-                        <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "130px" }}>
-                          Refer To
-                        </th>
-                        <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "200px" }}>
-                          Reason
-                        </th>
-                        <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "200px" }}>
-                          Remarks
-                        </th>
-                        <th style={{ padding: "8px 12px", border: "1px solid #ded9d6", textAlign: "left", fontWeight: 800, width: "140px" }}>
-                          Assigned To
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {referralRows.map((row, index) => {
-                        const flags = referralRowFlags(referralRows, row, referralCodes, lockedReferTo);
-                        // MMT Grievance row is offered only once a grievance has been raised
-                        if (flags.isMmtGrievance && grievancesRaised === 0) return null;
-                        return (
-                          <ReferralTableRow
-                            key={row.target}
-                            row={row}
-                            flags={flags}
-                            referralCodes={referralCodes}
-                            assigneeOptions={flags.canAssign ? assigneeOptionsForRole(assigneeRoleForReferralRow(row.target)) : []}
-                            grievancesRaised={grievancesRaised}
-                            onToggle={(checked) => handleReferralRowToggle(row, index, checked)}
-                            onChange={(patch) => setReferralRows((prev) => updateReferralRow(prev, index, patch))}
-                          />
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                  <ReferralTable
+                    rows={referralRows}
+                    referralCodes={referralCodes}
+                    lockedReferTo={lockedReferTo}
+                    grievancesRaised={grievancesRaised}
+                    assigneeOptionsForRole={assigneeOptionsForRole}
+                    selectAllDisabled={
+                      lockedReferTo !== undefined ||
+                      referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected)
+                    }
+                    selectAllChecked={
+                      referralRows.length > 0 &&
+                      !referralRows.some((r) => isExclusiveReferral(referralCodes, r.target) && r.selected) &&
+                      referralRows
+                        .filter(
+                          (r) =>
+                            !isExclusiveReferral(referralCodes, r.target) &&
+                            !isSelectAllSkippedReferral(referralCodes, r.target),
+                        )
+                        .every((r) => r.selected)
+                    }
+                    onSelectAll={(checked) =>
+                      setReferralRows((prev) =>
+                        prev.map((r) => {
+                          // Tele MER / Video MER are mutually exclusive, and MMT Grievance opens its own screen,
+                          // so select-all leaves them unchanged
+                          let selected = checked;
+                          if (isExclusiveReferral(referralCodes, r.target)) selected = false;
+                          else if (isSelectAllSkippedReferral(referralCodes, r.target)) selected = r.selected;
+                          return { ...r, selected };
+                        })
+                      )
+                    }
+                    onToggle={handleReferralRowToggle}
+                    onChange={(index, patch) => setReferralRows((prev) => updateReferralRow(prev, index, patch))}
+                  />
                 </Box>
 
                 {/* REINSURER EDIT SECTION (OPENS AFTER REFERRAL TABLE) */}
