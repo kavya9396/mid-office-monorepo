@@ -415,7 +415,7 @@ const GRIEVANCE_ROW_KEYS: (keyof GrievanceHistoryRow)[] = [
   "updatedBy",
 ];
 
-const GRIEVANCE_ROW_ALIASES: Record<keyof GrievanceHistoryRow, string[]> = {
+const GRIEVANCE_ROW_ALIASES: Record<Exclude<keyof GrievanceHistoryRow, "grievanceTag">, string[]> = {
   userName: ["userName", "user", "raisedBy", "User Name"],
   fupCode: ["fupCode", "FUP Code"],
   profile: ["profile", "Profile"],
@@ -2245,7 +2245,7 @@ const GRIEVANCE_DEFAULT_HEADERS: Record<string, string> = {
 };
 
 /** Row field -> API row key. */
-const GRIEVANCE_SOURCE_KEYS: Record<keyof GrievanceHistoryRow, string> = {
+const GRIEVANCE_SOURCE_KEYS: Record<Exclude<keyof GrievanceHistoryRow, "grievanceTag">, string> = {
   userName: "userName",
   profile: "userRole",
   fupCode: "fupCode",
@@ -2260,7 +2260,7 @@ const GRIEVANCE_SOURCE_KEYS: Record<keyof GrievanceHistoryRow, string> = {
 function mapGrievanceSection(value: unknown): CuwGrievanceSection {
   const section = recordOf(value);
   const headers = headersByKey(GRIEVANCE_COLUMN_KEYS, section.columns);
-  const text = (row: Record<string, unknown>, key: keyof GrievanceHistoryRow) =>
+  const text = (row: Record<string, unknown>, key: Exclude<keyof GrievanceHistoryRow, "grievanceTag">) =>
     str(row[GRIEVANCE_SOURCE_KEYS[key]]);
   return {
     title: str(section.title) || "Grievance History",

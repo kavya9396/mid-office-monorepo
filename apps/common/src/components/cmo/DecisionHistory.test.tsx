@@ -261,6 +261,39 @@ describe("Vendor CMO decision draft", () => {
     expect(await within(editDialog).findByPlaceholderText("Enter CMO remarks")).toHaveValue("from add");
   });
 
+  it("HO CMO: Add asks for CMO decision fields, rows get Edit, and fetched rows cannot be deleted", async () => {
+    setMasterData({
+      data: {
+        misc: [
+          entry("MAMMOGRAM", "MAMMOGRAM", "CMO_SPEC_MED"),
+          entry("ACCEPT", "Accept", "CMO_DEC"),
+        ],
+      },
+      unknownTypes: [],
+    });
+    const user = userEvent.setup();
+    renderUi(
+      <DecisionHistory
+        title="CMO Medical Decision"
+        columns={["Medical Type", "CMO Remarks"]}
+        rows={rows()}
+        showEditDelete
+        assignToOptions={[{ label: "Dr Shah", value: "NT1" }]}
+        onFetchMedical={async () => ({ sections: [MEDICAL_ECG_SECTION], groups: [] })}
+      />,
+    );
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    const addDialog = await screen.findByRole("dialog");
+    await user.click(within(addDialog).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "MAMMOGRAM" }));
+    expect(await within(addDialog).findByText("CMO Remarks")).toBeInTheDocument();
+    expect(within(addDialog).getByText("CMO Decision")).toBeInTheDocument();
+    expect(within(addDialog).getByText("Assign To")).toBeInTheDocument();
+  });
+
   it("does not store HO or Ref CMO edits in the vendor session", async () => {
     const user = userEvent.setup();
     renderDecision({ showActionColumn: false });

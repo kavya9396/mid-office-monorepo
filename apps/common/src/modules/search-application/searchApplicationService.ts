@@ -138,40 +138,90 @@ function mapRowDetails(raw: unknown): BannerRowDetail[] {
   }));
 }
 
+// Risk cards are mapped exactly as on the CUW DRS (retail `drsService.mapCard`).
 const CARD_TONES: Record<string, RiskCardData["tone"]> = {
   FINANCIAL: "danger",
   MEDICAL: "success",
   RISK_PARAMETERS: "danger",
 };
+// Only Financial / Medical show the "View …" pill (Risk Parameters has the arrow only).
+const CARD_VIEW_LABELS: Record<string, string> = {
+  FINANCIAL: "View Financial",
+  MEDICAL: "View Medical",
+};
+/** Attributes shown on the card face; the rest appear only in the details dialog. */
+const CARD_SUMMARY_FIELDS: Record<string, string[]> = {
+  FINANCIAL: [
+    "BRE Financial decision",
+    "Financial Eligibility",
+    "Derived Income",
+    "BIU Financial status (Match/Mismatch)",
+  ],
+  MEDICAL: [
+    "BRE Physical Medical Decision",
+    "MunichRe Medical decision",
+    "BIU Medical status (Match/Mismatch)",
+  ],
+  RISK_PARAMETERS: [
+    "PEP Question Response (LA)",
+    "FATF/OFAC Country Login",
+    "Health Question Positive",
+  ],
+};
+const CARD_SUMMARY_FALLBACK_COUNT = 3;
+const RISK_PARAMETERS_TYPE = "RISK_PARAMETERS";
+const NO_ADVERSE_PARAMETERS_MESSAGE = "No adverse parameters are there";
 
-/** Cards that have their own sub-page; the pill text is built from the card `label`. */
-const CARD_WITH_VIEW_PAGE = new Set(["FINANCIAL", "MEDICAL"]);
+/** "Y" / "Yes" (case-insensitive) answers are the only ones shown on the Risk Parameters card face. */
+function isYesAnswer(field: RiskCardField): boolean {
+  const answer = field.value.trim().toLowerCase();
+  return answer === "y" || answer === "yes";
+}
 
 function mapCardFields(arr: unknown): RiskCardField[] {
-  return recordList(arr).map((a) => {
-    const rawVal = str(a.value);
-    return {
-      name: str(a.name || a.label),
-      value: rawVal || "—",
-    };
-  });
+  return recordList(arr).map((a) => ({ name: str(a.name), value: str(a.value) }));
 }
 
 function mapRiskCard(raw: unknown): RiskCardData | null {
   if (!isRecord(raw)) return null;
-  const type = str(raw.type).toUpperCase();
+  const type = str(raw.type);
   const title = str(raw.label) || type;
   const expanded = mapCardFields(raw.expandedAttributes);
   const explicit = mapCardFields(raw.attributes);
-  const fields = explicit.length > 0 ? explicit : expanded;
+  const summaryNames = CARD_SUMMARY_FIELDS[type];
+  const isRiskParameters = type === RISK_PARAMETERS_TYPE;
+  let fields: RiskCardField[];
+  if (isRiskParameters) {
+    fields = (expanded.length > 0 ? expanded : explicit).filter(isYesAnswer);
+  } else if (explicit.length > 0) {
+    fields = explicit;
+  } else if (summaryNames) {
+    fields = summaryNames
+      .map((name) => expanded.find((f) => f.name === name))
+      .filter((f): f is RiskCardField => f !== undefined);
+  } else {
+    fields = expanded.slice(0, CARD_SUMMARY_FALLBACK_COUNT);
+  }
+
+  // Remark attributes can be long, so the dialog shows them as standalone rows below the grid.
+  const isRemark = (f: RiskCardField) => /remark/i.test(f.name);
+  const remarks = expanded.filter(isRemark);
 
   return {
     id: type,
     title,
-    tone: CARD_TONES[type] ?? "success",
-    viewLabel: CARD_WITH_VIEW_PAGE.has(type) ? `View ${title}` : undefined,
+    tone: isRiskParameters ? (fields.length > 0 ? "danger" : "success") : (CARD_TONES[type] ?? "success"),
+    viewLabel: CARD_VIEW_LABELS[type],
     fields,
-    details: expanded.length > 0 ? { title: `${title} Details`, fields: expanded } : undefined,
+    ...(isRiskParameters ? { emptyMessage: NO_ADVERSE_PARAMETERS_MESSAGE } : {}),
+    details:
+      expanded.length > 0
+        ? {
+            title: `${title} Details`,
+            fields: expanded.filter((f) => !isRemark(f)),
+            ...(remarks.length > 0 ? { remarks } : {}),
+          }
+        : undefined,
   };
 }
 

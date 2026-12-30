@@ -141,6 +141,21 @@ const restrictStatusOptionsForGroup = (options: RequirementStatusOption[]): Requ
       )
     : options;
 
+/** MMT tasks cannot set a requirement to Reject or Cancelled. */
+const MMT_EXCLUDED_STATUS_LABELS = new Set(["Reject", "Cancelled"]);
+
+const restrictStatusOptionsForRole = (
+  options: RequirementStatusOption[],
+  roleType: string,
+): RequirementStatusOption[] =>
+  roleType === "MMT_TASK"
+    ? options.filter(
+        (option) =>
+          !MMT_EXCLUDED_STATUS_LABELS.has(normalizeRequirementStatus(option.value)) &&
+          !MMT_EXCLUDED_STATUS_LABELS.has(normalizeRequirementStatus(option.label)),
+      )
+    : options;
+
 const uniqueStatusOptions = (rows: RequirementItem[]): RequirementStatusOption[] =>
   Array.from(new Set(rows.map((row) => row.status).filter(Boolean))).map((value) => ({
     label: value,
@@ -285,8 +300,11 @@ export function RequirementMgmt({
     readOnly,
     onRemoveRow: handleRemoveRow,
     cellContext: {
-      statusOptions: restrictStatusOptionsForGroup(
-        statusOptions ?? (masterStatusOptions.length > 0 ? masterStatusOptions : uniqueStatusOptions(rows)),
+      statusOptions: restrictStatusOptionsForRole(
+        restrictStatusOptionsForGroup(
+          statusOptions ?? (masterStatusOptions.length > 0 ? masterStatusOptions : uniqueStatusOptions(rows)),
+        ),
+        drsRoleType,
       ),
       fieldOptions: {
         team: fieldOptions?.team ?? (masterTeamOptions.length > 0 ? masterTeamOptions : undefined),

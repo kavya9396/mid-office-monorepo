@@ -21,6 +21,7 @@ export function TpaApiFailureStrip({
       aria-label="TPA API Failure Reason"
       sx={{
         position: "relative",
+        width: "100%",
         minWidth: 0,
         minHeight: 26,
         py: 0.5,
@@ -55,6 +56,7 @@ export function TpaApiFailureStrip({
       <CustomTypography
         component="span"
         sx={{
+          flex: "0 0 auto",
           color: "#704f4a",
           fontWeight: 600,
           fontSize: "10px",
@@ -65,12 +67,15 @@ export function TpaApiFailureStrip({
       </CustomTypography>
       <CustomTypography
         component="span"
-        noWrap
         sx={{
-          maxWidth: { xs: 145, sm: 250 },
+          flex: 1,
+          minWidth: 0,
           color: "#a3201a",
           fontWeight: 700,
           fontSize: "10px",
+          lineHeight: 1.4,
+          whiteSpace: "normal",
+          overflowWrap: "anywhere",
         }}
       >
         {reason}

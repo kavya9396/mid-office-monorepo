@@ -52,6 +52,8 @@ type AddMedicalReportDialogProps = Readonly<{
   onSpecialMedicalSaved?: (message: string, decision?: AddedCmoDecision) => void;
   /** Vendor CMO only. Shows CMO Remarks, CMO Decision, and Assign To with the test form. */
   showCmoDecisionFields?: boolean;
+  /** Hide special tests already in the decision table. Defaults to on unless CMO decision fields are shown (Vendor). */
+  hideAddedTests?: boolean;
   assignToOptions?: readonly { label: string; value: string }[];
   assignToLoading?: boolean;
   assignToMessage?: string;
@@ -68,7 +70,7 @@ type AddMedicalReportDialogProps = Readonly<{
 }>;
 
 const dialogTitle = (specialMedical: string) => {
-  if (specialMedical) return `Add Special Medical Test - ${specialMedical}`;
+  if (specialMedical) return `Add Special Medical Test - ${specialMedical.replaceAll("_", " ")}`;
   return "Add Medical Report";
 };
 
@@ -81,6 +83,7 @@ const AddMedicalReportDialog = ({
   onSaveSpecialMedical,
   onSpecialMedicalSaved,
   showCmoDecisionFields = false,
+  hideAddedTests = !showCmoDecisionFields,
   assignToOptions = [],
   assignToLoading = false,
   assignToMessage = "",
@@ -132,13 +135,13 @@ const AddMedicalReportDialog = ({
   const masterSpecialMedicalOptions = useMemo(() => (open ? getSpecialMedicalOptions() : []), [open]);
   const specialMedicalOptions = useMemo(() => {
     if (!open) return [];
-    if (showCmoDecisionFields) return masterSpecialMedicalOptions;
+    if (!hideAddedTests) return masterSpecialMedicalOptions;
     return filterSpecialMedicalOptions(
       masterSpecialMedicalOptions,
       occupiedSpecialMedicalSlots(decisionTableRows),
       savePartyId,
     );
-  }, [open, showCmoDecisionFields, masterSpecialMedicalOptions, decisionTableRows, savePartyId]);
+  }, [open, hideAddedTests, masterSpecialMedicalOptions, decisionTableRows, savePartyId]);
   const specialSection = useMemo(
     () => findSpecialMedicalSection(specialMedical),
     [specialMedical],
@@ -146,7 +149,7 @@ const AddMedicalReportDialog = ({
 
   const missingMasterData = open && masterSpecialMedicalOptions.length === 0;
   const noSpecialMedicalRemaining =
-    open && !showCmoDecisionFields && masterSpecialMedicalOptions.length > 0 && specialMedicalOptions.length === 0;
+    open && hideAddedTests && masterSpecialMedicalOptions.length > 0 && specialMedicalOptions.length === 0;
   const missingMedicalFields = specialMedical.length > 0 && !specialSection;
   let specialMedicalPlaceholder = "Select";
   if (missingMasterData) {

@@ -27,11 +27,12 @@ import {
 import { getRetailDrsTaskConfig } from "../../config/drsTaskConfig";
 import { CuwRaiseGrievanceDialog } from "../cuw/CuwRaiseGrievanceDialog";
 import { RETAIL_QUICK_LINKS_CONFIG } from "../config/quickLinks.config";
-import type { CuwDrsRecord } from "../../services/drsService";
+import { readCuwReferralCodes, type CuwDrsRecord } from "../../services/drsService";
 import { CmoPageChrome } from "./CmoPageChrome";
 import { CmoViewMedical } from "./CmoViewMedical";
 import { buildCmoDecisionSaveBody, hasCmoDecisionSection, readCmoDecisionSection, type CmoDecisionSection } from "./cmoDecisionSection";
 import {
+  cmoAssignChoices,
   cmoDrsPath,
   cmoPageKind,
   cmoRiskCards,
@@ -39,12 +40,13 @@ import {
   queryStatusMessage,
   skipCmoDecisionQuery,
 } from "./cmoPageState";
-import { buildQuickLinkItems } from "./cuwQuickLinks";
+import { buildQuickLinkItems, withProposalFormLink } from "./cuwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation } from "../../services/cmoDecisionApi";
-import { useGetCmoDrsQuery } from "../../services/drsApi";
+import { useGetCmoDrsQuery, useGetUsersByRoleQuery } from "../../services/drsApi";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
-import { useSaveRetailMedicalMutation } from "../../services/medicalApi";
+import { useLazyGetRetailMedicalDetailsQuery, useSaveRetailMedicalMutation } from "../../services/medicalApi";
 
+const ASSIGN_TO_ROLE = "CMO";
 
 const quickLinksConfig = RETAIL_QUICK_LINKS_CONFIG.cmo;
 
@@ -74,6 +76,11 @@ type HoCmoReadyProps = {
   saveDisabled: boolean;
   navigate: NavigateFunction;
   saveMedical: ReturnType<typeof useSaveRetailMedicalMutation>[0];
+  fetchMedical: ReturnType<typeof useLazyGetRetailMedicalDetailsQuery>[0];
+  assignToOptions: { label: string; value: string }[];
+  assignToLoading: boolean;
+  assignToMessage: string;
+  onReferToSecondOpinionChange: (active: boolean) => void;
   onSubmit: () => void;
   onNotify: (message: string, severity?: SnackbarSeverity) => void;
   onRowsChange: (rows: DecisionHistoryRow[]) => void;
@@ -105,6 +112,11 @@ function HoCmoReady({
   saveDisabled,
   navigate,
   saveMedical,
+  fetchMedical,
+  assignToOptions,
+  assignToLoading,
+  assignToMessage,
+  onReferToSecondOpinionChange,
   onSubmit,
   onNotify,
   onRowsChange,
@@ -123,6 +135,10 @@ function HoCmoReady({
       rows={decision.data}
       loading={decision.isLoading}
       statusMessage={queryStatusMessage(decision.isError, decision.error)}
+      assignToOptions={assignToOptions}
+      assignToLoading={assignToLoading}
+      assignToMessage={assignToMessage}
+      onReferToSecondOpinionChange={onReferToSecondOpinionChange}
       applicationNumber={record.applicationNo}
       partyId={record.partyId}
       memberProfiles={readCmoMemberProfiles(record.drsData.membersDetails)}
@@ -131,6 +147,15 @@ function HoCmoReady({
         if (!result.error && result.response_code === 200) await decision.refetch();
         return result;
       }}
+      onFetchMedical={(request) => fetchMedical(request).unwrap()}
+      onSaveEditedMedical={(request) => saveMedical(request).unwrap()}
+      onRefetchMedical={() =>
+        fetchMedical({
+          applicationNumber: record.applicationNo,
+          partyId: record.partyId,
+        }).unwrap()
+      }
+      showEditDelete
       onNotify={onNotify}
       onRowsChange={onRowsChange}
     />
@@ -166,7 +191,7 @@ function HoCmoReady({
           {decisionBody}
           <CmoDecisionActions saveDisabled={saveDisabled} onSubmit={onSubmit} />
           <QuickLinksModule
-            items={buildQuickLinkItems(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), onNotify, quickLinksConfig.dialogLinkIds)}
+            items={buildQuickLinkItems(withProposalFormLink(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), record.quickLinks.proposalFormLink), onNotify, quickLinksConfig.dialogLinkIds)}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
@@ -235,10 +260,13 @@ export function HoCmoDrs() {
   const decision = useGetCmoDecisionQuery(decisionRequest, {
     skip: skipCmoDecisionQuery(pageKind, showDecisionTable, decisionRequest.applicationNumber),
   });
+  const [referToSecondOpinion, setReferToSecondOpinion] = useState(false);
+  const assignees = useGetUsersByRoleQuery(readCuwReferralCodes().CMO || ASSIGN_TO_ROLE, { skip: !referToSecondOpinion });
   const [decisionRows, setDecisionRows] = useState<DecisionHistoryRow[]>([]);
   const [saveDecision] = useSaveCmoDecisionMutation();
   const [completeRetailTask] = useCompleteRetailTaskMutation();
   const [saveMedical] = useSaveRetailMedicalMutation();
+  const [fetchMedical] = useLazyGetRetailMedicalDetailsQuery();
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
   const [raiseGrievanceOpen, setRaiseGrievanceOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -268,7 +296,7 @@ export function HoCmoDrs() {
         createdBy: getSessionUser()?.username ?? "",
         poolName: record.screenType ?? "",
         rows: decisionRows,
-        clearAssignTo: true,
+        clearAssignTo: false,
         defaultPartyId: record.partyId,
       })).unwrap();
       const completeInput = {
@@ -310,6 +338,11 @@ export function HoCmoDrs() {
           saveDisabled={submitting || !showDecisionTable}
           navigate={navigate}
           saveMedical={saveMedical}
+          fetchMedical={fetchMedical}
+          assignToOptions={cmoAssignChoices(assignees.data)}
+          assignToLoading={assignees.isLoading}
+          assignToMessage={queryStatusMessage(assignees.isError, assignees.error)}
+          onReferToSecondOpinionChange={setReferToSecondOpinion}
           onSubmit={() => {
             void submitDecision();
           }}

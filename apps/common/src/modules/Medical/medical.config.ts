@@ -987,10 +987,21 @@ export const MEDICAL_PERSONAL_REPORT_FIELDS: readonly MedicalFieldDef[] = [
 export const MEDICAL_PERSONAL_REPORT_SECTION: MedicalSection = {
   key: "personal_report",
   groupKey: "special_medical",
-  title: "Personal_Report",
+  title: "Personal Report",
   cols: 3,
   selectPlaceholder: "---SELECT---",
   fields: MEDICAL_PERSONAL_REPORT_FIELDS,
+};
+
+export const MEDICAL_OTHER_REPORT_FIELDS: readonly MedicalFieldDef[] = MEDICAL_PERSONAL_REPORT_FIELDS;
+
+export const MEDICAL_OTHER_REPORT_SECTION: MedicalSection = {
+  key: "other_report",
+  groupKey: "special_medical",
+  title: "Other Report",
+  cols: 3,
+  selectPlaceholder: "---SELECT---",
+  fields: MEDICAL_OTHER_REPORT_FIELDS,
 };
 
 /* ------------------------------------------------------------------ */
@@ -1495,6 +1506,7 @@ export const MEDICAL_SECTIONS: readonly MedicalSection[] = [
   MEDICAL_USG_SECTION,
   MEDICAL_FUNDOSCOPY_TEST_SECTION,
   MEDICAL_PERSONAL_REPORT_SECTION,
+  MEDICAL_OTHER_REPORT_SECTION,
   // 5. Other Medical
   MEDICAL_BLOOD_SUGAR_SECTION,
   MEDICAL_CBC_SECTION,
@@ -1570,6 +1582,7 @@ export const MEDICAL_GROUPS: readonly MedicalGroup[] = [
       MEDICAL_USG_SECTION,
       MEDICAL_FUNDOSCOPY_TEST_SECTION,
       MEDICAL_PERSONAL_REPORT_SECTION,
+      MEDICAL_OTHER_REPORT_SECTION,
     ],
   },
   {

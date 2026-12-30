@@ -291,6 +291,11 @@ const SPECIAL_MEDICAL_SOURCES: readonly FieldSource[] = [
     Findings: "findings",
     Remarks: "remarks",
   }),
+  specialSource("other_report", "other_report", {
+    "Report Name": "reportName",
+    Findings: "findings",
+    Remarks: "remarks",
+  }),
 ];
 
 /**

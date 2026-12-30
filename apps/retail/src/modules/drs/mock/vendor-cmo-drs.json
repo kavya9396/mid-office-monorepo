@@ -275,8 +275,8 @@
                 ],
                 "sections": [
                     {
-                        "name": "hoCmoMedicalDecision",
-                        "label": "HO CMO Medical Decision",
+                        "name": "vendorCmoMedicalDecision",
+                        "label": "Vendor CMO Medical Decision",
                         "value": {
                             "columns": [
                                 {
@@ -849,6 +849,14 @@
                         "label": "Proposer Form & Documents",
                         "value": {
                             "link": "https://uds.example.com/view/OB90318170",
+                            "errorMessage": "successful"
+                        }
+                    },
+                    {
+                        "name": "proposalFormAndDocuments",
+                        "label": "Proposal Form and Document",
+                        "value": {
+                            "link": "https://example.com/proposal-form.pdf",
                             "errorMessage": "successful"
                         }
                     },

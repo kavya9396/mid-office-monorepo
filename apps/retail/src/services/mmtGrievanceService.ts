@@ -37,6 +37,7 @@ export type MmtGrievanceSaveRow = {
   fupCode: string;
   profile: string;
   userRemarks: string;
+  grievanceTag?: string;
 };
 
 export type MmtGrievanceSaveRequest = {
@@ -137,6 +138,7 @@ export function buildMmtGrievanceSaveRequest(
       fupCode: row.fupCode,
       profile: row.profile,
       userRemarks: row.tpaRemark.trim(),
+      grievanceTag: row.grievanceTag?.trim() || undefined,
     })),
   };
 }

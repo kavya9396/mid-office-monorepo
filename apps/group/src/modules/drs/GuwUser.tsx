@@ -47,7 +47,6 @@ const GuwUser = () => {
   const roleLabel = getDrsRoleLabel();
   const roleType = getDrsRoleType();
   const memberStorageKey = isMultiLife ? guwMemberDecisionKey(applicationNo, memberId) : undefined;
-  const historyRows = useGuwDecisionHistory(applicationNo, memberId, roleType);
 
   const [sectionDialog, setSectionDialog] = useState<GuwSectionDialogKey | null>(null);
   const [breDetailOpen, setBreDetailOpen] = useState(false);
@@ -67,11 +66,13 @@ const GuwUser = () => {
   };
 
   const [page, setPage] = useGuwDrsPage(applicationNo, memberId, roleType);
+  const memberPartyId = page.kind === "ready" ? page.record.partyId : "";
+  const historyRows = useGuwDecisionHistory(applicationNo, memberPartyId, roleType);
   useGuwMemberUwDecision(
     applicationNo,
     memberId,
     roleType,
-    page.kind === "ready" ? page.record.partyId : "",
+    memberPartyId,
   );
   // Reload the DRS so the BRE card's requirement chips reflect the retriggered BRE.
   const bre = useGuwBreRetrigger(applicationNo, notify, () => {

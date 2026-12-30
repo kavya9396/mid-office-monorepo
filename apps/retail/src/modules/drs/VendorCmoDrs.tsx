@@ -35,6 +35,7 @@ import { CmoPageChrome } from "./CmoPageChrome";
 import { CmoViewMedical } from "./CmoViewMedical";
 import { buildCmoDecisionSaveBody, hasCmoDecisionSection, readCmoDecisionSection, type CmoDecisionSection } from "./cmoDecisionSection";
 import {
+  cmoAssignChoices,
   cmoDrsPath,
   cmoPageKind,
   cmoRiskCards,
@@ -42,7 +43,7 @@ import {
   queryStatusMessage,
   skipCmoDecisionQuery,
 } from "./cmoPageState";
-import { buildQuickLinkItems } from "./cuwQuickLinks";
+import { buildQuickLinkItems, withProposalFormLink } from "./cuwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation, type CmoVendorTest } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery, useGetUsersByRoleQuery } from "../../services/drsApi";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
@@ -56,15 +57,6 @@ function vendorDecisionTest(poolName: string): CmoVendorTest | undefined {
   if (pool.includes("TMT")) return "TMT";
   if (pool.includes("ECG")) return "ECG";
   return undefined;
-}
-
-function vendorAssignChoices(users: readonly { label: string; ntid: string; value: string }[] | undefined) {
-  const choices = users ?? [];
-  return choices.flatMap((user) => {
-    const value = user.ntid.trim() || user.value.trim();
-    if (value.length === 0) return [];
-    return [{ label: user.label, value }];
-  });
 }
 
 function openMedicalCard(card: RiskCardData, medicalPath: string, search: string, navigate: NavigateFunction) {
@@ -210,7 +202,7 @@ function VendorCmoReady({
           {decisionBody}
           <CmoDecisionActions saveDisabled={saveDisabled} onSubmit={onSubmit} />
           <QuickLinksModule
-            items={buildQuickLinkItems(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), onNotify, quickLinksConfig.dialogLinkIds)}
+            items={buildQuickLinkItems(withProposalFormLink(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), record.quickLinks.proposalFormLink), onNotify, quickLinksConfig.dialogLinkIds)}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}
@@ -362,7 +354,7 @@ export function VendorCmoDrs() {
           navigate={navigate}
           saveMedical={saveMedical}
           fetchMedical={fetchMedical}
-          assignToOptions={vendorAssignChoices(assignees.data)}
+          assignToOptions={cmoAssignChoices(assignees.data)}
           assignToLoading={assignees.isLoading}
           assignToMessage={queryStatusMessage(assignees.isError, assignees.error)}
           onReferToSecondOpinionChange={setReferToSecondOpinion}
