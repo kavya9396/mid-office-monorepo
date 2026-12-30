@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Box } from "@mui/material";
 import { colors, CustomTable } from "@insurance-poc/ui";
-import { getDrsRoleType, getMasterList } from "@insurance-poc/utils";
+import { getDrsRoleType, getMasterList, getSessionBusinessType } from "@insurance-poc/utils";
 import { buildTableColumns } from "./buildTableColumns";
 import { DROPDOWN_FIELDS } from "./RequirementCells";
 import {
@@ -52,7 +52,10 @@ export {
   requirementStatusVariants,
 } from "./requirementStatusData";
 export { createEmptyRequirement, isNewRequirement, useRequirementRows } from "./useRequirementRows";
-import { isLockedRequirementStatus } from "./requirementStatusData";
+import { isLockedRequirementStatus, normalizeRequirementStatus } from "./requirementStatusData";
+
+/** Statuses selectable when the business type is Group. */
+const GROUP_STATUS_LABELS = new Set(["Accept", "Waived", "Reject"]);
 
 import { requirementStatusVariants } from "./requirementStatusData";
 
@@ -128,6 +131,15 @@ const readMasterTeamOptions = (): RequirementStatusOption[] => {
       value: entry.code || entry.description,
     }));
 };
+
+const restrictStatusOptionsForGroup = (options: RequirementStatusOption[]): RequirementStatusOption[] =>
+  getSessionBusinessType() === "GROUP"
+    ? options.filter(
+        (option) =>
+          GROUP_STATUS_LABELS.has(normalizeRequirementStatus(option.value)) ||
+          GROUP_STATUS_LABELS.has(normalizeRequirementStatus(option.label)),
+      )
+    : options;
 
 const uniqueStatusOptions = (rows: RequirementItem[]): RequirementStatusOption[] =>
   Array.from(new Set(rows.map((row) => row.status).filter(Boolean))).map((value) => ({
@@ -273,8 +285,9 @@ export function RequirementMgmt({
     readOnly,
     onRemoveRow: handleRemoveRow,
     cellContext: {
-      statusOptions:
+      statusOptions: restrictStatusOptionsForGroup(
         statusOptions ?? (masterStatusOptions.length > 0 ? masterStatusOptions : uniqueStatusOptions(rows)),
+      ),
       fieldOptions: {
         team: fieldOptions?.team ?? (masterTeamOptions.length > 0 ? masterTeamOptions : undefined),
         ...fieldOptions,
