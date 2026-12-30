@@ -18,6 +18,8 @@ export type GrievanceHistoryRow = {
   profile: string;
   grievanceRemarks: string;
   tpaRemark: string;
+  /** Valid / Invalid tag (master `GREV_TAG` code). Set only on the TPA Grievance Details grid. */
+  grievanceTag?: string;
   raisedDate: string;
   updatedDate: string;
   raisedBy: string;

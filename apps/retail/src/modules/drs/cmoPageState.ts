@@ -47,6 +47,16 @@ export function queryStatusMessage(isError: boolean, error: unknown): string {
   return readApiErrorMessage(error);
 }
 
+/** Assign To choices from the users-by-role list. NTID is the value, falling back to the user value. */
+export function cmoAssignChoices(users: readonly { label: string; ntid: string; value: string }[] | undefined) {
+  const choices = users ?? [];
+  return choices.flatMap((user) => {
+    const value = user.ntid.trim() || user.value.trim();
+    if (value.length === 0) return [];
+    return [{ label: user.label, value }];
+  });
+}
+
 /** Successful DRS task submit: clear session task context and leave the DRS route (same as DVT / CMO). */
 export function completeDrsSubmitAndGoToInbox(navigate: NavigateFunction): void {
   clearDrsTaskIds();

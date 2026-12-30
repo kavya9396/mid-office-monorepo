@@ -8,6 +8,7 @@ import {
   CustomTable,
   CustomTextField,
   CustomTypography,
+  DeleteIcon,
   EditIcon,
   EyeIcon,
   type Column,
@@ -79,6 +80,11 @@ type DecisionHistoryProps = Readonly<{
   showActionColumn?: boolean;
   /** Table header Add control and Add Special Medical dialog. Vendor CMO sets this to false. */
   showAddButton?: boolean;
+  /**
+   * HO CMO: Add also asks for CMO Remarks, CMO Decision, and Assign To. The Action column gets Edit on every row
+   * and Delete on rows added in this session. Needs the same medical fetch/save props as Vendor edit.
+   */
+  showEditDelete?: boolean;
   /** Bumped after a successful cmo-decision save and fetch so the table drops the session draft. */
   draftResetKey?: number;
 }>;
@@ -109,10 +115,11 @@ function columnWidths(
   labels: readonly string[],
   rows: readonly ViewRow[],
   includeAction: boolean,
+  actionWeight: number,
 ): Record<string, string> {
   const weights: { key: string; weight: number }[] = [];
   if (includeAction) {
-    weights.push({ key: ACTION_COLUMN_KEY, weight: columnWeight(ACTION_COLUMN_KEY, "Action", []) });
+    weights.push({ key: ACTION_COLUMN_KEY, weight: actionWeight });
   }
   for (const label of labels) {
     const field = cmoDecisionFieldKey(label);
@@ -288,6 +295,7 @@ const DecisionHistory = ({
   onRowsChange,
   showActionColumn = false,
   showAddButton = true,
+  showEditDelete = false,
   applicationNumber = "",
   partyId = "",
   memberProfiles = [],
@@ -304,12 +312,21 @@ const DecisionHistory = ({
   const [draftDecision, setDraftDecision] = useState("");
   const [addDraftDecision, setAddDraftDecision] = useState("");
   const enteredDecisionsRef = useRef<AddedCmoDecision[]>([]);
+  /** Decisions added through Add in this session. Only their rows can be deleted. */
+  const addedDecisionsRef = useRef<AddedCmoDecision[]>([]);
+  /** Deleted rows. A decision refetch must not bring them back. */
+  const removedRowsRef = useRef<Map<string, DecisionHistoryRow>>(new Map());
+  const hasActions = showActionColumn || showEditDelete;
   const pendingDraftIds = useRef<string[]>([]);
   const [historyRow, setHistoryRow] = useState<{ label: string; entries: CmoRemarksHistoryEntry[] } | null>(null);
 
   useEffect(() => {
     if (!showActionColumn) {
-      setItems(applyEnteredDecisions(safeRows(rows), enteredDecisionsRef.current));
+      setItems(
+        applyEnteredDecisions(safeRows(rows), enteredDecisionsRef.current).filter(
+          (row) => !removedRowsRef.current.has(row.id),
+        ),
+      );
       return;
     }
     const stored = readVendorCmoDecisionDrafts();
@@ -359,13 +376,29 @@ const DecisionHistory = ({
       return;
     }
     enteredDecisionsRef.current = rememberEnteredDecision(enteredDecisionsRef.current, normalized);
+    addedDecisionsRef.current = rememberEnteredDecision(addedDecisionsRef.current, normalized);
+    for (const [id, removed] of removedRowsRef.current) {
+      if (rowMatchesDecision(removed, normalized)) removedRowsRef.current.delete(id);
+    }
     setItems((current) => applyEnteredDecisions(current, enteredDecisionsRef.current));
+  };
+
+  const isAddedRow = (row: DecisionHistoryRow) =>
+    addedDecisionsRef.current.some((decision) => rowMatchesDecision(row, decision));
+
+  const deleteRow = (id: string) => {
+    const row = items.find((item) => item.id === id);
+    if (!row) return;
+    removedRowsRef.current.set(id, row);
+    addedDecisionsRef.current = addedDecisionsRef.current.filter((decision) => !rowMatchesDecision(row, decision));
+    enteredDecisionsRef.current = enteredDecisionsRef.current.filter((decision) => !rowMatchesDecision(row, decision));
+    setItems((current) => current.filter((item) => item.id !== id));
   };
 
   const referToSecondOpinion =
     items.some((row) => isReferToSecondOpinion(row.fields[DECISION_FIELD] ?? "")) ||
-    (showActionColumn && editRowId !== null && isReferToSecondOpinion(draftDecision)) ||
-    (showActionColumn && showAddButton && addOpen && isReferToSecondOpinion(addDraftDecision));
+    (hasActions && editRowId !== null && isReferToSecondOpinion(draftDecision)) ||
+    (hasActions && showAddButton && addOpen && isReferToSecondOpinion(addDraftDecision));
   useEffect(() => {
     onReferToSecondOpinionChange?.(referToSecondOpinion);
   }, [onReferToSecondOpinionChange, referToSecondOpinion]);
@@ -413,13 +446,13 @@ const DecisionHistory = ({
   );
 
   const editRow = items.find((row) => row.id === editRowId);
-  const widths = columnWidths(columnLabels, viewRows, showActionColumn);
+  const widths = columnWidths(columnLabels, viewRows, hasActions, showEditDelete ? 88 : 64);
   const actionColumn: Column<ViewRow> = {
     key: ACTION_COLUMN_KEY,
     header: "Action",
     width: widths[ACTION_COLUMN_KEY],
     render: (_value, row) => (
-      <CustomBox sx={{ display: "flex", alignItems: "center", justifyContent: "flex-start" }}>
+      <CustomBox sx={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 0.5 }}>
         <CustomButton
           type="button"
           variant="outlined"
@@ -433,11 +466,23 @@ const DecisionHistory = ({
         >
           <EditIcon width={16} height={16} />
         </CustomButton>
+        {showEditDelete && items.some((item) => item.id === row.id && isAddedRow(item)) ? (
+          <CustomButton
+            type="button"
+            variant="outlined"
+            size="small"
+            aria-label="Delete"
+            onClick={() => deleteRow(row.id)}
+            sx={{ width: 32, minWidth: 32, height: 28, p: 0.5, borderRadius: "6px" }}
+          >
+            <DeleteIcon width={16} height={16} />
+          </CustomButton>
+        ) : null}
       </CustomBox>
     ),
   };
   const tableColumns: Column<ViewRow>[] = [
-    ...(showActionColumn ? [actionColumn] : []),
+    ...(hasActions ? [actionColumn] : []),
     ...columnLabels.map((label): Column<ViewRow> => {
     const field = cmoDecisionFieldKey(label);
     if (field === REMARKS_FIELD) {
@@ -560,7 +605,7 @@ const DecisionHistory = ({
       />
 
       <EditSpecialMedicalDialog
-        open={showActionColumn && editRowId !== null}
+        open={hasActions && editRowId !== null}
         testCode={resolveSpecialMedicalTestCode(editRow?.fields)}
         rowFields={editRow?.fields}
         applicationNumber={applicationNumber}
@@ -585,6 +630,20 @@ const DecisionHistory = ({
           const rowId = editRowId;
           const assignTo = isReferToSecondOpinion(decisionDraft.decision) ? decisionDraft.assignTo : "";
           pendingDraftIds.current = [rowId];
+          const editedRow = items.find((row) => row.id === rowId);
+          if (!showActionColumn && editedRow) {
+            const medicalTest = editedRow.fields.testCode || editedRow.fields[MEDICAL_TYPE_FIELD] || "";
+            const sectionKey = editedRow.fields.section ?? "";
+            if (medicalTest.length > 0 || sectionKey.length > 0) {
+              enteredDecisionsRef.current = rememberEnteredDecision(enteredDecisionsRef.current, {
+                medicalTest,
+                sectionKey,
+                remarks: decisionDraft.remarks,
+                decision: decisionDraft.decision,
+                assignTo,
+              });
+            }
+          }
           setItems((current) =>
             current.map((row) =>
               row.id === rowId
@@ -623,7 +682,8 @@ const DecisionHistory = ({
           applicationNumber={applicationNumber}
           partyId={partyId}
           onSaveSpecialMedical={onSaveSpecialMedical}
-          showCmoDecisionFields={showActionColumn}
+          showCmoDecisionFields={hasActions}
+          hideAddedTests={!showActionColumn}
           assignToOptions={assignToOptions}
           assignToLoading={assignToLoading}
           assignToMessage={assignToMessage}

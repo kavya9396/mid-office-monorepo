@@ -415,7 +415,7 @@ const GRIEVANCE_ROW_KEYS: (keyof GrievanceHistoryRow)[] = [
   "updatedBy",
 ];
 
-const GRIEVANCE_ROW_ALIASES: Record<keyof GrievanceHistoryRow, string[]> = {
+const GRIEVANCE_ROW_ALIASES: Record<Exclude<keyof GrievanceHistoryRow, "grievanceTag">, string[]> = {
   userName: ["userName", "user", "raisedBy", "User Name"],
   fupCode: ["fupCode", "FUP Code"],
   profile: ["profile", "Profile"],
@@ -811,6 +811,8 @@ export interface CuwDecisionFormInput {
   reasons: string[];
   holdReason: string;
   postponePeriod: string;
+  /** Risk Finding (`RISK_FINDINGS` misc master); sent for terminal decisions other than STD / BOR_STD. */
+  riskFinding?: string;
   reconsiderPossible: string;
   reconsiderAfter: string;
   reconsiderReqType: string;
@@ -871,6 +873,7 @@ export interface CuwUwDecisionRequest {
   requirementType?: string;
   requirementDetails?: string;
   postponePeriod?: string;
+  riskFinding?: string;
   reason?: string;
   referTo?: string;
   assignedTo?: string;
@@ -969,6 +972,9 @@ function orNull(value: string): string | null {
 }
 
 const RECONSIDER_DECISIONS = new Set(["REJ", "DC", "POSTP"]);
+/** Terminal decisions that carry a Risk Finding (every terminal decision except STD / BOR_STD). */
+const RISK_FINDING_DECISIONS = new Set(["REJ", "DC", "POSTP", "CO", "EP"]);
+
 const PRODUCT_DECISIONS = new Set(["BOR_STD", "CO", "EP"]);
 
 /** Decision Details table rows -> `products` entries (shared by `uw-decision` and the validation request). */
@@ -1113,6 +1119,8 @@ export function buildCuwUwDecisionRequest(input: CuwDecisionFormInput): CuwUwDec
     }
   }
 
+  if (RISK_FINDING_DECISIONS.has(decision) && input.riskFinding) request.riskFinding = input.riskFinding;
+
   if (RECONSIDER_DECISIONS.has(decision)) {
     if (decision === "POSTP") request.postponePeriod = input.postponePeriod;
     request.recAllowed = input.reconsiderPossible;
@@ -1207,8 +1215,7 @@ export interface CuwParallelDecisionRequest {
   action: CuwParallelDecisionAction;
   /** Always sent, always an empty string. */
   decision: string;
-  /** Always sent, always a single space. */
-  remarks: " ";
+  remarks: string;
   userId: string;
   taskId?: string;
   instanceId?: string;
@@ -1220,6 +1227,7 @@ export type CuwParallelDecisionBaseInput = Pick<CuwDecisionFormInput, "applicati
   userId: string;
   taskId?: string;
   instanceId?: string;
+  remarks?: string;
 };
 
 /**
@@ -1397,7 +1405,7 @@ function toParallelDecisionRequest(
     partyId: base.partyId,
     action,
     decision: "",
-    remarks: " ",
+    remarks: base.remarks !== undefined ? base.remarks : " ",
     userId,
     ...(taskId ? { taskId } : {}),
     ...(instanceId ? { instanceId } : {}),
@@ -1466,7 +1474,7 @@ export function buildCuwCounterSignParallelDecisionRequest(
     remarks: string;
   },
 ): CuwParallelDecisionRequest {
-  return toParallelDecisionRequest(base, "COUNTER_SIGN", [
+  return toParallelDecisionRequest({ ...base, remarks: input.remarks.trim() }, "COUNTER_SIGN", [
     {
       referTo: {
         referValue: input.referToCode || input.referTo,
@@ -2237,7 +2245,7 @@ const GRIEVANCE_DEFAULT_HEADERS: Record<string, string> = {
 };
 
 /** Row field -> API row key. */
-const GRIEVANCE_SOURCE_KEYS: Record<keyof GrievanceHistoryRow, string> = {
+const GRIEVANCE_SOURCE_KEYS: Record<Exclude<keyof GrievanceHistoryRow, "grievanceTag">, string> = {
   userName: "userName",
   profile: "userRole",
   fupCode: "fupCode",
@@ -2252,7 +2260,7 @@ const GRIEVANCE_SOURCE_KEYS: Record<keyof GrievanceHistoryRow, string> = {
 function mapGrievanceSection(value: unknown): CuwGrievanceSection {
   const section = recordOf(value);
   const headers = headersByKey(GRIEVANCE_COLUMN_KEYS, section.columns);
-  const text = (row: Record<string, unknown>, key: keyof GrievanceHistoryRow) =>
+  const text = (row: Record<string, unknown>, key: Exclude<keyof GrievanceHistoryRow, "grievanceTag">) =>
     str(row[GRIEVANCE_SOURCE_KEYS[key]]);
   return {
     title: str(section.title) || "Grievance History",

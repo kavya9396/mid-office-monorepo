@@ -1055,7 +1055,7 @@ export const groupDrsApi = createApi({
         const payload: GuwParallelDecisionRequest = {
           ...arg,
           decision: "Referral",
-          remarks: " ",
+          remarks: arg.remarks?.trim() ? arg.remarks : " ",
           userId: arg.userId?.trim() || fallbackUserId,
         };
 

@@ -44,9 +44,14 @@ export function resolveLifeAssuredPartyId(
  * decision fields of the `products[]` row of the same product code. Without `reinsurerDetails[]` the
  * `products[]` rows are used on their own.
  */
-function mapRows(root: Record<string, unknown>): ReinsurerDetailRow[] {
-  const products = records(root.products);
-  const details = records(root.reinsurerDetails);
+function mapRows(root: Record<string, unknown>, referralRoot?: Record<string, unknown> | null): ReinsurerDetailRow[] {
+  const rootDetails = records(root.reinsurerDetails);
+  const referralDetails = records(referralRoot?.reinsurerDetails);
+  const details = referralDetails.length > 0 ? referralDetails : rootDetails;
+
+  const rootProducts = records(root.products);
+  const referralProducts = records(referralRoot?.products);
+  const products = rootProducts.length > 0 ? rootProducts : referralProducts;
 
   const toRow = (
     productCode: string,
@@ -66,7 +71,7 @@ function mapRows(root: Record<string, unknown>): ReinsurerDetailRow[] {
 
   if (details.length > 0) {
     return details.flatMap((detail, index): ReinsurerDetailRow[] => {
-      const code = text(detail.code);
+      const code = text(detail.code) || text(detail.productCode);
       if (!code) return [];
       return [toRow(code, index, products.find((product) => productCodeOf(product) === code), detail)];
     });
@@ -79,9 +84,17 @@ function mapRows(root: Record<string, unknown>): ReinsurerDetailRow[] {
 }
 
 /** `documents[]`: every document is shown assigned to every reinsurer of the case (rows without a file name are dropped). */
-function mapDocuments(root: Record<string, unknown>, reinsurerNames: string[]): ReinsurerDocumentRow[] {
+function mapDocuments(
+  root: Record<string, unknown>,
+  reinsurerNames: string[],
+  referralRoot?: Record<string, unknown> | null,
+): ReinsurerDocumentRow[] {
+  const rootDocs = records(root.documents);
+  const referralDocs = records(referralRoot?.documents);
+  const docs = rootDocs.length > 0 ? rootDocs : referralDocs;
+
   const defaultReinsurers = reinsurerNames.length > 0 ? reinsurerNames : ["Assigned"];
-  return records(root.documents).flatMap((doc, index): ReinsurerDocumentRow[] => {
+  return docs.flatMap((doc, index): ReinsurerDocumentRow[] => {
     const documentName = text(doc.fileName);
     if (!documentName) return [];
     return [
@@ -106,11 +119,18 @@ export function mapReinsurerFetchResponse(
   const root = isRecord(payload) && isRecord(payload.data) ? payload.data : payload;
   if (!isRecord(root)) return null;
 
-  const reinsurerRows = mapRows(root);
+  const referralRoot =
+    isRecord(referralPayload) && isRecord(referralPayload.data)
+      ? referralPayload.data
+      : isRecord(referralPayload)
+        ? referralPayload
+        : null;
+
+  const reinsurerRows = mapRows(root, referralRoot);
   const reinsurerNames = Array.from(
     new Set(
       reinsurerRows
-        .map((row) => row.reinsurerNameSystem)
+        .flatMap((row) => [row.reinsurerNameSystem, row.reinsurerNameUw])
         .filter((name) => name.trim().length > 0),
     ),
   );
@@ -120,8 +140,12 @@ export function mapReinsurerFetchResponse(
     applicantName: banner.applicantName,
     rowDetails: banner.rowDetails,
     reinsurerRows,
-    documents: mapDocuments(root, reinsurerNames),
-    remarks: text(root.remarks) || text(root.ourRecommendation),
+    documents: mapDocuments(root, reinsurerNames, referralRoot),
+    remarks:
+      text(root.remarks) ||
+      text(referralRoot?.remarks) ||
+      text(referralRoot?.ourRecommendation) ||
+      text(root.ourRecommendation),
     referralSheet: mapReferralSheetForm(referralPayload ?? payload),
   };
 }

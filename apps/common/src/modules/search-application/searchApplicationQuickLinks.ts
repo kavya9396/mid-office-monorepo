@@ -135,6 +135,7 @@ function mapAuditTrail(value: unknown): AuditTrailItem[] {
     caseStatus: str(row.caseStatus),
     decision: str(row.Decision) || str(row.decision),
     comments: str(row.comments),
+    assessmentComments: str(row.assessmentComments),
     dateUpdatedOn: str(row.updatedDate) || str(row.dateUpdatedOn),
   })).map((item, index) => ({ id: `audit-${index + 1}`, ...item }));
 }

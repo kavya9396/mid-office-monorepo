@@ -853,6 +853,14 @@
                         }
                     },
                     {
+                        "name": "proposalFormAndDocuments",
+                        "label": "Proposal Form and Document",
+                        "value": {
+                            "link": "https://example.com/proposal-form.pdf",
+                            "errorMessage": "successful"
+                        }
+                    },
+                    {
                         "name": "previousPolicies",
                         "label": "Previous Policies",
                         "value": {

@@ -157,6 +157,8 @@ export interface GuwUwPanelProps {
    * MMT Grievance pre-selected and locked.
    */
   externalGrievanceRaised?: number;
+  /** Requirement Management has unsaved edits: the main Submit is blocked until they are saved. */
+  requirementsDirty?: boolean;
 }
 
 interface CounterOfferRow {
@@ -245,6 +247,10 @@ const readFirstAvailableMiscOptions = (types: string[]) => {
 };
 
 const readPostponementPeriodOptions = () => readFirstAvailableMiscOptions(["POSTPONE_PERIOD"]);
+
+/** Terminal decisions that show the Risk Finding dropdown (every terminal decision except STD / BOR_STD). */
+const RISK_FINDING_DECISIONS = new Set(["REJ", "DC", "POSTP", "CO", "EP"]);
+const readRiskFindingOptions = () => readFirstAvailableMiscOptions(["RISK_FINDINGS"]);
 
 // Decision Details "Type" master `misc` type per decision.
 const TYPE_MASTER_BY_DECISION: Record<string, string | undefined> = {
@@ -392,9 +398,9 @@ const readReferralTypeOptions = (includeMmtGrievance: boolean, fupCodes: Readonl
 const isKind = (codes: GuwReferralCodes, target: string, ...kinds: GuwReferralKind[]) =>
   kinds.some((kind) => isGuwReferralKind(codes, target, kind));
 
-// Referral rows that exclude every other row (Reinsurer, Sr UW Opinion, HOD Opinion)
+// Referral rows that exclude every other row (only Reinsurer cannot be used in parallel with other referrals)
 const isExclusiveReferral = (codes: GuwReferralCodes, target: string) =>
-  isKind(codes, target, "REINSURER", "HOD", "SR_UW");
+  isKind(codes, target, "REINSURER");
 
 // Assigned To is enabled only for these referral rows (Sr UW Opinion, HOD Opinion)
 const isAssignableReferral = (codes: GuwReferralCodes, target: string) => isKind(codes, target, "HOD", "SR_UW");
@@ -407,9 +413,9 @@ const hasAssigneeDropdown = (codes: GuwReferralCodes, target: string) =>
 const isReasonDisabledReferral = (codes: GuwReferralCodes, target: string) =>
   isKind(codes, target, "ACCUITY", "CLAIM", "MMT_GRIEVANCE", "TELE_MER", "VMER", "RAISE_REQUIREMENT");
 
-// Rows left alone by "select all": Tele MER / Video MER are mutually exclusive, MMT Grievance opens its own screen
+// Rows left alone by "select all": Tele MER / Video MER and HOD / Sr UW are mutually exclusive, MMT Grievance opens its own screen
 const isSelectAllSkippedReferral = (codes: GuwReferralCodes, target: string) =>
-  isKind(codes, target, "TELE_MER", "VIDEO_MER", "MMT_GRIEVANCE");
+  isKind(codes, target, "TELE_MER", "VIDEO_MER", "MMT_GRIEVANCE", "HOD", "SR_UW");
 
 // MMT Grievance row: Edit opens the Raise Grievance screen; at least one grievance must be raised before Save
 const MMT_GRIEVANCE_REQUIRED_MESSAGE = "Please raise at least one grievance for the MMT Grievance referral";
@@ -602,6 +608,8 @@ const REFERRAL_KIND_CONFLICTS: ReadonlyArray<readonly [GuwReferralKind, GuwRefer
   ["CMO", "HO_CMO"],
   ["VIDEO_MER", "TELE_MER"],
   ["TELE_MER", "VIDEO_MER"],
+  ["HOD", "SR_UW"],
+  ["SR_UW", "HOD"],
 ];
 
 const isReferralKindSelected = (rows: readonly ReferralRowState[], codes: GuwReferralCodes, ...kinds: GuwReferralKind[]) =>
@@ -614,7 +622,7 @@ function isReferralRowDisabled(
   lockedReferTo: string | undefined,
 ): boolean {
   if (isKind(codes, row.target, "MMT_GRIEVANCE")) return true;
-  if (!row.selected && isReferralKindSelected(rows, codes, "REINSURER", "HOD", "SR_UW")) return true;
+  if (!row.selected && isReferralKindSelected(rows, codes, "REINSURER")) return true;
   const conflicts = REFERRAL_KIND_CONFLICTS.some(
     ([kind, blocker]) => isKind(codes, row.target, kind) && isReferralKindSelected(rows, codes, blocker),
   );
@@ -652,7 +660,7 @@ function toggleReferralRows(
   checked: boolean,
 ): ReferralRowState[] {
   if (checked && isExclusiveReferral(codes, row.target)) {
-    // If Reinsurer, Sr UW, or HOD is checked, uncheck all other rows
+    // If Reinsurer is checked, uncheck all other rows
     return prev.map((r) => ({ ...r, selected: r.target === row.target }));
   }
   if (checked && isKind(codes, row.target, "HO_CMO")) {
@@ -660,6 +668,22 @@ function toggleReferralRows(
     return prev.map((r) => {
       if (isKind(codes, r.target, "CMO")) return { ...r, selected: false };
       if (isKind(codes, r.target, "HO_CMO")) return { ...r, selected: true };
+      return r;
+    });
+  }
+  if (checked && isKind(codes, row.target, "HOD")) {
+    // If HOD is checked, uncheck Sr UW
+    return prev.map((r) => {
+      if (isKind(codes, r.target, "SR_UW")) return { ...r, selected: false };
+      if (isKind(codes, r.target, "HOD")) return { ...r, selected: true };
+      return r;
+    });
+  }
+  if (checked && isKind(codes, row.target, "SR_UW")) {
+    // If Sr UW is checked, uncheck HOD
+    return prev.map((r) => {
+      if (isKind(codes, r.target, "HOD")) return { ...r, selected: false };
+      if (isKind(codes, r.target, "SR_UW")) return { ...r, selected: true };
       return r;
     });
   }
@@ -1063,6 +1087,7 @@ type DecisionDetailInput = {
   smokerFlag: string;
   subStdReason: readonly string[];
   postponementPeriod: string;
+  riskFinding: string;
   holdReason: string;
   referralReason: string;
   approverReason: string;
@@ -1083,6 +1108,7 @@ function decisionDetailFields(input: Readonly<DecisionDetailInput>): SubmittedFi
   if (decision && !NO_REASONS_DECISIONS.has(decision) && !input.isReferralCodeDecision) {
     add("Reasons", input.subStdReason.join(", "), true);
   }
+  if (RISK_FINDING_DECISIONS.has(decision)) add("Risk Finding", input.riskFinding);
   if (decision === "POSTP") add("Postponement Period", input.postponementPeriod);
   if (decision === "HOLD") add("Hold Reasons", input.holdReason);
   if (!input.isReferralDialog && input.hasReferralReason) add("Referral Reason", input.referralReason);
@@ -1177,6 +1203,7 @@ export function GuwUwPanel({
   referralSheet,
   onDecisionSubmit,
   externalGrievanceRaised,
+  requirementsDirty = false,
 }: Readonly<GuwUwPanelProps>) {
   // Master codes of the Raise Referral rows (read each render: the master data is only in session after login)
   const referralCodes = readGuwReferralCodes();
@@ -1304,6 +1331,9 @@ export function GuwUwPanel({
   });
   const [postponementPeriod, setPostponementPeriod] = useState<string>(
     () => initialSubmittedDecision?.fields.find((f) => f.label === "Postponement Period")?.value ?? "",
+  );
+  const [riskFinding, setRiskFinding] = useState<string>(
+    () => initialSubmittedDecision?.fields.find((f) => f.label === "Risk Finding")?.value ?? "",
   );
   const [holdReason, setHoldReason] = useState<string>(
     () => initialSubmittedDecision?.fields.find((f) => f.label === "Hold Reasons")?.value ?? "",
@@ -1626,6 +1656,7 @@ export function GuwUwPanel({
         smokerFlag,
         subStdReason,
         postponementPeriod,
+        riskFinding,
         holdReason,
         referralReason,
         approverReason,
@@ -1670,6 +1701,7 @@ export function GuwUwPanel({
     setSubStdReason([]);
     setPostponementPeriod("");
     setHoldReason("");
+    setRiskFinding("");
     setApproverTarget("");
     setApproverReason("");
     setApproverAssignedTo("");
@@ -1732,6 +1764,7 @@ export function GuwUwPanel({
       setSubStdReason(value.split(", ").map((r) => r.trim()).filter(Boolean)),
     );
     applyIfSet(fieldValue("Hold Reasons"), setHoldReason);
+    applyIfSet(fieldValue("Risk Finding"), setRiskFinding);
     applyIfSet(fieldValue("Postponement Period"), setPostponementPeriod);
     applyIfSet(reconsiderValue("Reconsideration Possible?"), (value) => {
       if (value === "Yes" || value === "No") setReconsiderPossible(value);
@@ -2100,6 +2133,7 @@ export function GuwUwPanel({
       userId: getSessionUser()?.username ?? "",
       taskId,
       instanceId,
+      remarks: dialogRemarks.trim(),
     };
   };
 
@@ -2143,7 +2177,8 @@ export function GuwUwPanel({
         ? buildGuwReferralParallelDecisionRequests(parallelBase, selectedReferralInputs)
         : [counterSignParallelRequest()];
     for (const parallelRequest of parallelRequests) {
-      console.log("[GuwUwPanel] parallel-decision payload:", JSON.stringify(parallelRequest, null, 2));
+      console.log("[GuwUwPanel] parallel-decision request payload:", parallelRequest);
+      console.log("[GuwUwPanel] parallel-decision payload (JSON):", JSON.stringify(parallelRequest, null, 2));
       const response = await saveParallelDecision(parallelRequest);
       console.log("[GuwUwPanel] parallel-decision response:", response);
       if ("error" in response) {
@@ -2182,6 +2217,7 @@ export function GuwUwPanel({
       reasons: subStdReason,
       holdReason,
       postponePeriod: postponementPeriod,
+      riskFinding,
       reconsiderPossible,
       reconsiderAfter,
       reconsiderReqType:
@@ -2201,7 +2237,8 @@ export function GuwUwPanel({
         : {}),
       rows: decisionRowInputs(),
     });
-    console.log("[GuwUwPanel] uw-decision payload:", uwDecisionRequest);
+    console.log("[GuwUwPanel] uw-decision request payload:", uwDecisionRequest);
+    console.log("[GuwUwPanel] uw-decision payload (JSON):", JSON.stringify(uwDecisionRequest, null, 2));
     const response = await getUwDecision(uwDecisionRequest);
     console.log("[GuwUwPanel] uw-decision response:", response);
     if ("error" in response) {
@@ -2246,14 +2283,23 @@ export function GuwUwPanel({
     setDialogOpen(false);
     notify("Decision submitted successfully", "success");
 
-    // Inbox, or the member summary page for multi-life
-    setTimeout(() => {
-      replaceUrl(redirectUrl);
-    }, 700);
+    // Inbox redirection held for inspection
+    const HOLD_INBOX_REDIRECT = true;
+    console.log("[GuwUwPanel] Decision submitted successfully. Inbox redirection held:", redirectUrl);
+    if (!HOLD_INBOX_REDIRECT) {
+      setTimeout(() => {
+        replaceUrl(redirectUrl);
+      }, 700);
+    }
   };
 
   // Main Submit: final submit of the decision already saved from the dialog
   const handleMainSubmit = () => {
+    // Requirement Management edits must be saved before the case is submitted
+    if (requirementsDirty) {
+      notify("Please save the requirements before submitting.", "warning");
+      return;
+    }
     if (!submittedDecision || !dialogDecision || !selectedDecision) {
       notify("Please select a decision and complete the decision details before submitting", "error");
       return;
@@ -3147,6 +3193,30 @@ export function GuwUwPanel({
                   value={decisionCodeValue}
                   onChange={setDecisionCodeValue}
                   options={decisionCodeOptions}
+                  placeholder="Select"
+                  fullWidth
+                />
+              </Box>
+            )}
+
+            {/* RISK FINDING - terminal decisions except STD / BOR_STD */}
+            {dialogDecision !== "REFERRAL" && RISK_FINDING_DECISIONS.has(effectiveDecision) && (
+              <Box>
+                <Typography
+                  component="span"
+                  sx={{
+                    display: "block",
+                    marginBottom: "5px",
+                    color: "#444",
+                    fontSize: "11px",
+                  }}
+                >
+                  Risk Finding
+                </Typography>
+                <CustomSelect
+                  value={riskFinding}
+                  onChange={(val) => setRiskFinding(val)}
+                  options={readRiskFindingOptions()}
                   placeholder="Select"
                   fullWidth
                 />

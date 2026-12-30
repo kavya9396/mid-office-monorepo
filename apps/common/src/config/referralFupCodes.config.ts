@@ -4,11 +4,11 @@
  * Shared by Retail (CUW) and Group (GUW); keys are the referral kinds of both panels.
  */
 export const REFERRAL_REQUIRED_FUP_CODES: Readonly<Record<string, readonly string[]>> = {
-  TELE_MER: ["TME", "TUW"],
-  VMER: ["VMR"],
-  CMO: ["ECG", "TMT"],
-  RISK: ["RSK","LNM"],
-  ACCUITY: ["ACY"],
+  // TELE_MER: ["TME", "TUW"],
+  // VMER: ["VMR"],
+  // CMO: ["ECG", "TMT"],
+  // RISK: ["RSK","LNM"],
+  // ACCUITY: ["ACY"],
 };
 
 /** Upper-cased, trimmed, non-empty FUP codes of the requirement rows. */
