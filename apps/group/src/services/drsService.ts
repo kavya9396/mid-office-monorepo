@@ -629,6 +629,8 @@ export interface GuwDecisionFormInput {
   reasons: string[];
   holdReason: string;
   postponePeriod: string;
+  /** Risk Finding (`RISK_FINDINGS` misc master); sent for terminal decisions other than STD / BOR_STD. */
+  riskFinding?: string;
   reconsiderPossible: string;
   reconsiderAfter: string;
   reconsiderReqType: string;
@@ -689,6 +691,7 @@ export interface GuwUwDecisionRequest {
   requirementType?: string;
   requirementDetails?: string;
   postponePeriod?: string;
+  riskFinding?: string;
   reason?: string;
   referTo?: string;
   assignedTo?: string;
@@ -731,6 +734,8 @@ function orNull(value: string): string | null {
 }
 
 const RECONSIDER_DECISIONS = new Set(["REJ", "DC", "POSTP"]);
+/** Terminal decisions that carry a Risk Finding (every terminal decision except STD / BOR_STD). */
+const RISK_FINDING_DECISIONS = new Set(["REJ", "DC", "POSTP", "CO", "EP"]);
 const PRODUCT_DECISIONS = new Set(["BOR_STD", "CO", "EP"]);
 
 /** Decision Details table rows -> `products` entries (shared by `uw-decision` and the validation request). */
@@ -875,6 +880,8 @@ export function buildGuwUwDecisionRequest(input: GuwDecisionFormInput): GuwUwDec
     }
   }
 
+  if (RISK_FINDING_DECISIONS.has(decision) && input.riskFinding) request.riskFinding = input.riskFinding;
+
   if (RECONSIDER_DECISIONS.has(decision)) {
     if (decision === "POSTP") request.postponePeriod = input.postponePeriod;
     request.recAllowed = input.reconsiderPossible;
@@ -969,8 +976,7 @@ export interface GuwParallelDecisionRequest {
   action: GuwParallelDecisionAction;
   /** Always sent, always an empty string. */
   decision: string;
-  /** Always sent, always a single space. */
-  remarks: " ";
+  remarks: string;
   userId: string;
   taskId?: string;
   instanceId?: string;
@@ -982,6 +988,7 @@ export type GuwParallelDecisionBaseInput = Pick<GuwDecisionFormInput, "applicati
   userId: string;
   taskId?: string;
   instanceId?: string;
+  remarks?: string;
 };
 
 /**
@@ -1157,7 +1164,7 @@ function toParallelDecisionRequest(
     partyId: base.partyId,
     action,
     decision: "",
-    remarks: " ",
+    remarks: base.remarks !== undefined ? base.remarks : " ",
     userId,
     ...(taskId ? { taskId } : {}),
     ...(instanceId ? { instanceId } : {}),
@@ -1213,7 +1220,7 @@ export function buildGuwCounterSignParallelDecisionRequest(
     remarks: string;
   },
 ): GuwParallelDecisionRequest {
-  return toParallelDecisionRequest(base, "COUNTER_SIGN", [
+  return toParallelDecisionRequest({ ...base, remarks: input.remarks.trim() }, "COUNTER_SIGN", [
     {
       referTo: {
         referValue: input.referToCode || input.referTo,

@@ -1452,6 +1452,8 @@
                                 },
                                 {
                                     "label": "Comments/Remarks"
+                                },{
+                                    "label": "Assessment Comments/Remarks"
                                 }
                             ],
                             "rows": [
@@ -1462,16 +1464,18 @@
                                     "caseStatus": "Completed",
                                     "Decision": "",
                                     "updatedDate": "2026-12-14T18:31:59",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "SYSTEM",
-                                    "userName": "",
+                                    "userName": "abc",
                                     "poolName": "AMR Non Medical Task",
                                     "caseStatus": "Completed",
-                                    "Decision": "",
+                                    "Decision": "std",
                                     "updatedDate": "2026-12-14T19:05:46",
-                                    "comments": ""
+                                    "comments": "aaa",
+                                    "assessmentComments":"bbb"
                                 },
                                 {
                                     "userId": "",

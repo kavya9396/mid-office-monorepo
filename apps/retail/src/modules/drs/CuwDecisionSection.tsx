@@ -35,6 +35,8 @@ type CuwDecisionSectionProps = {
   memberStorageKey: string | undefined;
   postSubmitUrl: string;
   roleLabel: string;
+  /** Requirement Management has unsaved edits: Submit is blocked until they are saved. */
+  requirementsDirty: boolean;
   claimAuditOverride: CuwClaimAuditSection | null;
   notify: (message: string) => void;
   onNavigate: (path: string) => void;
@@ -47,6 +49,7 @@ export const CuwDecisionSection = ({
   memberStorageKey,
   postSubmitUrl,
   roleLabel,
+  requirementsDirty,
   claimAuditOverride,
   notify,
   onNavigate,
@@ -65,6 +68,7 @@ export const CuwDecisionSection = ({
       <CuwUwPanel
         requirements={record.requirements}
         externalGrievanceRaised={externalGrievanceRaised}
+        requirementsDirty={requirementsDirty}
         grievance={{
           context: grievanceContext,
           data: record.quickLinks.raiseGrievance,

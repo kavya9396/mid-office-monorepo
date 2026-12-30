@@ -21,6 +21,7 @@ export interface AuditTrailItem {
   caseStatus: string;
   decision: string;
   comments: string;
+  assessmentComments?: string;
   dateUpdatedOn: string;
   [key: string]: unknown;
 }
@@ -261,7 +262,27 @@ const AUDIT_TRAIL_COLUMNS: Column<AuditTrailItem>[] = [
   {
     key: "comments",
     header: "Comments/Remarks",
-    width: "45%",
+    width: "25%",
+    render: (value) => (
+      <Typography
+        component="span"
+        sx={{
+          fontSize: "10px",
+          lineHeight: 1.5,
+          color: "#4A4A4A",
+          whiteSpace: "pre-line",
+          overflowWrap: "anywhere",
+          wordBreak: "break-word",
+        }}
+      >
+        {cellText(value)}
+      </Typography>
+    ),
+  },
+  {
+    key: "assessmentComments",
+    header: "Assessment Comments/Remarks",
+    width: "20%",
     render: (value) => (
       <Typography
         component="span"

@@ -232,13 +232,20 @@ describe("GUW - Raise Referral and Counter Sign", () => {
     expect(buildGuwReferralParallelDecisionRequests(base, [])).toEqual([]);
   });
 
-  it("always sends an empty decision and a single-space remarks", () => {
+  it("always sends an empty decision and a single-space remarks when none provided", () => {
     const [request] = buildGuwReferralParallelDecisionRequests(base, [
       { target: "REF_IT", label: "IT", reason: "R", remarks: "", assignedTo: "" },
     ]);
     expect(request.decision).toBe("");
     expect(request.remarks).toBe(" ");
     expect(request.lob).toBe("G");
+  });
+
+  it("passes main popup remarks into the request remarks key", () => {
+    const [request] = buildGuwReferralParallelDecisionRequests({ ...base, remarks: "Main referral note" }, [
+      { target: "REF_IT", label: "IT", reason: "R", remarks: "", assignedTo: "" },
+    ]);
+    expect(request.remarks).toBe("Main referral note");
   });
 
   it("builds a COUNTER_SIGN request", () => {

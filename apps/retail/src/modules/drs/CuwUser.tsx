@@ -54,6 +54,9 @@ const CuwUser = () => {
   const [requirementOpen, setRequirementOpen] = useState(false);
   // Status of the BRE card chip that opened the Requirement Management dialog ("" = All).
   const [requirementStatus, setRequirementStatus] = useState("");
+  // Requirement Management has edits that were not saved yet; Submit is blocked until they are saved.
+  const [requirementsDirty, setRequirementsDirty] = useState(false);
+  const [requirementsTableKey, setRequirementsTableKey] = useState(0);
   const [activeMember, setActiveMember] = useState<ActiveMemberInfo | null>(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
@@ -89,6 +92,8 @@ const CuwUser = () => {
 
   const openRequirements = (status: string) => {
     setRequirementStatus(status);
+    // Unsaved edits are kept as they are; otherwise the table restarts with the chip's status filter.
+    if (!requirementsDirty) setRequirementsTableKey((key) => key + 1);
     setRequirementOpen(true);
   };
   useEffect(() => {
@@ -167,6 +172,7 @@ const CuwUser = () => {
                   memberStorageKey={memberStorageKey}
                   postSubmitUrl={postSubmitUrl}
                   roleLabel={roleLabel}
+                  requirementsDirty={requirementsDirty}
                   claimAuditOverride={claimAudit.override}
                   notify={notify}
                   onNavigate={(path) => navigate(path)}
@@ -186,8 +192,10 @@ const CuwUser = () => {
           applicationNo={applicationNo}
           open={requirementOpen}
           status={requirementStatus}
+          tableKey={requirementsTableKey}
           onClose={() => setRequirementOpen(false)}
           onSave={handleSaveRequirements}
+          onDirtyChange={setRequirementsDirty}
         />
       ) : null}
 

@@ -1153,7 +1153,7 @@ export const retailDrsApi = createApi({
         const payload: CuwParallelDecisionRequest = {
           ...arg,
           decision: "Referral",
-          remarks: " ",
+          remarks: arg.remarks?.trim() ? arg.remarks : " ",
           userId: arg.userId?.trim() || fallbackUserId,
         };
 
