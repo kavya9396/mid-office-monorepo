@@ -2,6 +2,25 @@ import type { MedicalActionsConfig } from "@insurance-poc/common/medical";
 
 export type RetailMedicalScreen = "cvt" | "cptNmr" | "cptMr" | "cuw" | "cmo";
 
+/** Every section of the SPECIAL MEDICAL group. */
+const SPECIAL_MEDICAL_SECTION_KEYS: readonly string[] = [
+  "2decho",
+  "blood_urea_and_nitro",
+  "cxr",
+  "dobutamine_stress_echocardiogram",
+  "exercise_stress_echocardiogram",
+  "ecg",
+  "mammogram",
+  "pap_smear",
+  "pft",
+  "stool_test",
+  "tmt",
+  "usg",
+  "fundoscopy_test",
+  "personal_report",
+  "other_report",
+];
+
 /**
  * Which sections and buttons each Retail screen shows on the Medical page.
  * - `hiddenSectionKeys`: sections that are not rendered (cards, left navigation, document dropdown),
@@ -29,10 +48,13 @@ export const RETAIL_MEDICAL_ACTIONS_CONFIG: Record<RetailMedicalScreen, MedicalA
     defaultMode: "edit",
     sectionModes: {},
   },
+  // CPT_DATA_ENTRY_MR_TASK has no rights on Special Medical: its sections are neither shown nor offered in the
+  // "Search and add new document" dropdown, so they cannot be added.
   cptMr: {
     hiddenSectionKeys: [
       "bre_medical_decision", // BRE Medical Decision
       "decision", // Decision
+      ...SPECIAL_MEDICAL_SECTION_KEYS,
     ],
     defaultMode: "edit",
     sectionModes: {},

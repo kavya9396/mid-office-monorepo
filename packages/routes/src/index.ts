@@ -1,5 +1,5 @@
 import devConfig from "./dev-config.json";
-import { drsRoutePath, searchApplicationRoutePath, type DrsRouteSection } from "./drsPaths";
+import { searchApplicationRoutePath, type DrsRouteSection } from "./drsPaths";
 
 export {
   QUICK_LINK_PAGES,
@@ -76,13 +76,13 @@ export function businessInboxUrl(businessType: string): string | null {
 
 export function drsUrl(
   businessType: string,
-  applicationNo: string,
+  _applicationNo?: string,
   queryParams?: Record<string, string>,
 ): string | null {
   const spaBase = businessType === "RETAIL" ? retailBase : businessType === "GROUP" ? groupBase : null;
   if (!spaBase) return null;
 
-  const path = `${spaBase}${drsRoutePath(applicationNo)}`;
+  const path = `${spaBase}/drs`;
   if (!queryParams) return path;
 
   const query = new URLSearchParams();
@@ -96,22 +96,20 @@ export function drsUrl(
 
 export function searchApplicationUrl(
   businessType: string,
-  applicationNo: string,
+  _applicationNo?: string,
   section?: DrsRouteSection,
 ): string | null {
   const spaBase = businessType === "RETAIL" ? retailBase : businessType === "GROUP" ? groupBase : null;
   if (!spaBase) return null;
-  return `${spaBase}${searchApplicationRoutePath(applicationNo, section)}`;
+  return `${spaBase}${searchApplicationRoutePath(section)}`;
 }
 
 export function previousPolicyUrl(
   businessType: string,
-  applicationNo: string,
+  _applicationNo?: string,
 ): string | null {
-  const query = new URLSearchParams({ applicationNo }).toString();
-
-  if (businessType === "RETAIL") return `${retailPaths.previousPolicy}?${query}`;
-  if (businessType === "GROUP") return `${groupPaths.previousPolicy}?${query}`;
+  if (businessType === "RETAIL") return retailPaths.previousPolicy;
+  if (businessType === "GROUP") return groupPaths.previousPolicy;
 
   return null;
 }

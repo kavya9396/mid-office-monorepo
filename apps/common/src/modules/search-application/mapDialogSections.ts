@@ -106,7 +106,7 @@ const GRIEVANCE_COLUMN_KEYS = [
   "tpaRemark",
 ] as const;
 
-const GRIEVANCE_SOURCE_KEYS: Record<keyof GrievanceHistoryRow, string> = {
+const GRIEVANCE_SOURCE_KEYS: Record<Exclude<keyof GrievanceHistoryRow, "grievanceTag">, string> = {
   userName: "userName",
   profile: "userRole",
   fupCode: "fupCode",
@@ -121,7 +121,7 @@ const GRIEVANCE_SOURCE_KEYS: Record<keyof GrievanceHistoryRow, string> = {
 function mapGrievanceSection(value: unknown, sectionLabel: string): SearchApplicationGrievanceSection {
   const section = recordOf(value);
   const headers = headersByKey(GRIEVANCE_COLUMN_KEYS, section.columns);
-  const text = (row: Record<string, unknown>, key: keyof GrievanceHistoryRow) =>
+  const text = (row: Record<string, unknown>, key: Exclude<keyof GrievanceHistoryRow, "grievanceTag">) =>
     str(row[GRIEVANCE_SOURCE_KEYS[key]]);
   return {
     title: sectionTitle(value, sectionLabel),

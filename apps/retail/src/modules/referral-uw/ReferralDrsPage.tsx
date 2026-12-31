@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
@@ -93,8 +93,7 @@ export interface ReferralDrsPageProps {
 export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
+  const applicationNo = getDrsApplicationNo();
   const subPageKind = readReferralSubPageKind(pathname);
   const drsBasePath = applicationNo ? drsRoutePath(applicationNo) : "";
   const financialPath = applicationNo ? drsRoutePath(applicationNo, "financial") : "";
@@ -107,24 +106,23 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [saveRetailDrsRequirements] = useSaveRetailDrsRequirementsMutation();
   const [retriggerRetailBre, retriggerRetailBreState] = useRetriggerRetailBreMutation();
   const [fetchClaimAuditList] = useLazyGetCuwClaimAuditListQuery();
-  // Underwriting Decision History: `parallel-decision` GET on page load
-  const historyQuery = useGetCuwUwDecisionHistoryQuery(
-    {
-      appNo: applicationNo,
-      partyId: memberId || undefined,
-      screenType: drsTaskConfig.screenType ?? "CUW",
-      lob: CUW_LOB,
-    },
-    { skip: !applicationNo },
-  );
-  const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];
-
   const [page, setPage] = useState<PageState>(
     applicationNo ? { kind: "loading" } : { kind: "missing-id" },
   );
   // Member-level UW decision: `uw-decision/fetch` with `level: "member"` once the member's DRS has loaded;
   // its `counterSign` flag decides the decision dropdown options.
   const memberPartyId = page.kind === "ready" ? page.record.partyId : "";
+  // Underwriting Decision History: `parallel-decision` GET once the member's DRS has loaded and its `partyId` is known
+  const historyQuery = useGetCuwUwDecisionHistoryQuery(
+    {
+      appNo: applicationNo,
+      partyId: memberPartyId,
+      screenType: drsTaskConfig.screenType ?? "CUW",
+      lob: CUW_LOB,
+    },
+    { skip: !applicationNo || !memberPartyId },
+  );
+  const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];
   const memberUwDecision = useGetCuwMemberUwDecisionQuery(
     {
       applicationNumber: applicationNo,

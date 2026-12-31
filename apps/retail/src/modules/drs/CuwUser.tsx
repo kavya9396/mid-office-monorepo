@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   clearBreRetriggerCount,
   getDrsApplicationNo,
@@ -37,8 +37,7 @@ import {
 const CuwUser = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo() || "";
+  const applicationNo = getDrsApplicationNo();
   const subPageKind = readCuwSubPageKind(pathname);
   const { drsBasePath, financialPath, medicalPath } = readCuwPaths(applicationNo);
   const isMultiLife = getDrsMemberCount() > 1;
@@ -47,13 +46,15 @@ const CuwUser = () => {
   const roleLabel = getDrsRoleLabel();
   const roleType = getDrsRoleType();
   const memberStorageKey = isMultiLife ? cuwMemberDecisionKey(applicationNo, memberId) : undefined;
-  const historyRows = useCuwDecisionHistory(applicationNo, memberId, roleType);
 
   const [sectionDialog, setSectionDialog] = useState<CuwSectionDialogKey | null>(null);
   const [breDetailOpen, setBreDetailOpen] = useState(false);
   const [requirementOpen, setRequirementOpen] = useState(false);
   // Status of the BRE card chip that opened the Requirement Management dialog ("" = All).
   const [requirementStatus, setRequirementStatus] = useState("");
+  // Requirement Management has edits that were not saved yet; Submit is blocked until they are saved.
+  const [requirementsDirty, setRequirementsDirty] = useState(false);
+  const [requirementsTableKey, setRequirementsTableKey] = useState(0);
   const [activeMember, setActiveMember] = useState<ActiveMemberInfo | null>(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
@@ -64,11 +65,13 @@ const CuwUser = () => {
   };
 
   const [page, setPage] = useCuwDrsPage(applicationNo, memberId, roleType);
+  const memberPartyId = page.kind === "ready" ? page.record.partyId : "";
+  const historyRows = useCuwDecisionHistory(applicationNo, memberPartyId, roleType);
   useCuwMemberUwDecision(
     applicationNo,
     memberId,
     roleType,
-    page.kind === "ready" ? page.record.partyId : "",
+    memberPartyId,
   );
   // Reload the DRS so the BRE card's requirement chips reflect the retriggered BRE.
   const bre = useCuwBreRetrigger(applicationNo, notify, () => {
@@ -89,6 +92,8 @@ const CuwUser = () => {
 
   const openRequirements = (status: string) => {
     setRequirementStatus(status);
+    // Unsaved edits are kept as they are; otherwise the table restarts with the chip's status filter.
+    if (!requirementsDirty) setRequirementsTableKey((key) => key + 1);
     setRequirementOpen(true);
   };
   useEffect(() => {
@@ -101,7 +106,7 @@ const CuwUser = () => {
     navigate({ pathname: card.id === "MEDICAL" ? medicalPath : financialPath, search });
   const closeSubPage = () => {
     setActiveMember(null);
-    navigate({ pathname: drsBasePath, search });
+    void navigate({ pathname: drsBasePath, search });
   };
 
   const goToInbox = () => {
@@ -167,6 +172,7 @@ const CuwUser = () => {
                   memberStorageKey={memberStorageKey}
                   postSubmitUrl={postSubmitUrl}
                   roleLabel={roleLabel}
+                  requirementsDirty={requirementsDirty}
                   claimAuditOverride={claimAudit.override}
                   notify={notify}
                   onNavigate={(path) => navigate(path)}
@@ -186,8 +192,10 @@ const CuwUser = () => {
           applicationNo={applicationNo}
           open={requirementOpen}
           status={requirementStatus}
+          tableKey={requirementsTableKey}
           onClose={() => setRequirementOpen(false)}
           onSave={handleSaveRequirements}
+          onDirtyChange={setRequirementsDirty}
         />
       ) : null}
 

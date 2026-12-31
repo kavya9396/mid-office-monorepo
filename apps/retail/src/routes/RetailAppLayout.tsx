@@ -87,7 +87,7 @@ export function RetailAppLayout() {
     !isTpaMedical &&
     memberCount > 1 &&
     (roleType.includes("CUW") || referralConfigForRoleType(roleType) !== null) &&
-    (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs");
+    (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs" || normalizedPath.toLowerCase() === "/drs");
   /** On the DRS financial / medical sub-pages and the Reinstatement Request History / PDR pages, back returns to that application's DRS page. */
   const isDrsSection =
     /\/drs\/(financial|medical)$/i.test(normalizedPath) ||

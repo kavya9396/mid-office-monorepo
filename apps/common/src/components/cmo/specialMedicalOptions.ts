@@ -24,7 +24,27 @@ function specialMedicalEntries(): MasterListEntry[] {
 
 /** Special Medical dropdown. Rows come from master `misc` / `CMO_SPEC_MED` (mock now, the same type in real mode). */
 export function getSpecialMedicalOptions(): { label: string; value: string }[] {
-  return specialMedicalEntries().map((entry) => ({ label: entry.description, value: entry.description }));
+  const entries = specialMedicalEntries();
+  if (entries.length === 0) return [];
+  const options = entries.map((entry) => ({
+    label: entry.description.replaceAll("_", " "),
+    value: entry.description,
+  }));
+  const hasOtherReport = options.some(
+    (option) => normalizeSpecialMedicalToken(option.value) === "other_report",
+  );
+  if (!hasOtherReport) {
+    const personalIndex = options.findIndex(
+      (option) => normalizeSpecialMedicalToken(option.value) === "personal_report",
+    );
+    const otherOption = { label: "Other Report", value: "Other Report" };
+    if (personalIndex >= 0) {
+      options.splice(personalIndex + 1, 0, otherOption);
+    } else {
+      options.push(otherOption);
+    }
+  }
+  return options;
 }
 
 type DecisionTableRowFields = Readonly<{ fields: Readonly<Record<string, string>> }>;

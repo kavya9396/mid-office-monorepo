@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   MedicalTpaDrsPanel,
   TPA_MISC_MASTER_TYPE,
@@ -10,7 +10,7 @@ import {
   resolveCompleteTaskContext,
   resolveMmtCloseTaskDecisionCode,
 } from "@insurance-poc/common/complete-task";
-import { getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
+import { getDrsApplicationNo, getDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { CustomBox, CustomLoader, CustomSnackbar } from "@insurance-poc/ui";
 import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import {
@@ -105,8 +105,7 @@ export function TpaDrsPage({
   completeTaskOnSubmit = true,
 }: TpaDrsPageProps = {}) {
   const navigate = useNavigate();
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo();
   const { taskId, instanceId } = getDrsTaskIds();
   const [state, setState] = useState<PageState>(
     applicationNo ? { kind: "loading" } : { kind: "missing-id" },

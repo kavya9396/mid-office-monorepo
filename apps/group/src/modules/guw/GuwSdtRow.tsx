@@ -1,4 +1,4 @@
-import { CustomBox, CustomTypography } from "@insurance-poc/ui";
+import { CustomBox, CustomButton, CustomTypography } from "@insurance-poc/ui";
 import type { GuwSdtRow as GuwSdtRowData } from "../../services/drsService";
 
 /* ------------------------------------------------------------------
@@ -66,25 +66,21 @@ function ActionButton({
   onClick?: () => void;
 }>) {
   return (
-    <CustomBox
-      component="button"
+    <CustomButton
+      variant="contained"
       onClick={onClick}
       sx={{
         minHeight: "24px",
+        height: "24px",
         padding: "2px 10px",
-        border: 0,
-        borderRadius: "6px",
-        background: "#e45f14",
-        color: "#fff",
         fontSize: "11px",
         fontWeight: 700,
-        cursor: "pointer",
         whiteSpace: "nowrap",
-        "&:hover": { background: "#c94f0d" },
+        textTransform: "none",
       }}
     >
       {label}
-    </CustomBox>
+    </CustomButton>
   );
 }
 

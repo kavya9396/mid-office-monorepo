@@ -189,22 +189,36 @@ type GuwRequirementDialogProps = {
   open: boolean;
   /** Status of the BRE card chip that opened the dialog ("" = All). */
   status: string;
+  /** Changing it remounts the table (applies `status`); unchanged while edits are unsaved so they are kept. */
+  tableKey: number;
   onClose: () => void;
   onSave: (requirements: RequirementItem[]) => Promise<void>;
+  /** Fires when the table has unsaved changes (true) or matches the saved requirements again (false). */
+  onDirtyChange: (dirty: boolean) => void;
 };
 
-/** Requirement Management dialog — opens on a BRE card chip click. */
+/** Requirement Management dialog — opens on a BRE card chip click. Stays mounted so unsaved edits survive closing. */
 export const GuwRequirementDialog = ({
   record,
   applicationNo,
   open,
   status,
+  tableKey,
   onClose,
   onSave,
+  onDirtyChange,
 }: Readonly<GuwRequirementDialogProps>) => (
-  <CustomDialog open={open} onClose={onClose} title="Requirement Management" maxWidth="xl" fullWidth>
+  <CustomDialog
+    open={open}
+    onClose={onClose}
+    title="Requirement Management"
+    maxWidth="xl"
+    fullWidth
+    keepMounted
+  >
     <Box sx={{ p: 1 }}>
       <RequirementMgmt
+        key={tableKey}
         applicationKey={applicationNo}
         requirements={record.requirements}
         statusVariants={requirementStatusVariants}
@@ -231,6 +245,7 @@ export const GuwRequirementDialog = ({
           },
         ]}
         onSave={onSave}
+        onDirtyChange={onDirtyChange}
       />
     </Box>
   </CustomDialog>

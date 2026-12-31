@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CustomBox,
   CustomButton,
@@ -14,6 +14,7 @@ import {
   canInvokeBreRetrigger,
   clearBreRetriggerCount,
   clearDrsTaskIds,
+  getDrsApplicationNo,
   getDrsRoleLabel,
   getDrsRoleType,
   getMasterList,
@@ -110,8 +111,7 @@ function readQueryError(error: unknown): string {
 
 /** Retail CVT Reinstatement DRS (`CVT_REINSTATEMENT_TASK`). */
 const CvtReinstatementUser = () => {
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo();
   const navigate = useNavigate();
   const { pathname, search, state: locationState } = useLocation();
   const lowerPath = pathname.toLowerCase();

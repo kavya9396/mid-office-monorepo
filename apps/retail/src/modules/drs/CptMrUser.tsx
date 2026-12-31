@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CustomBox,
   CustomLoader,
@@ -8,7 +8,7 @@ import {
   DeleteIcon,
 } from "@insurance-poc/ui";
 import { drsRoutePath } from "@insurance-poc/routes";
-import { clearDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
+import { clearDrsTaskIds, getDrsApplicationNo,getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { Medical } from "@insurance-poc/common/medical";
 import {
   hasPendingPanPendcode,
@@ -101,8 +101,7 @@ function renderMedicalStatus(medicalQuery: ReturnType<typeof useGetRetailMedical
 
 /** Retail DRS for `roleType` `CPT_DATA_ENTRY_MR_TASK`. */
 const CptMrUser = () => {
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo();
   const navigate = useNavigate();
   const { search, pathname, state: locationState } = useLocation();
   const isMedicalRoute = pathname.toLowerCase().includes("/drs/medical");

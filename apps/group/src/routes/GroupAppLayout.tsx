@@ -79,7 +79,7 @@ export function GroupAppLayout() {
     !isTpaMedical &&
     memberCount > 1 &&
     (roleType.includes("GUW") || referralConfigForRoleType(roleType) !== null) &&
-    (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs");
+    (pathApplicationNo !== null || normalizedPath.toLowerCase() === "/referral/drs" || normalizedPath.toLowerCase() === "/drs");
   /** On the DRS financial / medical sub-pages, back returns to that application's DRS page. */
   const isDrsSection = /\/drs\/(financial|medical)$/i.test(normalizedPath);
   /** On the Search Application financial / medical sub-pages, back returns to that application's Search Application page. */

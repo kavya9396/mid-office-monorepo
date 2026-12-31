@@ -1,6 +1,6 @@
 import type { NavigateFunction } from "react-router-dom";
 import { searchApplicationRoutePath, searchApplicationUrl } from "@insurance-poc/routes";
-import { getSessionBusinessType } from "@insurance-poc/utils";
+import { getSessionBusinessType, setDrsOpenContext } from "@insurance-poc/utils";
 
 /** The Inbox is the only screen that opens a searched application in the same tab. */
 export function isInboxPathname(pathname: string): boolean {
@@ -20,6 +20,7 @@ export function openSearchApplication(
   pathname: string,
   applicationNo: string,
 ): void {
+  setDrsOpenContext({ applicationNo });
   const sameTab = () => void navigate(searchApplicationRoutePath(applicationNo));
   if (isInboxPathname(pathname)) {
     sameTab();

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
 import { TelemerScreen } from "@insurance-poc/common/telemer";
 import { CustomBox, CustomLoader, CustomTypography } from "@insurance-poc/ui";
@@ -27,8 +27,7 @@ function readQueryError(error: unknown): string {
 }
 
 export function TelemerDrsPage() {
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
+  const applicationNo = getDrsApplicationNo();
   const navigate = useNavigate();
   const roleType = getDrsRoleType();
   const taskConfig = getRetailDrsTaskConfig(roleType || "TELE_MER_TASK");

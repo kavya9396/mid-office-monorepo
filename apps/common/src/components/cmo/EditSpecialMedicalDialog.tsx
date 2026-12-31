@@ -173,7 +173,7 @@ const EditSpecialMedicalDialog = ({
     <CustomDialog
       open={open}
       onClose={saving ? () => undefined : onClose}
-      title={testCode.trim().length > 0 ? `Edit ${testCode.trim()}` : "Edit"}
+      title={testCode.trim().length > 0 ? `Edit ${testCode.trim().replaceAll("_", " ")}` : "Edit"}
       maxWidth="md"
       actions={
         <CustomButton

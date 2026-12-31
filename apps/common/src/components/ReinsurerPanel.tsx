@@ -126,6 +126,7 @@ const readOnlyCardHeaderSx = {
 
 const emptyStateSx = { px: "16px", py: "14px", color: "#7b716c", fontSize: "12px", fontStyle: "italic" } as const;
 
+const FIELD_ERROR_DECISION = "Please select a decision.";
 const FIELD_ERROR_REASON = "Please select a reason.";
 const FIELD_ERROR_REMARK = "Please enter a remark.";
 
@@ -151,6 +152,7 @@ export function ReinsurerPanel({
     [matchOptionsProp],
   );
   const [valuesById, setValuesById] = useState<Record<string, DecisionFields>>({});
+  const [saveAttempted, setSaveAttempted] = useState(false);
   const [backOpen, setBackOpen] = useState(false);
   const [backReason, setBackReason] = useState("");
   const [backRemark, setBackRemark] = useState("");
@@ -183,7 +185,12 @@ export function ReinsurerPanel({
       width: "8%",
       render: (_value, row) => <strong>{row.productCode}</strong>,
     },
-    { key: "reinsurerNameSystem", header: "Reinsurer Name - System", width: "13%" },
+    {
+      key: "reinsurerNameSystem",
+      header: "Reinsurer Name - System",
+      width: "13%",
+      render: (_value, row) => row.reinsurerNameSystem || "—",
+    },
     {
       key: "reinsurerNameUw",
       header: "Reinsurer Name - UW",
@@ -212,6 +219,8 @@ export function ReinsurerPanel({
         <CustomSelect
           options={decisionOptions}
           value={row.decision}
+          error={saveAttempted && row.decision.trim() === ""}
+          helperText={saveAttempted && row.decision.trim() === "" ? FIELD_ERROR_DECISION : undefined}
           onChange={(value) => updateRow(row.id, { decision: value })}
         />
       ),
@@ -270,9 +279,14 @@ export function ReinsurerPanel({
   };
 
   const handleSaveClose = () => {
-    void onSaveClose(
-      rows.map((row) => ({ productCode: row.productCode, ...initialDecision(row), ...valuesById[row.id] })),
-    );
+    setSaveAttempted(true);
+    const values = rows.map((row) => ({
+      productCode: row.productCode,
+      ...initialDecision(row),
+      ...valuesById[row.id],
+    }));
+    if (values.some((value) => value.decision.trim() === "")) return;
+    void onSaveClose(values);
   };
 
   return (

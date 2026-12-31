@@ -42,7 +42,7 @@ import {
   queryStatusMessage,
   skipCmoDecisionQuery,
 } from "./cmoPageState";
-import { buildQuickLinkItems } from "./guwQuickLinks";
+import { buildQuickLinkItems, withProposalFormLink } from "./guwQuickLinks";
 import { useGetCmoDecisionQuery, useSaveCmoDecisionMutation, type CmoVendorTest } from "../../services/cmoDecisionApi";
 import { useGetCmoDrsQuery, useGetUsersByRoleQuery } from "../../services/drsApi";
 import { useCompleteGroupTaskMutation } from "../../services/completeTaskApi";
@@ -205,7 +205,7 @@ function VendorCmoReady({
           {decisionBody}
           <CmoDecisionActions saveDisabled={saveDisabled} onSubmit={onSubmit} />
           <QuickLinksModule
-            items={buildQuickLinkItems(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), onNotify, quickLinksConfig.dialogLinkIds)}
+            items={buildQuickLinkItems(withProposalFormLink(pickQuickLinks(record.quickLinks.items, quickLinksConfig.linkIds), record.quickLinks.proposalFormLink), onNotify, quickLinksConfig.dialogLinkIds)}
             title="Quick Links"
             applicationNo={applicationNo}
             roleType={getDrsRoleLabel() || quickLinksConfig.defaultRoleType}

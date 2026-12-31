@@ -1641,6 +1641,9 @@
                                 },
                                 {
                                     "label": "Comments/Remarks"
+                                },
+                                {
+                                    "label": "Assessment Comments/Remarks"
                                 }
                             ],
                             "rows": [
@@ -1651,7 +1654,8 @@
                                     "caseStatus": "Completed",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T15:08:31",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "SYSTEM",
@@ -1660,7 +1664,8 @@
                                     "caseStatus": "Completed",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T22:32:59",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1669,7 +1674,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T15:08:36",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "SYSTEM",
@@ -1678,7 +1684,8 @@
                                     "caseStatus": "Completed",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T22:36:49",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1687,7 +1694,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T16:08:36",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1696,7 +1704,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T17:08:36",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1705,7 +1714,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T18:08:35",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1714,7 +1724,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T19:08:36",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1723,7 +1734,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T20:08:35",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1732,7 +1744,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T21:08:36",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1741,7 +1754,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T22:08:36",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1750,7 +1764,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T23:08:38",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1759,7 +1774,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T00:08:39",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1768,7 +1784,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T01:08:39",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1777,7 +1794,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T02:08:40",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1786,7 +1804,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T03:08:40",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1795,7 +1814,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T04:08:40",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1804,7 +1824,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T05:08:40",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1813,7 +1834,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T06:08:42",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1822,7 +1844,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T07:08:43",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1831,7 +1854,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-25T08:08:45",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1840,7 +1864,8 @@
                                     "caseStatus": "Claimed",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T15:45:28",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1849,7 +1874,8 @@
                                     "caseStatus": "Assigned",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T22:33",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 },
                                 {
                                     "userId": "",
@@ -1858,7 +1884,8 @@
                                     "caseStatus": "Claimed",
                                     "Decision": "",
                                     "updatedDate": "2026-11-24T22:33",
-                                    "comments": ""
+                                    "comments": "",
+                                    "assessmentComments": ""
                                 }
                             ]
                         }

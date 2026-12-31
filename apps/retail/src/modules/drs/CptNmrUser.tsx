@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CustomBox,
   CustomLoader,
@@ -8,7 +8,7 @@ import {
   DeleteIcon,
 } from "@insurance-poc/ui";
 import { drsRoutePath } from "@insurance-poc/routes";
-import { clearDrsTaskIds, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
+import { clearDrsTaskIds, getDrsApplicationNo,getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { Financial } from "@insurance-poc/common/financial";
 import {
   hasPendingPanPendcode,
@@ -80,8 +80,7 @@ function readQueryError(error: unknown): string {
 
 /** Retail DRS for `roleType` `CPT_DATA_ENTRY_NMR_TASK`. */
 const CptNmrUser = () => {
-  const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = getDrsApplicationNo();
   const navigate = useNavigate();
   const { search, pathname, state: locationState } = useLocation();
   const lowerPath = pathname.toLowerCase();

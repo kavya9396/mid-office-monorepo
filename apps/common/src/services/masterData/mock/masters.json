@@ -4845,6 +4845,13 @@
             "type": "CMO_SPEC_MED"
         },
         {
+            "code": "OTH_REP",
+            "description": "Other Report",
+            "value": "Other Report",
+            "isActive": "Y",
+            "type": "CMO_SPEC_MED"
+        },
+        {
             "code": "MUNICH RE",
             "description": "MR",
             "value": "MR",

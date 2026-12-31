@@ -187,7 +187,7 @@ export default function CustomMultiSelect({
                                 maxWidth: "100%",
                                 flexShrink: 0,
                                 borderRadius: "6px",
-                                backgroundColor: "#f8e9ea",
+                                backgroundColor: "#e45f1414",
                                 color: "#EA7617",
                                 "& .MuiChip-label": {
                                     flex: 1,
@@ -341,13 +341,13 @@ export default function CustomMultiSelect({
                                 disabled={isDisabled}
                                 sx={{
                                     minHeight: 40,
-                                    "&.Mui-selected": {
-                                        backgroundColor: "#f8e9ea",
-                                        color: "#7b1d21",
-                                    },
-                                    "&.Mui-selected:hover": {
-                                        backgroundColor: "#f3d6d8",
-                                    },
+                                    // "&.Mui-selected": {
+                                    //     backgroundColor: "#f8e9ea",
+                                    //     color: "#7b1d21",
+                                    // },
+                                    // "&.Mui-selected:hover": {
+                                    //     backgroundColor: "#f3d6d8",
+                                    // },
                                     "&.Mui-selected.Mui-focusVisible": {
                                         backgroundColor: "#f3d6d8",
                                     },

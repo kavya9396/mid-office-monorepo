@@ -1,4 +1,4 @@
-import { CustomBox, CustomTypography } from "@insurance-poc/ui";
+import { CustomBox, CustomButton, CustomTypography } from "@insurance-poc/ui";
 import type { CuwSdtRow } from "../../services/drsService";
 
 /* ------------------------------------------------------------------
@@ -62,25 +62,21 @@ function InfoCell({
 
 function ActionButton({ label, onClick }: Readonly<{ label: string; onClick?: () => void }>) {
   return (
-    <CustomBox
-      component="button"
+    <CustomButton
+      variant="contained"
       onClick={onClick}
       sx={{
         minHeight: "28px",
+        height: "28px",
         padding: "4px 14px",
-        border: 0,
-        borderRadius: "6px",
-        background: "#e45f14",
-        color: "#fff",
         fontSize: "11px",
         fontWeight: 700,
-        cursor: "pointer",
         whiteSpace: "nowrap",
-        "&:hover": { background: "#c94f0d" },
+        textTransform: "none",
       }}
     >
       {label}
-    </CustomBox>
+    </CustomButton>
   );
 }
 

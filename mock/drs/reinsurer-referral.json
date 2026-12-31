@@ -74,6 +74,23 @@
                 "reinsurerDecision": "",
                 "reinsurerDecisionId": "",
                 "reinsurerUwDecisionMatch": ""
+            }, {
+                "partyId": "-",
+                "code": "E43",
+                "productCode": "E43",
+                "lineType": "BASE",
+                "productType": "base",
+                "tsar": "",
+                "loadingType": "",
+                "loadingValue": "",
+                "term": "49",
+                "reinsurerIdSystem": "",
+                "reinsurerNameSystem": "",
+                "reinsurerNameUw": "MR",
+                "reinsurerRemarks": "",
+                "reinsurerDecision": "",
+                "reinsurerDecisionId": "",
+                "reinsurerUwDecisionMatch": ""
             }
         ],
         "reinsurerDetails": [
@@ -81,6 +98,10 @@
                 "code": "E43",
                 "reinsurerNameSystem": "",
                 "reinsurerNameUw": "MR"
+            }, {
+                "code": "E41",
+                "reinsurerNameSystem": "",
+                "reinsurerNameUw": "HI"
             }
         ],
         "documents": [

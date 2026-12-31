@@ -118,24 +118,23 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
   const [saveGroupDrsRequirements] = useSaveGroupDrsRequirementsMutation();
   const [retriggerGroupBre, retriggerGroupBreState] = useRetriggerGroupBreMutation();
   const [fetchClaimAuditList] = useLazyGetGuwClaimAuditListQuery();
-  // Underwriting Decision History: `parallel-decision` GET on page load
-  const historyQuery = useGetGuwUwDecisionHistoryQuery(
-    {
-      appNo: applicationNo,
-      partyId: memberId || undefined,
-      screenType: drsTaskConfig.screenType ?? "GUW",
-      lob: GUW_LOB,
-    },
-    { skip: !applicationNo },
-  );
-  const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];
-
   const [page, setPage] = useState<PageState>(
     applicationNo ? { kind: "loading" } : { kind: "missing-id" },
   );
   // Member-level UW decision: `uw-decision/fetch` with `level: "member"` once the member's DRS has loaded;
   // its `counterSign` flag decides the decision dropdown options.
   const memberPartyId = page.kind === "ready" ? page.record.partyId : "";
+  // Underwriting Decision History: `parallel-decision` GET once the member's DRS has loaded and its `partyId` is known
+  const historyQuery = useGetGuwUwDecisionHistoryQuery(
+    {
+      appNo: applicationNo,
+      partyId: memberPartyId,
+      screenType: drsTaskConfig.screenType ?? "GUW",
+      lob: GUW_LOB,
+    },
+    { skip: !applicationNo || !memberPartyId },
+  );
+  const historyRows: ReferralDecisionHistoryRow[] = historyQuery.data ?? [];
   const memberUwDecision = useGetGuwMemberUwDecisionQuery(
     {
       applicationNumber: applicationNo,

@@ -744,6 +744,7 @@ export const MEDICAL_SECTION_SCHEMAS: Readonly<
   usg: () => medicalCxrSchema,
   fundoscopy_test: () => medicalCxrSchema,
   personal_report: () => medicalPersonalReportSchema,
+  other_report: () => medicalPersonalReportSchema,
   pft: () => medicalPftSchema,
   tmt: () => medicalTmtSchema,
   blood_sugar_random: () => medicalBloodSugarRandomSchema,
@@ -972,6 +973,12 @@ export const MEDICAL_SECTION_FIELD_KEYS: Readonly<
     Remarks: "remark",
   },
   personal_report: {
+    "Report Name": "reportName",
+    "Test Date": "testDate",
+    Findings: "findings",
+    Remarks: "remarks",
+  },
+  other_report: {
     "Report Name": "reportName",
     "Test Date": "testDate",
     Findings: "findings",

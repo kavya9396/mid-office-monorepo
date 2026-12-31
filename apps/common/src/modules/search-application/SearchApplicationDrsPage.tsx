@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import {
@@ -10,6 +10,7 @@ import {
   CustomTabs,
 } from "@insurance-poc/ui";
 import { searchApplicationRoutePath } from "@insurance-poc/routes";
+import { getDrsApplicationNo } from "@insurance-poc/utils";
 import { ApplicantBanner } from "../../components/Header/ApplicantBanner";
 import { RiskCards, type RiskCardData } from "../../components/RiskCards";
 import { BreCard } from "../../components/BreCard";
@@ -69,7 +70,6 @@ type DialogKey =
 export function SearchApplicationDrsPage() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { applicationNo: applicationNoParam } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const memberParam = searchParams.get("member");
   const selectMember = (id: string) => {
@@ -79,7 +79,7 @@ export function SearchApplicationDrsPage() {
   };
 
   const applicationNo =
-    applicationNoParam?.trim() || searchParams.get("applicationNo")?.trim() || "";
+    getDrsApplicationNo() || searchParams.get("applicationNo")?.trim() || "";
 
   const isFinancialRoute = pathname.toLowerCase().includes("/search-application/financial");
   const isMedicalRoute = pathname.toLowerCase().includes("/search-application/medical");

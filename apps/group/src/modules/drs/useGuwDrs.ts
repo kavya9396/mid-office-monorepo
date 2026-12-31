@@ -47,17 +47,17 @@ export const readGuwPaths = (applicationNo: string) => ({
 /** Underwriting Decision History: same `parallel-decision` GET as the HOD / Sr UW page. */
 export const useGuwDecisionHistory = (
   applicationNo: string,
-  memberId: string,
+  partyId: string,
   roleType: string,
 ): ReferralDecisionHistoryRow[] => {
   const query = useGetGuwUwDecisionHistoryQuery(
     {
       appNo: applicationNo,
-      partyId: memberId || undefined,
+      partyId,
       screenType: getGroupDrsTaskConfig(roleType).screenType ?? "GUW",
       lob: GUW_LOB,
     },
-    { skip: !applicationNo },
+    { skip: !applicationNo || !partyId },
   );
   return query.data ?? [];
 };
