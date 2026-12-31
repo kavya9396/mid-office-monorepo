@@ -27,7 +27,7 @@ vi.mock("../../services/completeTaskApi", () => ({
 vi.mock("@insurance-poc/common/medical", () => ({ Medical: () => <div data-testid="medical" /> }));
 vi.mock("@insurance-poc/utils", async () => {
   const actual = await vi.importActual<typeof import("@insurance-poc/utils")>("@insurance-poc/utils");
-  return { ...actual, clearDrsTaskIds: mocks.clearDrsTaskIds, getDrsRoleLabel: () => "" };
+  return { ...actual, clearDrsTaskIds: mocks.clearDrsTaskIds, getMasterList: (_group: string, type?: string) => type === "DVT_TERM_DESC" ? [{ code: "ACCEPT", description: "Accept", isActive: "Y" }, { code: "OLD", description: "Old", isActive: "N" }] : [], getDrsRoleLabel: () => "" };
 });
 vi.mock("@insurance-poc/common/detail-card", () => ({
   DetailCard: ({ title }: { title: string }) => <div data-testid="detail-card">{title}</div>,
@@ -66,6 +66,28 @@ vi.mock("@insurance-poc/common/requirement-mgmt", async () => {
     ),
   };
 });
+
+vi.mock("@insurance-poc/common/decision-section", () => ({
+  DecisionSection: ({
+    decisionOptions,
+    isSubmitting,
+    onSubmit,
+  }: {
+    decisionOptions?: { label: string }[];
+    isSubmitting: boolean;
+    onSubmit: (payload: { decision: string; remarks: string; decisionCode: string }) => void;
+  }) => (
+    <div data-testid="decision-section">
+      <span data-testid="decision-options">{decisionOptions?.map((option) => option.label).join(",")}</span>
+      <button
+        disabled={isSubmitting}
+        onClick={() => onSubmit({ decision: "ACCEPT", remarks: "Case remarks", decisionCode: "" })}
+      >
+        Submit
+      </button>
+    </div>
+  ),
+}));
 
 function Where() {
   const { pathname } = useLocation();
@@ -183,22 +205,19 @@ describe("Group Data Entry MR screen", () => {
     expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
   });
 
-  it("submits with the CLS_TASK decision, clears the task ids and returns to the inbox", async () => {
+  it("submits the selected decision and remarks, clears the task ids and returns to the inbox", async () => {
     const user = userEvent.setup();
     renderScreen();
     await user.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/inbox"));
-    expect(mocks.completeTask).toHaveBeenCalledWith({ appNo: "APP-1", decision: "CLS_TASK", remarks: "" });
+    expect(mocks.completeTask).toHaveBeenCalledWith({ appNo: "APP-1", decision: "ACCEPT", remarks: "Case remarks" });
     expect(mocks.clearDrsTaskIds).toHaveBeenCalled();
   });
 
-  it("passes the typed remarks to the complete-task API", async () => {
-    const user = userEvent.setup();
+  it("lists the active DVT_TERM_DESC master entries as decision options", () => {
     renderScreen();
-    await user.type(screen.getByPlaceholderText("Enter comments..."), "Looks fine");
-    await user.click(screen.getByRole("button", { name: "Submit" }));
-    await waitFor(() => expect(mocks.completeTask).toHaveBeenCalled());
-    expect(mocks.completeTask).toHaveBeenCalledWith({ appNo: "APP-1", decision: "CLS_TASK", remarks: "Looks fine" });
+    expect(screen.getByTestId("decision-options")).toHaveTextContent("Accept");
+    expect(screen.getByTestId("decision-options")).not.toHaveTextContent("Old");
   });
 
   it("shows the error and stays on the screen when submit fails", async () => {
