@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   clearBreRetriggerCount,
   getDrsApplicationNo,
@@ -37,7 +37,10 @@ import {
 const CuwUser = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const applicationNo = getDrsApplicationNo();
+  const { applicationNo: routeAppNo } = useParams<{ applicationNo?: string }>();
+  const [searchParams] = useSearchParams();
+  const applicationNo =
+    getDrsApplicationNo() || routeAppNo?.trim() || searchParams.get("applicationNo")?.trim() || "";
   const subPageKind = readCuwSubPageKind(pathname);
   const { drsBasePath, financialPath, medicalPath } = readCuwPaths(applicationNo);
   const isMultiLife = getDrsMemberCount() > 1;

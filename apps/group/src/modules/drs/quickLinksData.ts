@@ -214,6 +214,11 @@ function mapApplicantProfile(
   };
 }
 
+function isProposerApplicant(applicant: LifeAssuredApplicant): boolean {
+  const text = `${applicant.label} ${applicant.id} ${applicant.memberType ?? ""}`.toLowerCase();
+  return text.includes("proposer") || text.includes("pr");
+}
+
 function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | undefined {
   const applicants = members.flatMap((member, index) => {
     const profile = recordList(member.subSections).find((item) => item.name === "applicantProfile")
@@ -231,7 +236,14 @@ function mapApplicantProfiles(members: JsonRecord[]): LifeAssuredApplicant[] | u
       ),
     ];
   });
-  return applicants.length > 0 ? applicants : undefined;
+  if (applicants.length === 0) return undefined;
+  return [...applicants].sort((a, b) => {
+    const aIsProposer = isProposerApplicant(a);
+    const bIsProposer = isProposerApplicant(b);
+    if (aIsProposer && !bIsProposer) return 1;
+    if (!aIsProposer && bIsProposer) return -1;
+    return 0;
+  });
 }
 
 /**

@@ -230,6 +230,9 @@ function renderAt(path: string) {
   return renderUi(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
+        <Route path="/drs" element={<GuwUser />} />
+        <Route path="/drs/medical" element={<GuwUser />} />
+        <Route path="/drs/financial" element={<GuwUser />} />
         <Route path="/app/:applicationNo/drs" element={<GuwUser />} />
         <Route path="/app/:applicationNo/drs/medical" element={<GuwUser />} />
         <Route path="/app/:applicationNo/drs/financial" element={<GuwUser />} />
@@ -244,7 +247,7 @@ function renderAt(path: string) {
 describe("GUW DRS screen (group)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.session = { applicationNo: "", memberId: "M-1", roleType: "GUW_TASK", roleLabel: "", memberCount: 1 };
+    mocks.session = { applicationNo: "APP-1", memberId: "M-1", roleType: "GUW_TASK", roleLabel: "", memberCount: 1 };
     mocks.retriggerState.isLoading = false;
     mocks.fetchGuwDrs.mockResolvedValue(record);
     mocks.financialQuery.mockReturnValue({ data: undefined });
@@ -259,6 +262,7 @@ describe("GUW DRS screen (group)", () => {
   });
 
   it("shows a message when the application number is missing", async () => {
+    mocks.session.applicationNo = "";
     renderAt("/noapp");
     expect(await screen.findByRole("alert")).toHaveTextContent("Application number is missing.");
     expect(mocks.fetchGuwDrs).not.toHaveBeenCalled();
@@ -347,7 +351,7 @@ describe("GUW DRS screen (group)", () => {
   it("does not load the financial details on the main DRS route", async () => {
     renderAt("/app/APP-1/drs");
     await screen.findByTestId("banner");
-    expect(mocks.financialQuery).toHaveBeenLastCalledWith(expect.anything(), { skip: true });
+    expect(mocks.financialQuery).not.toHaveBeenCalled();
   });
 
   it("opens the Requirement Management dialog filtered by the clicked BRE status", async () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { memberPhotoToDataUrl, readApiErrorMessage } from "@insurance-poc/utils";
@@ -71,6 +71,11 @@ type MemberApplicant = {
   rowDetails?: BannerRowDetail[];
 };
 
+const isProposerMemberApplicant = (applicant: MemberApplicant): boolean => {
+  const text = `${applicant.label} ${applicant.key} ${applicant.name ?? ""}`.toLowerCase();
+  return text.includes("proposer") || text.includes("pr");
+};
+
 const mapDrsMemberApplicants = (record: CuwDrsRecord, memberId: string): MemberApplicant[] => {
   const membersDetails = Array.isArray(record.drsData?.membersDetails)
     ? record.drsData.membersDetails
@@ -94,7 +99,7 @@ const mapDrsMemberApplicants = (record: CuwDrsRecord, memberId: string): MemberA
     ];
   }
 
-  return rawMembers.map((m, index) => {
+  const mapped = rawMembers.map((m, index) => {
     const sections = Array.isArray(m.sections) ? m.sections : [];
     const subSections = Array.isArray(m.subSections) ? m.subSections : [];
     const profile = [...sections, ...subSections].find(
@@ -137,6 +142,53 @@ const mapDrsMemberApplicants = (record: CuwDrsRecord, memberId: string): MemberA
       rowDetails: rowDetails.length > 0 ? rowDetails : record.rowDetails,
     };
   });
+
+  return [...mapped].sort((a, b) => {
+    const aIsProposer = isProposerMemberApplicant(a);
+    const bIsProposer = isProposerMemberApplicant(b);
+    if (aIsProposer && !bIsProposer) return 1;
+    if (!aIsProposer && bIsProposer) return -1;
+    return 0;
+  });
+};
+
+const resolveInitialApplicant = (applicants: MemberApplicant[], record: CuwDrsRecord): MemberApplicant | undefined => {
+  if (record.partyId) {
+    const matching = applicants.find((a) => a.partyId === record.partyId && !isProposerMemberApplicant(a));
+    if (matching) return matching;
+  }
+  const firstLifeAssured = applicants.find((a) => !isProposerMemberApplicant(a));
+  if (firstLifeAssured) return firstLifeAssured;
+  return applicants[0];
+};
+
+const useSubPageApplicant = (
+  record: CuwDrsRecord,
+  memberId: string,
+  onMemberChange?: (member: ActiveMemberInfo) => void,
+) => {
+  const applicants = useMemo(() => mapDrsMemberApplicants(record, memberId), [record, memberId]);
+  const initialApplicant = useMemo(() => resolveInitialApplicant(applicants, record), [applicants, record]);
+  const [activeApplicantKey, setActiveApplicantKey] = useState(initialApplicant?.key ?? "");
+  const activeApplicant = applicants.find((a) => a.key === activeApplicantKey) ?? initialApplicant ?? applicants[0];
+  const activePartyId = activeApplicant?.partyId || initialApplicant?.partyId || record.partyId;
+
+  useEffect(() => {
+    if (activeApplicant) {
+      onMemberChange?.({
+        name: activeApplicant.name,
+        photoUrl: activeApplicant.photoUrl,
+        rowDetails: activeApplicant.rowDetails,
+      });
+    }
+  }, [activeApplicant, onMemberChange]);
+
+  return {
+    applicants,
+    activeApplicantKey,
+    activePartyId,
+    setActiveApplicantKey,
+  };
 };
 
 const ReferralMedicalPage = ({
@@ -146,23 +198,11 @@ const ReferralMedicalPage = ({
   onMemberChange,
   onClose,
 }: Readonly<Omit<ReferralSubPageProps, "kind">>) => {
-  const applicants = useMemo(() => mapDrsMemberApplicants(record, memberId), [record, memberId]);
-  const initialApplicant = applicants.find((a) => a.partyId === record.partyId) ?? applicants[0];
-  const [activeApplicantKey, setActiveApplicantKey] = useState(initialApplicant?.key ?? "");
-  const activeApplicant = applicants.find((a) => a.key === activeApplicantKey) ?? applicants[0];
-  const activePartyId = activeApplicant?.partyId || record.partyId;
-
-  const handleApplicantChange = (key: string) => {
-    setActiveApplicantKey(key);
-    const selected = applicants.find((a) => a.key === key);
-    if (selected) {
-      onMemberChange?.({
-        name: selected.name,
-        photoUrl: selected.photoUrl,
-        rowDetails: selected.rowDetails,
-      });
-    }
-  };
+  const { applicants, activeApplicantKey, activePartyId, setActiveApplicantKey } = useSubPageApplicant(
+    record,
+    memberId,
+    onMemberChange,
+  );
 
   const [saveMedical] = useSaveRetailMedicalMutation();
   const medicalQuery = useGetRetailMedicalDetailsQuery(
@@ -192,7 +232,7 @@ const ReferralMedicalPage = ({
       sections={medicalQuery.data?.sections}
       history={medicalQuery.data?.history}
       actions={RETAIL_MEDICAL_ACTIONS_CONFIG.cuw}
-      onApplicantChange={handleApplicantChange}
+      onApplicantChange={setActiveApplicantKey}
       onSaveSection={(saveRequest) => saveMedical(saveRequest).unwrap()}
       onSubmit={onClose}
     />
@@ -206,23 +246,11 @@ const ReferralFinancialPage = ({
   onMemberChange,
   onClose,
 }: Readonly<Omit<ReferralSubPageProps, "kind">>) => {
-  const applicants = useMemo(() => mapDrsMemberApplicants(record, memberId), [record, memberId]);
-  const initialApplicant = applicants.find((a) => a.partyId === record.partyId) ?? applicants[0];
-  const [activeApplicantKey, setActiveApplicantKey] = useState(initialApplicant?.key ?? "");
-  const activeApplicant = applicants.find((a) => a.key === activeApplicantKey) ?? applicants[0];
-  const activePartyId = activeApplicant?.partyId || record.partyId;
-
-  const handleApplicantChange = (key: string) => {
-    setActiveApplicantKey(key);
-    const selected = applicants.find((a) => a.key === key);
-    if (selected) {
-      onMemberChange?.({
-        name: selected.name,
-        photoUrl: selected.photoUrl,
-        rowDetails: selected.rowDetails,
-      });
-    }
-  };
+  const { applicants, activeApplicantKey, activePartyId, setActiveApplicantKey } = useSubPageApplicant(
+    record,
+    memberId,
+    onMemberChange,
+  );
 
   const [saveFinancial] = useSaveRetailFinancialMutation();
   const financialQuery = useGetRetailFinancialDetailsQuery(
@@ -242,7 +270,7 @@ const ReferralFinancialPage = ({
       initialApplicantKey={activeApplicantKey}
       sections={financialQuery.data}
       actions={RETAIL_FINANCIAL_ACTIONS_CONFIG.cuw}
-      onApplicantChange={handleApplicantChange}
+      onApplicantChange={setActiveApplicantKey}
       onSaveSection={(saveRequest) => saveFinancial(saveRequest).unwrap()}
       onSubmit={onClose}
     />

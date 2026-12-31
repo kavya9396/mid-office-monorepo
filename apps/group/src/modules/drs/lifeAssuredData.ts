@@ -463,6 +463,11 @@ export function mapApplicantProfileValue(profile: unknown, memberPhoto?: unknown
   return toApplicant(asRecord(profile), 1, [], memberPhoto);
 }
 
+function isProposerApplicant(applicant: LifeAssuredApplicant): boolean {
+  const text = `${applicant.label} ${applicant.id} ${applicant.memberType ?? ""}`.toLowerCase();
+  return text.includes("proposer") || text.includes("pr");
+}
+
 export function mapApplicants(source: LifeAssuredSource): LifeAssuredApplicant[] {
   const rawMembers = source.members.filter(isRecord);
   const resolved = rawMembers.map((rawMember) => {
@@ -472,7 +477,14 @@ export function mapApplicants(source: LifeAssuredSource): LifeAssuredApplicant[]
       profileSection && isRecord(profileSection.value) ? profileSection.value : rawMember;
     return { memberData: asRecord(memberData), photo: rawMember.photo };
   });
-  return resolved.map(({ memberData, photo }) =>
+  const applicants = resolved.map(({ memberData, photo }) =>
     toApplicant(memberData, resolved.length, source.riders, photo),
   );
+  return [...applicants].sort((a, b) => {
+    const aIsProposer = isProposerApplicant(a);
+    const bIsProposer = isProposerApplicant(b);
+    if (aIsProposer && !bIsProposer) return 1;
+    if (!aIsProposer && bIsProposer) return -1;
+    return 0;
+  });
 }

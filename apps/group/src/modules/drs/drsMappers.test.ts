@@ -135,6 +135,20 @@ describe("DRS - quick links", () => {
     expect(links.riskDetails?.map((m) => m.name)).toEqual(["Life Assured 1", "Member 2"]);
     expect(links.riskDetails?.[0]).toMatchObject({ decision: "R1", remark: "ok" });
   });
+
+  it("sorts applicant profiles with Life Assured first and Proposer after", () => {
+    const links = mapMembersQuickLinks([
+      {
+        rowDetails: [{ fields: [{ name: "Member", value: "Proposer" }] }],
+        subSections: [{ name: "applicantProfile", value: { memberType: "proposer", personal_details: {} } }],
+      },
+      {
+        rowDetails: [{ fields: [{ name: "Member", value: "Life Assured 1" }] }],
+        subSections: [{ name: "applicantProfile", value: { memberType: "lifeassured1", personal_details: {} } }],
+      },
+    ]);
+    expect(links.applicantProfile?.map((a) => a.label)).toEqual(["Life Assured 1", "Proposer"]);
+  });
 });
 
 describe("DRS - raise grievance", () => {

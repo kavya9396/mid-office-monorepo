@@ -165,6 +165,40 @@ describe("CUW - member selection", () => {
     expect(members[0].demographics).toBe("31 yrs / Male");
   });
 
+  it("sorts Life Assured members before Proposer", () => {
+    const members = mapCuwMembers({
+      data: {
+        membersDetails: [
+          {
+            memberType: "proposer",
+            rowDetails: [
+              {
+                id: 0,
+                fields: [
+                  { name: "Member", value: "Proposer" },
+                  { name: "Name", value: "Navya Naveli" },
+                ],
+              },
+            ],
+          },
+          {
+            memberType: "lifeassured1",
+            rowDetails: [
+              {
+                id: 0,
+                fields: [
+                  { name: "Member", value: "Life Assured 1" },
+                  { name: "Name", value: "Shanti Kumari" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(members.map((m) => m.name)).toEqual(["Shanti Kumari", "Navya Naveli"]);
+  });
+
   it("returns no members for an empty payload", () => {
     expect(mapCuwMembers(null)).toEqual([]);
     expect(mapCuwMembers({ data: {} })).toEqual([]);

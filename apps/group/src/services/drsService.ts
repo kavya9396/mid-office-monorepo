@@ -1919,7 +1919,7 @@ export function buildBreStatusChips(requirements: ReadonlyArray<{ status: string
   if (requirements.length > 0) {
     chips.push({ label: "All", count: requirements.length });
     for (const label of statuses) {
-      const count = requirements.filter((r) => r.status.toLowerCase() === label.toLowerCase()).length;
+      const count = requirements.filter((r) => (r.status || "").toLowerCase() === label.toLowerCase()).length;
       if (count > 0) {
         chips.push({ label, count });
       }
@@ -2191,9 +2191,38 @@ function payloadData(payload: unknown): Record<string, unknown> {
   return isRecord(root.data) ? root.data : root;
 }
 
-/** The per-member objects of the payload (`data.membersDetails[]`). */
+function isProposerMember(member: Record<string, unknown>): boolean {
+  const memberType = String(member.memberType ?? "").toLowerCase();
+  if (memberType.includes("proposer") || memberType === "pr") return true;
+  const lifeType = String(member.lifeType ?? "").toLowerCase();
+  if (lifeType.includes("proposer") || lifeType === "pr") return true;
+  if (Array.isArray(member.rowDetails)) {
+    for (const row of member.rowDetails) {
+      if (row && typeof row === "object" && Array.isArray((row as Record<string, unknown>).fields)) {
+        for (const f of (row as Record<string, unknown>).fields as Record<string, unknown>[]) {
+          if (String(f?.name).toLowerCase() === "member" && String(f?.value).toLowerCase().includes("proposer")) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+export function sortMembersLifeAssuredFirst(records: Record<string, unknown>[]): Record<string, unknown>[] {
+  return [...records].sort((a, b) => {
+    const aIsProposer = isProposerMember(a);
+    const bIsProposer = isProposerMember(b);
+    if (aIsProposer && !bIsProposer) return 1;
+    if (!aIsProposer && bIsProposer) return -1;
+    return 0;
+  });
+}
+
+/** The per-member objects of the payload (`data.membersDetails[]`), sorted with Life Assured first. */
 function memberRecords(payload: unknown): Record<string, unknown>[] {
-  return recordList(payloadData(payload).membersDetails);
+  return sortMembersLifeAssuredFirst(recordList(payloadData(payload).membersDetails));
 }
 
 /** Member id of one `membersDetails[]` object: the "Member" field of `rowDetails` id 0 (e.g. "Life Assured 1"). */
@@ -2389,11 +2418,11 @@ export function mapGuwDrsPayload(payload: unknown, memberId?: string): GuwDrsRec
         }
       : {}),
     requirements,
-    drsData: { commonSection: root.commonSection, membersDetails: root.membersDetails },
-    memberTypes: readMemberTypes(root.membersDetails),
-    profileOptions: readProfileOptions(root.membersDetails),
+    drsData: { commonSection: root.commonSection, membersDetails: records },
+    memberTypes: readMemberTypes(records),
+    profileOptions: readProfileOptions(records),
     quickLinks: {
-      ...mapMembersQuickLinks(root.membersDetails),
+      ...mapMembersQuickLinks(records),
       raiseGrievance: mapRaiseGrievance(data.subSections),
     },
     products,

@@ -241,6 +241,11 @@ const toApplicant = (
 };
 
 /** Maps the `membersDetails` of the CVT DRS response (each member's `applicantProfile` section). */
+function isProposerApplicant(applicant: LifeAssuredApplicant): boolean {
+  const text = `${applicant.label} ${applicant.id} ${applicant.memberType ?? ""}`.toLowerCase();
+  return text.includes("proposer") || text.includes("pr");
+}
+
 export function mapCvtApplicants(membersDetails: unknown): CvtApplicantsResult {
   const rawMembers = asArray(membersDetails).filter(isRecord);
   const resolved = rawMembers.map((rawMember) => {
@@ -260,5 +265,12 @@ export function mapCvtApplicants(membersDetails: unknown): CvtApplicantsResult {
     applicants.push(mapped.applicant);
     editValues[mapped.applicant.id] = mapped.editValues;
   }
+  applicants.sort((a, b) => {
+    const aIsProposer = isProposerApplicant(a);
+    const bIsProposer = isProposerApplicant(b);
+    if (aIsProposer && !bIsProposer) return 1;
+    if (!aIsProposer && bIsProposer) return -1;
+    return 0;
+  });
   return { applicants, editValues };
 }

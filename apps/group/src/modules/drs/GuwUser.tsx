@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   clearBreRetriggerCount,
   getDrsApplicationNo,
@@ -38,7 +38,9 @@ const GuwUser = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo() || "";
+  const [searchParams] = useSearchParams();
+  const applicationNo =
+    getDrsApplicationNo() || applicationNoParam?.trim() || searchParams.get("applicationNo")?.trim() || "";
   const subPageKind = readGuwSubPageKind(pathname);
   const { drsBasePath, financialPath, medicalPath } = readGuwPaths(applicationNo);
   const isMultiLife = getDrsMemberCount() > 1;
@@ -107,7 +109,7 @@ const GuwUser = () => {
     navigate({ pathname: card.id === "MEDICAL" ? medicalPath : financialPath, search });
   const closeSubPage = () => {
     setActiveMember(null);
-    navigate({ pathname: drsBasePath, search });
+    void navigate({ pathname: drsBasePath, search });
   };
 
   const goToInbox = () => {

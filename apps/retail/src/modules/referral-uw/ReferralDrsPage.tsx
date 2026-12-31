@@ -199,7 +199,7 @@ export function ReferralDrsPage({ config }: Readonly<ReferralDrsPageProps>) {
 
   const goToInbox = () => {
     clearBreRetriggerCount();
-    navigate(retailPaths.inbox, { replace: true });
+    void navigate(retailPaths.inbox, { replace: true });
   };
 
   const handleBreRetrigger = async () => {
