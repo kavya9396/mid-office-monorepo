@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
-import { CustomButton, CustomLoader, CustomSnackbar, CustomTextField, DeleteIcon } from "@insurance-poc/ui";
+import { CustomButton, CustomLoader, CustomSnackbar, DeleteIcon } from "@insurance-poc/ui";
 import { drsRoutePath } from "@insurance-poc/routes";
-import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
+import { clearDrsTaskIds, getDrsRoleLabel, getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
+import { DecisionSection, type DecisionSubmitPayload } from "@insurance-poc/common/decision-section";
 import { DetailCard } from "@insurance-poc/common/detail-card";
 import { BannerSearch } from "@insurance-poc/common/search-application";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
@@ -39,11 +40,8 @@ const NO_APPLICANT_PROFILE_MESSAGE = "No data available for Applicant Profile.";
 
 const DPT_NMR_PROFILE_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
 
-/** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
-const DPT_NMR_SUBMIT_DECISION = "CLS_TASK";
-
-/** Maximum length of the remarks sent to the complete-task API. */
-const REMARKS_MAX_LENGTH = 10000;
+/** `misc` master row type holding the decision options (same as DVT). */
+const DPT_NMR_DECISION_MISC_TYPE = "DVT_TERM_DESC";
 
 /** Requirement save `lob` for Group. */
 const GROUP_LOB = "G";
@@ -107,15 +105,23 @@ const DptNmrUser = () => {
   const [completeGroupTask, completeGroupTaskState] = useCompleteGroupTaskMutation();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const [remarks, setRemarks] = useState("");
+  const [decision, setDecision] = useState("");
+  const decisionOptions = useMemo(
+    () =>
+      getMasterList("misc", DPT_NMR_DECISION_MISC_TYPE)
+        .filter((entry) => entry.isActive === "Y")
+        .map((entry) => ({ label: entry.description, value: entry.code })),
+    [],
+  );
   const [applicantProfileOpen, setApplicantProfileOpen] = useState(false);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (submitted: DecisionSubmitPayload) => {
     if (completeGroupTaskState.isLoading) return;
     if (applicationNo.length === 0) {
       setSnackbarMessage("Application number is missing.");
       return;
     }
-    const payload = { appNo: applicationNo, decision: DPT_NMR_SUBMIT_DECISION, remarks };
+    const payload = { appNo: applicationNo, decision: submitted.decision, remarks: submitted.remarks };
     try {
       await completeGroupTask(payload).unwrap();
       clearDrsTaskIds();
@@ -161,7 +167,7 @@ const DptNmrUser = () => {
     void navigate({ pathname: drsBasePath, search });
   };
 
-  const detailCards = (
+  const renderDetailCards = (action?: ReactNode) => (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 2 }}>
         {drs.data.cardDetails.map((card) => (
@@ -174,7 +180,12 @@ const DptNmrUser = () => {
           />
         ))}
       </Box>
-      <BannerSearch mt={0} />
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+        {action}
+        <Box sx={{ flex: 1 }}>
+          <BannerSearch mt={0} />
+        </Box>
+      </Box>
     </Box>
   );
 
@@ -206,7 +217,7 @@ const DptNmrUser = () => {
       <Financial
         applicationNumber={applicationNo}
         partyId={selectedApplicant?.partyId}
-        summary={detailCards}
+        summary={renderDetailCards()}
         applicants={financialApplicants.length > 0 ? financialApplicants : undefined}
         initialApplicantKey={selectedApplicant?.id || undefined}
         sections={financialQuery.data}
@@ -225,7 +236,18 @@ const DptNmrUser = () => {
 
   return (
     <Box sx={{ position: "relative", minHeight: "100%", p: 2, display: "flex", gap: 2, flexDirection: "column" }}>
-      {detailCards}
+      {renderDetailCards(
+        <CustomButton
+          onClick={() => {
+            void navigate(
+              { pathname: financialPath, search },
+              { state: { applicantId: selectedApplicant?.id } satisfies ApplicantRouteState },
+            );
+          }}
+        >
+          View Financial
+        </CustomButton>,
+      )}
 
       <QuickLinksModule
         items={buildQuickLinkItems(
@@ -275,39 +297,18 @@ const DptNmrUser = () => {
         onSave={handleSaveRequirements}
       />
 
-      <Box sx={{ display: "flex", alignItems: "flex-start", gap: "15px", py: 1 }}>
-        <CustomButton
-          onClick={() => {
-            void navigate(
-              { pathname: financialPath, search },
-              { state: { applicantId: selectedApplicant?.id } satisfies ApplicantRouteState },
-            );
-          }}
-        >
-          View Financial
-        </CustomButton>
-        <Box sx={{ flex: 1 }}>
-          <CustomTextField
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value.slice(0, REMARKS_MAX_LENGTH))}
-            placeholder="Enter comments..."
-            multiline
-            rows={2}
-            fullWidth
-            htmlInputProps={{ maxLength: REMARKS_MAX_LENGTH }}
-            sx={{
-              "& .MuiOutlinedInput-root.MuiInputBase-multiline": {
-                height: "auto",
-                minHeight: "56px",
-                padding: "8px 14px",
-              },
-            }}
-          />
-        </Box>
-        <CustomButton onClick={() => void handleSubmit()} disabled={completeGroupTaskState.isLoading}>
-          Submit
-        </CustomButton>
-      </Box>
+      <DecisionSection
+        ariaLabel="DPT Decision"
+        remarksLabel="DPT Remarks"
+        decisionLabel="DPT Decision"
+        decisionOptions={decisionOptions}
+        decision={decision}
+        remarks={remarks}
+        onDecisionChange={setDecision}
+        onRemarksChange={setRemarks}
+        onSubmit={(submitted) => void handleSubmit(submitted)}
+        isSubmitting={completeGroupTaskState.isLoading}
+      />
 
       <CustomSnackbar
         open={Boolean(snackbarMessage)}
