@@ -2,15 +2,13 @@ import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CustomBox,
-  CustomButton,
   CustomLoader,
   CustomSnackbar,
-  CustomTextField,
   CustomTypography,
   DeleteIcon,
 } from "@insurance-poc/ui";
 import { drsRoutePath } from "@insurance-poc/routes";
-import { clearDrsTaskIds, getDrsApplicationNo, readApiErrorMessage } from "@insurance-poc/utils";
+import { clearDrsTaskIds, getDrsApplicationNo,getMasterList, readApiErrorMessage } from "@insurance-poc/utils";
 import { Financial } from "@insurance-poc/common/financial";
 import {
   hasPendingPanPendcode,
@@ -20,6 +18,7 @@ import {
   type PanValidationResult,
 } from "@insurance-poc/common/life-assured";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
+import { DecisionSection, type DecisionSubmitPayload } from "@insurance-poc/common/decision-section";
 import {
   RequirementMgmt,
   isNewRequirement,
@@ -49,14 +48,11 @@ const CPT_NMR_ROLE_TYPE = "CPT_DATA_ENTRY_NMR_TASK";
 
 
 
-/** Decision sent to the complete-task API when the Data Entry user submits (no decision field on this screen). */
-const CPT_NMR_SUBMIT_DECISION = "CLS_TASK";
+/** `misc` master row type holding the decision options (same as CVT). */
+const CPT_NMR_DECISION_MISC_TYPE = "CVT_TERM_DESC";
 
 /** Life assured profile tabs on the main CPT NMR DRS (same as CVT). */
 const CPT_NMR_LIFE_ASSURED_TABS: LifeAssuredTab[] = ["imageDetails", "personalKyc", "contactAddress", "paymentPayout"];
-
-/** Maximum length of the remarks sent to the complete-task API. */
-const REMARKS_MAX_LENGTH = 10000;
 
 /** Requirement save `lob` for Retail. */
 const RETAIL_LOB = "R";
@@ -114,18 +110,26 @@ const CptNmrUser = () => {
   const [completeRetailTask, completeRetailTaskState] = useCompleteRetailTaskMutation();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const [remarks, setRemarks] = useState("");
+  const [decision, setDecision] = useState("");
+  const decisionOptions = useMemo(
+    () =>
+      getMasterList("misc", CPT_NMR_DECISION_MISC_TYPE)
+        .filter((entry) => entry.isActive === "Y")
+        .map((entry) => ({ label: entry.description, value: entry.code })),
+    [],
+  );
   const isDobGenderDisabled = useMemo(
     () => isDobGenderEditDisabled(drs.data?.rowDetails),
     [drs.data?.rowDetails],
   );
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (submitted: DecisionSubmitPayload) => {
     if (completeRetailTaskState.isLoading) return;
     if (applicationNo.length === 0) {
       setSnackbarMessage("Application number is missing.");
       return;
     }
-    const payload = { appNo: applicationNo, decision: CPT_NMR_SUBMIT_DECISION, remarks };
+    const payload = { appNo: applicationNo, decision: submitted.decision, remarks: submitted.remarks };
     try {
       await completeRetailTask(payload).unwrap();
       clearDrsTaskIds();
@@ -331,29 +335,18 @@ const CptNmrUser = () => {
         }}
       />
 
-      <CustomBox sx={{ display: "flex", alignItems: "flex-start", gap: 2, py: 1 }}>
-        <CustomBox sx={{ flex: 1 }}>
-          <CustomTextField
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value.slice(0, REMARKS_MAX_LENGTH))}
-            placeholder="Enter comments..."
-            multiline
-            rows={2}
-            fullWidth
-            htmlInputProps={{ maxLength: REMARKS_MAX_LENGTH }}
-            sx={{
-              "& .MuiOutlinedInput-root.MuiInputBase-multiline": {
-                height: "auto",
-                minHeight: "56px",
-                padding: "8px 14px",
-              },
-            }}
-          />
-        </CustomBox>
-        <CustomButton onClick={() => void handleSubmit()} disabled={completeRetailTaskState.isLoading}>
-          Submit
-        </CustomButton>
-      </CustomBox>
+      <DecisionSection
+        ariaLabel="CPT Decision"
+        remarksLabel="CPT Remarks"
+        decisionLabel="CPT Decision"
+        decisionOptions={decisionOptions}
+        decision={decision}
+        remarks={remarks}
+        onDecisionChange={setDecision}
+        onRemarksChange={setRemarks}
+        onSubmit={(submitted) => void handleSubmit(submitted)}
+        isSubmitting={completeRetailTaskState.isLoading}
+      />
 
       <CustomSnackbar
         open={Boolean(snackbarMessage)}

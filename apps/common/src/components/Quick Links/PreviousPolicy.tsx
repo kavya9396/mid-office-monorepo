@@ -440,7 +440,7 @@ export function PreviousPolicy({
 
             <div style={{ marginTop: 12 }}>
               <PolicyTable
-                title="IIB / Non IPRU and Negative Match Details"
+                title="IIB / Non ICICI Life and Negative Match Details"
                 columns={IIB_COLUMNS}
                 rows={member.iibNonIpru}
                 wide
