@@ -34,6 +34,21 @@
       "import": "./src/components/RouteScrollReset.tsx",
       "default": "./src/components/RouteScrollReset.tsx"
     },
+    "./drs-no-data": {
+      "types": "./src/services/drsNoData.ts",
+      "import": "./src/services/drsNoData.ts",
+      "default": "./src/services/drsNoData.ts"
+    },
+    "./drs-no-data-gate": {
+      "types": "./src/components/DrsNoDataGate.tsx",
+      "import": "./src/components/DrsNoDataGate.tsx",
+      "default": "./src/components/DrsNoDataGate.tsx"
+    },
+    "./error-page": {
+      "types": "./src/components/ErrorPage.tsx",
+      "import": "./src/components/ErrorPage.tsx",
+      "default": "./src/components/ErrorPage.tsx"
+    },
     "./detail-card": {
       "types": "./src/components/DetailCard.tsx",
       "import": "./src/components/DetailCard.tsx",

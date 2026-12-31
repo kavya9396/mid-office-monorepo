@@ -125,7 +125,7 @@ describe("Group Data Entry NMR screen", () => {
   it("shows a default error when the DRS fails without a message", () => {
     mocks.drs.mockReturnValue({ ...loaded, data: undefined, isError: true, error: undefined });
     renderScreen();
-    expect(screen.getByText("Unable to load the Group DRS.")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   });
 
   it("loads the DRS for the GROUP_DATA_ENTRY_NMR_TASK task of the application in the URL", () => {

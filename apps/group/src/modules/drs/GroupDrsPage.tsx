@@ -13,6 +13,8 @@ import GuwUser from "./GuwUser";
 import { RefCmoDrsPage } from "./RefCmoDrsPage";
 import { HoCmoDrs } from "./HoCmoDrs";
 import { VendorCmoDrs } from "./VendorCmoDrs";
+import { DrsNoDataGate } from "@insurance-poc/common/drs-no-data-gate";
+import { groupDrsApi } from "../../services/drsApi";
 import { fetchGuwMembers, referralConfigForRoleType } from "../../services/drsService";
 import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
 import DptNmrUser from "./DptNmrUser";
@@ -105,7 +107,7 @@ const SCREEN_BY_SCREEN_TYPE: Record<string, () => JSX.Element | null> = {
   TPA: () => <TpaDrsPage showApiFailureReason />,
 };
 
-export function GroupDrsPage() {
+function GroupDrsScreen() {
   const roleType = getDrsRoleType();
   if (referralConfigForRoleType(roleType)) return <ReferralEntry roleType={roleType} />;
   const taskConfig = findGroupDrsTaskConfig(roleType);
@@ -114,6 +116,15 @@ export function GroupDrsPage() {
   console.log("Screen", Screen)
   if (!Screen) return <div>Page not found</div>;
   return <Screen />;
+}
+
+/** Shows the "No data found" error page when the DRS API returns 200 with an empty `membersDetails`. */
+export function GroupDrsPage() {
+  return (
+    <DrsNoDataGate apiReducerPath={groupDrsApi.reducerPath}>
+      <GroupDrsScreen />
+    </DrsNoDataGate>
+  );
 }
 
 export default GroupDrsPage;

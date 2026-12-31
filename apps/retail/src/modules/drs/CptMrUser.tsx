@@ -1,3 +1,4 @@
+import { ErrorPage } from "@insurance-poc/common/error-page";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -67,7 +68,7 @@ const readApplicantId = (state: unknown): string | undefined => {
   return typeof applicantId === "string" && applicantId.trim().length > 0 ? applicantId.trim() : undefined;
 };
 
-function readQueryError(error: unknown): string {
+function readQueryError(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null) {
     if ("error" in error && typeof error.error === "string" && error.error.length > 0) {
       return error.error;
@@ -76,7 +77,7 @@ function readQueryError(error: unknown): string {
       return error.message;
     }
   }
-  return "Unable to load the Retail DRS.";
+  return undefined;
 }
 
 /** Loading, error and "not found" states of the medical fetch; `null` when the medical data is ready to render. */
@@ -178,11 +179,7 @@ const CptMrUser = () => {
   }
 
   if (drs.isError || !drs.data) {
-    return (
-      <CustomBox sx={{ p: 2 }}>
-        <CustomTypography>{readQueryError(drs.error)}</CustomTypography>
-      </CustomBox>
-    );
+    return <ErrorPage status={500} description={readQueryError(drs.error)} />;
   }
 
   const { requirements, editValues, breDecision } = drs.data;

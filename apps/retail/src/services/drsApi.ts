@@ -20,6 +20,7 @@ import {
   useMock,
   userUrls,
 } from "@insurance-poc/utils";
+import { DRS_NO_DATA_ERROR, hasEmptyMembersDetails } from "@insurance-poc/common/drs-no-data";
 import { getRetailDrsTaskConfig } from "../config/drsTaskConfig";
 import retailDrsMock from "../modules/drs/mock/retailDrs.json";
 import cvtReinstatementDrsMock from "../modules/drs/mock/cvtReinstatementDrs.json";
@@ -235,6 +236,13 @@ function readError(reason: unknown): string {
 
 function customError(error: string): FetchBaseQueryError {
   return { status: "CUSTOM_ERROR", error };
+}
+
+/** Raw DRS payload as query data; a 200 with empty `membersDetails` becomes the "no data" error. */
+function drsPayloadResult(payload: unknown): { data: unknown } | { error: FetchBaseQueryError } {
+  return hasEmptyMembersDetails(payload)
+    ? { error: customError(DRS_NO_DATA_ERROR) }
+    : { data: payload };
 }
 
 /** DRS fetch request body. `roleType` / `screenType` / `businessType` come from `drsTaskConfig` unless passed explicitly. */
@@ -557,8 +565,10 @@ export const retailDrsApi = createApi({
             role === "CVT_REINSTATEMENT" ||
             screen === "CVT_REINSTATEMENT"
           ) {
+            if (hasEmptyMembersDetails(cvtReinstatementDrsMock)) return { error: customError(DRS_NO_DATA_ERROR) };
             return { data: mapRetailDrsPayload(cvtReinstatementDrsMock) };
           }
+          if (hasEmptyMembersDetails(retailDrsMock)) return { error: customError(DRS_NO_DATA_ERROR) };
           return { data: mapRetailDrsPayload(retailDrsMock) };
         }
         const drsDataUrl = retailBusinessUrls.drsData;
@@ -573,6 +583,7 @@ export const retailDrsApi = createApi({
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
         if (result.error) return { error: result.error };
+        if (hasEmptyMembersDetails(result.data)) return { error: customError(DRS_NO_DATA_ERROR) };
 
         try {
           return { data: mapRetailDrsPayload(result.data) };
@@ -595,6 +606,7 @@ export const retailDrsApi = createApi({
         console.log("[getPreLoginDrs] request payload:", requestBody);
         if (useMock) {
           console.log("[getPreLoginDrs] response (mock):", preLoginDrsMock);
+          if (hasEmptyMembersDetails(preLoginDrsMock)) return { error: customError(DRS_NO_DATA_ERROR) };
           try {
             return { data: mapPreLoginDrsPayload(preLoginDrsMock) };
           } catch (reason: unknown) {
@@ -617,6 +629,7 @@ export const retailDrsApi = createApi({
           return { error: result.error };
         }
         console.log("[getPreLoginDrs] response:", result.data);
+        if (hasEmptyMembersDetails(result.data)) return { error: customError(DRS_NO_DATA_ERROR) };
 
         try {
           return { data: mapPreLoginDrsPayload(result.data) };
@@ -805,8 +818,8 @@ export const retailDrsApi = createApi({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) {
           const mockRole = (arg.taskType ?? arg.roleType ?? getDrsRoleType())?.trim().toUpperCase();
-          if (mockRole === "HOD" || mockRole === "HOD_TASK") return { data: cuwHodDrsMock as unknown };
-          if (mockRole === "SR_UW" || mockRole === "SR_UW_TASK") return { data: cuwSrUwDrsMock as unknown };
+          if (mockRole === "HOD" || mockRole === "HOD_TASK") return drsPayloadResult(cuwHodDrsMock);
+          if (mockRole === "SR_UW" || mockRole === "SR_UW_TASK") return drsPayloadResult(cuwSrUwDrsMock);
           if (
             mockRole === "RETAIL_REINSTATEMENT_TASK" ||
             mockRole === "REINSTATEMENT_TASK" ||
@@ -822,9 +835,9 @@ export const retailDrsApi = createApi({
             arg.applicationNo === "OS31229864" ||
             arg.applicationNo === "OB90377122"
           ) {
-            return { data: suwReinstatementDrsMock as unknown };
+            return drsPayloadResult(suwReinstatementDrsMock);
           }
-          return { data: cuwDrsMock as unknown };
+          return drsPayloadResult(cuwDrsMock);
         }
         const drsDataUrl = retailBusinessUrls.drsData;
         if (drsDataUrl.length === 0) {
@@ -838,7 +851,7 @@ export const retailDrsApi = createApi({
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
         if (result.error) return { error: result.error };
-        return { data: result.data };
+        return drsPayloadResult(result.data);
       },
     }),
     /** Underwriting Decision History of the application (HOD / Sr UW page load). */
@@ -1369,6 +1382,7 @@ export const retailDrsApi = createApi({
             if (mock === undefined) {
               return { error: customError(`CMO DRS mock is not configured for ${roleType}.`) };
             }
+            if (hasEmptyMembersDetails(mock)) return { error: customError(DRS_NO_DATA_ERROR) };
             return { data: { ...mapCuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
           }
           const drsDataUrl = retailBusinessUrls.drsData;

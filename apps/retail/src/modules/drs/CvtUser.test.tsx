@@ -332,13 +332,13 @@ describe("CVT DRS screen (retail)", () => {
   it("shows a default message when the DRS fails without text", () => {
     mocks.drs.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: {} });
     renderAt("/app/APP-1/drs");
-    expect(screen.getByText("Unable to load the Retail DRS.")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   });
 
   it("shows a default message when no DRS data is returned", () => {
     mocks.drs.mockReturnValue({ data: undefined, isLoading: false, isError: false, error: undefined });
     renderAt("/app/APP-1/drs");
-    expect(screen.getByText("Unable to load the Retail DRS.")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   });
 
   it("shows the banner, quick links, BRE bars, requirements, life assured, PIVV and history", () => {

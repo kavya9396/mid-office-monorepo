@@ -1,3 +1,4 @@
+import { ErrorPage } from "@insurance-poc/common/error-page";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -158,7 +159,7 @@ const readApplicantId = (state: unknown): string | undefined => {
   return typeof applicantId === "string" && applicantId.trim().length > 0 ? applicantId.trim() : undefined;
 };
 
-function readQueryError(error: unknown): string {
+function readQueryError(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null) {
     if ("error" in error && typeof error.error === "string" && error.error.length > 0) {
       return error.error;
@@ -167,7 +168,7 @@ function readQueryError(error: unknown): string {
       return error.message;
     }
   }
-  return "Unable to load the Retail DRS.";
+  return undefined;
 }
 
 /** Retail DRS for `roleType` `CVT_TASK`. */
@@ -355,11 +356,7 @@ const CvtUser = () => {
   }
 
   if (drs.isError || !drs.data) {
-    return (
-      <CustomBox sx={{ p: 2 }}>
-        <CustomTypography>{readQueryError(drs.error)}</CustomTypography>
-      </CustomBox>
-    );
+    return <ErrorPage status={500} description={readQueryError(drs.error)} />;
   }
 
   const { rowDetails, breDecision, requirements, editValues } = drs.data;

@@ -25,6 +25,7 @@ import {
   useMock,
   userUrls,
 } from "@insurance-poc/utils";
+import { DRS_NO_DATA_ERROR, hasEmptyMembersDetails } from "@insurance-poc/common/drs-no-data";
 import { getGroupDrsTaskConfig } from "../config/drsTaskConfig";
 import { readDrsScreenType } from "../modules/drs/cmoDecisionSection";
 import groupDrsMock from "../modules/drs/mock/groupDrs.json";
@@ -183,6 +184,13 @@ function readError(reason: unknown): string {
 
 function customError(error: string): FetchBaseQueryError {
   return { status: "CUSTOM_ERROR", error };
+}
+
+/** Raw DRS payload as query data; a 200 with empty `membersDetails` becomes the "no data" error. */
+function drsPayloadResult(payload: unknown): { data: unknown } | { error: FetchBaseQueryError } {
+  return hasEmptyMembersDetails(payload)
+    ? { error: customError(DRS_NO_DATA_ERROR) }
+    : { data: payload };
 }
 
 /**
@@ -737,6 +745,7 @@ export const groupDrsApi = createApi({
     getGroupDrs: build.query<GroupDrsData, GroupDrsQueryArg>({
       async queryFn(arg, _api, _extra, baseQuery) {
         if (useMock) {
+          if (hasEmptyMembersDetails(groupDrsMock)) return { error: customError(DRS_NO_DATA_ERROR) };
           return { data: mapGroupDrsPayload(groupDrsMock) };
         }
         const drsDataUrl = groupBusinessUrls.drsData;
@@ -751,6 +760,7 @@ export const groupDrsApi = createApi({
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
         if (result.error) return { error: result.error };
+        if (hasEmptyMembersDetails(result.data)) return { error: customError(DRS_NO_DATA_ERROR) };
 
         try {
           return { data: mapGroupDrsPayload(result.data) };
@@ -766,9 +776,9 @@ export const groupDrsApi = createApi({
           const mockRole = (typeof arg === "string" ? getDrsRoleType() : (arg.taskType ?? arg.roleType ?? getDrsRoleType()))
             ?.trim()
             .toUpperCase();
-          if (mockRole === "HOD" || mockRole === "HOD_TASK") return { data: guwHodDrsMock as unknown };
-          if (mockRole === "SR_UW" || mockRole === "SR_UW_TASK") return { data: guwSrUwDrsMock as unknown };
-          return { data: guwDrsMock as unknown };
+          if (mockRole === "HOD" || mockRole === "HOD_TASK") return drsPayloadResult(guwHodDrsMock);
+          if (mockRole === "SR_UW" || mockRole === "SR_UW_TASK") return drsPayloadResult(guwSrUwDrsMock);
+          return drsPayloadResult(guwDrsMock);
         }
         const drsDataUrl = groupBusinessUrls.drsData;
         if (drsDataUrl.length === 0) {
@@ -782,7 +792,7 @@ export const groupDrsApi = createApi({
           headers: { accept: "*/*", "Content-Type": "application/json" },
         });
         if (result.error) return { error: result.error };
-        return { data: result.data };
+        return drsPayloadResult(result.data);
       },
     }),
     /** Underwriting Decision History of the application (HOD / Sr UW page load). */
@@ -1288,6 +1298,7 @@ export const groupDrsApi = createApi({
             if (mock === undefined) {
               return { error: customError(`MAS DRS mock is not configured for ${roleType}.`) };
             }
+            if (hasEmptyMembersDetails(mock)) return { error: customError(DRS_NO_DATA_ERROR) };
             return { data: { ...mapGuwDrsPayload(mock, memberId), screenType: readDrsScreenType(mock) } };
           }
           const drsDataUrl = groupBusinessUrls.drsData;

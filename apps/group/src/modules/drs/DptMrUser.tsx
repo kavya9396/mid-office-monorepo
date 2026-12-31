@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
+import { ErrorPage } from "@insurance-poc/common/error-page";
 import { CustomButton, CustomLoader, CustomSnackbar, CustomTextField, DeleteIcon } from "@insurance-poc/ui";
 import { drsRoutePath } from "@insurance-poc/routes";
-import { clearDrsTaskIds, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
+import { clearDrsTaskIds, getDrsApplicationNo, getDrsRoleLabel, readApiErrorMessage } from "@insurance-poc/utils";
 import { DetailCard } from "@insurance-poc/common/detail-card";
 import { BannerSearch } from "@insurance-poc/common/search-application";
 import { ApplicantProfile } from "@insurance-poc/common/applicant-profile";
@@ -61,7 +62,7 @@ const readApplicantId = (state: unknown): string | undefined => {
   return typeof applicantId === "string" && applicantId.trim().length > 0 ? applicantId.trim() : undefined;
 };
 
-function readQueryError(error: unknown): string {
+function readQueryError(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null) {
     if ("error" in error && typeof error.error === "string" && error.error.length > 0) {
       return error.error;
@@ -70,7 +71,7 @@ function readQueryError(error: unknown): string {
       return error.message;
     }
   }
-  return "Unable to load the Group DRS.";
+  return undefined;
 }
 
 /** Loading, error and "not found" states of the medical fetch; `null` when the medical data is ready to render. */
@@ -100,7 +101,7 @@ function renderMedicalStatus(medicalQuery: ReturnType<typeof useGetGroupMedicalD
 /** Group DRS for `roleType` `GROUP_DATA_ENTRY_MR_TASK`. */
 const DptMrUser = () => {
   const { applicationNo: applicationNoParam } = useParams();
-  const applicationNo = applicationNoParam?.trim() ?? "";
+  const applicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { search, pathname, state: locationState } = useLocation();
@@ -169,11 +170,7 @@ const DptMrUser = () => {
   }
 
   if (drs.isError || !drs.data) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Typography>{readQueryError(drs.error)}</Typography>
-      </Box>
-    );
+    return <ErrorPage status={500} description={readQueryError(drs.error)} />;
   }
 
   const profileOptions = drs.data.profileOptions ?? (drs.data.memberTypes ?? []).map((type) => ({ label: type, value: type }));

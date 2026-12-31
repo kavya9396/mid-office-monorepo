@@ -1,3 +1,4 @@
+import { ErrorPage } from "@insurance-poc/common/error-page";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -8,7 +9,6 @@ import {
   CustomSnackbar,
   CustomTable,
   CustomTextField,
-  CustomTypography,
   type Column,
 } from "@insurance-poc/ui";
 import {
@@ -54,7 +54,7 @@ const PIVV_DECISION_MISC_TYPE = "PIVV_TERM_DESC";
 /** Decision sent to the complete-task API on submit (fixed, not taken from the dropdown). */
 const PIVV_SUBMIT_DECISION = "CVT";
 
-function readQueryError(error: unknown): string {
+function readQueryError(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null) {
     if (
       "error" in error &&
@@ -71,7 +71,7 @@ function readQueryError(error: unknown): string {
       return error.message;
     }
   }
-  return "Unable to load the Retail DRS.";
+  return undefined;
 }
 
 const PivvUser = () => {
@@ -110,11 +110,7 @@ const PivvUser = () => {
   }
 
   if (drs.isError || !drs.data) {
-    return (
-      <CustomBox sx={{ p: 2 }}>
-        <CustomTypography>{readQueryError(drs.error)}</CustomTypography>
-      </CustomBox>
-    );
+    return <ErrorPage status={500} description={readQueryError(drs.error)} />;
   }
 
   const isDecisionMissing = (row: PivvDetailRow) => (decisionByRow[String(row.id)] ?? []).length === 0;

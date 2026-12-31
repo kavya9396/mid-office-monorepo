@@ -1,3 +1,4 @@
+import { ErrorPage } from "@insurance-poc/common/error-page";
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApplicantBanner } from "@insurance-poc/common/applicant-banner";
@@ -14,7 +15,7 @@ import { useCompleteRetailTaskMutation } from "../../services/completeTaskApi";
 import { useGetRetailDrsQuery } from "../../services/drsApi";
 import { useSaveRetailMedicalMutation } from "../../services/medicalApi";
 
-function readQueryError(error: unknown): string {
+function readQueryError(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null) {
     if ("error" in error && typeof error.error === "string" && error.error.length > 0) {
       return error.error;
@@ -23,7 +24,7 @@ function readQueryError(error: unknown): string {
       return error.message;
     }
   }
-  return "Unable to load the Retail DRS.";
+  return undefined;
 }
 
 export function TelemerDrsPage() {
@@ -97,11 +98,7 @@ export function TelemerDrsPage() {
   }
 
   if (drs.isError) {
-    return (
-      <CustomBox sx={{ p: 2 }}>
-        <CustomTypography>{readQueryError(drs.error)}</CustomTypography>
-      </CustomBox>
-    );
+    return <ErrorPage status={500} description={readQueryError(drs.error)} />;
   }
 
   if (applicants.length === 0) {

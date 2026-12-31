@@ -5,6 +5,7 @@ import {
   clearBreRetriggerCount,
   clearDrsTaskIds,
   canInvokeBreRetrigger,
+  getDrsApplicationNo,
   getDrsRoleLabel,
   getDrsRoleType,
   readApiErrorMessage,
@@ -15,6 +16,7 @@ import {
 import { getGroupDrsTaskConfig } from "../../config/drsTaskConfig";
 
 import { Box, Typography } from "@mui/material";
+import { ErrorPage } from "@insurance-poc/common/error-page";
 import {
   CustomButton,
   CustomDialog,
@@ -126,7 +128,7 @@ export interface DvtUserProps {
 }
 
 
-function readQueryError(error: unknown): string {
+function readQueryError(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null) {
     if ("error" in error && typeof error.error === "string" && error.error.length > 0) {
       return error.error;
@@ -135,7 +137,7 @@ function readQueryError(error: unknown): string {
       return error.message;
     }
   }
-  return "Unable to load the Group DRS.";
+  return undefined;
 }
 
 function readMedicalError(error: unknown): string {
@@ -278,7 +280,7 @@ const DvtUser = () => {
   const lowerPath = pathname.toLowerCase();
   const isFinancialRoute = lowerPath.includes("/drs/financial");
   const isMedicalRoute = lowerPath.includes("/drs/medical");
-  const requestedApplicationNo = applicationNoParam?.trim() ?? "";
+  const requestedApplicationNo = applicationNoParam?.trim() || getDrsApplicationNo();
   const roleType = getDrsRoleType();
   const drsTaskConfig = getGroupDrsTaskConfig(roleType);
   const drs = useGetGroupDrsQuery(
@@ -569,11 +571,7 @@ const DvtUser = () => {
   }
 
   if (drs.isError || !drs.data) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Typography>{readQueryError(drs.error)}</Typography>
-      </Box>
-    );
+    return <ErrorPage status={500} description={readQueryError(drs.error)} />;
   }
 
   const { cardDetails, breDecision, dvtDecision, requirements } = drs.data;

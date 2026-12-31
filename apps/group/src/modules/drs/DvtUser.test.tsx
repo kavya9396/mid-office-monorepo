@@ -363,7 +363,7 @@ describe("DVT DRS screen (group)", () => {
   it("shows a default message when the DRS fails without text", () => {
     mocks.drs.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: {} });
     renderAt("/app/APP-1/drs");
-    expect(screen.getByText("Unable to load the Group DRS.")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   });
 
   it("shows the four detail cards with their titles", () => {

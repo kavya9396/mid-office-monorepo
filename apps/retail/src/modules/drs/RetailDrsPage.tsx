@@ -20,6 +20,8 @@ import { HoCmoDrs } from "./HoCmoDrs";
 import { VendorCmoDrs } from "./VendorCmoDrs";
 import { RefCmoDrsPage } from "./RefCmoDrsPage";
 import ReinstatementUser from "./ReinstatementUser";
+import { DrsNoDataGate } from "@insurance-poc/common/drs-no-data-gate";
+import { retailDrsApi } from "../../services/drsApi";
 import { fetchCuwMembers, referralConfigForRoleType } from "../../services/drsService";
 import { ReferralDrsPage } from "../referral-uw/ReferralDrsPage";
 import { findRetailDrsTaskConfig } from "../../config/drsTaskConfig";
@@ -116,12 +118,21 @@ TPA: () => <TpaDrsPage showApiFailureReason />,
   TELE_MER: TelemerDrsPage,
 };
 
-export function RetailDrsPage() {
+function RetailDrsScreen() {
   const roleType = getDrsRoleType();
   if (referralConfigForRoleType(roleType)) return <ReferralEntry roleType={roleType} />;
   const taskConfig = findRetailDrsTaskConfig(roleType);
   const Screen = (taskConfig ? SCREEN_BY_SCREEN_TYPE[taskConfig.screenType] : undefined) ?? RetailDrsRecordPage;
   return <Screen />;
+}
+
+/** Shows the "No data found" error page when the DRS API returns 200 with an empty `membersDetails`. */
+export function RetailDrsPage() {
+  return (
+    <DrsNoDataGate apiReducerPath={retailDrsApi.reducerPath}>
+      <RetailDrsScreen />
+    </DrsNoDataGate>
+  );
 }
 
 export default RetailDrsPage;

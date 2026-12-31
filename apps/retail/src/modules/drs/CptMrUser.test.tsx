@@ -142,7 +142,7 @@ describe("CPT Data Entry MR screen", () => {
   it("shows a default error when the DRS fails without a message", () => {
     mocks.drs.mockReturnValue({ ...loaded, data: undefined, isError: true, error: undefined });
     renderScreen();
-    expect(screen.getByText("Unable to load the Retail DRS.")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   });
 
   it("loads the DRS for the CPT MR task of the application in the URL", () => {
